@@ -20,11 +20,11 @@
   "use strict";
   var VERSION = "ih-namespace-migration-v2";
   var DB_MOVES = [
-    { old: ["BB_DURABLE_V1", "IH_BB_DURABLE_V1"], next: "IH_DURABLE_V1" },
-    { old: ["BB_AUTONOMOUS_LEARNER_DB_V1", "IH_BB_AUTONOMOUS_LEARNER_DB_V1"], next: "IH_AUTONOMOUS_LEARNER_DB_V1" },
+    { old: ["IH_DURABLE_V1", "IH_BB_DURABLE_V1"], next: "IH_DURABLE_V1" },
+    { old: ["IH_AUTONOMOUS_LEARNER_DB_V1", "IH_BB_AUTONOMOUS_LEARNER_DB_V1"], next: "IH_AUTONOMOUS_LEARNER_DB_V1" },
     { old: ["BBEngineData", "IH_BBEngineData"], next: "IH_ENGINE_DATA" },
-    { old: ["BB_AUTOPARLAY_DB", "IH_BB_AUTOPARLAY_DB"], next: "IH_AUTOPARLAY_DB" },
-    { old: ["BB_OMEGA_DB_V1", "IH_BB_OMEGA_DB_V1"], next: "IH_OMEGA_DB_V1" }
+    { old: ["IH_AUTOPARLAY_DB", "IH_BB_AUTOPARLAY_DB"], next: "IH_AUTOPARLAY_DB" },
+    { old: ["IH_OMEGA_DB_V1", "IH_BB_OMEGA_DB_V1"], next: "IH_OMEGA_DB_V1" }
   ];
   var status = { version: VERSION, localStorageCopied: 0, databasesCopied: [], errors: [] };
   window.__ihNamespaceMigrationStatus = status;
@@ -614,7 +614,7 @@
         r2.onerror = function () { next(); };
         r2.onload = function () {
           var data = null; try { data = JSON.parse(String(r2.result || "{}")); } catch (_e) {}
-          if (!data || (data.format !== "IH_AUTONOMOUS_LEARNER_BACKUP" && data.format !== "BB_AUTONOMOUS_LEARNER_BACKUP") || !window.ihALImportFile) { next(); return; }
+          if (!data || (data.format !== "IH_AUTONOMOUS_LEARNER_BACKUP" && data.format !== "IH_AUTONOMOUS_LEARNER_BACKUP") || !window.ihALImportFile) { next(); return; }
           var g = window.ihALGetState && window.ihALGetState(), t0 = Date.now(), want = (data.batches || []).map(function (b) { return b && b.id; }).filter(Boolean);
           window.ihALImportFile({ files: [new Blob([JSON.stringify(data)], { type: "application/json" })], value: "" });
           data = null;
@@ -634,8 +634,8 @@
     rd.onload = function () {
       var data = null; try { data = JSON.parse(String(rd.result || "{}")); } catch (_e) {}
       if (!data) { alert("That file is not valid JSON."); return; }
-      if ((data.format === "IH_AUTONOMOUS_LEARNER_BACKUP" || data.format === "BB_AUTONOMOUS_LEARNER_BACKUP")) { if (window.ihALImportFile) window.ihALImportFile(input); return; }
-      if ((data.format !== "IH_FULL_BACKUP_V1" && data.format !== "BB_FULL_BACKUP_V1")) { alert("This is not a valid Ice Hockey engine backup file."); return; }
+      if ((data.format === "IH_AUTONOMOUS_LEARNER_BACKUP" || data.format === "IH_AUTONOMOUS_LEARNER_BACKUP")) { if (window.ihALImportFile) window.ihALImportFile(input); return; }
+      if ((data.format !== "IH_FULL_BACKUP_V1" && data.format !== "IH_FULL_BACKUP_V1")) { alert("This is not a valid Ice Hockey engine backup file."); return; }
       var nLs = Object.keys(data.ls || {}).length, nLed = (data.ledger && data.ledger.batches || []).length;
       if (!confirm("Restore backup from " + (data.exportedAt || "unknown date") + "?\n" + nLs + " saved items, " + nLed + " learner runs. Team memory and learner runs are merged; saved items are replaced by the backup's copy.")) { try { input.value = ""; } catch (_e) {} return; }
       var fails = 0;
@@ -31908,7 +31908,7 @@ function bindMulti() {
     }
     return skipped;
   }
-  var apRI = { running: false, last: null, key: "BB_AP_REVERSE_INTEL_V1" };
+  var apRI = { running: false, last: null, key: "IH_REVERSE_INTEL_V1" };
   function apRIEscape(v) { return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]; }); }
   function apRISetStatus(message, bad) { var el = $("apReverseStatus"); if (el) { el.textContent = String(message || ""); el.style.color = bad ? "#ffb3a8" : "#b7c7bc"; } }
   function apRIClone(value) { try { return JSON.parse(JSON.stringify(value)); } catch (_e) { return value; } }
@@ -34806,7 +34806,7 @@ function apRICollectCandidate(market, line, league, eventMarketInputs) {
     reader.onload = async function () {
       try {
         const data = JSON.parse(String(reader.result || "{}"));
-        if (!data || (data.format !== "IH_AUTONOMOUS_LEARNER_BACKUP" && data.format !== "BB_AUTONOMOUS_LEARNER_BACKUP") || !Array.isArray(data.batches)) throw new Error("This is not a valid Ice Hockey learner backup.");
+        if (!data || (data.format !== "IH_AUTONOMOUS_LEARNER_BACKUP" && data.format !== "IH_AUTONOMOUS_LEARNER_BACKUP") || !Array.isArray(data.batches)) throw new Error("This is not a valid Ice Hockey learner backup.");
         await ihALInit();
         const known = new Set(g_ihAL.batches.map((b) => b.id));
         let imported = 0;
