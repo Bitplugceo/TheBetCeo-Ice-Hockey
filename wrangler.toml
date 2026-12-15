@@ -17,3 +17,7 @@ bucket_name = "thebetceobrain"
 [[services]]
 binding = "BB_ENGINE"
 service = "bb-engine"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["IceHockeyGate"]
