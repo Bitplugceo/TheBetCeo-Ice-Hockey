@@ -2172,8 +2172,9 @@ __name(cbEventFromCloudbet, "cbEventFromCloudbet");
 async function cbCatalogRoute(request, url, env) {
   if (request.method !== "GET") return bbSportyJson({ ok: false, error: "method_not_allowed", provider: "cloudbet" }, 405, BB_SPORTY_CORS);
   const sport = String(url.searchParams.get("sport") || "").trim();
-  const path = sport ? "/competitions/" + encodeURIComponent(sport) : "/sports";
-  const r = await cbFetch(env, path, cbCacheKey("cat", sport || "sports"), 0, 0);
+  const evId = String(url.searchParams.get("ev") || "").trim();
+  const path = evId ? "/events/" + encodeURIComponent(evId) : sport ? "/competitions/" + encodeURIComponent(sport) : "/sports";
+  const r = await cbFetch(env, path, cbCacheKey("cat", evId || sport || "sports"), 0, 0);
   if (r.error) return bbSportyJson({ ok: false, error: r.error, detail: r.detail || null, status: r.status || null, provider: "cloudbet" }, 502, BB_SPORTY_CORS);
   return bbSportyJson({ ok: true, provider: "cloudbet", path: path, cached: !!r.cached, data: r.body }, 200, BB_SPORTY_CORS);
 }
