@@ -2336,6 +2336,537 @@ async function cbEventsBatchRoute(request, url, env) {
 }
 __name(cbEventsBatchRoute, "cbEventsBatchRoute");
 
+/* IH-LIVE-FEED-V1: ported 1:1 from the basketball engine worker live feed (bbLiveRoute).
+   Ice hockey terms: sr:sport:4, 3 x 20-min periods, P1/P2/P3/OT labels, intermission breaks.
+   The marketId filter is only sent on the first attempts: ice hockey market ids are unverified,
+   so the later fallbacks request the full feed without a market filter and never come back empty
+   because of a bad market list. */
+var SB_LIVE_BASE = "https://www.sportybet.com/api/ng/factsCenter/";
+var SB_LIVE_HEADERS = {
+  "User-Agent": "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Mobile Safari/537.36",
+  "Accept": "application/json, text/plain, */*",
+  "Accept-Language": "en-NG,en;q=0.9",
+  "Referer": "https://www.sportybet.com/ng/sport/ice-hockey"
+};
+var LIVE_CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Accept, X-Engine-User, X-Engine-Proxy-Token",
+  "Access-Control-Expose-Headers": "X-Sporty-Upstream, X-Sporty-Upstream-Reason, X-Sporty-Upstream-Status, X-Sporty-Upstream-Request-Start, X-Sporty-Upstream-Response-End, X-Sporty-Upstream-Duration, X-Sporty-Upstream-Attempts, X-Sporty-Since-Previous-Start-Ms, X-Sporty-Since-Previous-Response-End-Ms, X-Sporty-Biz-Code, X-Sporty-Gate-Status, X-Sporty-Gate-Wait-Ms, X-Sporty-Cache, X-Request-Id, Server-Timing",
+  "Access-Control-Max-Age": "86400"
+};
+var LIVE_NO_STORE = {
+  "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+  "Pragma": "no-cache",
+  "Expires": "0"
+};
+var LIVE_TIMEOUT_MS = 1e4;
+var LIVE_MAX_GAMES = 60;
+var LIVE_HYDRATE_MAX = 4;
+var LIVE_HYDRATE_CACHE_MS = 60000;
+var LIVE_FEED_SHARE_MS = 12000; // BB-DO-BUDGET-V1
+var LIVE_MARKETS = "219,225,223,68,90,227,228,69,70,236";
+function liveJson(obj, status, extra) {
+  return new Response(JSON.stringify(obj), {
+    status: status || 200,
+    headers: Object.assign(
+      { "Content-Type": "application/json; charset=utf-8" },
+      LIVE_CORS,
+      LIVE_NO_STORE,
+      extra || {}
+    )
+  });
+}
+__name(liveJson, "liveJson");
+var sbLastLiveAt = 0;
+async function sbFetchJson(env, path) {
+  const gap = 250 - (Date.now() - sbLastLiveAt);
+  if (gap > 0)
+    await new Promise(function(r) {
+      setTimeout(r, gap);
+    });
+  sbLastLiveAt = Date.now();
+  const out = await sbGateFetch(env, "live:" + path, SB_LIVE_BASE + path + (path.indexOf("?") >= 0 ? "&" : "?") + "_t=" + sbCacheBuster(), LIVE_TIMEOUT_MS, "live", SB_LIVE_HEADERS);
+  if (!out || !out.res)
+    return { status: 0, ok: false, json: null, len: 0, snippet: String(out && out.error || "fetch_failed").slice(0, 160), timing: out || null };
+  let json = null;
+  try {
+    json = out.text ? JSON.parse(out.text) : null;
+  } catch (_e) {
+    json = null;
+  }
+  return { status: out.status, ok: out.res.ok === true, json, len: (out.text || "").length, snippet: json ? "" : String(out.text || "").slice(0, 160), timing: out };
+}
+__name(sbFetchJson, "sbFetchJson");
+function collectEvents(json) {
+  const d = json && json.data;
+  if (!d)
+    return [];
+  if (Array.isArray(d))
+    return d;
+  if (Array.isArray(d.events))
+    return d.events;
+  const out = [];
+  if (Array.isArray(d.tournaments)) {
+    for (const t of d.tournaments) {
+      if (t && Array.isArray(t.events))
+        for (const e of t.events)
+          out.push(e);
+    }
+  }
+  if (!out.length && Array.isArray(d.list))
+    for (const e of d.list)
+      out.push(e);
+  return out;
+}
+__name(collectEvents, "collectEvents");
+function liveEndpoints() {
+  const q = "sportId=sr%3Asport%3A4&pageSize=100&pageNum=1";
+  const qm = "sportId=sr%3Asport%3A4&marketId=" + LIVE_MARKETS + "&pageSize=100&pageNum=1";
+  return [
+    { id: "liveOrPrematchEvents-markets-timeline3", path: "liveOrPrematchEvents?" + qm + "&timeline=3" },
+    { id: "liveOrPrematchEvents-markets", path: "liveOrPrematchEvents?" + qm },
+    { id: "liveOrPrematchEvents", path: "liveOrPrematchEvents?" + q + "&timeline=3" },
+    { id: "pcUpcomingEvents-timeline3", path: "pcUpcomingEvents?" + q + "&timeline=3" },
+    { id: "pcLiveEvents", path: "pcLiveEvents?" + q }
+  ];
+}
+__name(liveEndpoints, "liveEndpoints");
+async function fetchLiveEvents(env) {
+  const t0 = Date.now();
+  const attempts = [];
+  for (const ep of liveEndpoints()) {
+    let r;
+    try {
+      r = await sbFetchJson(env, ep.path);
+    } catch (e) {
+      attempts.push({ endpoint: ep.id, error: String(e && e.message || e) });
+      continue;
+    }
+    const biz = r.json && r.json.bizCode != null ? Number(r.json.bizCode) : null;
+    const events = collectEvents(r.json);
+    attempts.push({
+      endpoint: ep.id,
+      status: r.status,
+      source: r.timing && r.timing.source || (r.timing && r.timing.gate ? "worker_gate" : "sportybet"),
+      gateStatus: r.timing && r.timing.gateStatus,
+      reason: r.timing && (r.timing.gateError || r.timing.error) || (r.timing && r.timing.retryAfterSec ? "rate_limited" : null),
+      bizCode: biz,
+      events: events.length,
+      bytes: r.len,
+      upstreamRequestStartEpochMs: r.timing && r.timing.upstreamRequestStartEpochMs,
+      upstreamResponseEndEpochMs: r.timing && r.timing.upstreamResponseEndEpochMs,
+      upstreamDurationMs: r.timing && r.timing.upstreamDurationMs,
+      upstreamAttempts: r.timing && r.timing.upstreamAttempts,
+      previousUpstreamRequestStartEpochMs: r.timing && r.timing.previousUpstreamRequestStartEpochMs,
+      previousUpstreamResponseEndEpochMs: r.timing && r.timing.previousUpstreamResponseEndEpochMs,
+      previousUpstreamRoute: r.timing && r.timing.previousUpstreamRoute,
+      sincePreviousStartMs: r.timing && r.timing.sincePreviousStartMs,
+      sincePreviousResponseEndMs: r.timing && r.timing.sincePreviousResponseEndMs,
+      upstreamAttemptDetails: r.timing && r.timing.upstreamAttemptDetails,
+      gateWaitMs: r.timing && r.timing.gateWaitMs,
+      snippet: r.snippet || void 0
+    });
+    if (r.ok && r.json && biz === 1e4 && r.json.data) {
+      return {
+        ok: true,
+        events,
+        meta: {
+          endpoint: ep.id,
+          upstreamStatus: r.status,
+          bizCode: biz,
+          eventsSeen: events.length,
+          ms: Date.now() - t0,
+          attempts
+        }
+      };
+    }
+  }
+  return {
+    ok: false,
+    events: [],
+    meta: {
+      endpoint: null,
+      upstreamStatus: attempts.length ? attempts[attempts.length - 1].status : null,
+      eventsSeen: 0,
+      ms: Date.now() - t0,
+      attempts
+    }
+  };
+}
+__name(fetchLiveEvents, "fetchLiveEvents");
+function num(v) {
+  if (v === null || v === void 0 || v === "")
+    return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+__name(num, "num");
+function parsePeriodScores(ev) {
+  const raw = ev.setScore != null ? ev.setScore : ev.score != null ? ev.score : ev.scores;
+  const out = [];
+  if (typeof raw === "string") {
+    const parts = raw.split(/[,;|]/);
+    for (const part of parts) {
+      const m = /^\s*(\d{1,3})\s*[:\-]\s*(\d{1,3})\s*$/.exec(part);
+      if (m)
+        out.push({ home: Number(m[1]), away: Number(m[2]) });
+    }
+  } else if (Array.isArray(raw)) {
+    for (const p of raw) {
+      if (p && typeof p === "object") {
+        const h = num(p.home != null ? p.home : p.homeScore);
+        const a = num(p.away != null ? p.away : p.awayScore);
+        if (h != null && a != null)
+          out.push({ home: h, away: a });
+      }
+    }
+  }
+  return out;
+}
+__name(parsePeriodScores, "parsePeriodScores");
+function parseClockSeconds(ev) {
+  const raw = ev.gameTime != null ? ev.gameTime : ev.matchTime != null ? ev.matchTime : ev.clock != null ? ev.clock : ev.remainTime;
+  if (raw === null || raw === void 0)
+    return null;
+  const s = String(raw).trim();
+  const m = /^(\d{1,3}):(\d{2})$/.exec(s);
+  if (m)
+    return Number(m[1]) * 60 + Number(m[2]);
+  const n = Number(s);
+  return Number.isFinite(n) ? Math.round(n) : null;
+}
+__name(parseClockSeconds, "parseClockSeconds");
+function periodOf(ev, periodScores) {
+  const p = num(ev.period != null ? ev.period : ev.setNum != null ? ev.setNum : ev.currentPeriod);
+  if (p != null && p >= 1)
+    return Math.min(20, Math.round(p));
+  return Math.max(1, periodScores.length || 1);
+}
+__name(periodOf, "periodOf");
+function periodLabel(p) {
+  if (p <= 3)
+    return "P" + p;
+  const ot = p - 3;
+  return ot > 1 ? "OT" + ot : "OT";
+}
+__name(periodLabel, "periodLabel");
+function matchStatusText(ev) {
+  const v = ev.matchStatus != null ? ev.matchStatus : ev.matchStatusName != null ? ev.matchStatusName : ev.statusName;
+  return String(v == null ? "" : v).toLowerCase();
+}
+__name(matchStatusText, "matchStatusText");
+function isLiveEvent(ev) {
+  const ms = matchStatusText(ev);
+  if (/end|finish|closed|cancel|postpon|aband|settle|result/.test(ms))
+    return false;
+  if (/inplay|in_play|live|running|half|break|overtime/.test(ms))
+    return true;
+  const ps = parsePeriodScores(ev);
+  const clock = parseClockSeconds(ev);
+  const hs = num(ev.homeScore);
+  const as = num(ev.awayScore);
+  const hasScore = ps.length > 0 || hs != null && as != null;
+  if (hasScore && clock != null)
+    return true;
+  const st = num(ev.status);
+  if (st != null && st > 0 && st < 90 && hasScore)
+    return true;
+  return false;
+}
+__name(isLiveEvent, "isLiveEvent");
+function statusOf(ev, period, clockSeconds) {
+  const ms = matchStatusText(ev);
+  if (/intermission|break|pause/.test(ms))
+    return "break";
+  if (/over|overtime/.test(ms))
+    return "overtime";
+  if (period > 3)
+    return "overtime";
+  if (clockSeconds === 0)
+    return "break";
+  return "live";
+}
+__name(statusOf, "statusOf");
+var MARKET_GROUPS = {
+  "219": "moneyline",
+  "225": "total",
+  "223": "handicap",
+  "68": "half_total",
+  "90": "half_total",
+  "227": "team_total_home",
+  "228": "team_total_away",
+  "69": "team_total_home",
+  "70": "team_total_away",
+  "236": "quarter_total"
+};
+function groupOf(m) {
+  const id = String(m && m.id != null ? m.id : "");
+  if (MARKET_GROUPS[id])
+    return MARKET_GROUPS[id];
+  const n = String(m && (m.name != null ? m.name : m.desc) || "").toLowerCase();
+  if (/quarter|period/.test(n))
+    return "quarter_total";
+  if (/half/.test(n))
+    return "half_total";
+  if (/team total/.test(n))
+    return /away/.test(n) ? "team_total_away" : "team_total_home";
+  if (/handicap|spread/.test(n))
+    return "handicap";
+  if (/winner|moneyline|match result|1x2|head to head/.test(n))
+    return "moneyline";
+  if (/total|over\/under|points/.test(n))
+    return "total";
+  return "other";
+}
+__name(groupOf, "groupOf");
+function lineOf(specifier) {
+  const m = /(?:total|hcp|handicap|line)=(-?\d+(?:\.\d+)?)/i.exec(String(specifier || ""));
+  return m ? Number(m[1]) : null;
+}
+__name(lineOf, "lineOf");
+function sideOf(o, group) {
+  const d = String(o && (o.desc != null ? o.desc : o.name) || "").toLowerCase();
+  if (/^over/.test(d))
+    return "over";
+  if (/^under/.test(d))
+    return "under";
+  if (/^home/.test(d))
+    return "home";
+  if (/^away/.test(d))
+    return "away";
+  const id = String(o && o.id != null ? o.id : "");
+  if (group === "moneyline" || group === "handicap")
+    return id === "2" ? "away" : "home";
+  if (id === "13" || id === "5" || id === "1715")
+    return "under";
+  return "over";
+}
+__name(sideOf, "sideOf");
+function normalizeMarkets(ev) {
+  const list = Array.isArray(ev.markets) ? ev.markets : [];
+  const out = [];
+  for (const m of list) {
+    if (!m || m.id == null)
+      continue;
+    const group = groupOf(m);
+    const outs = Array.isArray(m.outcomes) ? m.outcomes : [];
+    out.push({
+      marketId: m.id,
+      name: m.name != null ? m.name : m.desc != null ? m.desc : "",
+      specifier: m.specifier != null ? m.specifier : "",
+      line: lineOf(m.specifier),
+      status: m.status,
+      group,
+      outcomes: outs.map(function(o) {
+        return {
+          outcomeId: o && o.id != null ? o.id : "",
+          label: o && (o.desc != null ? o.desc : o.name) != null ? o.desc != null ? o.desc : o.name : "",
+          side: sideOf(o, group),
+          odds: o ? o.odds : null,
+          status: o ? o.status : null,
+          isActive: o ? o.isActive : null
+        };
+      })
+    });
+  }
+  return out;
+}
+__name(normalizeMarkets, "normalizeMarkets");
+function ftLine(markets) {
+  const cands = markets.filter(function(m) {
+    return m.group === "total";
+  });
+  if (!cands.length)
+    return { line: null, over: null, under: null };
+  let best = cands[0];
+  let bestD = Infinity;
+  for (const m of cands) {
+    const o2 = m.outcomes.find(function(x) {
+      return x.side === "over";
+    });
+    const u2 = m.outcomes.find(function(x) {
+      return x.side === "under";
+    });
+    const a = Number(o2 && o2.odds);
+    const b = Number(u2 && u2.odds);
+    if (Number.isFinite(a) && Number.isFinite(b)) {
+      const d = Math.abs(a - b);
+      if (d < bestD) {
+        bestD = d;
+        best = m;
+      }
+    }
+  }
+  const o = best.outcomes.find(function(x) {
+    return x.side === "over";
+  });
+  const u = best.outcomes.find(function(x) {
+    return x.side === "under";
+  });
+  return { line: best.line, over: o ? o.odds : null, under: u ? u.odds : null };
+}
+__name(ftLine, "ftLine");
+function normalizeGame(ev) {
+  if (!ev || !ev.eventId)
+    return null;
+  if (!isLiveEvent(ev))
+    return null;
+  const periodScores = parsePeriodScores(ev);
+  const period = periodOf(ev, periodScores);
+  const periodMinutes = num(ev.periodLength != null ? ev.periodLength : ev.periodMinutes) || 20;
+  const clockSeconds = parseClockSeconds(ev);
+  const homeScore = periodScores.length ? periodScores.reduce(function(s, p) {
+    return s + p.home;
+  }, 0) : num(ev.homeScore);
+  const awayScore = periodScores.length ? periodScores.reduce(function(s, p) {
+    return s + p.away;
+  }, 0) : num(ev.awayScore);
+  const markets = normalizeMarkets(ev);
+  const cat = ev.sport && ev.sport.category || {};
+  const tour = cat.tournament || {};
+  const clock = clockSeconds == null ? null : Math.floor(clockSeconds / 60) + ":" + String(clockSeconds % 60).padStart(2, "0");
+  const elapsedSeconds = clockSeconds == null ? null : (period - 1) * periodMinutes * 60 + (clockSeconds <= periodMinutes * 60 ? periodMinutes * 60 - clockSeconds : clockSeconds);
+  return {
+    eventId: ev.eventId,
+    home: ev.homeTeamName || "",
+    away: ev.awayTeamName || "",
+    league: tour.name || cat.name || "",
+    leagueId: tour.id || cat.id || "",
+    country: cat.name || "",
+    status: statusOf(ev, period, clockSeconds),
+    period,
+    periodLabel: periodLabel(period),
+    clock,
+    clockSeconds,
+    elapsedSeconds,
+    periods: Math.max(3, period),
+    periodMinutes,
+    homeScore,
+    awayScore,
+    periodScores: periodScores.map(function(p, i) {
+      return { period: i + 1, home: p.home, away: p.away };
+    }),
+    lines: { ft: ftLine(markets) },
+    markets
+  };
+}
+__name(normalizeGame, "normalizeGame");
+function bbLiveGameFromEvent(payload) {
+  const d = payload && payload.data;
+  if (!d)
+    return null;
+  const ev = d.eventId ? d : d.event && d.event.eventId ? d.event : null;
+  if (!ev)
+    return null;
+  const game = normalizeGame(ev);
+  return { live: !!game, game };
+}
+__name(bbLiveGameFromEvent, "bbLiveGameFromEvent");
+var LIVE_HYDRATE_CACHE = new Map();
+async function hydrate(game, env) {
+  const hid = String(game && game.eventId || "");
+  const hc = LIVE_HYDRATE_CACHE.get(hid);
+  if (hc && Date.now() - hc.at < LIVE_HYDRATE_CACHE_MS)
+    return hc.game;
+  try {
+    const r = await sbFetchJson(env, "event?eventId=" + encodeURIComponent(game.eventId) + "&productId=3");
+    if (!r.ok || !r.json)
+      return null;
+    const d = r.json.data;
+    const ev = d && (d.eventId ? d : d.event && d.event.eventId ? d.event : null);
+    if (!ev)
+      return null;
+    const normalized = normalizeGame(ev);
+    if (normalized) {
+      LIVE_HYDRATE_CACHE.set(hid, { at: Date.now(), game: normalized });
+      if (LIVE_HYDRATE_CACHE.size > 200) {
+        const cutoff = Date.now() - LIVE_HYDRATE_CACHE_MS;
+        for (const [k2, v2] of LIVE_HYDRATE_CACHE)
+          if (v2.at < cutoff) LIVE_HYDRATE_CACHE.delete(k2);
+      }
+    }
+    return normalized;
+  } catch (_e) {
+    return null;
+  }
+}
+__name(hydrate, "hydrate");
+async function bbLiveRoute(request, url, env) {
+  const t0 = Date.now();
+  try {
+    if (request.method === "OPTIONS") {
+      return new Response(null, { status: 204, headers: Object.assign({}, LIVE_CORS, LIVE_NO_STORE) });
+    }
+    if (request.method !== "GET" && request.method !== "HEAD") {
+      return liveJson({ ok: false, error: "method_not_allowed", hint: "GET /sporty/live" }, 405);
+    }
+    const debug = url.searchParams.get("debug") === "1";
+    const full = url.searchParams.get("full") === "1";
+    /* BB-DO-BUDGET-V1: every upstream live call costs at least two Durable Object requests
+       (lease + report), and a feed poll can try four endpoints. Viewers polling within
+       LIVE_FEED_SHARE_MS of each other (same isolate) now share one upstream fetch, and
+       concurrent requests wait on the same in-flight promise instead of queueing on the gate. */
+    let feed;
+    const cacheSlot = globalThis.__bbLiveFeedCache || (globalThis.__bbLiveFeedCache = { at: 0, feed: null, inflight: null });
+    if (!debug && cacheSlot.feed && cacheSlot.feed.ok && Date.now() - cacheSlot.at < LIVE_FEED_SHARE_MS) {
+      feed = cacheSlot.feed;
+    } else if (!debug && cacheSlot.inflight) {
+      feed = await cacheSlot.inflight;
+    } else {
+      const p = fetchLiveEvents(env);
+      if (!debug) cacheSlot.inflight = p;
+      try { feed = await p; } finally { if (!debug) cacheSlot.inflight = null; }
+      if (feed && feed.ok) { cacheSlot.feed = feed; cacheSlot.at = Date.now(); }
+    }
+    if (!feed.ok) {
+      return liveJson({
+        ok: false,
+        at: Date.now(),
+        error: "upstream_unavailable",
+        detail: "SportyBet did not return a usable live ice hockey feed.",
+        debug: debug ? feed.meta : void 0
+      }, 502);
+    }
+    let games = [];
+    for (const ev of feed.events) {
+      const sid = ev && ev.sport && ev.sport.id;
+      if (sid && String(sid) !== "sr:sport:4")
+        continue;
+      const g = normalizeGame(ev);
+      if (g)
+        games.push(g);
+    }
+    games.sort(function(a, b) {
+      return String(a.league).localeCompare(String(b.league)) || String(a.home).localeCompare(String(b.home));
+    });
+    games = games.slice(0, LIVE_MAX_GAMES);
+    if (full && games.length) {
+      const head = games.slice(0, LIVE_HYDRATE_MAX);
+      for (let hi = 0; hi < head.length; hi++) {
+        const h = await hydrate(head[hi], env);
+        if (h) games[hi] = h;
+      }
+    }
+    const body = { ok: true, at: Date.now(), count: games.length, games };
+    if (debug) {
+      body.debug = Object.assign({}, feed.meta, {
+        liveCount: games.length,
+        hydrated: full ? Math.min(games.length, LIVE_HYDRATE_MAX) : 0,
+        totalMs: Date.now() - t0
+      });
+    }
+    return liveJson(body, 200);
+  } catch (e) {
+    return liveJson({
+      ok: false,
+      at: Date.now(),
+      error: "internal_error",
+      detail: String(e && e.message || e)
+    }, 500);
+  }
+}
+__name(bbLiveRoute, "bbLiveRoute");
 async function bbSportyRoute(request, url, env, ctx) {
   const p = url.pathname;
   if (p === "/sporty/catalog") return cbCatalogRoute(request, url, env);
@@ -4496,6 +5027,11 @@ var worker_v3_default = {
       const _sporty = await bbSportyRoute(request, url, env, ctx);
       if (_sporty)
         return _sporty;
+    }
+    if (url.pathname === "/sporty/live") {
+      const _live = await bbLiveRoute(request, url, env);
+      if (_live)
+        return _live;
     }
     if (url.pathname === "/maintenance/v1")
       return await bbMaintRoute(request, env);
