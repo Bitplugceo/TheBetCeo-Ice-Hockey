@@ -7007,6 +7007,19 @@ function srHockeyIsEnded(m) {
   if ([100, 110, 120].indexOf(sid) !== -1) return true;
   const text = srHockeyStatusText(m);
   if (/\b(interrupt|delay|suspend|live|started|in progress|not started|scheduled|created|period|pause|break|intermission)\b/.test(text)) return false;
+  /* IH gismo's stats_team_lastx and stats_team_versus feeds return completed matches with
+     status:null and no status text at all. A row is still safely ended when it carries a
+     final-time period score together with a declared winner or a completed result period
+     (nt = normal time, ot/ap = overtime/penalties). Future and live rows carry no ft period
+     score, so they never match this test. */
+  const per = m.periods && typeof m.periods === "object" ? m.periods : {};
+  const ftHome = per.ft ? Number(per.ft.home) : NaN;
+  const ftAway = per.ft ? Number(per.ft.away) : NaN;
+  const hasFtScore = Number.isFinite(ftHome) && Number.isFinite(ftAway);
+  const resultObj = m.result && typeof m.result === "object" ? m.result : {};
+  const hasWinner = resultObj.winner === "home" || resultObj.winner === "away";
+  const resultPeriod = String(resultObj.period || "").toLowerCase();
+  if (hasFtScore && (hasWinner || resultPeriod === "nt" || resultPeriod === "ot" || resultPeriod === "ap" || resultPeriod === "aet" || resultPeriod === "p")) return true;
   if (String(m.matchstatus || "") === "result") return true;
   return /\b(ended|closed|complete|completed|finished|final|result|after overtime|after ot|after penalties|aot|aet)\b/.test(text);
 }
