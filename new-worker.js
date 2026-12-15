@@ -2402,8 +2402,21 @@ function collectEvents(json) {
   const d = json && json.data;
   if (!d)
     return [];
-  if (Array.isArray(d))
-    return d;
+  if (Array.isArray(d)) {
+    /* IH-LIVE-FEED-V1: the ice hockey factsCenter feed returns data as an array of
+       tournaments, each carrying an events array (basketball returns a flat event list),
+       so an array here must be unfolded before normalizing. */
+    const out = [];
+    for (const t of d) {
+      if (t && Array.isArray(t.events)) {
+        for (const e of t.events)
+          out.push(e);
+      } else if (t && t.eventId) {
+        out.push(t);
+      }
+    }
+    return out;
+  }
   if (Array.isArray(d.events))
     return d.events;
   const out = [];
