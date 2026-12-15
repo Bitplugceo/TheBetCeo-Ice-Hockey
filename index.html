@@ -12,6 +12,24 @@
 <!-- IH-ENGINE-SECTION:HTML:HTML-001 END -->
 
 <!-- IH-ENGINE-SECTION:HTML:HTML-013 START | RANGE=13-36| CODE_LINES=2 | SHARE=0.13% | NAME=script-container-001 | CLASS=SCRIPT-HOST-CONTAINER -->
+<script id="ih-ios-no-focus-zoom-v1">(function () {
+try {
+  var ios = /iPhone|iPad|iPod/.test(navigator.userAgent || "") || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (!ios) return;
+  var m = document.querySelector('meta[name="viewport"]');
+  if (m && !/maximum-scale/i.test(m.getAttribute("content") || "")) m.setAttribute("content", "width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover");
+} catch (_e) {}
+})();</script>
+<script id="ih-retired-no-history-leagues-v1">
+/* Owner directive 2026-12-11: permanently remove competitions without a configured history provider.
+   Legacy saved rows are retained; retired keys cannot be selected, fetched or reconstructed. */
+var IH_RETIRED_NO_HISTORY_LEAGUES = Object.freeze(["unknown", "club_friendly", "intl_friendly", "international_club_friendly", "international_national_friendly", "international_u20_international_friendly_games"]);
+function ihIsRetiredNoHistoryLeague(league) {
+  var raw = String(league == null ? "" : league).trim().toLowerCase();
+  var key = typeof normalizeLeagueKey === "function" ? normalizeLeagueKey(raw) : raw;
+  return IH_RETIRED_NO_HISTORY_LEAGUES.indexOf(key) >= 0;
+}
+</script>
 <script>
 /* IH namespace migration.
    Copies legacy app storage into Ice Hockey namespaces without deleting the originals.
