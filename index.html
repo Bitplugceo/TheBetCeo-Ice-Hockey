@@ -1847,20 +1847,7 @@ function ihPickSide(p) {
  
  
 function ihBookmakerStatus(msg, bad) {
-   
-  var text = String(msg || ""), isNote = bad === "note", isBad = !!bad && !isNote, el = document.getElementById("sportyStatus");
-  if (el) { el.textContent = text; el.style.color = isBad ? "#d92d2a" : (isNote ? "#8a5a00" : ""); }
-   
-  var global = document.getElementById("sportyStatusGlobal");
-  if (!global) return;
-  global.innerHTML = "";
-  global.style.display = text ? "block" : "none";
-  global.style.color = isBad ? "#b42318" : (isNote ? "#8a5a00" : "#344054");
-  global.style.background = isBad ? "#fff1f0" : (isNote ? "#fff8e6" : "#f2f8f2");
-  global.style.borderLeft = isBad ? "3px solid #d92d2a" : (isNote ? "3px solid #d9a21b" : "3px solid #4d9953");
-  if (!text) { global.style.padding = "0"; return; }
-  global.style.padding = "5px 8px"; global.style.fontSize = "12px";
-  var message = document.createElement("span"); message.textContent = text; global.appendChild(message);
+  /* Basketball parity: the legacy manual-run banner never shows. Line statuses come from the Cloudbet auto-fill path only. */
 }
  
  
@@ -5636,7 +5623,7 @@ const IH_LOCK_REGISTRY = Object.freeze([
     <h3>
       ⚡ Auto-Fetch
        
-      <span style="font-size: 11px; color: #aaa">(Current ice-hockey competitions discovered from the Sportradar catalogue)</span>
+      <span style="font-size: 11px; color: #aaa">(Lines: Cloudbet feed · 50+ leagues — Stats: NHL · KHL · SHL · Liiga · DEL · Czech Extraliga · AHL · NCAA · CHL · Olympics · IIHF Worlds)</span>
     </h3>
 
      
@@ -5743,10 +5730,10 @@ const IH_LOCK_REGISTRY = Object.freeze([
   <h3>Market Lines <span class="autofill-indicator" id="mAutoTag">✅ Auto-filled</span></h3>
   <div id="marketAutoStatus" style="font-size:10px;min-height:12px;margin:-4px 0 6px"></div>
   <div id="marketCoreGrid" style="display:grid;grid-template-columns:1fr 1fr;grid-template-areas:&quot;ft p1&quot; &quot;teamA teamB&quot;;gap:8px;margin-top:0">
-    <div id="ftMarketCell" style="grid-area:ft;min-width:0"><label id="ftMarketLabel">FT Total Goals — O/U (regulation)</label><input id="ftMarket" placeholder="awaiting verified line" aria-label="Total Goals Over/Under line" inputmode="decimal" /></div>
-    <div id="p1MarketSection" style="grid-area:p1;min-width:0"><label>P1 Total Goals — O/U</label><input id="p1Market" placeholder="awaiting verified line" aria-label="1st Period Goals Over/Under line" inputmode="decimal" /></div>
-    <div id="teamAMarketSection" style="grid-area:teamA;min-width:0"><label id="teamAMarketLabel">Team A Total Goals — O/U</label><input id="teamAMarket" placeholder="awaiting verified line" aria-label="Team A Total Goals Over/Under line" inputmode="decimal" /></div>
-    <div id="teamBMarketSection" style="grid-area:teamB;min-width:0"><label id="teamBMarketLabel">Team B Total Goals — O/U</label><input id="teamBMarket" placeholder="awaiting verified line" aria-label="Team B Total Goals Over/Under line" inputmode="decimal" /></div>
+    <div id="ftMarketCell" style="grid-area:ft;min-width:0"><label id="ftMarketLabel">FT Total Goals — O/U (regulation)</label><input id="ftMarket" placeholder="e.g. 6.5" aria-label="Total Goals Over/Under line" inputmode="decimal" /></div>
+    <div id="p1MarketSection" style="grid-area:p1;min-width:0"><label>P1 Total Goals — O/U</label><input id="p1Market" placeholder="e.g. 1.5" aria-label="1st Period Goals Over/Under line" inputmode="decimal" /></div>
+    <div id="teamAMarketSection" style="grid-area:teamA;min-width:0"><label id="teamAMarketLabel">Team A Total Goals — O/U</label><input id="teamAMarket" placeholder="e.g. 3.5" aria-label="Team A Total Goals Over/Under line" inputmode="decimal" /></div>
+    <div id="teamBMarketSection" style="grid-area:teamB;min-width:0"><label id="teamBMarketLabel">Team B Total Goals — O/U</label><input id="teamBMarket" placeholder="e.g. 2.5" aria-label="Team B Total Goals Over/Under line" inputmode="decimal" /></div>
   </div>
   <div id="backgroundMarketInputs" hidden aria-hidden="true" style="display:none">
     <input id="handicapMarket" type="hidden" />
@@ -9956,7 +9943,6 @@ function ihBookmakerApply(result, opts) {
     window.__ihBookmakerLast = { ok: false, reason: "several SportyBet games look alike, choose one" };
     ihBookmakerChooser(result.ambiguous, result.memKey, opts);
     ihBookmakerStatus("Several matching games found. Choose the correct fixture to fetch its market lines.", true);
-    ihMarketStatus("Choose the matching fixture above.", true);
     return null;
   }
    
@@ -10064,19 +10050,14 @@ async function ihEnsureMarketLines(gen, maxTries) {
     await sleepMs(800 * i);
     if (gen != null && (window.__ihMatchGen || 0) !== gen) return false;
     _ihSpListCache = null; _ihSpEventCache = {};  
-    try { ihMarketStatus("Retrying market lines (" + i + "/" + maxTries + ")…"); ihBookmakerStatus("Retrying market lines (" + i + "/" + maxTries + ")…"); } catch (_s) {}
+    try { if (ihLinesLoaded()) return true; } catch (_s) {}
     try { await ihBookmakerRun({ startMs: ihFixtureStartMs() }); } catch (_e) {}
      
     if (ihLinesLoaded()) return true;
   }
   var _linesOk = ihLinesLoaded();
   if (!_linesOk) {
-    var _lastLineFetch = window.__ihBookmakerLast || {};
-    var _lineFailure = String(_lastLineFetch.reason || "").trim();
-    if (!_lineFailure) _lineFailure = _lastLineFetch.ok
-      ? "SportyBet matched, but no market lines available"
-      : "SportyBet returned no market lines";
-    try { if (_lastLineFetch.notListed) { ihBookmakerStatus("Skipped, not listed on SportyBet", "note"); ihMarketStatus("Skipped, not listed on SportyBet", "note"); } else ihBookmakerStatus(_lineFailure, true); } catch (_visibleErr) {}
+    try { var _lastLineFetch = window.__ihBookmakerLast || {}; if (_lastLineFetch.notListed) window.__ihBookmakerLast = { ok: false, notListed: true, reason: String(_lastLineFetch.reason || "") }; } catch (_visibleErr) {}
   }
   return _linesOk;
 }
