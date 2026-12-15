@@ -7262,6 +7262,21 @@ function getStashedSeriesDates(side, marketKey, metric) {
 
  
  
+/* Tournament attribution for a normalised hockey event. The selected league option carries
+   the Sportradar unique-tournament id (e.g. 234 = NHL); the normalised event carries the same
+   id from the raw row's _utid on tournament.uniqueTournament.id. */
+function hockeyEventTournamentId(ev) {
+  if (!ev || typeof ev !== "object") return "";
+  const t = ev.tournament && typeof ev.tournament === "object" ? ev.tournament : {};
+  const ut = t.uniqueTournament && typeof t.uniqueTournament === "object" ? t.uniqueTournament : {};
+  const candidates = [ut.id, ut._id, ev._utid, t._utid];
+  for (let i = 0; i < candidates.length; i++) {
+    const value = candidates[i];
+    if (value != null && String(value).trim() !== "" && !/^(undefined|null)$/i.test(String(value).trim())) return String(value).trim();
+  }
+  return "";
+}
+
 function hockeyProcessTeamEvents(events, teamId, label, fixtureTournamentId, predictionAsOf) {
   return hockeyProcessTeamEventsCore(events, teamId, label, fixtureTournamentId, predictionAsOf);
 }
