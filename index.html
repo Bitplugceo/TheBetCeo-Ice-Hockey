@@ -36185,14 +36185,345 @@ function apRICollectCandidate(market, line, league, eventMarketInputs) {
     return rows;
   }
 
-   
+  function ihLossForensics(rows) {
+    const fin = v => ihStrictFinite(v);
+    const wilsonLow = (w, n, z) => {
+      if (!n) return 0;
+      const p = w / n, d = 1 + z * z / n, c = p + z * z / (2 * n), sd = z * Math.sqrt(Math.max(0, p * (1 - p) / n + z * z / (4 * n * n)));
+      return Math.max(0, (c - sd) / d);
+    };
+    const out = { summary: null, findings: [] };
+    const list = Array.isArray(rows) ? rows : [];
+    let plays = 0, wins = 0, losses = 0;
+    const cats = { marginal: 0, nearMiss: 0, blowout: 0, trapVetoed: 0 };
+    const segs = {};
+    list.forEach(r => {
+      const m = r && r.m ? r.m : null;
+      if (!r || !m) return;
+      if (!/^LOSS$/i.test(String(m.result || ""))) {
+        if (/^WIN$/i.test(String(m.result || ""))) {
+          plays++;
+          wins++;
+          const sg = String(r.league || "?").toLowerCase() + "|" + String(r.mk || "?").toLowerCase();
+          segs[sg] = segs[sg] || { n: 0, l: 0, key: sg };
+          segs[sg].n++;
+        }
+        return;
+      }
+      plays++;
+      losses++;
+      const sg = String(r.league || "?").toLowerCase() + "|" + String(r.mk || "?").toLowerCase();
+      segs[sg] = segs[sg] || { n: 0, l: 0, key: sg };
+      segs[sg].n++;
+      segs[sg].l++;
+      const p0 = Number(r.p0), line = Number(r.line), actual = Number(r.actual);
+      if (fin(p0) && fin(line) && Math.abs(p0 - line) <= 0.5) cats.marginal++;
+      if (fin(actual) && fin(line) && Math.abs(actual - line) <= 1) cats.nearMiss++;
+      if (fin(actual) && fin(p0) && Math.abs(actual - p0) >= 5) cats.blowout++;
+      const trap = m && m.features && m.features.omega && m.features.omega.trap;
+      if (trap && trap.wouldVeto === true) cats.trapVetoed++;
+    });
+    if (plays < 1) return out;
+    const overallLossRate = losses / plays;
+    const hot = Object.keys(segs).map(k => {
+      const s = segs[k];
+      return {
+        key: s.key,
+        n: s.n,
+        losses: s.l,
+        lossRate: s.l / s.n,
+        lowBound: wilsonLow(s.l, s.n, 1.645)
+      };
+    }).filter(s => s.n >= 8 && s.lowBound > overallLossRate + .1).sort((a, b) => b.losses * (b.lowBound - overallLossRate) - a.losses * (a.lowBound - overallLossRate)).slice(0, 5);
+    out.summary = {
+      plays: plays,
+      wins: wins,
+      losses: losses,
+      winRate: +(wins / plays).toFixed(4),
+      overallLossRate: +overallLossRate.toFixed(4),
+      categories: Object.assign({}, cats),
+      hotSegments: hot,
+      at: (new Date).toISOString()
+    };
+    if (losses >= 15) {
+      const topCat = Object.keys(cats).sort((a, b) => cats[b] - cats[a])[0];
+      const pct = Math.round(cats[topCat] / losses * 100);
+      out.findings.push({
+        sev: "INFO",
+        id: "loss-forensics",
+        title: "Loss forensics over " + plays + " settled rows (played + blocked counterfactuals): " + losses + " losses; top pattern is " + topCat + " (" + pct + "% of losses)",
+        detail: "marginal (edge <= half a goal at pick): " + cats.marginal + " · near-miss (within 1 goal of the line): " + cats.nearMiss + " · blowout (missed projection by 5+ goals): " + cats.blowout + " · trap model wanted a veto: " + cats.trapVetoed + ". Descriptive only — nothing is auto-changed.",
+        fix: ""
+      });
+    }
+    hot.slice(0, 2).forEach(s0 => {
+      out.findings.push({
+        sev: s0.n >= 12 && s0.lowBound > overallLossRate + .15 ? "MED" : "INFO",
+        id: "loss-hotseg-" + s0.key,
+        title: "Loss hot spot " + s0.key + ": " + s0.losses + " losses in " + s0.n + " plays (" + Math.round(s0.lossRate * 100) + "%)",
+        detail: "Win rate is statistically below the overall " + Math.round((1 - overallLossRate) * 100) + "% (90% Wilson lower bound " + Math.round(s0.lowBound * 100) + "%). Descriptive only — no gate or config is changed by this finding.",
+        fix: ""
+      });
+    });
+    return out;
+  }
+
+  function ihMatchupProfiles(rows) {
+    const fin = v => ihStrictFinite(v);
+    const wilson = (w, n, z) => {
+      if (!n) return [0, 1];
+      const p = w / n, d = 1 + z * z / n, c = p + z * z / (2 * n), sd = z * Math.sqrt(Math.max(0, p * (1 - p) / n + z * z / (4 * n * n)));
+      return [Math.max(0, (c - sd) / d), Math.min(1, (c + sd) / d)];
+    };
+    const out = { summary: null, findings: [] };
+    const list = Array.isArray(rows) ? rows : [];
+    const buckets = {};
+    let totalRows = 0, errSum = 0;
+    list.forEach(r => {
+      const m = r && r.m ? r.m : null;
+      if (!r || !m) return;
+      const res = String(m.result || "").toUpperCase();
+      if (res !== "WIN" && res !== "LOSS") return;
+      const a = String(r.teamA || "").trim(), c = String(r.teamB || "").trim();
+      if (!a || !c) return;
+      const mk = String(r.mk || "").toLowerCase();
+      const side = String(m.side || "?").toUpperCase();
+      const key = [a, c].map(t => t.toLowerCase()).sort().join("::") + "|" + mk + "|" + side;
+      const lg = String(r.league || "?").toLowerCase();
+      const b = buckets[key] = buckets[key] || {
+        key: key,
+        league: lg,
+        market: mk,
+        side: side,
+        n: 0,
+        wins: 0,
+        errSum: 0,
+        edgeSum: 0
+      };
+      b.n++;
+      totalRows++;
+      if (res === "WIN") b.wins++;
+      if (fin(r.p0) && fin(r.actual)) {
+        b.errSum += Math.abs(Number(r.p0) - Number(r.actual));
+        errSum += Math.abs(Number(r.p0) - Number(r.actual));
+      }
+      if (fin(r.p0) && fin(r.line)) b.edgeSum += Math.abs(Number(r.p0) - Number(r.line));
+    });
+    if (!totalRows) return out;
+    const profiles = Object.keys(buckets).map(k => {
+      const b = buckets[k];
+      return {
+        key: b.key,
+        league: b.league,
+        market: b.market,
+        side: b.side,
+        n: b.n,
+        wins: b.wins,
+        winRate: b.wins / b.n,
+        low: wilson(b.wins, b.n, 1.28)[0],
+        avgErr: b.errSum / b.n,
+        avgEdge: b.edgeSum / b.n
+      };
+    });
+    const strong = profiles.filter(p => p.n >= 4).sort((a, b) => (b.winRate - b.low) - (a.winRate - a.low)).slice(0, 5);
+    out.summary = { totalRows: totalRows, totalMatchups: profiles.length, avgErr: +(errSum / totalRows).toFixed(3), at: (new Date).toISOString() };
+    strong.forEach(p => {
+      if (p.n < 4) return;
+      const dir = p.winRate >= 0.55 ? "favours" : p.winRate <= 0.4 ? "hurts" : "is neutral for";
+      out.findings.push({
+        sev: p.n >= 8 && (p.winRate >= 0.6 || p.winRate <= 0.35) ? "MED" : "INFO",
+        id: "matchup-" + p.key,
+        title: "Matchup profile " + p.key + ": " + p.wins + "W in " + p.n + " (" + Math.round(p.winRate * 100) + "%)",
+        detail: "This exact pairing on " + p.market + " " + dir + " the engine so far (avg projection error " + p.avgErr.toFixed(2) + " goals). Descriptive only — no auto-change.",
+        fix: ""
+      });
+    });
+    return out;
+  }
+
+  function ihEdgeMining(rows) {
+    const fin = v => ihStrictFinite(v);
+    const wilson = (w, n, z) => {
+      if (!n) return [0, 1];
+      const p = w / n, d = 1 + z * z / n, c = p + z * z / (2 * n), sd = z * Math.sqrt(Math.max(0, p * (1 - p) / n + z * z / (4 * n * n)));
+      return [Math.max(0, (c - sd) / d), Math.min(1, (c + sd) / d)];
+    };
+    const bandOf = line => {
+      if (!fin(line)) return "";
+      const L = Math.abs(Number(line));
+      return String(L < 20 ? Math.round(L) : Math.round(L / 5) * 5);
+    };
+    const venueOf = (side, roleA) => {
+      const sd = String(side || "").toUpperCase();
+      const ra = String(roleA || "").toLowerCase();
+      if (sd === "HOME" || sd === "AWAY") return sd.toLowerCase();
+      if (sd === "TEAM A") return ra === "home" ? "home" : ra === "away" ? "away" : "";
+      if (sd === "TEAM B") return ra === "home" ? "away" : ra === "away" ? "home" : "";
+      return ra === "home" ? "home-venue" : ra === "away" ? "away-venue" : "";
+    };
+    const out = { summary: null, findings: [] };
+    const list = Array.isArray(rows) ? rows : [];
+    const buckets = {};
+    let totalRows = 0;
+    list.forEach(r => {
+      const m = r && r.m ? r.m : null;
+      if (!r || !m) return;
+      const res = String(m.result || "").toUpperCase();
+      if (res !== "WIN" && res !== "LOSS") return;
+      const band = bandOf(r.line);
+      const venue = venueOf(m.side, r.roleA);
+      if (!band || !venue) return;
+      const lg = String(r.league || "?").toLowerCase();
+      const mk = String(r.mk || "").toLowerCase();
+      const key = lg + "|" + mk + "|line~" + band + "|" + venue;
+      const b = buckets[key] = buckets[key] || { key: key, n: 0, wins: 0, errSum: 0 };
+      b.n++;
+      totalRows++;
+      if (res === "WIN") b.wins++;
+      if (fin(r.p0) && fin(r.actual)) b.errSum += Math.abs(Number(r.p0) - Number(r.actual));
+    });
+    if (!totalRows) return out;
+    const segs = Object.keys(buckets).map(k => {
+      const b = buckets[k];
+      return { key: k, n: b.n, wins: b.wins, winRate: b.wins / b.n, low: wilson(b.wins, b.n, 1.28)[0], high: wilson(b.wins, b.n, 1.28)[1], avgErr: b.errSum / b.n };
+    });
+    const good = segs.filter(s => s.n >= 6 && s.low > 0.55).sort((a, b) => b.winRate - a.winRate).slice(0, 3);
+    const bad = segs.filter(s => s.n >= 6 && s.high < 0.45).sort((a, b) => a.winRate - b.winRate).slice(0, 3);
+    out.summary = { totalRows: totalRows, totalSegments: segs.length, at: (new Date).toISOString() };
+    good.concat(bad).forEach(s => {
+      out.findings.push({
+        sev: s.n >= 10 && (s.winRate >= 0.65 || s.winRate <= 0.35) ? "MED" : "INFO",
+        id: "edge-mine-" + s.key,
+        title: "Edge segment " + s.key + ": " + s.wins + "W in " + s.n + " (" + Math.round(s.winRate * 100) + "%)",
+        detail: (s.winRate >= 0.55 ? "Stronger than usual" : "Weaker than usual") + " in this line band x venue (avg projection error " + s.avgErr.toFixed(2) + " goals). Descriptive only — no gate or config change.",
+        fix: ""
+      });
+    });
+    return out;
+  }
+
+  function ihRestFatigue(rows) {
+    const fin = v => ihStrictFinite(v);
+    const wilson = (w, n, z) => {
+      if (!n) return [0, 1];
+      const p = w / n, d = 1 + z * z / n, c = p + z * z / (2 * n), sd = z * Math.sqrt(Math.max(0, p * (1 - p) / n + z * z / (4 * n * n)));
+      return [Math.max(0, (c - sd) / d), Math.min(1, (c + sd) / d)];
+    };
+    const sideRest = (m, side) => {
+      const sd = String(side || "").toUpperCase();
+      const a = fin(m.restDaysA) ? Number(m.restDaysA) : null, b = fin(m.restDaysB) ? Number(m.restDaysB) : null;
+      if (sd === "HOME" || sd === "TEAM A") return { rest: a, opp: b };
+      if (sd === "AWAY" || sd === "TEAM B") return { rest: b, opp: a };
+      return { rest: null, opp: null };
+    };
+    const out = { summary: null, findings: [] };
+    const list = Array.isArray(rows) ? rows : [];
+    const buckets = {};
+    let totalRows = 0, coverage = 0;
+    list.forEach(r => {
+      const m = r && r.m ? r.m : null;
+      if (!r || !m) return;
+      const res = String(m.result || "").toUpperCase();
+      if (res !== "WIN" && res !== "LOSS") return;
+      if (!fin(r.line) || !fin(r.actual)) return;
+      totalRows++;
+      const side = String(m.side || "?").toUpperCase();
+      const sr = sideRest(m, side);
+      if (sr.rest == null) return;
+      coverage++;
+      const restBucket = sr.rest <= 0 ? "0 (back-to-back)" : sr.rest <= 1 ? "1 day" : sr.rest <= 2 ? "2 days" : "3+ days";
+      const restAdv = sr.opp != null ? (sr.rest - sr.opp) : null;
+      const restKey = restAdv == null ? restBucket : restBucket + (restAdv > 0 ? " +rest" : restAdv < 0 ? " -rest" : " even");
+      const lg = String(r.league || "?").toLowerCase();
+      const mk = String(r.mk || "").toLowerCase();
+      const key = lg + "|" + mk + "|" + restKey;
+      const b = buckets[key] = buckets[key] || { key: key, n: 0, wins: 0, errSum: 0 };
+      b.n++;
+      if (res === "WIN") b.wins++;
+      if (fin(r.p0) && fin(r.actual)) b.errSum += Math.abs(Number(r.p0) - Number(r.actual));
+    });
+    if (!totalRows) return out;
+    const segs = Object.keys(buckets).map(k => {
+      const b = buckets[k];
+      return { key: k, n: b.n, wins: b.wins, winRate: b.wins / b.n, low: wilson(b.wins, b.n, 1.28)[0], high: wilson(b.wins, b.n, 1.28)[1], avgErr: b.errSum / b.n };
+    });
+    const good = segs.filter(s => s.n >= 5 && s.low > 0.55).sort((a, b) => b.winRate - a.winRate).slice(0, 3);
+    const bad = segs.filter(s => s.n >= 5 && s.high < 0.45).sort((a, b) => a.winRate - b.winRate).slice(0, 3);
+    out.summary = { totalRows: totalRows, restCoverage: totalRows ? +(coverage / totalRows).toFixed(3) : 0, at: (new Date).toISOString() };
+    good.concat(bad).forEach(s => {
+      out.findings.push({
+        sev: s.n >= 8 && (s.winRate >= 0.65 || s.winRate <= 0.35) ? "MED" : "INFO",
+        id: "rest-" + s.key,
+        title: "Rest pattern " + s.key + ": " + s.wins + "W in " + s.n + " (" + Math.round(s.winRate * 100) + "%)",
+        detail: (s.winRate >= 0.55 ? "Rest situation favours" : "Rest situation hurts") + " the pick in this bucket (avg projection error " + s.avgErr.toFixed(2) + " goals). Descriptive only.",
+        fix: ""
+      });
+    });
+    return out;
+  }
+
+  function ihStartFinishTendency(rows) {
+    const fin = v => ihStrictFinite(v);
+    const wilson = (w, n, z) => {
+      if (!n) return [0, 1];
+      const p = w / n, d = 1 + z * z / n, c = p + z * z / (2 * n), sd = z * Math.sqrt(Math.max(0, p * (1 - p) / n + z * z / (4 * n * n)));
+      return [Math.max(0, (c - sd) / d), Math.min(1, (c + sd) / d)];
+    };
+    const tendOf = (m, side) => {
+      const sd = String(side || "").toUpperCase();
+      if (sd === "HOME" || sd === "TEAM A") return String(m.startFinishA || "unknown");
+      if (sd === "AWAY" || sd === "TEAM B") return String(m.startFinishB || "unknown");
+      return "unknown";
+    };
+    const out = { summary: null, findings: [] };
+    const list = Array.isArray(rows) ? rows : [];
+    const buckets = {};
+    let totalRows = 0, tendRows = 0;
+    list.forEach(r => {
+      const m = r && r.m ? r.m : null;
+      if (!r || !m) return;
+      const res = String(m.result || "").toUpperCase();
+      if (res !== "WIN" && res !== "LOSS") return;
+      if (!fin(r.line) || !fin(r.actual)) return;
+      totalRows++;
+      const side = String(m.side || "?").toUpperCase();
+      const lg = String(r.league || "?").toLowerCase();
+      const mk = String(r.mk || "").toLowerCase();
+      const tend = tendOf(m, side);
+      if (tend !== "fast-start" && tend !== "strong-finish" && tend !== "balanced") return;
+      tendRows++;
+      const key = lg + "|" + mk + "|" + tend;
+      const b = buckets[key] = buckets[key] || { key: key, n: 0, wins: 0, errSum: 0 };
+      b.n++;
+      if (res === "WIN") b.wins++;
+      if (fin(r.p0) && fin(r.actual)) b.errSum += Math.abs(Number(r.p0) - Number(r.actual));
+    });
+    if (!totalRows) return out;
+    const segs = Object.keys(buckets).map(k => {
+      const b = buckets[k];
+      return { key: k, n: b.n, wins: b.wins, winRate: b.wins / b.n, low: wilson(b.wins, b.n, 1.28)[0], high: wilson(b.wins, b.n, 1.28)[1], avgErr: b.errSum / b.n };
+    });
+    const notable = segs.filter(s => s.n >= 5).sort((a, b) => Math.abs(b.winRate - 0.5) - Math.abs(a.winRate - 0.5)).slice(0, 3);
+    out.summary = { totalRows: totalRows, tendencyCoverage: totalRows ? +(tendRows / totalRows).toFixed(3) : 0, at: (new Date).toISOString() };
+    notable.forEach(s => {
+      if (s.winRate > 0.45 && s.winRate < 0.55) return;
+      out.findings.push({
+        sev: s.n >= 8 && (s.winRate >= 0.65 || s.winRate <= 0.35) ? "MED" : "INFO",
+        id: "tendency-" + s.key,
+        title: "Tendency " + s.key + ": " + s.wins + "W in " + s.n + " (" + Math.round(s.winRate * 100) + "%)",
+        detail: "Picks on " + (s.winRate >= 0.55 ? "fast-start" : "strong-finish") + " teams " + (s.winRate >= 0.55 ? "settle better" : "settle worse") + " in this bucket (avg projection error " + s.avgErr.toFixed(2) + " goals). Descriptive only.",
+        fix: ""
+      });
+    });
+    return out;
+  }
+
   function factLeague(v) {
     const rawLeague = String(v || "unknown").trim();
     try { if (typeof normalizeLeagueKey === "function") { const k = normalizeLeagueKey(rawLeague); if (k) return String(k).toLowerCase().trim(); } } catch (_e) {}
     return rawLeague.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "unknown";
   }
-  let FB = null;
-  function loadFacts(force) {
+  let FB = null;  function loadFacts(force) {
     if (FB && !force && FB.checkedAt && Date.now() - FB.checkedAt < 5000) return FB;
     let raw = "", qRaw = "", key = "", qStoreObj = null;
     try {
@@ -37433,6 +37764,47 @@ function apRICollectCandidate(market, line, league, eventMarketInputs) {
       else polBody += row("Plain engine, unseen games", plain);
     }
     h += sec("policyLab", "Policy lab (line-aware memory + traps)", polBody, "Not run yet.");
+    try {
+      const _nowEdge = Date.now();
+      let _edgeCache = window.__ihEdgeLabLearnerCache;
+      if (!_edgeCache || _nowEdge - _edgeCache.at > 30000) {
+        const edgeRows = labRows();
+        let edgeRelaxed = 0, edgePlays = 0, edgeWins = 0;
+        edgeRows.forEach(r => {
+          if (r.relaxed) edgeRelaxed++;
+          if (r.played) {
+            edgePlays++;
+            if (String(r.baseRes) === "WIN") edgeWins++;
+          }
+        });
+        const edgeFinding = f => '<div class="row watchdog-row"><span><strong>' + esc(f.title || "") + "</strong>" + (f.detail ? '<br><span class="muted">' + esc(f.detail) + "</span>" : "") + '</span><span><span class="tag ' + esc(String(f.sev || "INFO")) + '">' + esc(String(f.sev || "INFO")) + "</span></span></div>";
+        let edgeBody = row("Lab rows", edgeRows.length + " (" + (edgeRows.length - edgeRelaxed) + " strict · " + edgeRelaxed + " relaxed provenance)") + row("Plays graded", edgePlays + " · won " + edgeWins + " (" + (edgePlays ? Math.round(100 * edgeWins / edgePlays) : 0) + "%)");
+        [["Loss forensics (one-goal games & near misses)", typeof ihLossForensics === "function" ? ihLossForensics(edgeRows) : null], ["Matchup profiles (specific pairings)", typeof ihMatchupProfiles === "function" ? ihMatchupProfiles(edgeRows) : null], ["Edge mining (line band × venue)", typeof ihEdgeMining === "function" ? ihEdgeMining(edgeRows) : null], ["Rest & fatigue (back-to-backs)", typeof ihRestFatigue === "function" ? ihRestFatigue(edgeRows) : null], ["Start/finish tendency", typeof ihStartFinishTendency === "function" ? ihStartFinishTendency(edgeRows) : null]].forEach(pair => {
+          const label = pair[0], pack = pair[1];
+          if (!pack) return;
+          const s = pack.summary;
+          let txt = "";
+          if (s) {
+            if (s.plays != null) txt = s.plays + " graded rows · " + Math.round(100 * (s.winRate || 0)) + "% won";
+            else if (s.totalRows != null) txt = s.totalRows + " rows · " + (s.totalMatchups != null ? s.totalMatchups + " matchups" : s.totalSegments != null ? s.totalSegments + " segments" : s.coverage != null ? Math.round(100 * s.coverage) + "% rest coverage" : "");
+          }
+          edgeBody += row(esc(label), txt || "no eligible rows yet") + (pack.findings || []).slice(0, 3).map(edgeFinding).join("");
+        });
+        _edgeCache = window.__ihEdgeLabLearnerCache = {
+          at: _nowEdge,
+          body: edgeBody
+        };
+      }
+      h += sec("edgeLab", "Edge Lab (loss forensics · matchups · line bands · rest · tendencies)", _edgeCache.body + '<button type="button" class="alt" onclick="window.ihEdgeLab&&window.ihEdgeLab.open()">Open full Edge Lab (CLV · unit returns · calibration · auto-pause · line watch)</button>', "No eligible settled rows yet.");
+    } catch (_edgeErr) {}
+    try {
+      const hs = typeof getEngineHealthSnapshot === "function" ? getEngineHealthSnapshot() : null;
+      if (hs) {
+        let ehBody = row("Model health", esc(hs.modelHealth ? String(hs.modelHealth.status || "unknown") : "select a league to evaluate")) + row("Recent log errors / warnings", Number(hs.errorCount || 0) + " / " + Number(hs.warnCount || 0)) + row("localStorage used", (Number(hs.storageBytes || 0) / 1024).toFixed(1) + " KB") + row("Consecutive save failures", String(hs.saveFailureCount || 0)) + row("Tracker volume", Number(hs.settled || 0) + " settled · " + Number(hs.wins || 0) + "W-" + Number(hs.losses || 0) + "L · " + Number(hs.activeCount || 0) + " active") + row("Last retrain pass", hs.lastRetrain ? esc(ihFmt12DateTime(hs.lastRetrain.ts)) + " · after " + hs.lastRetrain.settledCount + " settled" : "never (needs 25+ settled)");
+        if (hs.modelHealth) ehBody += row("Win-rate drift (last 5 vs retained)", hs.modelHealth.drift != null ? (hs.modelHealth.drift >= 0 ? "+" : "") + (100 * hs.modelHealth.drift).toFixed(1) + " pts over " + hs.modelHealth.n + " settled" : "–") + row("Probability calibration", hs.calibration ? "Brier " + Number(hs.calibration.brierScore).toFixed(4) + " · ECE " + Number(hs.calibration.ece).toFixed(4) + " (n " + hs.calibration.n + ")" : "needs 20+ graded probabilities");
+        h += sec("engineHealthLearner", "Engine health (live diagnostics)", ehBody + '<button type="button" class="alt" onclick="typeof toggleTrackerHealthView===&quot;function&quot;&&toggleTrackerHealthView()">Open full Engine Health view</button>', "Health snapshot unavailable.");
+      }
+    } catch (_ehErr) {}
     h += sec("coreLab", "Core Lab (all captured markets · learned offense/defense + L5/L10)", S.core.last ? Object.keys(S.core.last).filter((m) => Object.prototype.hasOwnProperty.call(SID, m)).map((m) => { const r = S.core.last[m]; if (!r) return ""; const appKey = Object.keys(S.core.applied).find(k => k.endsWith("|" + m)); const ap = appKey ? S.core.applied[appKey] : null; return row(m.toUpperCase() + ' <span class="tag ' + (r.status === "PROVEN" ? "PROVEN" : esc(r.status)) + '">' + esc(r.status) + "</span>", esc(r.note) + (r.best ? "<br><span class='muted'>offense " + esc(r.best.wo) + " · H2H cap " + esc(r.best.hc) + " · decay " + esc(r.best.rho) + " · window " + esc(r.best.window) + "</span>" : "") + (ap ? row("Applied scoped setting", "offense " + esc(ap.offense) + " · H2H " + esc(ap.h2h) + " · window " + esc(ap.window)) : "")); }).join("") + (S.core.canary ? row("Canary", "watching next 25 results after a change") : "") : "", "Needs recorded score series; collecting from now on.");
     h += sec("engineDna", "Engine DNA", er ? row("Current era", esc(er.id) + " · " + new Date(er.at).toLocaleDateString()) + (S.probation ? row("Probation", "learned corrections at " + Math.round(S.probation.scale * 100) + "% until " + esc(S.probation.needed) + " new results") : row("Status", "stable")) + (er.diffs.length ? '<div class="muted">Last change: ' + esc(er.diffs.slice(0, 6).join(", ")) + "</div>" : "") + (S.cfgChanges[0] ? '<div class="muted">Last settings change: ' + esc(S.cfgChanges[0].diffs.slice(0, 2).join(" | ")) + "</div>" : "") : "", "Not recorded yet.");
     h += sec("watchdog", "Watchdog (" + S.findings.length + ")", S.findings.map((f) => '<div class="row watchdog-row"><span><strong>' + esc(f.title) + '</strong>' + (f.detail ? '<br><span class="muted">' + esc(f.detail) + "</span>" : "") + (f.fix ? '<div class="watchdog-fix"><b>Suggested action:</b> ' + esc(f.fix) + '</div>' : '') + '</span><span><span class="tag ' + esc(f.sev) + '">' + esc(f.sev) + "</span></span></div>").join(""), "No problems found.");
