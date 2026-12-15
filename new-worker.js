@@ -1683,10 +1683,10 @@ __name(cbParseKv, "cbParseKv");
 function cbNum(v) { const n = Number(v); return Number.isFinite(n) ? n : null; }
 __name(cbNum, "cbNum");
 var CB_MARKET_MAP = {
-  "ice_hockey.moneyline": { sbId: "219", name: "Money Line", group: "ml" },
+  "ice_hockey.winner": { sbId: "219", name: "Money Line", group: "ml" },
   "ice_hockey.handicap": { sbId: "223", name: "Handicap", group: "hcp" },
   "ice_hockey.totals": { sbId: "225", name: "Total", group: "total" },
-  "ice_hockey.team_totals": { sbId: "tt", name: "Team Total", group: "team_total" }
+  "ice_hockey.team_total": { sbId: "tt", name: "Team Total", group: "team_total" }
 };
 __name(CB_MARKET_MAP, "CB_MARKET_MAP");
 /* Cloudbet ice hockey market keys: the engine consumes the four core keys in
@@ -2006,7 +2006,7 @@ function cbDeriveMarkets(out, ev, homeName, awayName) {
 }
 __name(cbDeriveMarkets, "cbDeriveMarkets");
 function cbCountryFromCompKey(key) {
-  const seg = String(key || "").replace(/^ice_hockey-/, "").split("-")[0] || "";
+  const seg = String(key || "").replace(/^ice-hockey-/, "").split("-")[0] || "";
   const map = { usa: "USA", russia: "Russia", sweden: "Sweden", finland: "Finland", czechia: "Czechia", germany: "Germany", switzerland: "Switzerland" };
   if (map[seg]) return map[seg];
   return seg ? seg.charAt(0).toUpperCase() + seg.slice(1) : "International";
