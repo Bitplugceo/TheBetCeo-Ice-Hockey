@@ -6749,7 +6749,7 @@ const STANDALONE_BUILD_MARKER = "ih_engine_standalone_build";
 
  
  
-const WORKER_URL = "https://thebetceo-engine.ridwantunde636.workers.dev/";
+const WORKER_URL = "https://thebetceo-icehockey.ridwantunde636.workers.dev/";
 
  
  
@@ -8110,7 +8110,7 @@ function ihBookmakerFill(parsed, clearMissingQx) {
 
 async function ihFetchSportyLines() {
   var requestToken = ++IH_SPORTY_BET_LINE_REQUEST_SEQ;
-  var base = (typeof WORKER_BASE_URL !== "undefined" && WORKER_BASE_URL) ? WORKER_BASE_URL : "https://thebetceo-engine.ridwantunde636.workers.dev";
+  var base = (typeof WORKER_BASE_URL !== "undefined" && WORKER_BASE_URL) ? WORKER_BASE_URL : "https://thebetceo-icehockey.ridwantunde636.workers.dev";
   var home = String((document.getElementById("teamAName") || {}).value || "").trim(), away = String((document.getElementById("teamBName") || {}).value || "").trim();
   var fixtureOption = String((document.getElementById("fixtureSelect") || {}).value || "");
   var fixtureId = "";
@@ -8326,7 +8326,7 @@ async function ihBookmakerGetListFast(base, force) {
 
 async function ihBookmakerLookup(home, away, startMs, lookupOpts) {
   lookupOpts = lookupOpts || {};
-  var base = (typeof WORKER_BASE_URL !== "undefined" && WORKER_BASE_URL) ? WORKER_BASE_URL : "https://thebetceo-engine.ridwantunde636.workers.dev";
+  var base = (typeof WORKER_BASE_URL !== "undefined" && WORKER_BASE_URL) ? WORKER_BASE_URL : "https://thebetceo-icehockey.ridwantunde636.workers.dev";
   var total = 0, pairs = Array.isArray(home) ? home : [[home, away]], match = null;
   var _srId = ""; try { var _fs = document.getElementById("fixtureSelect"), _fo = _fs && _fs.options[_fs.selectedIndex]; _srId = (_fo && _fo.dataset && (_fo.dataset.srMatchId || "")) || ""; } catch (_eId) {}
   var _force = !!lookupOpts.forceRefresh;
@@ -8359,7 +8359,7 @@ async function ihBookmakerLookup(home, away, startMs, lookupOpts) {
 }
 
 async function ihBookmakerFetchEvent(ev, memKey) {
-  var base = (typeof WORKER_BASE_URL !== "undefined" && WORKER_BASE_URL) ? WORKER_BASE_URL : "https://thebetceo-engine.ridwantunde636.workers.dev";
+  var base = (typeof WORKER_BASE_URL !== "undefined" && WORKER_BASE_URL) ? WORKER_BASE_URL : "https://thebetceo-icehockey.ridwantunde636.workers.dev";
   var _evKey = String(ev.eventId), _evHit = _ihSpEventCache[_evKey], j2;
    
   if (_evHit && Date.now() - _evHit.at < IH_SP_EVENT_TTL) { j2 = _evHit.js; }
@@ -29253,7 +29253,7 @@ const fixtureSelect = document.getElementById("fixtureSelect");
    
   function spCache() { return typeof _ihSpListCache !== "undefined" ? _ihSpListCache : null; }
    
-  function spBase() { return (typeof WORKER_BASE_URL !== "undefined" && WORKER_BASE_URL) ? WORKER_BASE_URL : "https://thebetceo-engine.ridwantunde636.workers.dev"; }
+  function spBase() { return (typeof WORKER_BASE_URL !== "undefined" && WORKER_BASE_URL) ? WORKER_BASE_URL : "https://thebetceo-icehockey.ridwantunde636.workers.dev"; }
    
   function spFresh() { var c = spCache(); return !!(c && Array.isArray(c.events) && Date.now() - c.at < (typeof IH_SP_LIST_TTL !== "undefined" ? IH_SP_LIST_TTL : 300000)); }
    
@@ -29656,7 +29656,7 @@ const fixtureSelect = document.getElementById("fixtureSelect");
 
   async function recheckSaved(dk) {
     if (typeof ihBookmakerJson !== "function") return;
-    var base = (typeof WORKER_BASE_URL !== "undefined" && WORKER_BASE_URL) ? WORKER_BASE_URL : "https://thebetceo-engine.ridwantunde636.workers.dev";
+    var base = (typeof WORKER_BASE_URL !== "undefined" && WORKER_BASE_URL) ? WORKER_BASE_URL : "https://thebetceo-icehockey.ridwantunde636.workers.dev";
     var now = Date.now(), todo = [], reBook = 0, rePrice = 0;
     scopeGames(dk).forEach(function (g) {
       if (!g || (g.status !== "play" && g.status !== "noplay") || hasStarted(g)) return;
@@ -30148,7 +30148,7 @@ function ihBookmakerValidateLiveSelection(g, data) {
 
 
 
-function bookBaseUrl() { return (typeof WORKER_BASE_URL !== "undefined" && WORKER_BASE_URL) ? WORKER_BASE_URL : "https://thebetceo-engine.ridwantunde636.workers.dev"; }
+function bookBaseUrl() { return (typeof WORKER_BASE_URL !== "undefined" && WORKER_BASE_URL) ? WORKER_BASE_URL : "https://thebetceo-icehockey.ridwantunde636.workers.dev"; }
 function legName(g) { return (g && g.home) + " vs " + (g && g.away); }
 function bookIdOf(g) { var k = g && g.best && g.best.book; return String((k && k.eventId) || (g && g.key) || ""); }
 function skipHtmlOf(skipped) { return skipped.length ? '<div class="apMuted" style="padding:6px 0">Not booked (skipped): ' + skipped.map(esc).join(" · ") + "</div>" : ""; }

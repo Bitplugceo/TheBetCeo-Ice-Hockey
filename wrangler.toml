@@ -1,0 +1,19 @@
+name = "thebetceo-icehockey"
+main = "new-worker.js"
+compatibility_date = "2026-12-05"
+workers_dev = true
+
+[triggers]
+crons = ["*/5 * * * *"]
+
+[[durable_objects.bindings]]
+name = "IH_GATE"
+class_name = "IceHockeyGate"
+
+[[r2_buckets]]
+binding = "BRAIN_BUCKET"
+bucket_name = "thebetceobrain"
+
+[[services]]
+binding = "BB_ENGINE"
+service = "bb-engine"
