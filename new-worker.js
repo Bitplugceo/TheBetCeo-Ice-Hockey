@@ -2278,6 +2278,24 @@ async function cbEventRoute(request, url, env) {
     });
     body.rawSubmarketKeys = rawSub;
   }
+  if (url.searchParams.get("rawoutcomes") === "1") {
+    const rawOut = {};
+    Object.keys(ev.markets || {}).sort().forEach(function (mk) {
+      const m = ev.markets[mk] || {};
+      rawOut[mk] = {};
+      Object.keys(m.submarkets || {}).sort().forEach(function (sk) {
+        const sels = (m.submarkets[sk] && m.submarkets[sk].selections) || [];
+        const keys = [];
+        const paramKeys = new Set();
+        sels.forEach(function (s) {
+          if (keys.indexOf(s && s.outcome) < 0) keys.push(s && s.outcome);
+          Object.keys((s && s.params) || {}).forEach(function (pk) { paramKeys.add(pk); });
+        });
+        rawOut[mk][sk] = { outcomes: keys, paramKeys: [...paramKeys] };
+      });
+    });
+    body.rawOutcomeKeys = rawOut;
+  }
   return bbSportyJson(body, 200, sbCacheHeaders(out.cached ? "stale" : "miss", out.cached ? out.ageMs : 0, { "X-Sporty-Upstream": "cloudbet", "X-Sporty-Store": out.cached ? "stale-hit" : "miss" }));
 }
 __name(cbEventRoute, "cbEventRoute");
