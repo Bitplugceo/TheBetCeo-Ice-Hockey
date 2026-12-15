@@ -1616,14 +1616,14 @@ __name(sbRequestTrace, "sbRequestTrace");
    response shapes the engine already consumes, so Edge Lab needs zero changes.
    SportyBet is no longer fetched for lines. */
 var CB_BASE = "https://sports-api.cloudbet.com/pub/v2/odds";
-var CB_CACHE_PREFIX = "cloudbet/v1/";
+var CB_CACHE_PREFIX = "icehockey-cloudbet/v1/";
 var CB_LIST_FRESH_MS = 5 * 60 * 1000;
 var CB_COMP_FRESH_MS = 3 * 60 * 1000;
 var CB_EVENT_FRESH_MS = 60 * 1000;
 var CB_FX_FRESH_MS = 3 * 60 * 1000;
 var CB_STALE_MS = 24 * 60 * 60 * 1000;
 var CB_MAX_COMPS = 12;
-var CB_DEFAULT_COMPS = "icehockey-usa-nhl,icehockey-russia-khl,icehockey-sweden-shl,icehockey-finland-liiga,icehockey-czechia-extraliga,icehockey-germany-del,icehockey-switzerland-nla";
+var CB_DEFAULT_COMPS = "";
 
 function cbCacheKey(kind, id) {
   return CB_CACHE_PREFIX + kind + "/" + id + ".json";
@@ -1683,10 +1683,10 @@ __name(cbParseKv, "cbParseKv");
 function cbNum(v) { const n = Number(v); return Number.isFinite(n) ? n : null; }
 __name(cbNum, "cbNum");
 var CB_MARKET_MAP = {
-  "icehockey.moneyline": { sbId: "219", name: "Money Line", group: "ml" },
-  "icehockey.handicap": { sbId: "223", name: "Handicap", group: "hcp" },
-  "icehockey.totals": { sbId: "225", name: "Total", group: "total" },
-  "icehockey.team_totals": { sbId: "tt", name: "Team Total", group: "team_total" }
+  "ice_hockey.moneyline": { sbId: "219", name: "Money Line", group: "ml" },
+  "ice_hockey.handicap": { sbId: "223", name: "Handicap", group: "hcp" },
+  "ice_hockey.totals": { sbId: "225", name: "Total", group: "total" },
+  "ice_hockey.team_totals": { sbId: "tt", name: "Team Total", group: "team_total" }
 };
 __name(CB_MARKET_MAP, "CB_MARKET_MAP");
 /* Cloudbet ice hockey market keys: the engine consumes the four core keys in
@@ -1968,7 +1968,7 @@ function cbDeriveMarkets(out, ev, homeName, awayName) {
     if (h1 != null) pushTotal("68", "1st half - total", h1);
   }
   if (!has("225")) {
-    let ft = disabledMid("icehockey.totals", "total", null);
+    let ft = disabledMid("ice_hockey.totals", "total", null);
     if (ft == null && qm[1] != null && qm[2] != null && qm[3] != null && qm[4] != null) ft = qm[1] + qm[2] + qm[3] + qm[4];
     if (ft == null) {
       const h1Row = out.filter(function (r) { return String(r.id) === "68"; })[0];
@@ -1979,7 +1979,7 @@ function cbDeriveMarkets(out, ev, homeName, awayName) {
     if (ft != null) pushTotal("225", "Total", ft);
   }
   if (!has("223")) {
-    let hcp = disabledMid("icehockey.handicap", "handicap", null);
+    let hcp = disabledMid("ice_hockey.handicap", "handicap", null);
     if (hcp == null && ttH != null && ttA != null) hcp = -(ttH - ttA);
     if (Number.isFinite(hcp)) {
       out.push({
@@ -2006,7 +2006,7 @@ function cbDeriveMarkets(out, ev, homeName, awayName) {
 }
 __name(cbDeriveMarkets, "cbDeriveMarkets");
 function cbCountryFromCompKey(key) {
-  const seg = String(key || "").replace(/^icehockey-/, "").split("-")[0] || "";
+  const seg = String(key || "").replace(/^ice_hockey-/, "").split("-")[0] || "";
   const map = { usa: "USA", russia: "Russia", sweden: "Sweden", finland: "Finland", czechia: "Czechia", germany: "Germany", switzerland: "Switzerland" };
   if (map[seg]) return map[seg];
   return seg ? seg.charAt(0).toUpperCase() + seg.slice(1) : "International";
@@ -2032,7 +2032,7 @@ async function cbAggregate(env, rawComps, fresh) {
     const now = Date.now();
     const dates = [cbUtcDate(now - 864e5), cbUtcDate(now), cbUtcDate(now + 864e5), cbUtcDate(now + 2 * 864e5)];
     const results = await Promise.all(dates.map(function (d) {
-      return cbFetch(env, "/fixtures?sport=icehockey&date=" + d, cbCacheKey("fx", d), fresh ? 1 : CB_FX_FRESH_MS, CB_STALE_MS);
+      return cbFetch(env, "/fixtures?sport=ice_hockey&date=" + d, cbCacheKey("fx", d), fresh ? 1 : CB_FX_FRESH_MS, CB_STALE_MS);
     }));
     const byComp = {};
     const errors = [];
@@ -2166,6 +2166,19 @@ function cbEventFromCloudbet(e, compInfo) {
   };
 }
 __name(cbEventFromCloudbet, "cbEventFromCloudbet");
+
+/* Cloudbet catalog diagnostics: read-only provider listings used to verify the
+   hockey sport and competition keys and, later, the market catalog. */
+async function cbCatalogRoute(request, url, env) {
+  if (request.method !== "GET") return bbSportyJson({ ok: false, error: "method_not_allowed", provider: "cloudbet" }, 405, BB_SPORTY_CORS);
+  const sport = String(url.searchParams.get("sport") || "").trim();
+  const path = sport ? "/competitions/" + encodeURIComponent(sport) : "/sports";
+  const r = await cbFetch(env, path, cbCacheKey("cat", sport || "sports"), 0, 0);
+  if (r.error) return bbSportyJson({ ok: false, error: r.error, detail: r.detail || null, status: r.status || null, provider: "cloudbet" }, 502, BB_SPORTY_CORS);
+  return bbSportyJson({ ok: true, provider: "cloudbet", path: path, cached: !!r.cached, data: r.body }, 200, BB_SPORTY_CORS);
+}
+__name(cbCatalogRoute, "cbCatalogRoute");
+
 async function cbListRoute(request, url, env) {
   const t0 = Date.now();
   const page = Math.min(40, Math.max(1, parseInt(url.searchParams.get("page") || "1", 10) || 1));
@@ -2306,6 +2319,7 @@ __name(cbEventsBatchRoute, "cbEventsBatchRoute");
 
 async function bbSportyRoute(request, url, env, ctx) {
   const p = url.pathname;
+  if (p === "/sporty/catalog") return cbCatalogRoute(request, url, env);
   if (p === "/sporty/booking") return bbSportyBookingRoute(request, url, env);
   if (p === "/sporty/book") return bbSportyBookRoute(request, env);
   if (p === "/sporty/cache-status") return sbCacheStatusRoute(request, url, env);
