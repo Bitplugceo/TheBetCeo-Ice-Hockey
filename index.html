@@ -41755,10 +41755,10 @@ lvWire();
   }
   function catalogStatusText(status, count) {
     status = status || {};
-    if (status.stale) return "⚠ Showing " + count + " saved Sportradar competitions because the latest catalogue refresh failed. " + String(status.error || "") + " ESPN is not connected in this build.";
-    if (status.failed) return "⚠ " + count + " competitions discovered; catalogue is PARTIAL (" + status.succeeded + "/" + status.requested + " discovery requests succeeded). Missing competitions are possible. ESPN is not connected in this build.";
-    if (status.complete) return "✓ " + count + " competitions returned by all configured Sportradar discovery requests. This is provider coverage, not a guarantee of every league worldwide. ESPN is not connected in this build.";
-    return count + " competitions returned by Sportradar. Coverage status not fully verified. ESPN is not connected in this build.";
+    if (status.stale) return "⚠ Showing " + count + " saved Sportradar competitions because the latest catalogue refresh failed. " + String(status.error || "") + "";
+    if (status.failed) return "⚠ " + count + " competitions discovered; catalogue is PARTIAL (" + status.succeeded + "/" + status.requested + " discovery requests succeeded). Missing competitions are possible.";
+    if (status.complete) return "✓ " + count + " competitions returned by all configured Sportradar discovery requests. This is provider coverage, not a guarantee of every league worldwide.";
+    return count + " competitions returned by Sportradar. Coverage status not fully verified.";
   }
   function renderLeagueOptions(select, rows) {
     const oldValue = String(select.value || "");
@@ -41892,6 +41892,8 @@ lvWire();
     const events = all.filter(function (event) {
       if (localDateKeyFromTimestamp(event.startTimestamp) !== localDate) return false;
       const finished = event.status.type === "finished";
+      const started = event.status.type === "inprogress" || (!finished && event.startTimestamp * 1000 <= Date.now());
+      if (started) return false;
       if (finished && !(localDate < todayKey)) return false;
       if (event.status.type === "canceled" || event.status.type === "postponed") return false;
       return !!(event.homeTeam.name && event.awayTeam.name);
@@ -42351,14 +42353,14 @@ lvWire();
     return { name, marketKey: key, line: null, proj, projection: proj, edge: NaN, side: "", winProbability: NaN,
       lossProbability: NaN, pushProbability: NaN, confidence: "", confidenceGrade: "", confidenceDisplay: "—",
       pick: "LINE UNAVAILABLE", displayPick: "LINE UNAVAILABLE", predictionText: "LINE UNAVAILABLE",
-      noPlayReason: reason || "No verified line was returned by an authorised ESPN/Sportradar odds adapter.",
+      noPlayReason: reason || "No verified line was returned by the Cloudbet line feed for this game.",
       whyPick: "The market calculation is available, but the bookmaker line is not. No line is invented.", trackable: false, isLock: false, fullModel: true, modelId: MODEL_ID };
   }
 
   // Handicap line is always Team A's (home) line, e.g. -1.5 means Team A gives 1.5 goals.
   function handicapPick(model, line, teamA, teamB) {
     if (!Number.isFinite(line)) return missingLinePick("handicap", "Handicap", model.lamH - model.lamA,
-      "Handicap line unavailable from the configured ESPN/Sportradar odds feed.");
+      "Handicap line unavailable from the Cloudbet line feed.");
     const margins = new Map();
     for (let h = 0; h < model.pH.length; h++) for (let a = 0; a < model.pA.length; a++) {
       const prob = model.pH[h] * model.pA[a]; if (prob < 1e-14) continue;
@@ -42430,77 +42432,6 @@ lvWire();
   }
 
 
-// ESPN/Sportradar market-line adapter contract. The existing Sportradar Gismo stats feed is not an odds feed.
-// An authorised backend may register window.ihSportradarOddsForEvent or window.ihESPNOddsForEvent.
-// Required response: {ok:true,provider:"Sportradar"|"ESPN",eventId,homeTeam,awayTeam,asOf,
-// settlement:{totalGoals:"regulation",firstPeriod:"period1",teamTotals:"regulation",handicap:"including_ot_so",winner:"including_ot_so"},
-// markets:{totalGoalsLine,firstPeriodGoalsLine,homeTeamTotalLine,awayTeamTotalLine,homeHandicapLine}}.
-// Settlement labels are mandatory: reject any odds snapshot whose period rules do not match the model.
-async function ihAutoFetchHockeyMarketLines() {
-  const status = document.getElementById("marketAutoStatus");
-  const say = (msg, warning) => { if(status){ status.textContent=msg; status.style.color=warning?"#b45309":"var(--muted)"; status.style.display=msg?"block":"none"; } };
-  const put = (id,value) => { const el=document.getElementById(id); if(!el)return; const valid=value!==null&&value!==undefined&&value!==""&&Number.isFinite(Number(value)); el.value=valid?String(Number(value)):""; el.dispatchEvent(new Event("input",{bubbles:true})); };
-  const meta = typeof getCurrentFixtureMeta === "function" ? (getCurrentFixtureMeta() || {}) : {};
-  const eventId=String(meta.eventId||meta.fixtureId||meta.gameId||"");
-  const teamA=String(document.getElementById("teamAName")?.value||"").trim(), teamB=String(document.getElementById("teamBName")?.value||"").trim();
-  const ids=["ftMarket","p1Market","teamAMarket","teamBMarket","handicapMarket"];
-  if(!eventId||!teamA||!teamB){ ids.forEach(id=>put(id,"")); say("Select a verified match before requesting odds lines.",true); return {ok:false,reason:"fixture identity unavailable"}; }
-  const adapters=[];
-  if(typeof window.ihSportradarOddsForEvent==="function") adapters.push({provider:"Sportradar",fn:window.ihSportradarOddsForEvent});
-  if(typeof window.ihESPNOddsForEvent==="function") adapters.push({provider:"ESPN",fn:window.ihESPNOddsForEvent});
-  if(!adapters.length){ ids.forEach(id=>put(id,"")); window.__ihMarketOddsSnapshot=null; say("No authorised ESPN/Sportradar odds adapter is connected. Sportradar Gismo currently supplies match/statistics data, not bookmaker lines; ESPN score feeds do not provide a verified hockey odds feed here. Lines are unavailable, not guessed.",true); return {ok:false,reason:"odds adapter not connected"}; }
-  const norm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
-  let failure="No provider returned a verifiable market snapshot.";
-  for(const adapter of adapters){
-    try{
-      const r=await adapter.fn({eventId,competitionId:meta.competitionId||meta.tournamentId||null,seasonId:meta.seasonId||null,teamA,teamB,homeId:meta.homeId||null,awayId:meta.awayId||null});
-      if(!r||r.ok===false||!r.markets){failure=adapter.provider+" returned no markets.";continue;}
-      if(String(r.eventId||"")!==eventId){failure=adapter.provider+" event ID did not match selected match.";continue;}
-      const h=norm(r.homeTeam),a=norm(r.awayTeam),direct=h===norm(teamA)&&a===norm(teamB),reverse=h===norm(teamB)&&a===norm(teamA);
-      if(!direct&&!reverse){failure=adapter.provider+" team identity did not match selected match.";continue;}
-      const timestamp=Date.parse(r.asOf||r.updatedAt||"");
-      if(!Number.isFinite(timestamp)||Date.now()-timestamp>15*60*1000||timestamp>Date.now()+2*60*1000){failure=adapter.provider+" odds timestamp is stale or missing.";continue;}
-      const st=r.settlement||{};
-      if(String(st.totalGoals||"").toLowerCase()!=="regulation" || String(st.firstPeriod||"").toLowerCase()!=="period1" ||
-         String(st.teamTotals||"").toLowerCase()!=="regulation" || String(st.handicap||"").toLowerCase()!=="including_ot_so" ||
-         String(st.winner||"").toLowerCase()!=="including_ot_so") {
-        failure=adapter.provider+" did not confirm the required settlement rules (regulation totals/team totals; period-one total; handicap/winner including OT/SO). All lines remain unavailable.";
-        continue;
-      }
-      const m=r.markets, homeTotal=direct?m.homeTeamTotalLine:m.awayTeamTotalLine, awayTotal=direct?m.awayTeamTotalLine:m.homeTeamTotalLine;
-      const homeHandicap=m.homeHandicapLine==null||m.homeHandicapLine===""?NaN:Number(m.homeHandicapLine);
-      put("ftMarket",m.totalGoalsLine); put("p1Market",m.firstPeriodGoalsLine); put("teamAMarket",homeTotal); put("teamBMarket",awayTotal); put("handicapMarket",Number.isFinite(homeHandicap)?(direct?homeHandicap:-homeHandicap):NaN);
-      const complete=[m.totalGoalsLine,m.firstPeriodGoalsLine,homeTotal,awayTotal,homeHandicap].every(v=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v)));
-      window.__ihMarketOddsSnapshot={provider:adapter.provider,eventId,asOf:timestamp,complete,markets:m};
-      say(adapter.provider+" odds snapshot identity/time verified · "+(complete?"all five lines returned":"partial markets; missing lines remain blank")+" · "+new Date(timestamp).toLocaleTimeString(),!complete);
-      return {ok:true,partial:!complete,provider:adapter.provider,asOf:timestamp};
-    }catch(e){failure=adapter.provider+": "+String(e&&e.message||e);}
-  }
-  ids.forEach(id=>put(id,"")); window.__ihMarketOddsSnapshot=null; say(failure+" Previous lines cleared to prevent stale-line reuse.",true); return {ok:false,reason:failure};
-}
-window.ihAutoFetchHockeyMarketLines=ihAutoFetchHockeyMarketLines;
-
-// Refresh live market snapshots while a fixture is selected. The timer itself is local;
-// external requests are made only when an explicitly configured, authorised adapter exists.
-function ihStartHockeyOddsLinePolling() {
-  try { if (window.__ihOddsRefreshTimer) clearInterval(window.__ihOddsRefreshTimer); } catch (_e) {}
-  window.__ihOddsRefreshTimer = setInterval(function () {
-    if (document.hidden || window.__engineRunInProgress) return;
-    if (typeof window.ihSportradarOddsForEvent !== "function" && typeof window.ihESPNOddsForEvent !== "function") return;
-    const meta = typeof getCurrentFixtureMeta === "function" ? (getCurrentFixtureMeta() || {}) : {};
-    if (!String(meta.eventId || meta.fixtureId || meta.gameId || "")) return;
-    Promise.resolve(ihAutoFetchHockeyMarketLines()).catch(function (e) {
-      try { engineDebug("Automatic hockey odds refresh failed", { error: String(e && e.message || e) }); } catch (_x) {}
-    });
-  }, 60000);
-}
-ihStartHockeyOddsLinePolling();
-document.addEventListener("visibilitychange", function () {
-  if (!document.hidden && !window.__engineRunInProgress &&
-      (typeof window.ihSportradarOddsForEvent === "function" || typeof window.ihESPNOddsForEvent === "function")) {
-    Promise.resolve(ihAutoFetchHockeyMarketLines()).catch(function () {});
-  }
-});
 
   // ---- reading the form --------------------------------------------------------------------
   function readInputs() {
@@ -42526,7 +42457,7 @@ document.addEventListener("visibilitychange", function () {
     picks.forEach(function (p) {
       const play = !!p.confidence;
       const projTxt = Number.isFinite(Number(p.proj)) ? (p.marketKey === "winner" || p.marketKey === "handicap" ? "Δ " + f1(p.proj) + " goals" : p.marketKey === "winner_total" ? pct(p.proj) : f1(p.proj)) : "—";
-      const edgeTxt = Number.isFinite(Number(p.edge)) ? ((p.edge >= 0 ? "+" : "") + Number(p.edge).toFixed(1) + " pts") : "—";
+      const edgeTxt = Number.isFinite(Number(p.edge)) ? ((p.edge >= 0 ? "+" : "") + Number(p.edge).toFixed(1) + " goals") : "—";
       const cls = !play ? "pred-noplay" : (p.marketKey === "winner" ? (p.side === "home" ? "pred-home" : "pred-away") : p.marketKey === "handicap" ? (p.side === "TEAM_A" ? "pred-home" : "pred-away") : p.marketKey === "winner_total" ? (String(p.side).startsWith("HOME") ? "pred-home" : "pred-away") : (p.side === "Over" ? "pred-over" : "pred-under"));
       html += "<tr><td>" + esc(p.name) + "</td><td>" + projTxt + "</td><td>" + edgeTxt + "</td><td class=\"" + (play ? getConfidenceClass(p.confidence) : "conf-none") + "\">" + esc(p.confidence || "—") + "</td>" +
         "<td class=\"" + cls + "\" title=\"" + esc(play ? p.whyPick : p.noPlayReason) + "\">" + esc(p.pick) + (play ? "<small class=\"muted-note\">" + pct(p.winProbability) + "</small>" : "") + "</td></tr>";
@@ -42744,7 +42675,6 @@ document.addEventListener("visibilitychange", function () {
       if (!window.isIceHockeyLeague(league)) return fail("Select an ice hockey league first.", "no-league");
       const home = String(byId("teamAName") && byId("teamAName").value || "").trim(), away = String(byId("teamBName") && byId("teamBName").value || "").trim();
       if (!home || !away) return fail("Enter both team names first.", "no-teams");
-      await ihAutoFetchHockeyMarketLines();
       const rd = readInputs();
       if (rd.errs.length) return fail("Fix the highlighted lists: " + rd.errs.join("; "), "bad-lists");
       const inp = rd.inp;
@@ -42802,11 +42732,6 @@ document.addEventListener("visibilitychange", function () {
     }
   }
   window.runEngine = runEngine;
-  const fixtureSelectForOdds = byId("fixtureSelect");
-  if (fixtureSelectForOdds) fixtureSelectForOdds.addEventListener("change", function () {
-    ihStartHockeyOddsLinePolling();
-    Promise.resolve().then(() => ihAutoFetchHockeyMarketLines()).catch(function (e) { try { engineDebug("Automatic ESPN/Sportradar odds fetch failed", { error: String(e && e.message || e) }); } catch (_) {} });
-  });
   window.iceHockeyModel = { id: MODEL_ID, config: CFG, buildModel: buildModel, runModel: runModel, overUnder: overUnder, pmf: pmf, leagueStatsFromRows: leagueStatsFromRows };
 })();
 </script>
@@ -44797,15 +44722,15 @@ window.ihEvPromotions = {
     if (row.quality === STATUS.QUARANTINED) out.findings.push({ label: "CONFIRMED_CAUSE", cause: "record failed a hard integrity check: " + row.qualityReasons.join(", ") });
     if (row.seriesDepth > 0 && row.seriesDepth < WINDOW) out.findings.push({ label: "POSSIBLE_CAUSE", cause: "prediction used only " + row.seriesDepth + " historical games (Last-10 incomplete)" });
     if (!row.series) out.findings.push({ label: "DATA_MISSING", cause: "no captured input series for this market" });
-    if (scopeSd && Math.abs(resid) <= scopeSd) out.findings.push({ label: "NO_EVIDENCE", cause: "miss within one typical error (" + round(scopeSd, 1) + " pts): ordinary variance, not proof the settings were wrong" });
-    if (scopeSd && Math.abs(resid) > 2 * scopeSd) out.findings.push({ label: "POSSIBLE_CAUSE", cause: "outlier game (" + round(Math.abs(resid) / scopeSd, 1) + " typical errors): check lineup, overtime and pace" });
+    if (scopeSd && Math.abs(resid) <= scopeSd) out.findings.push({ label: "NO_EVIDENCE", cause: "miss within one typical error (" + round(scopeSd, 1) + " goals): ordinary variance, not proof the settings were wrong" });
+    if (scopeSd && Math.abs(resid) > 2 * scopeSd) out.findings.push({ label: "POSSIBLE_CAUSE", cause: "outlier game (" + round(Math.abs(resid) / scopeSd, 1) + " typical errors): check lineup, overtime and shot volume" });
     if (isFinite(scopeBias) && biasCI && (biasCI[0] > 0 || biasCI[1] < 0) && Math.sign(scopeBias) === Math.sign(resid)) {
-      out.findings.push({ label: "CONFIRMED_CAUSE", cause: "systematic scope bias: this league/market under-projects by " + round(scopeBias, 2) + " pts on average (CI excludes zero)" });
+      out.findings.push({ label: "CONFIRMED_CAUSE", cause: "systematic scope bias: this league/market under-projects by " + round(scopeBias, 2) + " goals on average (CI excludes zero)" });
     }
     if (row.line !== null && Math.abs(row.actual - row.line) < Math.abs(row.actual - row.projection) && Math.abs(row.projection - row.line) >= 3) {
       out.findings.push({ label: "POSSIBLE_CAUSE", cause: "the bookmaker line was closer to the result than the model: the market may have priced information the model lacks" });
     }
-    out.findings.push({ label: "DATA_MISSING", cause: "possessions, shooting splits, turnovers, rebounds, free throws and lineups are not captured, so pace/efficiency causes cannot yet be tested" });
+    out.findings.push({ label: "DATA_MISSING", cause: "shots on goal, shooting percentages, penalty minutes, faceoffs and lineups are not captured, so shot-volume/efficiency causes cannot yet be tested" });
     return out;
   }
 
@@ -45039,12 +44964,12 @@ window.ihEvPromotions = {
     var ev = entry.evidence || {};
     if (entry.kind === "threshold") {
       return "Edge threshold for " + entry.scope + " changed " + (entry.previous == null ? "(table)" : entry.previous) + " -> " + entry.value +
-        " pts: validation ROI " + (ev.validationRoi != null ? (ev.validationRoi * 100).toFixed(1) + "%" : "?") + " on " + (ev.validationN || "?") + " unseen plays at real prices, forward ROI " +
+        " goals: validation ROI " + (ev.validationRoi != null ? (ev.validationRoi * 100).toFixed(1) + "%" : "?") + " on " + (ev.validationN || "?") + " unseen plays at real prices, forward ROI " +
         (ev.forwardRoi != null ? (ev.forwardRoi * 100).toFixed(1) + "%" : "?") + ".";
     }
     var c = entry.cfg || {};
     return "Projection blend for " + entry.scope + " set to Last-" + c.window + ", offence weight " + c.wOff + ", H2H cap " + c.hCap + ", recency lambda " + (c.lam || 0) +
-      ": cut absolute error by " + (ev.valDelta != null ? Math.abs(ev.valDelta).toFixed(2) : "?") + " pts per game on " + (ev.valN || "?") + " unseen games (95% CI " +
+      ": cut absolute error by " + (ev.valDelta != null ? Math.abs(ev.valDelta).toFixed(2) : "?") + " goals per game on " + (ev.valN || "?") + " unseen games (95% CI " +
       (ev.valCI ? ev.valCI.join(" to ") : "?") + ", Holm p=" + (ev.pHolm != null ? ev.pHolm : "?") + ") and held on " + (ev.forwardN || "?") + " later games.";
   }
   function advancePromotions(prev, experiments, rows, opts) {
@@ -45436,7 +45361,7 @@ function cardHtml() {
     (r.shadowVeto ? "<br><b>Brain veto (shadow):</b> " + r.shadowVeto.flagged + " picks flagged · vetoed picks hit " + pct(r.shadowVeto.hitRate) + " · " + esc(r.shadowVeto.verdict) : "") + "</div></details>";
   var par = r.replayParity || {};
   html += '<details style="margin-top:6px"><summary style="cursor:pointer;font-weight:800">Replay parity</summary><div style="font-size:11px;margin-top:4px">' +
-    Object.keys(par).map(function (k) { return esc(k) + ": " + pct(par[k].rate) + " of " + par[k].n + " stored projections reproduced within " + par[k].tolerance + " pts (median gap " + par[k].medianAbsDiff + ")"; }).join("<br>") +
+    Object.keys(par).map(function (k) { return esc(k) + ": " + pct(par[k].rate) + " of " + par[k].n + " stored projections reproduced within " + par[k].tolerance + " goals (median gap " + par[k].medianAbsDiff + ")"; }).join("<br>") +
     '<br><span style="color:#99a8ba">Experiments use delta replay, so live adjustments the replica does not model are kept exactly as they were.</span></div></details>';
   html += '<details style="margin-top:6px"><summary style="cursor:pointer;font-weight:800">Teams the engine struggles with (shrunk)</summary><div style="font-size:11px;margin-top:4px">' +
     (r.teamMarketMemory || []).slice(0, 15).map(function (t) { return esc(t.league + " · " + t.team + " · " + t.market + " · " + (t.side || "")) + ": " + t.wins + "/" + t.n + " (shrunk " + pct(t.shrunkRate) + " vs league " + pct(t.leagueRate) + ")"; }).join("<br>") + "</div></details>";
