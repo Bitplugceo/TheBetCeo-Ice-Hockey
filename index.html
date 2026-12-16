@@ -6324,7 +6324,7 @@ const IH_LOCK_REGISTRY = Object.freeze([
      every open; a storage flag alone no longer unlocks. Until the secret exists the Worker
      answers configured:false and the local hash lock below stays in force. */
   const LOCK_TOKEN_KEY = "IH_LOCK_TOKEN_V2";
-  const lockBase = (typeof WORKER_BASE_URL === "string" && WORKER_BASE_URL) ? WORKER_BASE_URL.replace(/\/+$/, "") : "";
+  const lockBase = ((typeof WORKER_BASE_URL === "string" && WORKER_BASE_URL) ? WORKER_BASE_URL : "https://thebetceo-icehockey.ridwantunde636.workers.dev").replace(/\/+$/, "");
   const lockSub = overlay ? overlay.querySelector(".engine-lock-sub") : null;
   function lockLegacySessionValid() {
     const unlockedAt = parseInt(safeStorage.getItem(UNLOCK_TS_KEY) || "0", 10);
