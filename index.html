@@ -14557,11 +14557,13 @@ async function _saveTrackerStateToLocalUnsafe() {
     if (!storedPayload || storedPayload !== writeResult) {
       throw new Error("Tracker persistence verification failed: read-back differs from the representation committed by storage.");
     }
+    try { ihPersistMark("local", true, "", { picks: (AppState.tracker.state.activePicks || []).length + (AppState.tracker.state.archivedPicks || []).length }); } catch (_pm) {}
      
      
     return true;
   } catch (err) {
     console.error("[IH Engine] saveTrackerStateToLocal async failed", err);
+    try { ihPersistMark("local", false, err && err.message || err); } catch (_pm) {}
     engineDebug("CRITICAL: Local storage failed. Data loss imminent.", String(err));
      
     triggerGlobalEngineAlert(
@@ -18985,6 +18987,7 @@ async function pushTrackerStateToServer(state, isExit = false) {
       keepalive: !!isExit,
     });
      
+    ihPersistMark("push", !!res.ok, "HTTP " + res.status);
     if (!res.ok) {
       if (res.status === 409) g_ihTk3Mode = null;
       trackerDebug("Cloudflare push rejected: " + res.status + " — local copy preserved");
@@ -19005,6 +19008,7 @@ async function pushTrackerStateToServer(state, isExit = false) {
       errMsg.includes("aborted") ||
       errMsg.includes("timeout");
     g_trackerSaveFailureCount = (g_trackerSaveFailureCount || 0) + 1;
+    try { ihPersistMark("push", false, err && err.message || err); } catch (_pm) {}
      
     if (!isExit && g_trackerSaveFailureCount <= 2 && !isNetworkError) {
       const delay = Math.min(1500 * Math.pow(2, g_trackerSaveFailureCount), 20000);
@@ -19346,6 +19350,26 @@ var g_ihTk3Stats = { manifestFetches: 0, fullDownloads: 0, chunkRequests: 0, chu
  
  
 try { window.__ihTk3Stats = g_ihTk3Stats; } catch (_e) {}
+/* [IH-TN-UI] tennis Engine Health "Tracker Persistence": what the last local save, worker pull and worker push did */
+var g_ihPersist = { local: { ok: null, at: 0, picks: 0, err: "" }, pull: { ok: null, at: 0, err: "" }, push: { ok: null, at: 0, err: "" } };
+function ihPersistMark(kind, ok, err, extra) { try { g_ihPersist[kind] = Object.assign({ ok: !!ok, at: Date.now(), err: ok ? "" : String(err || "").slice(0, 80) }, extra || {}); } catch (_e) {} }
+try { window.__ihPersist = g_ihPersist; } catch (_e) {}
+function ihPersistSectionHtml() {
+  try {
+    const P = g_ihPersist, t = (ms) => (ms ? safeText(ihFmt12DateTime(ms)) : "never");
+    const st = (o) => (o.ok === null ? "—" : o.ok ? "OK" : "FAIL");
+    const sub = (o) => t(o.at) + (o.ok === false && o.err ? " · " + safeText(o.err) : "");
+    const mem = (AppState.tracker.state.activePicks || []).length + (AppState.tracker.state.archivedPicks || []).length;
+    const atRisk = P.local.ok === false || P.push.ok === false || !!g_ihTrackerSyncError;
+    const ms = (n, v, s2) => `<div class="tracker-mini-stat"><div class="name">${n}</div><div class="value">${v}</div><div class="sub">${s2}</div></div>`;
+    return `<div class="tracker-analytics-section"><div class="tracker-analytics-section-head"><div class="tracker-analytics-section-title">Tracker Persistence</div><div class="tracker-analytics-section-meta">${atRisk ? "AT RISK" : "SAVED"}</div></div><div class="tracker-analytics-section-body"><div class="tracker-mini-stat-grid">` +
+      ms("Local save", st(P.local), P.local.ok === false ? safeText(P.local.err || "failed") : "last " + t(P.local.at)) +
+      ms("Stored = memory", P.local.ok === null ? "—" : P.local.ok && P.local.picks === mem ? "YES" : P.local.ok ? "CHANGED" : "NO", P.local.ok ? P.local.picks + " picks, read back after saving" + (P.local.picks !== mem ? " · " + mem + " in memory now" : "") : "not checked yet") +
+      ms("Worker pull", st(P.pull), sub(P.pull)) +
+      ms("Worker push", st(P.push), sub(P.push)) +
+      `</div></div></div>`;
+  } catch (_e) { return ""; }
+}
  
 function ihTk3Day(p) {
   const s = String((p && (p.createdAt || p.eventDate)) || "");
@@ -19473,7 +19497,10 @@ function ihTk3CachedStateFrom(cache) {
  
 async function ihTk3GetManifest() {
   g_ihTk3Stats.manifestFetches++;
-  const { res, data } = await fetchTrackerJson(IH_TK3_BASE + "/manifest", { method: "GET", mode: "cors", credentials: "omit", cache: "no-store", headers: getTrackerHeaders(false) });
+  let res, data;
+  try { ({ res, data } = await fetchTrackerJson(IH_TK3_BASE + "/manifest", { method: "GET", mode: "cors", credentials: "omit", cache: "no-store", headers: getTrackerHeaders(false) })); }
+  catch (_pe) { ihPersistMark("pull", false, _pe && _pe.message || _pe); throw _pe; }
+  ihPersistMark("pull", !!res.ok, "HTTP " + res.status);
    
   if (!res.ok || !data || data.v !== 3 || data.notMigrated || typeof data.chunks !== "object") {
     g_ihTk3Mode = "legacy";
@@ -19757,6 +19784,7 @@ async function ihTk3PushDelta(state, isExit) {
     const { res, data } = await fetchTrackerJson(IH_TK3_BASE + "/delta", { method: "POST", body: JSON.stringify(body), headers: getTrackerHeaders(true), keepalive: !!isExit });
     if (res.status === 409 && data && data.error === "not_migrated") { g_ihTk3Mode = "legacy"; return null; }
      
+    ihPersistMark("push", !!(res.ok && data && data.ok), "HTTP " + res.status + " " + ((data && data.error) || ""));
     if (!res.ok || !data || !data.ok) {
       g_ihTk3Stats.lastError = "HTTP " + res.status + " " + ((data && data.error) || "");
       ihSetTrackerSyncError("server rejected the upload (HTTP " + res.status + ")");
@@ -21969,6 +21997,7 @@ function renderHealthDashboardPanel() {
           </div>
         </div>
       </div>
+      ${ihPersistSectionHtml()}
       <div class="tracker-analytics-section">
         <div class="tracker-analytics-section-head">
           <div class="tracker-analytics-section-title">Last Retraining Pass</div>
