@@ -5245,6 +5245,29 @@ async function ihsSnapEvent(env, rawId, now) {
   return { status: 200, ageMs: ageMs, body: { bizCode: 10000, ok: true, route: "/sporty/event", provider: "sportybet-snapshot", data: data, markets: markets, marketsUnavailable: !markets.length,
     stale: ageMs > 15 * 60e3, staleAgeMs: ageMs > 15 * 60e3 ? ageMs : 0, quoteAgeMs: ageMs, quoteFetchedAt: Number(idx.at) || now, snapshotAt: idx.at, partial: !!idx.partial, at: Date.now() } };
 }
+function ihsNameKey(h, a) { const n = function (x) { return String(x || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, ""); }; return n(h) + "|" + n(a); }
+async function ihsMixedList(request, url, env, now) {
+  const res = await cbListRoute(request, url, env);
+  if (!res || res.status !== 200) return res;
+  const js = await res.json(), snap = await ihsRead(env, "snap.json");
+  const byName = {};
+  (snap && snap.events || []).forEach(function (e) { if (e.estimateStartTime > now) (byName[ihsNameKey(e.homeTeamName, e.awayTeamName)] = byName[ihsNameKey(e.homeTeamName, e.awayTeamName)] || []).push(e); });
+  let matched = 0;
+  const swap = function (e) {
+    const c = byName[ihsNameKey(e && e.homeTeamName, e && e.awayTeamName)];
+    const t = Number(e && e.estimateStartTime) || 0;
+    const hit = c && c.filter(function (x) { return Math.abs(x.estimateStartTime - t) <= 3 * 3600e3; });
+    if (!hit || hit.length !== 1) return e;
+    matched++;
+    return Object.assign({}, hit[0], { markets: ihsServeMarkets(hit[0].markets), __tn: e.__tn || hit[0].__tn, __tid: e.__tid || hit[0].__tid, __tcat: e.__tcat || hit[0].__tcat, __tsport: "Ice Hockey", cloudbetEventId: e.eventId, provider: "sportybet-snapshot" });
+  };
+  if (Array.isArray(js.events)) js.events = js.events.map(swap);
+  matched = 0;
+  ((js.data && js.data.tournaments) || []).forEach(function (t) { if (Array.isArray(t.events)) t.events = t.events.map(swap); });
+  js.provider = matched ? "sportybet-snapshot+cloudbet" : js.provider;
+  js.snapshotMatched = matched; js.snapshotPartial = true;
+  return bbSportyJson(js, 200, BB_SPORTY_CORS);
+}
 /* the snapshot is "complete" when every list page is stored and the oldest page is under 90 min old: then a game it
    does not list is not offered by SportyBet (no line = no play) and the old route is not asked. */
 function ihsComplete(r) { return r && r.ready && !r.partial && Date.now() - Number(r.at || 0) < IHS_PAGE_KEEP_MS; }
@@ -5282,11 +5305,17 @@ async function ihsSportyRoute(request, url, env) {
     }
     return bbSportyJson({ ok: true, route: "/sporty/events", provider: provider, snapshotComplete: complete, events: events, missing: missing, count: Object.keys(events).length, durationMs: Date.now() - t0, at: Date.now() }, 200, BB_SPORTY_CORS);
   }
-  /* /sporty/list: the snapshot once every page is stored; while it is partial the old list keeps the slate complete */
+  /* /sporty/list: the snapshot once every page is stored. While it is partial the old list keeps the slate complete,
+     but every game the snapshot already has is swapped in with its SportyBet id and lines (Cloudbet's match ids are
+     not SportyBet's: Manitoba v Rockford is 37749293 on Cloudbet and 72734420 on SportyBet, live check 18 Dec 2026). */
   const idx = await ihsRead(env, "index.json"), now = Date.now();
-  if (!idx || idx.partial || now - Number(idx.at || 0) >= IHS_PAGE_KEEP_MS) return null;
+  if (!idx) return null;
+  if (idx.partial || now - Number(idx.at || 0) >= IHS_PAGE_KEEP_MS) return ihsMixedList(request, url, env, now);
   const page = Math.min(40, Math.max(1, parseInt(url.searchParams.get("page") || "1", 10) || 1));
   const L = (await ihsRead(env, "list-" + page + ".json")) || { page: page, pageSize: IHS_PAGE, totalNum: idx.n, eventCount: 0, hasMore: false, endOfData: true, events: [], data: { tournaments: [] } };
+  const serve = function (e) { return Object.assign({}, e, { markets: ihsServeMarkets(e.markets) }); };
+  if (Array.isArray(L.events)) L.events = L.events.map(serve);
+  ((L.data && L.data.tournaments) || []).forEach(function (t) { if (Array.isArray(t.events)) t.events = t.events.map(serve); });
   const ageMs = Math.max(0, now - Number(idx.at || 0));
   return bbSportyJson(Object.assign({ bizCode: 10000, ok: true, route: "/sporty/list", provider: "sportybet-snapshot", partial: false, errors: [], cached: true, stale: ageMs > 15 * 60e3, staleAgeMs: ageMs > 15 * 60e3 ? ageMs : 0, snapshotAt: idx.at, snapshotAgeMs: ageMs, at: Date.now() }, L), 200, ihsSnapHeaders(ageMs));
 }

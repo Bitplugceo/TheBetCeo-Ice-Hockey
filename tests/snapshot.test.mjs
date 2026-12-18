@@ -45,6 +45,7 @@ const ctx = { waitUntil: (p) => ctx.ps.push(p), ps: [] };
   ok(miss.status === 404 && miss.b.error === "event_not_in_snapshot", "complete snapshot: a game it does not list is no line, no play (" + miss.status + ")");
   const list = await get("/sporty/list?page=1");
   ok(list.status === 200 && list.b.provider === "sportybet-snapshot" && list.b.events.length === 1 && list.b.events[0].eventId === "sr:match:111", "list served from the complete snapshot");
+  ok(list.b.events[0].markets.some((m) => m.id === "225" && m._rid === "18") && !list.b.events[0].markets.some((m) => m.id === "18"), "list games carry the page ids with SportyBet's id in _rid");
   const batch = await get("/sporty/events?ids=111,999");
   ok(batch.status === 200 && batch.b.events["sr:match:111"] && batch.b.events["sr:match:111"].markets.some((m) => m._rid === "18") && batch.b.missing.indexOf("sr:match:999") >= 0, "batch: snapshot game served, unlisted game missing");
   ok(g.seen.length === seenBefore, "reading lines sent no SportyBet request");
