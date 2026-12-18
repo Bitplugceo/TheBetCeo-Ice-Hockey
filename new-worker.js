@@ -5081,9 +5081,129 @@ async function learnHandlePost(request, env, userKey, sub) {
 }
 __name(learnHandlePost, "learnHandlePost");
 
+
+/* IH-SB-SNAPSHOT-V1 (owner order 18 Dec 2026: "Isn't it supposed to be predicting normally and using the Snapshot
+   lines? And that's how it's supposed to be for all engine"). SportyBet ice hockey lines in ONE stored snapshot,
+   built exactly like the basketball and tennis snapshots:
+     - each cron run sends at most ONE SportyBet request (one list page of 100 matches), through the SHARED gate
+       of the table tennis worker: one queue, one 10-min gap, one pause and one daily ceiling for both engines,
+       which take turns. Ice hockey joining adds no SportyBet requests: the gate's spacing stays the same.
+     - a refusal (bizCode 19411, HTTP 429) pauses ice hockey's reads 10 min, doubling up to 4 h; the gate pauses too.
+     - pages are merged; started matches are dropped; pages older than 90 min are dropped.
+   Every market SportyBet returns is kept with its own id, description and specifier, so the page books with
+   SportyBet's real ids. The page's line readers switch to this snapshot once its market ids are confirmed. */
+var IHS_SPORT = "sr:sport:4";
+var IHS_MARKETS = ["1", "16", "18", "19", "20", "446", "406", "410", "412", "219", "223", "225", "227", "228"];
+var IHS_PAGE = 100, IHS_GAP_MS = 10 * 60e3, IHS_PAUSE0_MS = 10 * 60e3, IHS_PAUSE_MAX_MS = 4 * 3600e3, IHS_PAGE_KEEP_MS = 90 * 60e3, IHS_DAILY_CAP = 150;
+var IHS_PREFIX = "ih-sb-snapshot/v1/", IHS_BUCKETS = 16;
+function ihsListPath(page, size) { return "factsCenter/pcUpcomingEvents?sportId=" + encodeURIComponent(IHS_SPORT) + "&marketId=" + IHS_MARKETS.join(",") + "&pageSize=" + (size || IHS_PAGE) + "&pageNum=" + page; }
+function ihsBlocked(cat, tn) { return /simulated|\bsrl\b|virtual|e-?ice|esport|cyber/i.test(String(cat || "") + " " + String(tn || "")); }
+function ihsNum(x) { const n = Number(x); return Number.isFinite(n) ? n : null; }
+function ihsMarket(m) {
+  if (!m || m.id == null) return null;
+  const outs = (Array.isArray(m.outcomes) ? m.outcomes : []).map(function (o) { return { id: String(o.id), desc: String(o.desc || ""), odds: ihsNum(o.odds) != null ? String(o.odds) : null, isActive: Number(o.isActive) === 1 ? 1 : 0 }; });
+  const open = Number(m.status) === 0, live = outs.filter(function (o) { return o.isActive === 1 && Number(o.odds) > 1; }).length;
+  return { id: String(m.id), name: String(m.name || m.desc || ""), desc: String(m.desc || m.name || ""), title: m.title != null ? String(m.title) : undefined, group: m.group != null ? String(m.group) : undefined,
+    specifier: String(m.specifier || ""), status: Number(m.status) || 0, favourite: Number(m.favourite) === 1 ? 1 : 0, cbMain: Number(m.favourite) === 1, suspended: !(open && live >= 2), outcomes: outs, provider: "sportybet" };
+}
+function ihsEvent(e, t) {
+  if (!e || !e.eventId) return { skip: "no id" };
+  const c = (e.sport && e.sport.category) || {}, tour = c.tournament || {};
+  const cat = String(c.name || (t && t.categoryName) || ""), tn = String(tour.name || (t && t.name) || ""), tid = String(tour.id || (t && t.id) || "");
+  if (ihsBlocked(cat, tn)) return { skip: "simulated" };
+  if (Number(e.status) !== 0) return { skip: "not pre-match" };
+  const markets = (Array.isArray(e.markets) ? e.markets : []).map(ihsMarket).filter(Boolean);
+  return { ev: { eventId: String(e.eventId), homeTeamName: String(e.homeTeamName || ""), awayTeamName: String(e.awayTeamName || ""), estimateStartTime: Number(e.estimateStartTime) || 0, status: 0,
+    sport: { id: IHS_SPORT, name: "Ice Hockey", category: { id: String(c.id || ""), name: cat, tournament: { id: tid, name: tn } } }, __tn: tn, __tid: tid, __tcat: cat, __tsport: "Ice Hockey", markets: markets } };
+}
+function ihsTours(body) { const d = body && body.data; return Array.isArray(d) ? d : (d && Array.isArray(d.tournaments) ? d.tournaments : []); }
+function ihsRawCount(body) { return ihsTours(body).reduce(function (s, t) { return s + (Array.isArray(t.events) ? t.events.length : 0); }, 0); }
+function ihsMerge(prev, body, pageNum, at, size) {
+  const d = body && body.data, tours = ihsTours(body), asked = size || IHS_PAGE, raw = ihsRawCount(body), totalNum = Number(d && d.totalNum) || raw;
+  const pageSize = pageNum === 1 && raw > 0 && raw < asked && raw < totalNum ? raw : asked, nPages = Math.max(1, Math.ceil(totalNum / pageSize));
+  const old = prev && prev.v === 1 && prev.pageAt && (prev.pageSize || IHS_PAGE) === pageSize ? prev : null, pageAt = {}, skipped = {}, byId = new Map();
+  if (old) Object.keys(old.pageAt).forEach(function (pg) { if (+pg !== pageNum && +pg <= nPages && at - old.pageAt[pg] <= IHS_PAGE_KEEP_MS) pageAt[pg] = old.pageAt[pg]; });
+  pageAt[pageNum] = at;
+  if (old) (old.events || []).forEach(function (e) { if (pageAt[e.pg] && e.pg !== pageNum && e.estimateStartTime > at) byId.set(e.eventId, e); });
+  tours.forEach(function (t) { (t.events || []).forEach(function (e) { const r = ihsEvent(e, t); if (r.skip) { skipped[r.skip] = (skipped[r.skip] || 0) + 1; return; } r.ev.pg = pageNum; byId.set(r.ev.eventId, r.ev); }); });
+  const events = Array.from(byId.values()).sort(function (x, y) { return x.estimateStartTime - y.estimateStartTime || (x.eventId < y.eventId ? -1 : 1); });
+  const times = Object.values(pageAt), have = Object.keys(pageAt).length;
+  return { ok: true, v: 1, at: Math.min.apply(null, times), newestAt: Math.max.apply(null, times), n: events.length, pages: have, nPages: nPages, pageSize: pageSize, totalNum: totalNum, pageAt: pageAt,
+    partial: have < nPages, next: pageNum >= nPages ? 1 : pageNum + 1, skipped: skipped, events: events };
+}
+function ihsDue(snap, meta, now) {
+  meta = meta || {};
+  if (Number(meta.pausedUntil) > now) return { due: false, why: "paused" };
+  if (Number(meta.lastAt) && now - Number(meta.lastAt) < IHS_GAP_MS - 30e3) return { due: false, why: "gap" };
+  if (!snap || !snap.pageAt || snap.partial) return { due: true, page: snap && snap.next || 1 };
+  const oldest = Math.min.apply(null, Object.values(snap.pageAt));
+  return now - oldest >= (snap.nPages || 1) * IHS_GAP_MS - 30e3 ? { due: true, page: snap.next || 1 } : { due: false, why: "fresh" };
+}
+function ihsBucket(eventId) { const m = /(\d+)$/.exec(String(eventId || "")); return m ? Number(m[1].slice(-6)) % IHS_BUCKETS : 0; }
+function ihsFiles(snap, now) {
+  const files = {}, ev = (snap.events || []).filter(function (e) { return e.estimateStartTime > now; }), pages = Math.max(1, Math.ceil(ev.length / IHS_PAGE));
+  for (let p = 1; p <= pages; p++) {
+    const slice = ev.slice((p - 1) * IHS_PAGE, p * IHS_PAGE), byT = {};
+    slice.forEach(function (e) { const k = e.__tid || e.__tn; (byT[k] = byT[k] || { id: e.__tid, name: e.__tn, category: { id: e.sport.category.id, name: e.__tcat }, sport: { id: IHS_SPORT, name: "Ice Hockey" }, events: [] }).events.push(e); });
+    files["list-" + p + ".json"] = { page: p, pageSize: IHS_PAGE, totalNum: ev.length, eventCount: slice.length, hasMore: p < pages, endOfData: p >= pages, events: slice, data: { tournaments: Object.values(byT) } };
+  }
+  const buckets = {}; for (let b = 0; b < IHS_BUCKETS; b++) buckets[b] = {};
+  ev.forEach(function (e) { buckets[ihsBucket(e.eventId)][e.eventId] = e; });
+  for (let b = 0; b < IHS_BUCKETS; b++) files["ev-" + b + ".json"] = buckets[b];
+  const ids = {}; ev.forEach(function (e) { (e.markets || []).forEach(function (m) { const k = m.id; const x = ids[k] || (ids[k] = { id: k, desc: m.desc, n: 0, specifier: m.specifier, outcomes: m.outcomes.map(function (o) { return o.id + ":" + o.desc; }) }); x.n++; }); });
+  files["index.json"] = { at: snap.at, newestAt: snap.newestAt, n: ev.length, pages: pages, nPages: snap.nPages, partial: snap.partial, totalNum: snap.totalNum, marketIds: Object.values(ids) };
+  return files;
+}
+async function ihsRefresh(env, now) {
+  now = now || Date.now();
+  const B = env && env.BRAIN_BUCKET; if (!B) return { ok: false, error: "no_store" };
+  const get = async function (k, d) { try { const o = await B.get(IHS_PREFIX + k); return o ? JSON.parse(await o.text()) : d; } catch (_e) { return d; } };
+  const put = function (k, v) { return B.put(IHS_PREFIX + k, JSON.stringify(v), { httpMetadata: { contentType: "application/json" } }); };
+  const meta = await get("meta.json", {}), snap = await get("snap.json", null);
+  const due = ihsDue(snap, meta, now); if (!due.due) return { ok: true, job: null, why: due.why };
+  const page = due.page || 1, day = new Date(now).toISOString().slice(0, 10);
+  if (meta.day !== day) { meta.day = day; meta.dayCount = 0; }
+  if ((meta.dayCount || 0) >= IHS_DAILY_CAP) return { ok: true, job: null, why: "daily_cap" };
+  const out = await sbSharedGateFetch(env, SB_SHARED_BASE + ihsListPath(page, IHS_PAGE), "read", 90000);
+  meta.log = (meta.log || []).slice(-19);
+  if (out.gate === "busy" || out.gate === "cooldown" || out.gate === "unavailable") { /* nothing reached SportyBet: no pause of our own, try at the next cron */
+    meta.lastGateWait = { at: now, gate: out.gate, reason: out.gateReason || out.gateError || null }; await put("meta.json", meta); return { ok: true, job: null, why: "gate_" + out.gate };
+  }
+  meta.lastAt = now; meta.lastPage = page; meta.dayCount = (meta.dayCount || 0) + 1;
+  let body = null; try { body = out.text ? JSON.parse(out.text) : null; } catch (_e) { body = null; }
+  const biz = body && body.bizCode != null ? Number(body.bizCode) : null;
+  const limited = out.status === 429 || biz === 19411 || /rate limit exceeded/i.test(String(out.text || ""));
+  if (limited) {
+    meta.pauseMs = Math.min(IHS_PAUSE_MAX_MS, meta.pauseMs ? meta.pauseMs * 2 : IHS_PAUSE0_MS); meta.pausedUntil = now + meta.pauseMs; meta.limitedTotal = (meta.limitedTotal || 0) + 1; meta.lastLimitAt = now; meta.lastErr = "rate_limited";
+    meta.log.push({ at: now, page: page, status: out.status, biz: biz, limited: true }); await put("meta.json", meta); return { ok: false, job: "snapshot", error: "rate_limited" };
+  }
+  if (!body || (biz !== null && biz !== 10000) || !body.data) {
+    meta.lastErr = out.error || ("http_" + out.status + (biz != null ? "_biz_" + biz : "")); meta.lastErrBody = String(out.text || "").slice(0, 300);
+    meta.log.push({ at: now, page: page, status: out.status, biz: biz, error: meta.lastErr }); await put("meta.json", meta); return { ok: false, job: "snapshot", error: meta.lastErr };
+  }
+  meta.pauseMs = 0; meta.pausedUntil = 0; meta.lastErr = null; meta.lastOkAt = now;
+  const merged = ihsMerge(snap, body, page, now, IHS_PAGE), files = ihsFiles(merged, now);
+  meta.log.push({ at: now, page: page, status: out.status, rows: ihsRawCount(body), n: merged.n, nPages: merged.nPages });
+  await put("snap.json", merged);
+  await Promise.all(Object.keys(files).map(function (k) { return put(k, files[k]); }));
+  meta.listPages = files["index.json"].pages; await put("meta.json", meta);
+  return { ok: true, job: "snapshot", page: page, n: merged.n };
+}
+async function ihsRead(env, k) { try { const o = await env.BRAIN_BUCKET.get(IHS_PREFIX + k); return o ? JSON.parse(await o.text()) : null; } catch (_e) { return null; } }
+async function ihsStatusRoute(env, url) {
+  const idx = await ihsRead(env, "index.json"), meta = (await ihsRead(env, "meta.json")) || {}, now = Date.now();
+  const body = { ok: true, provider: "sportybet-snapshot", sport: IHS_SPORT, askedMarkets: IHS_MARKETS, snapshot: idx ? Object.assign({ ageMs: now - Number(idx.at || 0) }, idx) : null,
+    lastAt: meta.lastAt || null, lastOkAt: meta.lastOkAt || null, lastErr: meta.lastErr || null, lastErrBody: meta.lastErrBody || null, pausedUntil: meta.pausedUntil || 0, limitedTotal: meta.limitedTotal || 0,
+    today: meta.dayCount || 0, dailyCap: IHS_DAILY_CAP, lastGateWait: meta.lastGateWait || null, log: meta.log || [] };
+  const id = url.searchParams.get("id");
+  if (id) { const m = /(\d{1,12})$/.exec(id); const all = m ? await ihsRead(env, "ev-" + ihsBucket(m[1]) + ".json") : null; body.event = all ? all["sr:match:" + m[1]] || null : null; }
+  return bbSportyJson(body, 200, BB_SPORTY_CORS);
+}
+
 var worker_v3_default = {
   async scheduled(controller, env, ctx) {
     try { await sbGateCall(env, { op: "ensurealarm" }); } catch (_e) {}
+    try { ctx.waitUntil(ihsRefresh(env).catch(function () { return null; })); } catch (_e) {} /* IH-SB-SNAPSHOT-V1 */
   },
   /* [AUDIT-LOCKED #14] an exception in any route returns JSON with CORS headers, so the app
      sees the real error instead of a browser "network error". */
@@ -5108,6 +5228,7 @@ var worker_v3_default = {
       return jsonResponse(await sbSharedGateStatus(env), 200);
     }
     if (url.pathname === "/ih/fast") return ihFastRoute(request, url, env);
+    if (url.pathname === "/sporty/snapshot-status") return ihsStatusRoute(env, url); /* IH-SB-SNAPSHOT-V1 */
     /* [IH-HEALTH-V1] 18 Dec 2026: the page asks /ih/health which features this worker has. The route was missing (400),
        so the page asked again every minute. It now answers honestly: no server-side learner (the learner runs in the
        app and syncs through /learn-sync), and the page then asks only every 5 minutes. */
