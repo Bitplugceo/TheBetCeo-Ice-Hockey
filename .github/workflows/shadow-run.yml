@@ -41,7 +41,7 @@ jobs:
           npm i --no-save playwright@1
           npx playwright install --with-deps chromium
       # Cloudflare's free plan allows 100,000 worker requests a day per account. The run is skipped once the account
-      # the worker runs on has used 70,000 today (owner order 18 Dec 2026: 70k for background work, 30k kept for
+      # the worker runs on has used 90,000 today (owner order 18 Dec 2026: 90k for background work, 10k kept for
       # using the app). A run costs about 6 worker requests per match.
       - name: Check today's Cloudflare usage
         id: cf
@@ -54,7 +54,7 @@ jobs:
           V="$(curl -s -H "Authorization: Bearer $T" https://api.cloudflare.com/client/v4/user/tokens/verify | python3 -c 'import json,sys; print("ok" if json.load(sys.stdin).get("success") else "")' 2>/dev/null || true)"
           if [ -z "$T" ] || [ "$V" != "ok" ]; then T="$(printf '%s' "$OLD" | tr -d '[:space:]')"; A=""; echo "table tennis account token missing or refused: checking the account of CLOUDFLARE_API_TOKEN (where the worker still runs until it moves)"; fi
           [ -n "$T" ] && echo "::add-mask::$T"
-          CF_TOKEN="$T" CF_ACC="$A" python3 tools/cf-guard.py 70000 || echo "usage check failed: run allowed"
+          CF_TOKEN="$T" CF_ACC="$A" python3 tools/cf-guard.py 90000 || echo "usage check failed: run allowed"
       - name: Run the slate
         if: steps.cf.outputs.over != '1'
         env:

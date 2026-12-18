@@ -1,10 +1,10 @@
 """Before each whole-slate run: today's worker requests on the Cloudflare account the given token reaches (UTC day, as
 Cloudflare counts it), read from Cloudflare's GraphQL analytics (read-only). Writes over=1 to GITHUB_OUTPUT at the
 cap. Prints counts only, never the token or the account id. Same check as the tennis engine's tools/cf-usage.py --guard.
-    CF_TOKEN=... [CF_ACC=...] python3 tools/cf-guard.py 70000"""
+    CF_TOKEN=... [CF_ACC=...] python3 tools/cf-guard.py 90000"""
 import json, os, sys, urllib.request, datetime as dt
 
-cap = int(sys.argv[1]) if len(sys.argv) > 1 else 70000
+cap = int(sys.argv[1]) if len(sys.argv) > 1 else 90000
 T = os.environ.get("CF_TOKEN", "").strip(); A = os.environ.get("CF_ACC", "").strip()
 gh = os.environ.get("GITHUB_OUTPUT")
 def out(over, used):
