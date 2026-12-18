@@ -1,0 +1,74 @@
+name: Ice hockey whole-slate run
+
+# Opens the page headless about every hour and runs every match starting within the next 12 h the way you would
+# (tennis engine parity): AUTO picks go to the tracker (the worker settles them), and each match's stats are saved
+# for fast predict (/ih/fast) once a replay of the saved stats gives exactly the same output. Matches saved < 2 h ago
+# are skipped. GitHub does not reliably start hourly schedules on its own, so each run starts the next one about an
+# hour after it began (only when no other run of this workflow is queued or running); the schedule restarts the
+# chain if it ever breaks.
+on:
+  schedule:
+    - cron: "41 * * * *"
+  workflow_dispatch:
+    inputs:
+      max:
+        description: "Most matches to run"
+        default: "30"
+      horizon_h:
+        description: "Run matches starting within this many hours"
+        default: "12"
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency: { group: icehockey-shadow-run, cancel-in-progress: false }
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Note the start time
+        run: echo "RUN_T0=$(date +%s)" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright Chromium
+        run: |
+          npm init -y >/dev/null
+          npm i --no-save playwright@1
+          npx playwright install --with-deps chromium
+      # Cloudflare's free plan allows 100,000 worker requests a day per account. The run is skipped once the account
+      # the worker runs on has used 70,000 today (owner order 18 Dec 2026: 70k for background work, 30k kept for
+      # using the app). A run costs about 6 worker requests per match.
+      - name: Check today's Cloudflare usage
+        id: cf
+        env:
+          TT: ${{ secrets.TT_CLOUDFLARE_API_TOKEN }}
+          OLD: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACC: ${{ secrets.TT_CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          T="$(printf '%s' "$TT" | tr -d '[:space:]')"; A="$(printf '%s' "$ACC" | tr -d '[:space:]')"
+          V="$(curl -s -H "Authorization: Bearer $T" https://api.cloudflare.com/client/v4/user/tokens/verify | python3 -c 'import json,sys; print("ok" if json.load(sys.stdin).get("success") else "")' 2>/dev/null || true)"
+          if [ -z "$T" ] || [ "$V" != "ok" ]; then T="$(printf '%s' "$OLD" | tr -d '[:space:]')"; A=""; echo "table tennis account token missing or refused: checking the account of CLOUDFLARE_API_TOKEN (where the worker still runs until it moves)"; fi
+          [ -n "$T" ] && echo "::add-mask::$T"
+          CF_TOKEN="$T" CF_ACC="$A" python3 tools/cf-guard.py 70000 || echo "usage check failed: run allowed"
+      - name: Run the slate
+        if: steps.cf.outputs.over != '1'
+        env:
+          SHADOW_MAX: ${{ github.event.inputs.max || '30' }}
+          SHADOW_HORIZON_H: ${{ github.event.inputs.horizon_h || '12' }}
+          IH_ENGINE_PIN: ${{ secrets.BB_ENGINE_PIN }}
+        run: node tools/shadow-run.js
+      - name: Start the next run in about an hour
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          WAIT=$(( RUN_T0 + 3600 - $(date +%s) )); [ "$WAIT" -lt 300 ] && WAIT=300
+          echo "next run in $WAIT s"; sleep "$WAIT"
+          OTHERS=$(for st in queued pending waiting requested in_progress; do gh run list -R "$GITHUB_REPOSITORY" -w shadow-run.yml -s "$st" --json databaseId -q '.[].databaseId'; done | grep -v "^${GITHUB_RUN_ID}$" | grep -c . || true)
+          if [ "$OTHERS" != "0" ]; then echo "another run is already queued or running: not starting one"; exit 0; fi
+          gh workflow run shadow-run.yml -R "$GITHUB_REPOSITORY" --ref main || echo "could not start the next run (the schedule remains)"

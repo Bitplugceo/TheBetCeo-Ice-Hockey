@@ -3132,7 +3132,9 @@ function makeTrackedMatchupKey(pick) {
 }
 __name(makeTrackedMatchupKey, "makeTrackedMatchupKey");
 function makeTrackedSignature(pick) {
-  return [
+  /* picks made by the whole-slate run carry auto: true and their own "auto|" signature, so they never merge with
+     (or overwrite) a pick the owner made on the same line */
+  return (pick?.auto === true ? "auto|" : "") + [
     pick?.eventId || "",
     pick?.eventDate || "",
     pick?.league || "",
@@ -4657,6 +4659,62 @@ async function bbLockTokenValid(env, token, nowMs) {
   if (!m || !(Number(m[1]) > nowMs)) return false;
   return bbLockSameHex(m[2], await bbLockHmacHex(String(env.BB_ENGINE_PIN) + "|bb-lock-v2", "v2." + m[1]));
 }
+/* ---------------- fast predict (tennis TN-FAST-PREDICT / basketball BB-FAST-REPREDICT parity) ----------------
+   The whole-slate run (tools/shadow-run.js, about hourly) fetches each upcoming match's stats, runs it, then replays
+   the saved snapshot and keeps it only when the replay gives exactly the same picks (verified: true). It saves the
+   snapshot here. A page that opens that match before kickoff (and within IH_FAST_MAX_AGE of the save) reuses it:
+   no Sportradar fetch, only the current lines. One file per match (ih-fast/<id>.json) plus a small index; files go
+   at kickoff. Saving needs the PIN lock token (X-IH-Lock) when the PIN is set, so nobody else can plant stats. */
+var IH_FAST_MAX_AGE = 6 * 3600e3, IH_FAST_MAX_BYTES = 400000, IH_FAST_MAX_ROWS = 400, IH_FAST_INDEX = "ih-fast/index.json";
+function ihFastValid(s) {
+  return !!(s && typeof s === "object" && /^\d{1,15}$/.test(String(s.id || "")) && Number(s.at) > 0 && Number(s.start) > 0 && s.verified === true &&
+    typeof s.A === "string" && typeof s.B === "string" && typeof s.league === "string" && s.fields && typeof s.fields === "object");
+}
+function ihFastPrune(rows, now) {
+  Object.keys(rows).forEach(function (k) { var r = rows[k]; if (!r || Number(r.start) <= now || now - Number(r.at) > IH_FAST_MAX_AGE) delete rows[k]; });
+  var ks = Object.keys(rows);
+  if (ks.length > IH_FAST_MAX_ROWS) ks.sort(function (a, b) { return rows[a].at - rows[b].at; }).slice(0, ks.length - IH_FAST_MAX_ROWS).forEach(function (k) { delete rows[k]; });
+  return rows;
+}
+function ihFastKey(id) { return "ih-fast/" + String(id).replace(/[^0-9]/g, "") + ".json"; }
+async function ihFastGet(env, key) { try { var o = await env.BRAIN_BUCKET.get(key); return o ? JSON.parse(await o.text()) : null; } catch (_e) { return null; } }
+async function ihFastRoute(request, url, env) {
+  var noStore = { "Cache-Control": "no-store" }, now = Date.now();
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });
+  if (!env || !env.BRAIN_BUCKET) return jsonResponse({ ok: false, error: "no_store" }, 503, noStore);
+  if (request.method === "GET") {
+    var id = String(url.searchParams.get("id") || "");
+    if (id) {
+      if (!/^\d{1,15}$/.test(id)) return jsonResponse({ ok: false, error: "bad_id" }, 400, noStore);
+      var one = await ihFastGet(env, ihFastKey(id)), rows1 = {};
+      if (one && ihFastValid(one)) { rows1[id] = one; ihFastPrune(rows1, now); }
+      return jsonResponse({ ok: true, at: now, n: Object.keys(rows1).length, rows: rows1 }, 200, noStore);
+    }
+    var ix = (await ihFastGet(env, IH_FAST_INDEX)) || { rows: {} }, rowsI = ihFastPrune(Object.assign({}, ix.rows || {}), now);
+    return jsonResponse({ ok: true, at: now, n: Object.keys(rowsI).length, index: true, rows: rowsI }, 200, noStore);
+  }
+  if (request.method !== "POST") return jsonResponse({ ok: false, error: "method_not_allowed" }, 405, noStore);
+  if (typeof env.BB_ENGINE_PIN === "string" && /^\d{4,8}$/.test(env.BB_ENGINE_PIN) && !(await bbLockTokenValid(env, request.headers.get("X-IH-Lock"), now)))
+    return jsonResponse({ ok: false, error: "locked" }, 403, noStore);
+  var text = await request.text();
+  if (text.length > 200 * IH_FAST_MAX_BYTES) return jsonResponse({ ok: false, error: "too_large" }, 413, noStore);
+  var body = null; try { body = JSON.parse(text); } catch (_e) { body = null; }
+  var snaps = body && Array.isArray(body.snaps) ? body.snaps : null;
+  if (!snaps || !snaps.length || snaps.length > 60) return jsonResponse({ ok: false, error: "snaps_array_required" }, 400, noStore);
+  var ix0 = (await ihFastGet(env, IH_FAST_INDEX)) || { rows: {} }, known = ix0.rows || {}, saved = 0, refused = 0, fresh = [];
+  for (var i = 0; i < snaps.length; i++) {
+    var sn = snaps[i], size = 0; try { size = JSON.stringify(sn).length; } catch (_e) { size = Infinity; }
+    if (!ihFastValid(sn) || size > IH_FAST_MAX_BYTES || Number(sn.start) <= now || Number(sn.at) > now + 60e3 || now - Number(sn.at) > IH_FAST_MAX_AGE) { refused++; continue; }
+    var ex = known[sn.id]; if (ex && Number(ex.at) > Number(sn.at)) continue; /* an older save never replaces a newer one */
+    await env.BRAIN_BUCKET.put(ihFastKey(sn.id), JSON.stringify(sn)); fresh.push(sn); saved++;
+  }
+  var ix1 = (await ihFastGet(env, IH_FAST_INDEX)) || { rows: {} }; ix1.rows = ix1.rows || {};
+  fresh.forEach(function (sn) { ix1.rows[sn.id] = { at: Number(sn.at), start: Number(sn.start) }; });
+  var before = Object.keys(ix1.rows); ihFastPrune(ix1.rows, now); var dropped = before.filter(function (k) { return !ix1.rows[k]; });
+  await env.BRAIN_BUCKET.put(IH_FAST_INDEX, JSON.stringify(ix1));
+  if (dropped.length) { try { await env.BRAIN_BUCKET.delete(dropped.map(ihFastKey)); } catch (_e) {} }
+  return jsonResponse({ ok: true, saved: saved, refused: refused, dropped: dropped.length }, 200, noStore);
+}
 async function bbLockRoute(request, env, url) {
   const now = Date.now();
   const configured = !!(env && typeof env.BB_ENGINE_PIN === "string" && /^\d{4,8}$/.test(env.BB_ENGINE_PIN));
@@ -5002,6 +5060,7 @@ var worker_v3_default = {
       if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });
       return jsonResponse(await sbSharedGateStatus(env), 200);
     }
+    if (url.pathname === "/ih/fast") return ihFastRoute(request, url, env);
     if (url.pathname === "/sporty/list" || url.pathname === "/sporty/event" || url.pathname === "/sporty/events" || url.pathname === "/sporty/find" || url.pathname === "/sporty/health" || url.pathname === "/sporty/book" || url.pathname === "/sporty/booking" || url.pathname === "/sporty/cache-status") {
       const _sporty = await bbSportyRoute(request, url, env, ctx);
       if (_sporty)
