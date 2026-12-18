@@ -5560,7 +5560,7 @@ const IH_LOCK_REGISTRY = Object.freeze([
       id="headerErrorBtn"
       title="Show fetch/input issues"
       aria-label="Show fetch and input issues"
-      onclick="if(typeof openEngineErrorPage==='function')openEngineErrorPage();"
+      onclick="if(typeof openEngineErrorDebug==='function')openEngineErrorDebug();else if(typeof openEngineErrorPage==='function')openEngineErrorPage();"
     >
       ⚠️
     </button>
@@ -8330,12 +8330,25 @@ function ihSportySlateIds(sel) {
 var out = [], seen = {}, now = Date.now();
 Array.prototype.forEach.call(sel && sel.options || [], function(o) {
 if (!o || !o.value || !o.dataset) return;
-var raw = String(o.dataset.srMatchId || o.dataset.sportyEventId || ""), m = /^(?:sr:match:)?(\d{1,12})$/.exec(raw);
-if (!m || seen[m[1]]) return;
+/* The match lists carry Sportradar match ids; the Cloudbet line feed has its own event ids. Use the option's
+   Cloudbet id when it has one, else find its Cloudbet event in the cached line list by team names and start time
+   (the same match the line resolver makes when you pick the game). A Sportradar id is never sent to Cloudbet. */
 var ts = Number(o.dataset.eventTimestamp) * 1e3 || Date.parse(o.dataset.eventDate || "");
 if (Number.isFinite(ts) && (ts < now - 3e5 || ts - now > IH_SLATE_PREFETCH_HORIZON_MS)) return;
-seen[m[1]] = 1;
-out.push("sr:match:" + m[1]);
+var cb = String(o.dataset.sportyEventId || "");
+if (!/^sr:match:\d{1,12}$/.test(cb)) {
+cb = "";
+try {
+var c = typeof _ihSpListCache !== "undefined" ? _ihSpListCache : null;
+if (c && Array.isArray(c.events) && c.events.length && o.dataset.home && o.dataset.away && typeof ihBookmakerMatchEvent === "function") {
+var mm = ihBookmakerMatchEvent(c.events, o.dataset.home, o.dataset.away, Number.isFinite(ts) ? ts : null, { srMatchId: String(o.dataset.srMatchId || ""), league: "" });
+if (mm && !mm.ambiguous && mm.score >= .9 && mm.event && /^sr:match:\d{1,12}$/.test(String(mm.event.eventId || ""))) cb = String(mm.event.eventId);
+}
+} catch (_m) {}
+}
+if (!cb || seen[cb]) return;
+seen[cb] = 1;
+out.push(cb);
 });
 return out;
 }
