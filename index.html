@@ -6328,7 +6328,7 @@ const IH_LOCK_REGISTRY = Object.freeze([
      every open; a storage flag alone no longer unlocks. Until the secret exists the Worker
      answers configured:false and the local hash lock below stays in force. */
   const LOCK_TOKEN_KEY = "IH_LOCK_TOKEN_V2";
-  const lockBase = ((typeof WORKER_BASE_URL === "string" && WORKER_BASE_URL) ? WORKER_BASE_URL : "https://thebetceo-icehockey.ridwantunde636.workers.dev").replace(/\/+$/, "");
+  const lockBase = ((typeof WORKER_BASE_URL === "string" && WORKER_BASE_URL) ? WORKER_BASE_URL : "https://thebetceo-icehockey.dianatiaseca06.workers.dev").replace(/\/+$/, "");
   const lockSub = overlay ? overlay.querySelector(".engine-lock-sub") : null;
   function lockLegacySessionValid() {
     const unlockedAt = parseInt(safeStorage.getItem(UNLOCK_TS_KEY) || "0", 10);
@@ -6767,7 +6767,7 @@ const STANDALONE_BUILD_MARKER = "ih_engine_standalone_build";
 
  
  
-const WORKER_URL = "https://thebetceo-icehockey.ridwantunde636.workers.dev/";
+const WORKER_URL = "https://thebetceo-icehockey.dianatiaseca06.workers.dev/";
 /* [IH-TN-UI] tennis TN-USAGE-BADGE: today's Cloudflare worker requests as a tiny "N/100k" at the top right of the
    debug page. The worker reads Cloudflare's analytics (kept 5 min); the page asks when the debug page opens and every
    5 min while it stays open. The ice hockey worker shares the table tennis account, so this is that account's count. */
@@ -7631,7 +7631,7 @@ var IH_SPORTY_BET_ALT_IDS = { "225": ["18"], "227": ["19"], "228": ["20"] };
 var IH_SPORTY_BET_SPONSOR = {};
 var IH_SPORTY_BET_LEGACY_FALLBACK = true;
 var IH_SPORTY_BET_LINE_REQUEST_SEQ = 0;
-var IH_WORKER_BASE_URL = "https://thebetceo-icehockey.ridwantunde636.workers.dev";
+var IH_WORKER_BASE_URL = "https://thebetceo-icehockey.dianatiaseca06.workers.dev";
 var IH_FETCH_BUILD = "ih_lines_parity_port_v1_20261215";
 function ihWorkerBase() {
 return (typeof WORKER_BASE_URL !== "undefined" && WORKER_BASE_URL) ? WORKER_BASE_URL : IH_WORKER_BASE_URL;
@@ -9791,7 +9791,7 @@ function ihBookmakerFill(parsed, clearMissingQx) {
 
 async function ihFetchSportyLines() {
   var requestToken = ++IH_SPORTY_BET_LINE_REQUEST_SEQ;
-  var base = (typeof WORKER_BASE_URL !== "undefined" && WORKER_BASE_URL) ? WORKER_BASE_URL : "https://thebetceo-icehockey.ridwantunde636.workers.dev";
+  var base = (typeof WORKER_BASE_URL !== "undefined" && WORKER_BASE_URL) ? WORKER_BASE_URL : "https://thebetceo-icehockey.dianatiaseca06.workers.dev";
   var home = String((document.getElementById("teamAName") || {}).value || "").trim(), away = String((document.getElementById("teamBName") || {}).value || "").trim();
   var fixtureOption = String((document.getElementById("fixtureSelect") || {}).value || "");
   var fixtureId = "";
@@ -30941,7 +30941,7 @@ const fixtureSelect = document.getElementById("fixtureSelect");
    
   function spCache() { return typeof _ihSpListCache !== "undefined" ? _ihSpListCache : null; }
    
-  function spBase() { return (typeof WORKER_BASE_URL !== "undefined" && WORKER_BASE_URL) ? WORKER_BASE_URL : "https://thebetceo-icehockey.ridwantunde636.workers.dev"; }
+  function spBase() { return (typeof WORKER_BASE_URL !== "undefined" && WORKER_BASE_URL) ? WORKER_BASE_URL : "https://thebetceo-icehockey.dianatiaseca06.workers.dev"; }
    
   function spFresh() { var c = spCache(); return !!(c && Array.isArray(c.events) && Date.now() - c.at < (typeof IH_SP_LIST_TTL !== "undefined" ? IH_SP_LIST_TTL : 300000)); }
    
@@ -31344,7 +31344,7 @@ const fixtureSelect = document.getElementById("fixtureSelect");
 
   async function recheckSaved(dk) {
     if (typeof ihBookmakerJson !== "function") return;
-    var base = (typeof WORKER_BASE_URL !== "undefined" && WORKER_BASE_URL) ? WORKER_BASE_URL : "https://thebetceo-icehockey.ridwantunde636.workers.dev";
+    var base = (typeof WORKER_BASE_URL !== "undefined" && WORKER_BASE_URL) ? WORKER_BASE_URL : "https://thebetceo-icehockey.dianatiaseca06.workers.dev";
     var now = Date.now(), todo = [], reBook = 0, rePrice = 0;
     scopeGames(dk).forEach(function (g) {
       if (!g || (g.status !== "play" && g.status !== "noplay") || hasStarted(g)) return;
@@ -31836,7 +31836,7 @@ function ihBookmakerValidateLiveSelection(g, data) {
 
 
 
-function bookBaseUrl() { return (typeof WORKER_BASE_URL !== "undefined" && WORKER_BASE_URL) ? WORKER_BASE_URL : "https://thebetceo-icehockey.ridwantunde636.workers.dev"; }
+function bookBaseUrl() { return (typeof WORKER_BASE_URL !== "undefined" && WORKER_BASE_URL) ? WORKER_BASE_URL : "https://thebetceo-icehockey.dianatiaseca06.workers.dev"; }
 function legName(g) { return (g && g.home) + " vs " + (g && g.away); }
 function bookIdOf(g) { var k = g && g.best && g.best.book; return String((k && k.eventId) || (g && g.key) || ""); }
 function skipHtmlOf(skipped) { return skipped.length ? '<div class="apMuted" style="padding:6px 0">Not booked (skipped): ' + skipped.map(esc).join(" · ") + "</div>" : ""; }
