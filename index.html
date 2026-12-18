@@ -913,7 +913,6 @@ html, body { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-si
  
 <link rel="manifest" href="manifest.json?v=v28_full_audit_fixes_20261101" />
  
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
  
 <link
   rel="apple-touch-icon"
@@ -1149,7 +1148,7 @@ if ("serviceWorker" in navigator) {
       .register("sw.js?v=v27_aplock_20261024")
       .then(function (reg) {
          
-        if (reg.waiting) {
+        if (reg && reg.waiting) {
           try { reg.waiting.postMessage({ type: "SKIP_WAITING" }); } catch (_e) {}
         }
          
@@ -16618,6 +16617,7 @@ function isIgnoredEngineWatchLine(line = "") {
   if (!text) return false;
    
   const _ignored = (
+    text.includes("service worker registration failed (non-fatal)") || /* IH-SW-QUIET-V1: offline cache is optional, never an engine error */
     text.includes("worker path unavailable") ||
     text.includes("normal fallback") ||
     text.includes("worker fetch failed") ||

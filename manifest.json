@@ -1,0 +1,8 @@
+{
+  "name": "Ice Hockey Prediction Engine",
+  "short_name": "IH Engine",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#111111",
+  "theme_color": "#d4af37"
+}
