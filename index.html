@@ -30510,6 +30510,34 @@ const fixtureSelect = document.getElementById("fixtureSelect");
   }
    
    
+  /* [IH-AP-BOOK-ID-V1] 18 Dec 2026 (owner: Book on SportyBet in every engine; same fix as basketball BB-AP-BOOK-ID-V1).
+     Legs read p.sportyBook but nothing set it, so the book-identity rule dropped every leg and the Book button never
+     showed. The identity now comes from the SportyBet lines this run just filled (window.__ihSportyPriceStash: event,
+     market id, specifier per line input); Over = outcome 12, Under = outcome 13. A pick on another line gets none. */
+  function apAttachSportyBook(picks, meta, g) {
+    var stash = window.__ihSportyPriceStash, map = { ft: "ftMarket", p1: "p1Market", team_a: "teamAMarket", team_b: "teamBMarket" };
+    if (!stash || !Array.isArray(picks)) return 0;
+    var norm = function (v) { var t = String(v == null ? "" : v).trim().replace(/^sr:match:/i, ""); return /^\d{1,12}$/.test(t) ? t : ""; };
+    var evId = norm(meta && meta.eventId) || norm(g && g.eventId) || norm(g && g.value);
+    if (!evId) return 0;
+    var entry = null;
+    Object.keys(stash).forEach(function (k) { var e = stash[k]; if (e && e.prices && norm(e.eventId) === evId && (!entry || Number(e.at) > Number(entry.at))) entry = e; });
+    if (!entry || !(Date.now() - Number(entry.at) < 30 * 60000)) return 0;
+    var n = 0;
+    picks.forEach(function (p) {
+      if (!p || typeof p !== "object" || p.sportyBook) return;
+      var id = map[String(p.marketKey || "").toLowerCase()], rec = id ? entry.prices[id] : null;
+      if (!rec || !/^\d+$/.test(String(rec.marketId || "")) || !rec.specifier) return;
+      var ln = usedLine(p);
+      if (!isFinite(ln) || Math.abs(Number(rec.line) - ln) > 1e-6) return;
+      var up = String(p.displayPick || p.pick || "").toUpperCase();
+      var side = /\bOVER\b/.test(up) ? "12" : /\bUNDER\b/.test(up) ? "13" : "";
+      if (!side || (side === "12" ? !(Number(rec.over) > 1) : !(Number(rec.under) > 1))) return;
+      p.sportyBook = { eventId: "sr:match:" + evId, marketId: String(rec.marketId), specifier: String(rec.specifier), outcomeId: side };
+      n++;
+    });
+    return n;
+  }
   function bestOfGame(picks, meta) {
     var ok = (Array.isArray(picks) ? picks : []).filter(isFullPlay).map(function (p) { return { p: p, s: strength(p) }; }).filter(function (x) { return isFinite(x.s); });
     if (!ok.length) return { best: null, alts: [], n: 0 };
@@ -31221,6 +31249,7 @@ const fixtureSelect = document.getElementById("fixtureSelect");
       var rt = $("results"), txt = rt && rt.textContent ? rt.textContent.replace(/\s+/g, " ").trim().slice(0, 160) : "";
       g.status = "nodata"; g.err = txt || "Engine returned no result"; g.at = Date.now(); g.projections = []; return;
     }
+    try { apAttachSportyBook(picks, meta, g); } catch (_bkId) {}
     var res = bestOfGame(picks, meta);
     g.projections = picks.map(function (p) {
       if (!p || typeof p !== "object") return null;
@@ -33687,7 +33716,7 @@ function apRICollectCandidate(market, line, league, eventMarketInputs) {
     hydrateFromIdb();
     setInterval(function () { try { var m = $("apModal"); if (m && m.classList.contains("open") && !ctx.running && !document.hidden) { render(); } } catch (e) {} }, 60000);  
   }
-  root.IHAutoParlay = { _state: function () { return S; }, reverseIntelligence: runReverseIntelligence, reverseState: function () { return apRI.last; }, drawLeagues: drawLeagues, sportyAliases: IH_SPORTY_BET_LEAGUE_ALIASES, matchSportyTournamentToLeague: matchSportyTournamentToLeague, ihAllLeaguesForDay: ihAllLeaguesForDay, leagueTier: leagueTier, buildTrackRecord: buildTrackRecord, calibrate: calibrate, candKey: candKey, oddsKey: oddsKey, parlayText: parlayText, slipStats: slipStats, CAL: CAL, open: openPanel, isFullPlay: isFullPlay, bestOfGame: bestOfGame, selectParlay: selectParlay, selectParlayEx: selectParlayEx, oddsOf: oddsOf, pickLabel: pickLabel, marketLabel: marketLabel, renderParlay: function () { return renderParlay(); }, _t: { load: function () { S = load(); return S; }, state: function () { return S; }, runLoop: runLoop, ctx: ctx, predictOne: predictOne, discover: discover, pendingFor: pendingFor, dayKeyOf: dayKeyOf, clearAll: clearAll, forgetAll: forgetAll, recheckSaved: recheckSaved, sigOfData: sigOfData, sigChanged: sigChanged, renderBook: renderBook } };
+  root.IHAutoParlay = { _state: function () { return S; }, attachSportyBook: apAttachSportyBook, reverseIntelligence: runReverseIntelligence, reverseState: function () { return apRI.last; }, drawLeagues: drawLeagues, sportyAliases: IH_SPORTY_BET_LEAGUE_ALIASES, matchSportyTournamentToLeague: matchSportyTournamentToLeague, ihAllLeaguesForDay: ihAllLeaguesForDay, leagueTier: leagueTier, buildTrackRecord: buildTrackRecord, calibrate: calibrate, candKey: candKey, oddsKey: oddsKey, parlayText: parlayText, slipStats: slipStats, CAL: CAL, open: openPanel, isFullPlay: isFullPlay, bestOfGame: bestOfGame, selectParlay: selectParlay, selectParlayEx: selectParlayEx, oddsOf: oddsOf, pickLabel: pickLabel, marketLabel: marketLabel, renderParlay: function () { return renderParlay(); }, _t: { load: function () { S = load(); return S; }, state: function () { return S; }, runLoop: runLoop, ctx: ctx, predictOne: predictOne, discover: discover, pendingFor: pendingFor, dayKeyOf: dayKeyOf, clearAll: clearAll, forgetAll: forgetAll, recheckSaved: recheckSaved, sigOfData: sigOfData, sigChanged: sigChanged, renderBook: renderBook } };
   if (typeof document !== "undefined" && document.addEventListener) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init(); }
 })(typeof window !== "undefined" ? window : globalThis);
 /* IH-ENGINE-SECTION:JS:JS-022 END */
