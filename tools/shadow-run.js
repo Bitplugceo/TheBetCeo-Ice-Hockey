@@ -39,6 +39,17 @@ function serve() {
   page.on("request", (q) => { const u = q.url(); if (/workers\.dev/.test(u)) count(u); });
   const workerBase = await (async () => { const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8"); const m = /var IH_WORKER_BASE_URL = "([^"]+)"/.exec(html); return m ? m[1].replace(/\/+$/, "") : null; })();
   if (!workerBase) throw new Error("IH_WORKER_BASE_URL not found in index.html");
+  /* ENGINE-LOCK-V3: the worker refuses every request without the PIN token. Unlock once (IH_ENGINE_PIN, or a token in
+     ENGINE_LOCK_TOKEN), give the page the token before it loads, and add it as lk= to this script's own worker requests. */
+  let lockTok = String(process.env.ENGINE_LOCK_TOKEN || "").trim(), lockExp = Date.now() + 11 * 3600e3;
+  if (!lockTok && process.env.IH_ENGINE_PIN) {
+    try { const u = await fetch(workerBase + "/lock/v1/unlock", { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ pin: String(process.env.IH_ENGINE_PIN).trim() }) }); count(workerBase + "/lock/v1/unlock"); const j = await u.json(); if (j && j.token) { lockTok = String(j.token); lockExp = Number(j.exp) || lockExp; } else console.log("unlock refused: " + JSON.stringify(j).slice(0, 120)); } catch (e) { console.log("unlock failed: " + String(e && e.message || e)); }
+  }
+  if (lockTok) {
+    await page.addInitScript((t) => { try { localStorage.setItem("IH_LOCK_TOKEN_V3", JSON.stringify(t)); } catch (_e) {} }, { token: lockTok, exp: lockExp });
+    const nodeFetch = globalThis.fetch;
+    globalThis.fetch = (input, init) => { let u = String(input && input.url ? input.url : input); if (u.indexOf(workerBase + "/") === 0 && u.indexOf("/lock/v1/") < 0) u += (u.includes("?") ? "&" : "?") + "lk=" + encodeURIComponent(lockTok); return nodeFetch(u, init); };
+  }
   /* Sportradar: from Node (a browser page on 127.0.0.1 is refused); when Sportradar refuses this machine, through the
      worker's proxy for the rest of the run */
   const sr = { direct: 0, proxy: 0, failed: 0, useProxy: false };
@@ -130,8 +141,8 @@ function serve() {
   /* saved stats: verified captures only, sent from here with the PIN lock token */
   const fast = { verified: snaps.length, saved: 0, refused: 0, error: null };
   if (!DRY && snaps.length) {
-    let token = "";
-    if (process.env.IH_ENGINE_PIN) { try { const u = await fetch(workerBase + "/lock/v1/unlock", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pin: String(process.env.IH_ENGINE_PIN).trim() }) }); count(workerBase + "/lock/v1/unlock"); const j = await u.json(); token = (j && j.token) || ""; if (!token && j && j.configured) fast.error = "PIN refused by the worker"; } catch (e) { fast.error = "unlock: " + String(e && e.message || e); } }
+    let token = lockTok;
+    if (!token && process.env.IH_ENGINE_PIN) { try { const u = await fetch(workerBase + "/lock/v1/unlock", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pin: String(process.env.IH_ENGINE_PIN).trim() }) }); count(workerBase + "/lock/v1/unlock"); const j = await u.json(); token = (j && j.token) || ""; if (!token && j && j.configured) fast.error = "PIN refused by the worker"; } catch (e) { fast.error = "unlock: " + String(e && e.message || e); } }
     for (let i = 0; i < snaps.length; i += 10) {
       try { const res = await fetch(workerBase + "/ih/fast", { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, token ? { "X-IH-Lock": token } : {}), body: JSON.stringify({ snaps: snaps.slice(i, i + 10) }) }); count(workerBase + "/ih/fast"); const j = await res.json().catch(() => null); if (j && j.ok) { fast.saved += j.saved || 0; fast.refused += j.refused || 0; } else fast.error = (j && j.error) || ("HTTP " + res.status); }
       catch (e) { fast.error = String(e && e.message || e); }

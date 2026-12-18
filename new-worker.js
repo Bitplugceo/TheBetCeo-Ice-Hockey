@@ -4659,6 +4659,26 @@ async function bbLockTokenValid(env, token, nowMs) {
   if (!m || !(Number(m[1]) > nowMs)) return false;
   return bbLockSameHex(m[2], await bbLockHmacHex(String(env.BB_ENGINE_PIN) + "|bb-lock-v2", "v2." + m[1]));
 }
+/* [ENGINE-LOCK-V3 gate] 18 Dec 2026 (owner order: "all the locked must use cloudflare too"; same lock as basketball,
+   tennis and table tennis). With the PIN secret (BB_ENGINE_PIN) set, every route except /lock/v1/* and CORS preflights
+   answers 401 {error:"pin_required"} without a valid 12-hour token from /lock/v1/unlock. The page sends the token as
+   lk= (no preflight); X-Engine-Proxy-Token and X-IH-Lock headers are accepted too. lk is removed before routing and
+   passed on as X-IH-Lock, so routes that already check that header (/ih/fast saves) see it. No PIN set: open as before. */
+function ihPinConfigured(env) { return !!(env && typeof env.BB_ENGINE_PIN === "string" && /^\d{4,8}$/.test(env.BB_ENGINE_PIN)); }
+async function ihLockGate(request, env) {
+  if (request.method === "OPTIONS" || !ihPinConfigured(env)) return { request: request };
+  const u = new URL(request.url);
+  if (u.pathname.startsWith("/lock/v1/")) return { request: request };
+  const lk = u.searchParams.get("lk");
+  const tok = lk || request.headers.get("X-Engine-Proxy-Token") || request.headers.get("X-IH-Lock") || "";
+  if (!(await bbLockTokenValid(env, tok, Date.now())))
+    return { response: jsonResponse({ ok: false, error: "pin_required", reason: "this engine is locked: unlock it with your PIN" }, 401, { "Cache-Control": "no-store" }) };
+  if (lk === null && request.headers.get("X-IH-Lock")) return { request: request };
+  u.searchParams.delete("lk");
+  const r2 = new Request(u.toString(), request);
+  if (!r2.headers.get("X-IH-Lock")) r2.headers.set("X-IH-Lock", tok);
+  return { request: r2 };
+}
 /* ---------------- fast predict (tennis TN-FAST-PREDICT / basketball BB-FAST-REPREDICT parity) ----------------
    The whole-slate run (tools/shadow-run.js, about hourly) fetches each upcoming match's stats, runs it, then replays
    the saved snapshot and keeps it only when the replay gives exactly the same picks (verified: true). It saves the
@@ -5078,6 +5098,7 @@ var worker_v3_default = {
     }
   },
   async _fetchInner(request, env, ctx) {
+    { const _lockGate = await ihLockGate(request, env); if (_lockGate.response) return _lockGate.response; request = _lockGate.request; } /* ENGINE-LOCK-V3 */
     const url = new URL(request.url);
     /* The /bb/ proxy to the basketball engine (bb-engine) is gone: this worker no longer runs on the basketball
        Cloudflare account and the ice hockey page never called it. */

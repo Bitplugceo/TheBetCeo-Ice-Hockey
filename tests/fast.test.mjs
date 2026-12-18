@@ -32,13 +32,22 @@ const post = (env, snaps, headers) => call(env, "/ih/fast", { method: "POST", he
   const r2 = await post(env, [snap(7)]); ok(r2.body.saved === 1 && r2.body.dropped === 1 && !env.BRAIN_BUCKET.m.has("ih-fast/1.json"), "started match's file deleted: " + JSON.stringify(r2.body));
   const big = await post(env, [snap(8, { fields: { x: { v: "9".repeat(410000) } } })]); ok(big.body.saved === 0 && big.body.refused === 1, "oversized snapshot refused");
 }
-{ /* PIN set: saving needs a valid lock token */
+{ /* PIN set (ENGINE-LOCK-V3 gate): every route needs a valid lock token; saves still check it */
   const env = { BRAIN_BUCKET: fakeR2(), BB_ENGINE_PIN: "4821" };
-  const r = await post(env, [snap(1)]); ok(r.status === 403 && r.body.error === "locked", "no token: locked (" + r.status + ")");
-  const r1 = await post(env, [snap(1)], { "X-IH-Lock": "v2.9999999999999.0000" }); ok(r1.status === 403, "bad token: locked");
-  const u = await call(env, "/lock/v1/unlock", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pin: "4821" }) });
-  ok(u.body && u.body.token, "unlock gives a token");
-  const r2 = await post(env, [snap(1)], { "X-IH-Lock": u.body.token }); ok(r2.status === 200 && r2.body.saved === 1, "valid token: saved");
-  const g = await call(env, "/ih/fast?id=1"); ok(g.body.n === 1, "anyone may read");
+  const r = await post(env, [snap(1)]); ok(r.status === 401 && r.body.error === "pin_required", "no token: pin_required (" + r.status + ")");
+  const r1 = await post(env, [snap(1)], { "X-IH-Lock": "v2.9999999999999.0000" }); ok(r1.status === 401, "bad token: refused");
+  const c0 = await call(env, "/lock/v1/check"); ok(c0.status === 200 && c0.body.configured === true && c0.body.valid === false, "lock check is open: " + JSON.stringify(c0.body));
+  const opt = await W.fetch(new Request("https://ih.local/ih/fast", { method: "OPTIONS" }), env, { waitUntil() {} }); ok(opt.status === 204, "CORS preflight is open (" + opt.status + ")");
+  const wrong = await call(env, "/lock/v1/unlock", { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ pin: "1111" }) }); ok(!wrong.body.token, "wrong PIN: no token " + JSON.stringify(wrong.body));
+  const u = await call(env, "/lock/v1/unlock", { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ pin: "4821" }) });
+  ok(u.body && u.body.token, "unlock (text/plain, no preflight) gives a token");
+  const r2 = await post(env, [snap(1)], { "X-IH-Lock": u.body.token }); ok(r2.status === 200 && r2.body.saved === 1, "valid X-IH-Lock token: saved");
+  const r3 = await call(env, "/ih/fast?lk=" + encodeURIComponent(u.body.token), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ snaps: [snap(2)] }) });
+  ok(r3.status === 200 && r3.body.saved === 1, "lk= token passes the gate and the save check (" + r3.status + " " + JSON.stringify(r3.body) + ")");
+  const g0 = await call(env, "/ih/fast?id=1"); ok(g0.status === 401 && g0.body.error === "pin_required", "reading without the token: pin_required");
+  const g = await call(env, "/ih/fast?id=1&lk=" + encodeURIComponent(u.body.token)); ok(g.status === 200 && g.body.n === 1, "reading with lk=: served " + JSON.stringify(g.body).slice(0, 80));
+  const o = await call(env, "/usage/v1"); ok(o.status === 401, "other routes locked too (" + o.status + ")");
+  const env2 = { BRAIN_BUCKET: fakeR2(), BB_ENGINE_PIN: "5555" };
+  const x = await call(env2, "/ih/fast?id=1&lk=" + encodeURIComponent(u.body.token)); ok(x.status === 401, "a token from another PIN is refused");
 }
 console.log(pass + " passed, " + fail + " failed"); if (fail) process.exit(1);

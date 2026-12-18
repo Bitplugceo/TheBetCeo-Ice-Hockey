@@ -107,13 +107,15 @@ jobs:
           CB_KEY: ${{ secrets.CLOUDBET_API_KEY }}
           SR_KEY: ${{ secrets.SPORTSRADAR_API_KEY }}
           BB_ADMIN: ${{ secrets.BB_ADMIN_TOKEN }}
-          BB_PIN: ${{ secrets.BB_ENGINE_PIN }}
+          BB_PIN: ${{ secrets.IH_ENGINE_PIN || secrets.BB_ENGINE_PIN || secrets.ENGINE_PIN || secrets.PIN || secrets.ENGINE_LOCK_PIN || secrets.LOCK_PIN || secrets.APP_PIN }} # ENGINE-LOCK-V3: the worker reads it as BB_ENGINE_PIN
         run: |
           export CLOUDFLARE_API_TOKEN="$(printf '%s' "$RAW" | tr -d '[:space:]')"
           put() { if [ -n "$2" ]; then printf '%s' "$2" | npx --yes wrangler@latest secret put "$1" --config wrangler.toml >/dev/null && echo "$1 set"; else echo "::notice::$1 not set in the repo secrets"; fi; }
           put CLOUDBET_API_KEY "$CB_KEY"
           put SPORTSRADAR_API_KEY "$SR_KEY"
           put BB_ADMIN_TOKEN "$BB_ADMIN"
+          BB_PIN="$(printf '%s' "$BB_PIN" | tr -d '[:space:]')"
+          if [ -z "$BB_PIN" ]; then echo "::warning::no PIN secret found (IH_ENGINE_PIN, BB_ENGINE_PIN, ENGINE_PIN, PIN, ENGINE_LOCK_PIN, LOCK_PIN or APP_PIN): the ice hockey worker has NO lock"; fi
           if [ -n "$BB_PIN" ]; then case "$BB_PIN" in (*[!0-9]*) echo "::error::BB_ENGINE_PIN must be 4-8 digits"; exit 1;; esac; fi
           put BB_ENGINE_PIN "$BB_PIN"
           # the debug page's "N/100k" badge reads today's requests for this account with the deploy token (as tennis)
