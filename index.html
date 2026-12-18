@@ -13760,7 +13760,7 @@ function getH2HInputCount(kind) {
     if (!el) return 0;
      
     return String(el.value || "")
-      .split(/[\s]+/)
+      .split(/[\s,]+/)
       .map((v) => v.trim())
       .filter((v) => v !== "" && !Number.isNaN(Number(v))).length;
   };
@@ -17936,7 +17936,7 @@ function describeLast10Field(id) {
 function countLast10Values(raw) {
    
   return String(raw == null ? "" : raw)
-    .split(/[;\s]+/)  
+    .split(/[,;\s]+/)  
     .map(function (x) { return x.trim(); })
     .filter(function (x) { return x !== "" && ihStrictFinite(x); }).length;
 }
@@ -18067,7 +18067,7 @@ function parseGames(id) {
   if (!raw) return null;
    
   const parts = raw
-    .split(/[;\s]+/)
+    .split(/[,;\s]+/)
     .map((x) => x.trim())
     .filter(Boolean);
   if (!parts.length) return null;
@@ -21463,6 +21463,15 @@ function ihTrackerLeagueLabel(key) {
   } catch (_tlE) {}
   return k;
 }
+/* [IH-TN-UI] Tracked Picks: All / My picks / Auto (whole-slate run), as in tennis */
+function ihIsAutoPick(p) { return !!(p && (p.auto === true || /^auto\|/.test(String(p.signature || "")))); }
+function ihTrkSrcOk(p) { const src = window.__ihTrkSrc || "all"; return src === "all" || (src === "auto") === ihIsAutoPick(p); }
+function ihSrcFilterHtml() { /* basketball BB-AUTO-PICKS-V1 filter bar: rounded pills under the counts */
+  const src = window.__ihTrkSrc || "all";
+  const b = (k, t) => `<button type="button" data-ih-src="${k}" style="font-size:11px;font-weight:800;padding:3px 10px;border-radius:12px;border:1px solid var(--muted);cursor:pointer;${src === k ? "background:var(--tracker-strong, #333);color:#fff;" : "background:transparent;color:inherit;"}">${t}</button>`;
+  return `<div id="bbAutoFilterBar" style="display:flex;gap:6px;margin:6px 0 2px;flex-wrap:wrap;">${b("all", "All")}${b("my", "My picks")}${b("auto", "Auto")}</div>`;
+}
+if (typeof document !== "undefined") document.addEventListener("click", (e) => { const t = e.target && e.target.closest && e.target.closest("[data-ih-src]"); if (!t) return; window.__ihTrkSrc = t.getAttribute("data-ih-src"); try { renderTrackedPicks(); } catch (_e) {} });
 function renderTrackedPicks() {
    
 
@@ -21533,13 +21542,13 @@ function renderTrackedPicks() {
       .filter((p) => getAllowedMarketsForLeague(p && p.league).has(p && p.marketKey))];
   window.__trackerRenderLimit = Math.max(window.__trackerRenderLimit || 50, _phPendingRows.length + 10);
    
-  const displayPicks = ihSortTrackedPicksByStatusAndStartTime(visiblePicks)
+  const displayPicks = ihSortTrackedPicksByStatusAndStartTime(visiblePicks.filter(ihTrkSrcOk)) /* [IH-TN-UI] All / My picks / Auto */
     .slice(0, window.__trackerRenderLimit);
   rebuildTrackerStats();
   renderTrackerAnalytics();
   renderTrackerDebugPanel();
 
-  summaryEl.innerHTML = '<span id="trackerSummaryCounts"></span>';
+  summaryEl.innerHTML = '<span id="trackerSummaryCounts"></span>' + ihSrcFilterHtml();
   ihRenderTrackerSummaryHeader();
    
   try {
@@ -21558,7 +21567,9 @@ function renderTrackedPicks() {
   if (!displayPicks.length) {
     emptyEl.style.display = isTrackerPicksView() ? "block" : "none";
      
-    emptyEl.textContent = savedCount
+    emptyEl.textContent = (window.__ihTrkSrc && window.__ihTrkSrc !== "all" && visiblePicks.length)
+      ? (window.__ihTrkSrc === "auto" ? "No automatic picks in this window." : "None of your own picks in this window.")
+      : savedCount
       ? "No live/recent picks in this window. Older picks are still saved — check Record / wait for game window."
       : "No tracked picks saved yet.";
     wrapEl.style.display = "block";
@@ -21714,7 +21725,7 @@ function renderTrackedPicks() {
             .trim(),
         )}</td>
         <td>${safeText(formatPickLine(p))}</td>
-        <td style="white-space: nowrap; font-size: 11px;"><span class="tracker-delete-pick-btn" data-sig="${encSig}" style="cursor:pointer;" title="Click to permanently delete this pick">${safeText(formatTotalsPickWithLine(p.predictionText || p.pick || "—", p.marketKey, p.lineAtPick != null ? p.lineAtPick : p.line))}</span>${p.isLock ? ' <span class="lock">🔒</span>' : ""}</td>
+        <td style="white-space: nowrap; font-size: 11px;"><span class="tracker-delete-pick-btn" data-sig="${encSig}" style="cursor:pointer;" title="Click to permanently delete this pick">${safeText(formatTotalsPickWithLine(p.predictionText || p.pick || "—", p.marketKey, p.lineAtPick != null ? p.lineAtPick : p.line))}</span>${p.isLock ? ' <span class="lock">🔒</span>' : ""}${ihIsAutoPick(p) ? ' <span class="bb-auto-badge" title="Predicted automatically by the whole-slate job" style="font-size:9px;font-weight:900;padding:1px 5px;border-radius:8px;border:1px solid currentColor;opacity:0.8;">AUTO</span>' : ""}</td>
         <td class="conf-none">${safeText(grade)}</td>
         <td class="${statusClass}"><div class="tracker-status-stack">${statusHtml}</div></td>
       </tr>
@@ -22053,7 +22064,7 @@ function ihRenderTrackerSummaryHeader() {
     let el = document.getElementById("trackerSummaryCounts");
      
     if (!el) {
-      summaryEl.innerHTML = '<span id="trackerSummaryCounts"></span>';
+      summaryEl.innerHTML = '<span id="trackerSummaryCounts"></span>' + ihSrcFilterHtml();
       el = document.getElementById("trackerSummaryCounts");
     }
     const s = ihTrackerSummarySnapshot();
@@ -25875,7 +25886,7 @@ function selectLock(markets) {
 
  
  
-function ihSeriesCount(id) { var el = typeof document !== "undefined" ? document.getElementById(id) : null; return el ? String(el.value || "").split(/[\s]+/).filter(function (x) { return x !== "" && ihStrictFinite(x); }).length : 0; }
+function ihSeriesCount(id) { var el = typeof document !== "undefined" ? document.getElementById(id) : null; return el ? String(el.value || "").split(/[,\s]+/).filter(function (x) { return x !== "" && ihStrictFinite(x); }).length : 0; }
  
 
  
@@ -26263,12 +26274,12 @@ function updateSectionLocks() {
   if (!league) {
      
     [
-      "espnSection",
       "marketSection",
       "teamASection",
       "teamBSection",
       "h2hSection"
     ].forEach(lockSection);
+    unlockSection("espnSection"); /* [IH-TN-UI] every league's matches that day can be picked with no league (like tennis) */
     return;
   }
   unlockSection("marketSection");
@@ -26909,13 +26920,20 @@ async function loadFixtures(offsetOrDate = 0) {
   const toolbar = document.getElementById("fixtureToolbar");
   const sel = document.getElementById("fixtureSelect");
   if (!toolbar || !sel) return;
-  if (!/^ih_/.test(String(league))) {
-    toolbar.style.display = "none";
-    sel.style.display = "none";
-    return;
-  }
   const isAbs = typeof offsetOrDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(offsetOrDate);
   const offset = isAbs ? 0 : Number(offsetOrDate) || 0;
+  if (!isAbs) window.__ihFixtureDay = offset; /* [IH-TN-UI] the chosen day is kept (like tennis) */
+  if (!/^ih_/.test(String(league))) {
+    /* [IH-TN-UI] no league: every league's matches that day, like tennis */
+    toolbar.style.display = "flex";
+    sel.style.display = "block";
+    setFixtureDay(offset);
+    sel.innerHTML = '<option value="">Loading ice hockey matches...</option>';
+    try { if (typeof window.ihLoadDayFixtures === "function") await window.ihLoadDayFixtures(offset, myToken); } catch (err) { engineDebug("ihLoadDayFixtures failed", { error: err && err.message || String(err) }); }
+    return;
+  }
+  /* [IH-TN-UI] the league list follows the chosen day (the chosen league is always kept in it) */
+  if (!isAbs && typeof window.ihRenderDayLeagues === "function") { try { await window.ihRenderDayLeagues(offset); } catch (_e) {} if (myToken !== _fixtureLoadToken) return; }
   const absoluteDateKey = isAbs ? dateStringToLocalKey(offsetOrDate) : "";
   toolbar.style.display = "flex";
   sel.style.display = "block";
@@ -29122,6 +29140,9 @@ function onFixtureSelect() {
   const select = document.getElementById("fixtureSelect");
   const opt = select && select.options[select.selectedIndex];
   if (!opt || !opt.value) { ihWipeMatchState("select-match placeholder"); return; }  
+  /* [IH-TN-UI] a match from the every-league list: choose its league; that league's list then selects this match */
+  { const ls = document.getElementById("leagueSelect"), lk = opt.dataset.league || "";
+    if (ls && lk && ls.value !== lk && Array.from(ls.options).some(function (o) { return o.value === lk; })) { window.__ihPendingFixture = opt.value; ls.value = lk; onLeagueChange(); return; } }
    
   pickFixture(
     opt.dataset.home || "",
@@ -29326,7 +29347,7 @@ function onLeagueChange() {
    
   const _isAutoFetch = isAutoFetchLeague(league);
   const _espnEl = document.getElementById("espnSection");
-  if (_espnEl) _espnEl.style.display = _isAutoFetch ? "block" : "none";
+  if (_espnEl) _espnEl.style.display = _isAutoFetch || !leagueVal ? "block" : "none"; /* [IH-TN-UI] shown with no league too */
   const _marketLookupEl = document.getElementById("sportyLinesSection");
   const _allAutoFetch = !!(league && typeof isAutoFetchLeague === "function" && isAutoFetchLeague(league));
   if (_marketLookupEl) { _marketLookupEl.hidden = true; _marketLookupEl.style.display = "none"; }
@@ -29415,8 +29436,10 @@ AppState.injuries.A = defaultInjuryMeta();
   }
    
   if (!league) {
-    lockFrom("espnSection");
+    lockFrom("marketSection"); /* [IH-TN-UI] Auto-Fetch stays open: every league's matches that day, like tennis */
+    const _eNo = document.getElementById("espnSection"); if (_eNo) { _eNo.style.display = "block"; unlockSection("espnSection"); }
     accordionOpen("leagueSection");
+    loadFixtures(window.__ihFixtureDay || 0);
     validateFetchSection();
     return;
   }
@@ -29429,7 +29452,7 @@ AppState.injuries.A = defaultInjuryMeta();
      
     ihAfterBlank(() => {
       if (window.__ihParlaySuppressAutoload) return;
-      loadFixtures(0);
+      loadFixtures(window.__ihFixtureDay || 0); /* [IH-TN-UI] the chosen day is kept */
     });
   }   else {
     accordionOpen();
@@ -30101,6 +30124,7 @@ const fixtureSelect = document.getElementById("fixtureSelect");
         if (L !== last) { var h = document.createElement("div"); h.className = "ihh"; h.textContent = L; h.id = "ihLL_" + L; list.appendChild(h); have[L] = 1; last = L; }
         var d = document.createElement("div"); d.className = "iho" + (o.value === sel.value ? " sel" : ""); d.textContent = t; d.dataset.v = o.value; list.appendChild(d);
       });
+      if (!list.children.length) { var nn = document.createElement("div"); nn.className = "iho"; nn.style.cssText = "color:#777;cursor:default;white-space:normal"; nn.textContent = q ? "No league matches your search" : (window.__ihLeagueNote || "No leagues with matches on this day. Try Tomorrow."); list.appendChild(nn); } /* [IH-TN-UI] never an unexplained blank list */
       offs = {};
       az.innerHTML = "";
       "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").forEach(function (L) { var b = document.createElement("b"); b.textContent = L; b.dataset.l = L; if (!have[L]) b.className = "off"; az.appendChild(b); });
@@ -30131,7 +30155,7 @@ const fixtureSelect = document.getElementById("fixtureSelect");
     search.addEventListener("input", function () { render(search.value); measure(); });
      
     list.addEventListener("click", function (e) {
-      var d = e.target.closest ? e.target.closest(".iho") : null; if (!d) return;
+      var d = e.target.closest ? e.target.closest(".iho") : null; if (!d || d.dataset.v == null) return;
       if (sel.value !== d.dataset.v) { sel.value = d.dataset.v; label(); sel.dispatchEvent(new Event("input", { bubbles: true })); sel.dispatchEvent(new Event("change", { bubbles: true })); }
       label(); close();
     });
@@ -41794,6 +41818,16 @@ lvWire();
     const statusEl = document.getElementById("hockeyCatalogStatus");
     select.setAttribute("aria-busy", "true");
     if (statusEl) statusEl.textContent = "Discovering current ice-hockey competitions from Sportradar...";
+    /* [IH-TN-UI] the day's leagues first (like tennis); the full catalogue only if the day schedule cannot be read */
+    try {
+      await renderDayLeagues(window.__ihFixtureDay || 0);
+      select.removeAttribute("aria-busy");
+      /* [IH-TN-UI] no league yet: open Auto-Fetch with every league's matches that day, like tennis */
+      try { if (!select.value) { const e = document.getElementById("espnSection"); if (e) { e.style.display = "block"; if (typeof unlockSection === "function") unlockSection("espnSection"); } if (typeof loadFixtures === "function") loadFixtures(window.__ihFixtureDay || 0); } } catch (_e) {}
+      return;
+    } catch (dayError) {
+      try { engineDebug("Sportradar day schedule unavailable: full league catalogue instead", { error: String(dayError && dayError.message || dayError) }); } catch (_e) {}
+    }
     try {
       const catalogue = await getCatalog();
       const rows = catalogue && Array.isArray(catalogue.rows) ? catalogue.rows : [];
@@ -41818,6 +41852,68 @@ lvWire();
     }
   }
   window.loadIceHockeyLeagueOptions = loadLeagueOptions;
+
+  /* [IH-TN-UI] like tennis: the league list holds only the leagues with matches on the chosen day (Today / Tomorrow),
+     and with no league chosen the match list holds that day's matches of every league. Both come from Sportradar's
+     ice-hockey day schedule (sport_matches, one file per UTC day, cached 2 min), which carries each league's real name
+     and current season id: the discovery catalogue above mislabels some leagues (the NHL showed as "NHL, Exhibition
+     Games") and one of its three requests failed on 18 Dec 2026. The catalogue stays as the fallback when the day
+     schedule cannot be read. */
+  const dayCache = new Map();
+  function localDateOf(offset) { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + (Number(offset) || 0)); return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-"); }
+  async function dayInfo(offset) {
+    const localDate = localDateOf(offset);
+    const hit = dayCache.get(localDate); if (hit && Date.now() - hit.at < 120000) return hit.v;
+    const ymd = localDate.split("-").map(Number), t0 = new Date(ymd[0], ymd[1] - 1, ymd[2]).getTime();
+    /* the local day spans one or two UTC days */
+    const utcDays = Array.from(new Set([new Date(t0).toISOString().slice(0, 10), new Date(t0 + 864e5 - 1).toISOString().slice(0, 10)]));
+    const files = await Promise.all(utcDays.map(function (d) { return srGet("sport_matches/" + SR_HOCKEY_SPORT_ID + "/" + d + "/0", 120000, 18000); }));
+    const leagues = new Map(), events = [], seen = new Set(), now = Date.now();
+    files.forEach(function (data) {
+      const cats = data && data.sport && Array.isArray(data.sport.realcategories) ? data.sport.realcategories : [];
+      cats.forEach(function (c) {
+        (c.tournaments || []).forEach(function (t) {
+          const utid = t._utid != null ? String(t._utid) : "", name = txt(t.name), category = txt(c.name) || "International";
+          if (!utid || !name || /\b(esport|e-sport|cyber|simulated|simulation|virtual|e-ice-hockey)\b/i.test(name + " " + category)) return;
+          (t.matches || []).forEach(function (m) {
+            if (!m || m.removed === true) return;
+            /* sport_matches files carry the kick-off as _dt, not time */
+            const ev = srMatchToHockeyEvent(Object.assign({}, m, { time: m.time || m._dt, _tournamentName: name, _utid: utid, _seasonid: t.seasonid != null ? t.seasonid : m._seasonid }));
+            if (!ev || !ev.id || seen.has(ev.id) || localDateKeyFromTimestamp(ev.startTimestamp) !== localDate) return;
+            const t1 = ev.status.type;
+            if (t1 !== "notstarted" || ev.startTimestamp * 1000 <= now || !(ev.homeTeam && ev.homeTeam.name && ev.awayTeam && ev.awayTeam.name)) return;
+            seen.add(ev.id);
+            ev.lkey = "ih_" + utid; ev.leagueName = category + " — " + name; ev.seasonId = t.seasonid != null ? String(t.seasonid) : "";
+            events.push(ev);
+            const L = leagues.get(utid) || { id: utid, name: name, category: category, seasonId: ev.seasonId, friendly: /friendly/i.test(name), n: 0 };
+            L.n++; if (!L.seasonId && ev.seasonId) L.seasonId = ev.seasonId; leagues.set(utid, L);
+          });
+        });
+      });
+    });
+    events.sort(function (a, b) { return a.startTimestamp - b.startTimestamp; });
+    const v = { localDate: localDate, events: events, leagues: Array.from(leagues.values()) };
+    dayCache.set(localDate, { at: Date.now(), v: v });
+    return v;
+  }
+  /* league list for a day: the day's leagues, plus the league already chosen (so a choice is never dropped) */
+  async function renderDayLeagues(offset) {
+    const select = document.getElementById("leagueSelect"); if (!select) return null;
+    const statusEl = document.getElementById("hockeyCatalogStatus");
+    const info = await dayInfo(offset);
+    const rows = info.leagues.slice(), cur = select.selectedOptions && select.selectedOptions[0];
+    if (cur && /^ih_/.test(cur.value) && !rows.some(function (r) { return "ih_" + r.id === cur.value; })) {
+      rows.push({ id: String(cur.dataset.iceHockeyTournamentId || cur.value.slice(3)), name: String(cur.dataset.iceHockeyLeagueName || ""), category: String(cur.dataset.iceHockeyCategory || ""), seasonId: String(cur.dataset.iceHockeySeasonId || ""), friendly: cur.dataset.catalogFriendly === "1" });
+    }
+    window.__ihLeagueNote = rows.length ? "" : "No leagues with matches " + (offset ? "tomorrow" : "today") + ". Try " + (offset ? "Today" : "Tomorrow") + ".";
+    renderLeagueOptions(select, rows);
+    if (statusEl) statusEl.textContent = "";
+    window.__ihHockeyCatalogState = { count: rows.length, status: { source: "Sportradar day schedule", day: info.localDate }, at: Date.now() };
+    try { engineDebug("League list refreshed from the Sportradar day schedule", { day: info.localDate, leagues: rows.length, matches: info.events.length }); } catch (_e) {}
+    return info;
+  }
+  window.ihRenderDayLeagues = renderDayLeagues;
+  window.ihDayInfo = dayInfo;
 
   // ---- fixtures ---------------------------------------------------------------------------
   function localDateKeyFromTimestamp(ts) {
@@ -41915,7 +42011,7 @@ lvWire();
         const suffix = /penalt|shootout/.test(description) ? " (SO)" : /overtime|aot|extra/.test(description) ? " (OT)" : "";
         if (Number.isInteger(homeGoals) && Number.isInteger(awayGoals)) resultText = " · FT " + homeGoals + "–" + awayGoals + suffix;
       }
-      option.textContent = event.homeTeam.name + " vs " + event.awayTeam.name + " · " + displayDate(event.startTimestamp) + resultText;
+      option.textContent = (resultText ? displayDate(event.startTimestamp) : new Date(event.startTimestamp * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })) + " " + event.homeTeam.name + " vs " + event.awayTeam.name + resultText; /* [IH-TN-UI] time first, like tennis */
       option.dataset.home = event.homeTeam.name;
       option.dataset.homeId = event.homeTeam.id;
       option.dataset.away = event.awayTeam.name;
@@ -41937,9 +42033,40 @@ lvWire();
       engineDebug("Ice hockey fixtures loaded", { league: meta.name, date: localDate, count: events.length, seasonRecords: all.length, source: "Sportradar Gismo season fixtures", error: failed || undefined });
     } catch (_e) {}
     const statusEl = document.getElementById("hockeyCatalogStatus");
-    if (statusEl) statusEl.textContent = failed
-      ? "❌ Fixture retrieval failed for " + meta.name + ": " + failed
-      : "Sportradar returned " + all.length + " season records; " + events.length + " match(es) listed for " + localDate + ". SportyBet availability is checked separately in Auto Parlay/bookmaker tools.";
+    /* [IH-TN-UI] like tennis: no catalogue/season-count line under the league; only a failure is shown */
+    if (statusEl) statusEl.textContent = failed ? "❌ Fixture retrieval failed for " + meta.name + ": " + failed : "";
+    /* a match picked from the every-league list: select it once its league's list is in */
+    const pend = window.__ihPendingFixture; window.__ihPendingFixture = null;
+    if (pend && Array.from(select.options).some(function (o) { return o.value === pend; })) { select.value = pend; try { onFixtureSelect(); } catch (_e) {} }
+  };
+
+  /* [IH-TN-UI] no league chosen: every league's matches that day (like tennis), from the day schedule. Picking one
+     selects its league (the league flow then lists that league's matches and selects this one). */
+  window.ihLoadDayFixtures = async function (offset, myToken) {
+    const select = document.getElementById("fixtureSelect"); if (!select) return;
+    const tok = myToken != null ? myToken : _fixtureLoadToken;
+    let info = null, failed = "";
+    try { info = await renderDayLeagues(offset); } catch (e) { failed = String(e && e.message || e); }
+    if (tok !== _fixtureLoadToken || (document.getElementById("leagueSelect") || {}).value) return;
+    select.innerHTML = "";
+    const first = document.createElement("option"); first.value = "";
+    const evs = info ? info.events : [];
+    first.textContent = evs.length ? "- Select match -" : failed ? "Unable to load Sportradar matches — see status" : "No matches " + (offset ? "tomorrow" : "today") + ". Try " + (offset ? "Today" : "Tomorrow") + ".";
+    select.appendChild(first);
+    evs.forEach(function (event) {
+      const o = document.createElement("option");
+      o.value = String(event.id);
+      o.textContent = new Date(event.startTimestamp * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + " " + event.homeTeam.name + " vs " + event.awayTeam.name + " · " + event.leagueName;
+      o.dataset.home = event.homeTeam.name; o.dataset.homeId = event.homeTeam.id; o.dataset.away = event.awayTeam.name; o.dataset.awayId = event.awayTeam.id;
+      o.dataset.eventDate = new Date(event.startTimestamp * 1000).toISOString(); o.dataset.eventTimestamp = String(event.startTimestamp);
+      o.dataset.eventId = String(event.id); o.dataset.srMatchId = String(event.id); o.dataset.tournamentId = event.lkey.slice(3); o.dataset.seasonId = event.seasonId || "";
+      o.dataset.source = "sportradar"; o.dataset.league = event.lkey;
+      select.appendChild(o);
+    });
+    select.value = "";
+    const statusEl = document.getElementById("hockeyCatalogStatus");
+    if (statusEl) statusEl.textContent = failed ? "❌ Sportradar day schedule: " + failed : "";
+    try { engineDebug("Ice hockey matches loaded for every league", { day: info && info.localDate, count: evs.length, error: failed || undefined }); } catch (_e) {}
   };
 
   // ---- teams ----------------------------------------------------------------------------
@@ -42110,6 +42237,8 @@ lvWire();
       const tagB = document.getElementById("bAutoTag");
       if (tagA) tagA.style.display = "inline";
       if (tagB) tagB.style.display = "inline";
+      /* [IH-TN-UI] like tennis: "· n/10 games" after Auto-filled, green once Run has enough games (its MIN_GAMES, 5), orange below */
+      [["a", totalA], ["b", totalB]].forEach(function (x) { const it = document.getElementById(x[0] + "IntegrityTag"); if (!it) return; const n = Math.min(10, x[1]); it.style.display = n ? "inline" : "none"; it.style.color = n >= 5 ? "#2f8f4a" : "#d98a00"; it.textContent = "· " + n + "/10 games"; });
       const partial = totalA < 5 || totalB < 5 || historyFailures.length > 0 || jobs[2].status === "rejected";
       const statusMessage = "✅ Sportradar history loaded — " + nameA + ": " + totalA + " completed games; " + nameB + ": " + totalB + " completed games. Selected-season records were reconciled with team history" + (h2hInfo.ok ? "; " + h2hInfo.count + " head-to-head meetings found." : "; no verified head-to-head meeting found.") + (partial ? " ⚠ Partial coverage: inspect the fetch diagnostics before relying on this sample." : "");
       setStatusText(statusMessage, partial ? "note" : "ok");
