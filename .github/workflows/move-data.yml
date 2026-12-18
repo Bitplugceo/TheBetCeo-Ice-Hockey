@@ -1,0 +1,33 @@
+name: Move ice hockey data to the new worker
+
+# One-off. Copies the ice hockey records (tracker, learning, history, evidence) from the old worker's storage
+# on the basketball Cloudflare account to the new worker's storage on the table tennis account. Only records
+# filed under the ice hockey tracker key are touched; basketball's records in the shared bucket are not.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "list = count only, copy = copy the records"
+        required: true
+        default: list
+
+permissions:
+  contents: read
+
+jobs:
+  move:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Move the records
+        env:
+          OLD_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          OLD_ACC: c5da7775c48475130285f1ebafd15c20
+          OLD_BUCKET: thebetceobrain
+          NEW_TOKEN: ${{ secrets.TT_CLOUDFLARE_API_TOKEN }}
+          NEW_ACC: eeacf34e7682f0b076f92f07657b2ffc
+          NEW_BUCKET: thebetceo-icehockey
+          MATCH: THE_BET_CEO_KEY_H_ICEHOCKEY
+          MODE: ${{ github.event.inputs.mode }}
+        run: python3 tools/r2-move.py "$MODE"
