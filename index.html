@@ -42579,12 +42579,30 @@ lvWire();
         "<td class=\"" + cls + "\" title=\"" + esc((p.isLock ? "🔒 Lock pick: strongest qualifying pick of this match. " : "") + (play ? p.whyPick : p.noPlayReason)) + "\"><span class=\"ih-why-toggle\" style=\"cursor:pointer\">" + esc(play ? p.pick : "NO PLAY ⓘ") + (p.isLock ? " <span class=\"lock\">🔒</span>" : "") + "</span>" + (play ? "<small class=\"muted-note\">" + pct(p.winProbability) + "</small>" : "") +
         /* [IH-TN-UI] tennis: tap a prediction (or NO PLAY ⓘ) for its reason and where the line came from */
         "<details class=\"why-pick-details\"><summary style=\"display:none\"></summary><div class=\"why-pick-body\"><ul class=\"why-pick-list\">" +
-        [play ? p.whyPick : p.noPlayReason, lineNote(p)].filter(Boolean).map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul></div></details></td></tr>";
+        shortWhy(p, play).map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul></div></details></td></tr>";
     });
     /* [IH-TN-UI] no note under the table (tennis); the expected goals stay in the status line above */
     t.innerHTML = html;
     t.style.display = "table";
     t.querySelectorAll(".ih-why-toggle").forEach(function (sp) { sp.addEventListener("click", function (ev) { ev.stopPropagation(); const d = sp.parentNode.querySelector("details"); if (d) d.open = !d.open; }); });
+  }
+  /* IH-WHY-SHORT-V1 (owner 18 Dec 2026: "Only Grade, the h2h check and projection vs edge and Required alone is ok.
+     Nothing else"): four lines, as in the other engines. A NO PLAY row keeps its first reason after the grade. */
+  function shortWhy(p, play) {
+    const out = [], why1 = String(p.noPlayReason || p.whyPick || "").split(/(?<=[.])\s+(?=[A-Z])/)[0].trim().replace(/\.$/, "");
+    out.push("Grade: " + (play ? String(p.confidence) : "NO PLAY" + (why1 ? " — " + why1 : "")));
+    const st = p.sevenTen, h = st && st.h2h;
+    out.push("H2H check: " + (h && Number(h.used) > 0 ? Number(h.hits) + "/" + Number(h.used) + " same-market meetings" + (h.requiredHits != null ? " (needed " + Number(h.requiredHits) + ")" : "") + " — " + (h.status === "FAIL" || st.status === "FAIL" ? "failed" : "passed") : st && st.status === "SKIPPED" ? "off in Normal mode" : "no qualifying meetings"));
+    const mk = String(p.marketKey || ""), margin = mk === "winner" || mk === "handicap" || mk === "winner_total";
+    const pr = Number(mk === "winner_total" ? p.projGoals : p.proj), ln = Number(p.line), ed = Number(margin ? p.edgeGoals : p.edge);
+    const bits = [];
+    if (Number.isFinite(pr)) bits.push((mk === "winner" || mk === "handicap" ? "Projected margin " : "Projection ") + f1(pr) + " goals");
+    if (Number.isFinite(ln)) bits.push("line " + ln);
+    let t = bits.join(" vs "); if (Number.isFinite(ed)) t += (t ? " · " : "") + "edge " + (ed >= 0 ? "+" : "") + ed.toFixed(1) + " goals";
+    if (t) out.push(t);
+    const band = mk === "winner" || mk === "handicap" || mk === "winner_total" ? CFG.GRADE_WINNER : CFG.GRADE_TOTAL, wp = Number(p.winProbability), push = Number(p.pushProbability) || 0;
+    out.push("Required: model probability " + pct(band.C) + " or more" + (Number.isFinite(wp) && wp > 0 ? " (this pick " + pct(wp / Math.max(1e-9, 1 - push)) + ")" : ""));
+    return out;
   }
   function lineNote(p) {
     if (!p || p.line == null || !Number.isFinite(Number(p.line))) return "";
@@ -45896,7 +45914,7 @@ if (window.__ihShadowRun !== true) {
     if (Date.now() - lastAt < 15000) { show('<div class="apNote">Just booked. Wait a few seconds before booking again.</div>'); return; }
     busy = true; var old = btn.textContent; btn.disabled = true; btn.textContent = "🎫…";
     try {
-      var pp = pendingPicks(), skipped = pp.skipped.slice(), legs = [], names = [], evCache = {};
+      var pp = pendingPicks(), skipped = pp.skipped.slice(), legs = [], names = [], evCache = {}, listCache = null;
       if (!pp.picks.length) { show('<div class="apNote">🎫 Nothing to book: no pending tracked pick that has not started yet.</div>' + skipHtml(skipped)); return; }
       show('<div class="apMuted">🎫 Checking ' + pp.picks.length + ' tracked pick' + (pp.picks.length === 1 ? "" : "s") + ' against the stored SportyBet lines…</div>');
       for (var i = 0; i < pp.picks.length; i++) {
@@ -45906,6 +45924,20 @@ if (window.__ihShadowRun !== true) {
           if (!(ids[j] in evCache)) { try { evCache[ids[j]] = await fetchEvent(ids[j]); } catch (_e) { evCache[ids[j]] = null; } }
           var dd = evCache[ids[j]], o = dd ? teamsMatch(p, dd) : "";
           if (dd && o) { d = dd; orient = o; p.__sid = ids[j]; }
+        }
+        if (!d) {
+          /* IH-TICKET-FIND-V1 (as basketball BB-TICKET-FIND-V1): find the game in the worker's line list by team names
+             and start time when the pick's stored id is not the line list's id (Cloudflare only, no SportyBet request). */
+          try {
+            if (!listCache && typeof ihBookmakerGetList === "function") listCache = await ihBookmakerGetList(ihWorkerBase(), 8, false);
+            var mt = listCache && typeof ihBookmakerMatchEvent === "function" ? ihBookmakerMatchEvent(listCache.events || [], p.homeTeam, p.awayTeam, startOf(p), { league: p.league || "" }) : null;
+            var fid2 = mt && !mt.ambiguous && mt.score >= 0.9 && mt.event ? digits(mt.event.eventId) : "";
+            if (fid2) {
+              if (!(fid2 in evCache)) { try { evCache[fid2] = await fetchEvent(fid2); } catch (_e2) { evCache[fid2] = null; } }
+              var d2 = evCache[fid2], o2 = d2 ? teamsMatch(p, d2) : "";
+              if (d2 && o2) { d = d2; orient = o2; p.__sid = fid2; }
+            }
+          } catch (_fe) {}
         }
         if (!d) { skipped.push(nameOf(p) + " (no SportyBet event for this game)"); continue; }
         var idn = identityFor(p, d, orient);
@@ -45955,6 +45987,9 @@ if (window.__ihShadowRun !== true) {
 @media (max-width:440px){#apToolbar{gap:6px;padding:10px 8px}#apToolbar .apTool{padding:8px 8px}#apToolbar .apLegsBox button{width:28px}}
 @media (max-width:380px){#apToolbar .apTool{padding:7px 6px;font-size:11px;gap:4px}#apToolbar{gap:5px}}
 </style>
+<script id="ap-clear-all-v1">/* AP-CLEAR-ALL-V1: 🗑 Clear also wipes the 🎫 booking message, so nothing from before stays on screen */
+document.addEventListener("click", function (e) { var t = e.target && e.target.closest ? e.target.closest("#apClear") : null; if (!t) return; var o = document.getElementById("apTicketOut"); if (o) o.innerHTML = ""; }, true);
+</script>
 </body>
 </html>
 <!-- IH-ENGINE-SECTION:HTML:HTML-012 END -->
