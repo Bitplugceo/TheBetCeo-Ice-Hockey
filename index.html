@@ -20651,6 +20651,16 @@ function makeTrackerActiveMergeKey(pick = {}) {
     trackedLineSegment(safe)].join("|");
 }
  
+/* [IH-TRACK-DEDUPE-V1] one row per game + market + side + line, whoever made it (you or the whole-slate AUTO run) */
+function ihSameBetSlot(p) {
+  if (!p || !p.eventId || /^manual/i.test(String(p.eventId))) return "";
+  return [String(p.eventId), String(p.marketKey || ""), String(p.side || "").toLowerCase(), trackedLineSegment(p)].join("|");
+}
+function ihSameBetDedupe(list) {
+  const first = new Map(), t = (p) => Date.parse(p && p.createdAt) || Number(p && p.createdAt) || 0;
+  (list || []).forEach((p) => { const k = ihSameBetSlot(p); if (!k) return; const o = first.get(k); if (!o || t(p) < t(o)) first.set(k, p); });
+  return (list || []).filter((p) => { const k = ihSameBetSlot(p); return !k || first.get(k) === p; });
+}
 function getPickStateWeight(status) {
   const s = String(status || "pending").toLowerCase();
   return s === "win" || s === "loss" || s === "push" ? 1 : 0;
@@ -21621,7 +21631,7 @@ function renderTrackedPicks() {
       .filter((p) => getAllowedMarketsForLeague(p && p.league).has(p && p.marketKey))];
   window.__trackerRenderLimit = Math.max(window.__trackerRenderLimit || 50, _phPendingRows.length + 10);
    
-  const displayPicks = ihSortTrackedPicksByStatusAndStartTime(visiblePicks.filter(ihTrkSrcOk)) /* [IH-TN-UI] All / My picks / Auto */
+  const displayPicks = ihSortTrackedPicksByStatusAndStartTime(ihSameBetDedupe(visiblePicks).filter(ihTrkSrcOk)) /* [IH-TN-UI] All / My picks / Auto; [IH-TRACK-DEDUPE-V1] */
     .slice(0, window.__trackerRenderLimit);
   rebuildTrackerStats();
   renderTrackerAnalytics();
@@ -25376,6 +25386,13 @@ async function addTrackedPicks(newPicks) {
         archivedResult: archived[archivedIdx]?.resultStatus || null,
         archivedSettledAt: archived[archivedIdx]?.settledAt || null,
       });
+      return;
+    }
+    /* [IH-TRACK-DEDUPE-V1] (owner order 18 Dec 2026): your pick and the AUTO pick for the same game, market, side and
+       line are ONE pick; the one made first stays (an AUTO pick stays AUTO). A new side or line is a new prediction. */
+    const _slot = ihSameBetSlot(p);
+    if (_slot && [...current, ...archived].some((x) => ihSameBetSlot(x) === _slot)) {
+      engineDebug("addTrackedPicks: same prediction already tracked (" + (p.auto === true ? "your pick" : "AUTO pick") + " holds it), not written twice", { market: p.marketKey, eventId: p.eventId, line: p.line });
       return;
     }
     current.unshift(p);
@@ -45878,6 +45895,20 @@ if (window.__ihShadowRun !== true) {
     setInterval(updateAll, 1500);
   }
 })(typeof window !== "undefined" ? window : globalThis);
+</script>
+<script id="copy-confirm-v1">/* COPY-CONFIRM-V1 (owner order 18 Dec 2026): the 📋 copy buttons in the Learning / tracker header sit next to the ✕
+   and were pressed by mistake. A copy now starts only after you confirm it; Cancel does nothing at all. The check runs
+   in the capture phase, before any copy handler of the button, so no copy work starts until you say yes. */
+(function () {
+  "use strict";
+  var IDS = { trackerCopyDataBtn: "Copy the whole Learning page / report now?", trackerCopyDataJsonBtn: "Copy the tracker data as JSON now?" };
+  document.addEventListener("click", function (ev) {
+    var t = ev.target && ev.target.closest ? ev.target.closest("#trackerCopyDataBtn, #trackerCopyDataJsonBtn") : null;
+    if (!t) return;
+    if (window.confirm(IDS[t.id] || "Copy now?")) return;
+    ev.preventDefault(); ev.stopPropagation(); if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
+  }, true);
+})();
 </script>
 </body>
 </html>
