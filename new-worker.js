@@ -5,7 +5,6 @@
    Ported from the basketball worker; basketball-only upstreams (SportyBet live feed, ESPN
    scoreboards) are removed — settlement uses the Sportradar gismo source only.
 */
-function bbFetch(env, u, o) { return (env && env.BB_ENGINE) ? env.BB_ENGINE.fetch(u, o) : fetch(u, o); }
 var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
 
@@ -1056,78 +1055,72 @@ async function sbGateCall(env, payload) {
 __name(sbGateCall, "sbGateCall");
 
 
-async function sbGateFetch(env, key, upstream, timeoutMs, kind, headers, maxWaitMs, init, requestTrace) {
-  const ms = Math.max(1000, Number(timeoutMs) || SB_UP_TIMEOUT_MS);
-  const hdrs = headers || BB_SPORTY_HEADERS;
-  const k = String(kind || "");
-  const gkey = String(key || (String(kind || "sb") + ":" + upstream));
-  const gateCallStartedAt = Date.now();
-  const gateWaitBudgetMs = Math.max(1000, Number(maxWaitMs) || SB_USER_MAX_WAIT_MS);
-  const gateDeadline = gateCallStartedAt + gateWaitBudgetMs;
-  let lease;
+/* SHARED SPORTYBET GATE (owner order 18 Dec 2026). This worker lives on the table tennis Cloudflare account and
+   sends EVERY SportyBet request through the table tennis worker's gate (Durable Object class TtGate of script
+   thebetceo-tabletennis, bound here as SB_SHARED_GATE), so the two engines share one queue, one gap, one pause
+   and one daily ceiling, and take turns (table tennis worker/gate.js). The object's name must match that
+   worker's gateStub: "tabletennis-" + region, region weur. Fail-closed: without the binding nothing is sent. */
+var SB_SHARED_PLACE = "weur";
+var SB_SHARED_BASE = "https://www.sportybet.com/api/ng/";
+async function sbSharedGateFetch(env, upstream, kind, maxWaitMs, init) {
+  const t0 = Date.now();
+  const fail = function (msg) { return { res: null, text: "", contentType: null, status: 0, retries: 0, error: "gate_unavailable: " + msg, timedOut: false, gate: "unavailable", gateStatus: "unavailable", gateError: msg, gateWaitMs: Date.now() - t0, source: "worker_gate", upstreamAttempts: 0, upstreamAttemptDetails: [] }; };
+  if (!env || !env.SB_SHARED_GATE || typeof env.SB_SHARED_GATE.idFromName !== "function") return fail("shared SportyBet gate binding missing");
+  const u = String(upstream || "");
+  if (u.indexOf(SB_SHARED_BASE) !== 0) return fail("not a SportyBet address");
+  const path = u.slice(SB_SHARED_BASE.length).replace(/([?&])_t=[^&]*&?/, "$1").replace(/[?&]$/, "");
+  const method = (init && init.method) || "GET";
+  const req = { path: path, method: method, body: (init && init.body) || undefined, kind: kind === "book" ? "book" : "read", owner: "ih", reuseMs: 0, maxWaitMs: Math.max(1000, Number(maxWaitMs) || SB_USER_MAX_WAIT_MS) };
+  let meta, text = "";
   try {
-    lease = await sbGateCall(env, { op: "lease", key: gkey, kind: k, maxWaitMs: gateWaitBudgetMs });
-    while (lease && lease.status === "busy" && Date.now() < gateDeadline) {
-      const retryMs = Math.max(1000, Math.min(2000, Number(lease.retryAfterMs || lease.waitMs) || 1500));
-      await sbSleep(Math.min(retryMs, Math.max(0, gateDeadline - Date.now())));
-      const remainingBudgetMs = Math.max(0, gateDeadline - Date.now());
-      if (remainingBudgetMs <= 0) break;
-      lease = await sbGateCall(env, { op: "lease", key: gkey, kind: k, maxWaitMs: remainingBudgetMs });
-    }
-  } catch (e) {
-    return { res: null, text: "", contentType: null, status: 0, retries: 0, error: "gate_unavailable: " + String(e && e.message || e), timedOut: false, gate: "unavailable", gateStatus: "unavailable", gateError: String(e && e.message || e), gateWaitMs: Date.now() - gateCallStartedAt, upstreamRequestStartEpochMs: null, upstreamResponseEndEpochMs: null, upstreamDurationMs: null, upstreamAttempts: 0, upstreamAttemptDetails: [] };
-  }
-  if (!lease || lease.status !== "granted") {
-    if (!lease || (lease.status !== "cooldown" && lease.status !== "busy")) {
-      return { res: null, text: "", contentType: null, status: 0, retries: 0, error: "gate_unavailable: invalid_lease_response", timedOut: false, gate: "unavailable", gateStatus: "unavailable", gateError: "invalid_lease_response", gateWaitMs: Date.now() - gateCallStartedAt, upstreamRequestStartEpochMs: null, upstreamResponseEndEpochMs: null, upstreamDurationMs: null, upstreamAttempts: 0, upstreamAttemptDetails: [] };
-    }
-    const gate = lease.status === "cooldown" ? "cooldown" : "busy";
-    const retryAfterSec = gate === "cooldown" ? Math.max(1, Number(lease.retryAfter) || 1) : Math.max(1, Math.ceil((Number(lease.retryAfterMs || lease.waitMs) || 1000) / 1000));
-    const gateSource = "worker_gate_" + gate;
+    const stub = env.SB_SHARED_GATE.get(env.SB_SHARED_GATE.idFromName("tabletennis-" + SB_SHARED_PLACE), { locationHint: SB_SHARED_PLACE });
+    const r = await stub.fetch("https://gate/run", { method: "POST", body: JSON.stringify(req) });
+    try { meta = JSON.parse(r.headers.get("X-Gate") || "{}"); } catch (_e) { meta = null; }
+    text = await r.text();
+  } catch (e) { return fail(String(e && e.message || e)); }
+  if (!meta || !meta.gate) return fail("gate reply unreadable");
+  const t1 = Date.now();
+  if (meta.gate === "busy" || meta.gate === "paused" || meta.gate === "cap") {
+    const gate = meta.gate === "busy" ? "busy" : "cooldown";
+    const retryAfterSec = Math.max(1, Math.ceil(((Number(meta.retryAt) || (t1 + 60000)) - t1) / 1000));
     return {
       res: { ok: false, status: 429, headers: { get: function (n) { return String(n).toLowerCase() === "retry-after" ? String(retryAfterSec) : null; } } },
-      text: JSON.stringify({ error: "rate_limited", reason: gate, source: gateSource }),
+      text: JSON.stringify({ error: "rate_limited", reason: gate, detail: meta.reason || null, source: "shared_gate_" + meta.gate }),
       contentType: "application/json", status: 429, retries: 0, error: null, timedOut: false,
-      gate: gate, gateStatus: gate, source: gateSource, gateWaitMs: Date.now() - gateCallStartedAt, gateError: null,
+      gate: gate, gateStatus: gate, gateReason: meta.reason || null, source: "shared_gate_" + meta.gate, gateWaitMs: t1 - t0, gateError: null,
       upstreamRequestStartEpochMs: null, upstreamResponseEndEpochMs: null, upstreamDurationMs: null, upstreamAttempts: 0, upstreamAttemptDetails: [], retryAfterSec: retryAfterSec
     };
   }
-  const reservedWaitMs = Math.max(0, Number(lease.waitMs) || 0);
-  if (reservedWaitMs > 0) await sbSleep(reservedWaitMs);
-  let out;
+  if (meta.gate === "error") return { res: null, text: "", contentType: null, status: 0, retries: 0, error: meta.error || "sportybet_fetch_failed", timedOut: /abort|timeout/i.test(String(meta.error || "")), gate: "granted", gateStatus: "released", source: "sportybet", gateWaitMs: t1 - t0, upstreamAttempts: 1, upstreamAttemptDetails: [] };
+  /* "ok" or "limited": SportyBet answered; hand back its status and body so the routes read it as before */
+  const status = Number(meta.status) || 0;
+  const cls = sbClassifyUpstream(status, text);
+  return {
+    res: { ok: status >= 200 && status < 300, status: status, headers: { get: function () { return null; } } },
+    text: text, contentType: "application/json", status: status, retries: 0, error: null, timedOut: false,
+    gate: "granted", gateStatus: "released", gateWaitMs: t1 - t0, source: "sportybet", upstreamHttpStatus: status,
+    appCode: cls.appCode, upstreamAppCode: cls.appCode, upstreamAttempts: 1, upstreamAttemptDetails: [],
+    upstreamRequestStartEpochMs: null, upstreamResponseEndEpochMs: Number(meta.at) || t1,
+    retryAfterSec: cls.rateLimited ? Math.max(1, Math.ceil(((Number(meta.retryAt) || (t1 + 600000)) - t1) / 1000)) : null,
+    upstreamBodySnippet: cls.rateLimited ? String(text || "").slice(0, 400) : null
+  };
+}
+__name(sbSharedGateFetch, "sbSharedGateFetch");
+async function sbSharedGateStatus(env) {
+  if (!env || !env.SB_SHARED_GATE || typeof env.SB_SHARED_GATE.idFromName !== "function") return { ok: false, error: "shared SportyBet gate binding missing" };
   try {
-    // Retries are disabled for this diagnostic phase: every upstream call must
-    // have its own visible gate lease and timing record.
-    out = await sbFetchWithBackoff(upstream, hdrs, ms, 0, init || {});
-  } catch (e) {
-    const m = String(e && e.message || e);
-    out = { res: null, text: "", contentType: null, status: 0, retries: 0, error: m, timedOut: /abort|timeout/i.test(m), upstreamRequestStartEpochMs: null, upstreamResponseEndEpochMs: Date.now(), upstreamDurationMs: null, upstreamAttempts: 0, upstreamAttemptDetails: [] };
-  }
-  const cls = sbClassifyUpstream(out.status, out.text);
-  const retryAfterMs = cls.rateLimited ? (sbParseRetryAfter(out.res && out.res.headers ? out.res.headers.get("retry-after") : null) || sbRetryAfterSecs(out) * 1000) : 0;
-  let report = null, reportError = null;
-  try {
-    report = await sbGateCall(env, { op: "report", key: gkey, kind: k, route: upstream, rateLimited: cls.rateLimited, retryAfterMs: retryAfterMs, httpStatus: out.status, appCode: cls.appCode, upstreamRequestStartEpochMs: out.upstreamRequestStartEpochMs, upstreamResponseEndEpochMs: out.upstreamResponseEndEpochMs, upstreamDurationMs: out.upstreamDurationMs, requestId: requestTrace && requestTrace.requestId || null, requestTrace: requestTrace || null, upstreamBodySnippet: cls.rateLimited ? String(out.text || "").slice(0, 400) : null });
-  } catch (e) {
-    reportError = String(e && e.message || e);
-  }
-  const gateWaitMs = Math.max(0, Number(out.upstreamRequestStartEpochMs || Date.now()) - gateCallStartedAt);
-  return Object.assign({}, out, {
-    gate: "granted", gateStatus: reportError ? "report_failed" : "released", gateWaitMs: gateWaitMs,
-    gateLeaseAtEpochMs: gateCallStartedAt, gateGrantedAtEpochMs: Number(lease.activeSince) || gateCallStartedAt,
-    gateError: reportError, retryAfterSec: cls.rateLimited ? (Number(report && report.retryAfter) || Math.ceil(retryAfterMs / 1000)) : null,
-    source: "sportybet", upstreamHttpStatus: out.status, appCode: cls.appCode, upstreamAppCode: cls.appCode,
-    previousUpstreamRequestStartEpochMs: report && report.previousUpstreamRequestStartEpochMs,
-    previousUpstreamResponseEndEpochMs: report && report.previousUpstreamResponseEndEpochMs,
-    previousUpstreamRoute: report && report.previousUpstreamRoute,
-    sincePreviousStartMs: report && report.sincePreviousStartMs,
-    sincePreviousResponseEndMs: report && report.sincePreviousResponseEndMs,
-    upstreamAttempts: Array.isArray(out.upstreamAttemptDetails) ? out.upstreamAttemptDetails.length : 0,
-    requestTrace: requestTrace || null,
-    upstreamBodySnippet: cls.rateLimited ? String(out.text || "").slice(0, 400) : null
-  });
+    const stub = env.SB_SHARED_GATE.get(env.SB_SHARED_GATE.idFromName("tabletennis-" + SB_SHARED_PLACE), { locationHint: SB_SHARED_PLACE });
+    const st = await (await stub.fetch("https://gate/status")).json();
+    return Object.assign({ ok: true, shared: "table tennis + ice hockey", place: SB_SHARED_PLACE }, st);
+  } catch (e) { return { ok: false, error: String(e && e.message || e) }; }
+}
+__name(sbSharedGateStatus, "sbSharedGateStatus");
+
+async function sbGateFetch(env, key, upstream, timeoutMs, kind, headers, maxWaitMs, init, requestTrace) {
+  return sbSharedGateFetch(env, upstream, kind, maxWaitMs, init);
 }
 __name(sbGateFetch, "sbGateFetch");
+
 
 /* The Durable Object is the sole source of truth for cooldown state. */
 
@@ -1567,9 +1560,11 @@ async function sbCacheStatusRoute(request, url, env) {
       entries = ((l && l.objects) || []).length;
     }
   } catch (_e) {}
+  const shared = await sbSharedGateStatus(env);
   return bbSportyJson({
     ok: true,
     version: "bb-v4.5.0",
+    sharedGate: shared,
     cooldownUntil: remaining > 0 ? Date.now() + remaining : 0,
     cooldownRemainingSec: Math.ceil(remaining / 1000),
     entries: entries,
@@ -5000,41 +4995,12 @@ var worker_v3_default = {
   },
   async _fetchInner(request, env, ctx) {
     const url = new URL(request.url);
-    if (url.pathname.startsWith("/bb/")) {
-      if (request.method === "OPTIONS") {
-        return new Response(null, {
-          status: 204,
-          headers: {
-            "Access-Control-Allow-Origin": "*",
-            "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-            "Access-Control-Allow-Headers": "Content-Type, Accept, X-Engine-User, X-Engine-Proxy-Token"
-          }
-        });
-      }
-
-      const targetUrl = "https://bb-engine.ridwantunde636.workers.dev" + url.pathname + (url.search ? "?" + url.search.slice(1) : "");
-
-      try {
-        const headers = new Headers(request.headers);
-        headers.delete("host");
-
-        const upstream = await bbFetch(env, targetUrl, {
-          method: request.method,
-          headers: headers,
-          body: ["GET", "HEAD"].includes(request.method) ? undefined : await request.arrayBuffer(),
-          redirect: "follow"
-        });
-
-        const newHeaders = new Headers(upstream.headers);
-        newHeaders.set("Access-Control-Allow-Origin", "*");
-
-        return new Response(upstream.body, {
-          status: upstream.status,
-          headers: newHeaders
-        });
-      } catch (err) {
-        return jsonResponse({ ok: false, error: "bb_engine_unreachable" }, 502);
-      }
+    /* The /bb/ proxy to the basketball engine (bb-engine) is gone: this worker no longer runs on the basketball
+       Cloudflare account and the ice hockey page never called it. */
+    if (url.pathname.startsWith("/bb/")) return jsonResponse({ ok: false, error: "gone", reason: "the ice hockey worker has no basketball routes" }, 410);
+    if (url.pathname === "/ih/gate") {
+      if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });
+      return jsonResponse(await sbSharedGateStatus(env), 200);
     }
     if (url.pathname === "/sporty/list" || url.pathname === "/sporty/event" || url.pathname === "/sporty/events" || url.pathname === "/sporty/find" || url.pathname === "/sporty/health" || url.pathname === "/sporty/book" || url.pathname === "/sporty/booking" || url.pathname === "/sporty/cache-status") {
       const _sporty = await bbSportyRoute(request, url, env, ctx);
@@ -5042,9 +5008,11 @@ var worker_v3_default = {
         return _sporty;
     }
     if (url.pathname === "/sporty/live") {
-      const _live = await bbLiveRoute(request, url, env);
-      if (_live)
-        return _live;
+      /* Off (owner order 18 Dec 2026): the live feed polled SportyBet every few seconds, which the shared gate with
+         the table tennis engine (one request per 10 min) cannot serve, and every poll would take table tennis's turn.
+         Tracked picks settle from Sportradar. */
+      if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: Object.assign({}, LIVE_CORS, LIVE_NO_STORE) });
+      return liveJson({ ok: false, error: "disabled", reason: "live scores no longer come from SportyBet (shared SportyBet queue with the table tennis engine); tracked picks settle from Sportradar", games: [] }, 410);
     }
     if (url.pathname === "/maintenance/v1")
       return await bbMaintRoute(request, env);

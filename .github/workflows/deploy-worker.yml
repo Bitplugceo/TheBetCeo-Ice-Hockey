@@ -1,12 +1,23 @@
 name: Deploy ice hockey worker
 
+# The ice hockey worker runs on the TABLE TENNIS Cloudflare account (owner order 18 Dec 2026), never on the
+# basketball account. It needs one repo secret for that account:
+#   TT_CLOUDFLARE_API_TOKEN  an API token made in the table tennis Cloudflare account with the
+#                            "Edit Cloudflare Workers" template
+# The account ID is read from the token (optional override: repo secret TT_CLOUDFLARE_ACCOUNT_ID).
+# Without the token nothing is deployed (the old CLOUDFLARE_API_TOKEN secret belongs to the basketball account
+# and is no longer used).
+
 on:
   push:
     branches: [main]
     paths:
       - "new-worker.js"
       - "wrangler.toml"
+      - ".github/workflows/deploy-worker.yml"
   workflow_dispatch:
+
+concurrency: { group: ih-deploy, cancel-in-progress: false }
 
 jobs:
   deploy:
@@ -18,46 +29,87 @@ jobs:
         with:
           node-version: 22
 
-      - name: Sync Cloudbet API key secret
-        env:
-          CB_KEY: ${{ secrets.CLOUDBET_API_KEY }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: c5da7775c48475130285f1ebafd15c20
-        run: |
-          if [ -z "$CB_KEY" ]; then echo "::error::CLOUDBET_API_KEY secret is empty - add it in repo Settings > Secrets"; exit 1; fi
-          printf '%s' "$CB_KEY" | npx --yes wrangler@latest secret put CLOUDBET_API_KEY --config wrangler.toml
+      - name: Test the worker before deploying
+        run: node tests/shared-gate.test.mjs
 
-      - name: Sync Sportradar API key secret (optional)
+      - name: Find the table tennis Cloudflare account (prints only Cloudflare's verdict and the account name)
+        id: acc
         env:
-          SR_KEY: ${{ secrets.SPORTSRADAR_API_KEY }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: c5da7775c48475130285f1ebafd15c20
+          RAW: ${{ secrets.TT_CLOUDFLARE_API_TOKEN }}
+          ACC_OVERRIDE: ${{ secrets.TT_CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          if [ -z "$SR_KEY" ]; then echo "::notice::SPORTSRADAR_API_KEY not set - the settle path uses the public gismo CDN"; exit 0; fi
-          printf '%s' "$SR_KEY" | npx --yes wrangler@latest secret put SPORTSRADAR_API_KEY --config wrangler.toml
+          T="$(printf '%s' "$RAW" | tr -d '[:space:]')"
+          if [ -z "$T" ]; then echo "::error::Repo secret TT_CLOUDFLARE_API_TOKEN is not set. Make an API token in the TABLE TENNIS Cloudflare account (My Profile > API Tokens > Create Token > Edit Cloudflare Workers) and add it here as TT_CLOUDFLARE_API_TOKEN."; exit 1; fi
+          V="$(curl -s -H "Authorization: Bearer $T" https://api.cloudflare.com/client/v4/user/tokens/verify)"
+          echo "$V" | python3 -c 'import json,sys; d=json.load(sys.stdin); print("token:", "valid" if d.get("success") else "REJECTED", [e.get("message") for e in d.get("errors") or []])'
+          A="$(printf '%s' "$ACC_OVERRIDE" | tr -d '[:space:]')"
+          if [ -z "$A" ]; then
+            L="$(curl -s -H "Authorization: Bearer $T" "https://api.cloudflare.com/client/v4/accounts?per_page=50")"
+            A="$(echo "$L" | python3 -c 'import json,sys; r=(json.load(sys.stdin).get("result") or []); print(r[0]["id"] if len(r)==1 else "")')"
+            echo "$L" | python3 -c 'import json,sys; r=(json.load(sys.stdin).get("result") or []); print("accounts this token reaches:", [x.get("name") for x in r])'
+          fi
+          if ! printf '%s' "$A" | grep -Eq '^[0-9a-f]{32}$'; then echo "::error::Could not tell which Cloudflare account to use (the token reaches none or several). Add repo secret TT_CLOUDFLARE_ACCOUNT_ID with the table tennis account's Account ID."; exit 1; fi
+          if [ "$A" = "c5da7775c48475130285f1ebafd15c20" ]; then echo "::error::That token belongs to the BASKETBALL account. The ice hockey worker must run on the table tennis account."; exit 1; fi
+          echo "::add-mask::$T"
+          echo "id=$A" >> "$GITHUB_OUTPUT"
 
-      - name: Sync admin token secret (optional; admin routes fail closed without it)
+      - name: Check the shared SportyBet gate exists on this account (the table tennis worker)
         env:
-          BB_ADMIN: ${{ secrets.BB_ADMIN_TOKEN }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: c5da7775c48475130285f1ebafd15c20
+          RAW: ${{ secrets.TT_CLOUDFLARE_API_TOKEN }}
+          A: ${{ steps.acc.outputs.id }}
         run: |
-          if [ -z "$BB_ADMIN" ]; then echo "::notice::BB_ADMIN_TOKEN not set - admin routes will reject with admin_token_not_configured"; exit 0; fi
-          printf '%s' "$BB_ADMIN" | npx --yes wrangler@latest secret put BB_ADMIN_TOKEN --config wrangler.toml
+          T="$(printf '%s' "$RAW" | tr -d '[:space:]')"
+          C="$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $T" "https://api.cloudflare.com/client/v4/accounts/$A/workers/scripts/thebetceo-tabletennis/settings")"
+          echo "thebetceo-tabletennis on this account: HTTP $C"
+          if [ "$C" != 200 ]; then echo "::error::The table tennis worker (thebetceo-tabletennis) is not on this account, so the shared SportyBet gate cannot be bound. Use the table tennis account's token."; exit 1; fi
 
-      - name: Sync engine PIN secret (optional; until it is set the app keeps its old lock)
+      - name: Create the R2 bucket if it is missing
         env:
-          BB_PIN: ${{ secrets.BB_ENGINE_PIN }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: c5da7775c48475130285f1ebafd15c20
+          RAW: ${{ secrets.TT_CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ steps.acc.outputs.id }}
         run: |
-          if [ -z "$BB_PIN" ]; then echo "::notice::BB_ENGINE_PIN not set - the app keeps its current lock until it is"; exit 0; fi
-          case "$BB_PIN" in (*[!0-9]*) echo "::error::BB_ENGINE_PIN must be 4-8 digits"; exit 1;; esac
-          if [ ${#BB_PIN} -lt 4 ] || [ ${#BB_PIN} -gt 8 ]; then echo "::error::BB_ENGINE_PIN must be 4-8 digits"; exit 1; fi
-          printf '%s' "$BB_PIN" | npx --yes wrangler@latest secret put BB_ENGINE_PIN --config wrangler.toml
+          export CLOUDFLARE_API_TOKEN="$(printf '%s' "$RAW" | tr -d '[:space:]')"
+          B="$(sed -n 's/^bucket_name = "\(.*\)"/\1/p' wrangler.toml | head -1)"
+          if npx --yes wrangler@latest r2 bucket list 2>&1 | tee /tmp/r2.txt | grep -q "$B"; then echo "R2 bucket $B exists"; exit 0; fi
+          npx --yes wrangler@latest r2 bucket create "$B"
 
       - name: Deploy to Cloudflare
-        run: npx --yes wrangler@latest deploy --config wrangler.toml
+        id: deploy
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: c5da7775c48475130285f1ebafd15c20
+          RAW: ${{ secrets.TT_CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ steps.acc.outputs.id }}
+        run: |
+          export CLOUDFLARE_API_TOKEN="$(printf '%s' "$RAW" | tr -d '[:space:]')"
+          set +e +o pipefail
+          npx --yes wrangler@latest deploy --config wrangler.toml 2>&1 | tee /tmp/deploy.txt
+          rc=${PIPESTATUS[0]}
+          set -e
+          [ "$rc" = 0 ] || exit "$rc"
+          URL="$(grep -Eo 'https://[a-z0-9.-]+\.workers\.dev' /tmp/deploy.txt | head -1)"
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+          echo "### Worker address: $URL" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Sync worker secrets (Cloudbet key, Sportradar key, admin token, engine PIN)
+        env:
+          RAW: ${{ secrets.TT_CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ steps.acc.outputs.id }}
+          CB_KEY: ${{ secrets.CLOUDBET_API_KEY }}
+          SR_KEY: ${{ secrets.SPORTSRADAR_API_KEY }}
+          BB_ADMIN: ${{ secrets.BB_ADMIN_TOKEN }}
+          BB_PIN: ${{ secrets.BB_ENGINE_PIN }}
+        run: |
+          export CLOUDFLARE_API_TOKEN="$(printf '%s' "$RAW" | tr -d '[:space:]')"
+          put() { if [ -n "$2" ]; then printf '%s' "$2" | npx --yes wrangler@latest secret put "$1" --config wrangler.toml >/dev/null && echo "$1 set"; else echo "::notice::$1 not set in the repo secrets"; fi; }
+          put CLOUDBET_API_KEY "$CB_KEY"
+          put SPORTSRADAR_API_KEY "$SR_KEY"
+          put BB_ADMIN_TOKEN "$BB_ADMIN"
+          if [ -n "$BB_PIN" ]; then case "$BB_PIN" in (*[!0-9]*) echo "::error::BB_ENGINE_PIN must be 4-8 digits"; exit 1;; esac; fi
+          put BB_ENGINE_PIN "$BB_PIN"
+
+      - name: Check the deployed worker
+        env:
+          URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          sleep 8
+          curl -s "$URL/ih/gate" | head -c 900; echo
+          curl -s "$URL/lock/v1/check" | head -c 300; echo
