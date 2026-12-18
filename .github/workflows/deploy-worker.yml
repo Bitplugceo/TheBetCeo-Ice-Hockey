@@ -32,11 +32,22 @@ jobs:
       - name: Test the worker before deploying
         run: node tests/shared-gate.test.mjs
 
+      - name: Which Cloudflare secrets this repo has (names only, never values)
+        env:
+          S1: ${{ secrets.TT_CLOUDFLARE_API_TOKEN }}
+          S2: ${{ secrets.TT_CLOUDFLARE_ACCOUNT_ID }}
+          S3: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          S4: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          for n in "TT_CLOUDFLARE_API_TOKEN:$S1" "TT_CLOUDFLARE_ACCOUNT_ID:$S2" "CLOUDFLARE_API_TOKEN:$S3" "CLOUDFLARE_ACCOUNT_ID:$S4"; do
+            if [ -n "${n#*:}" ]; then echo "${n%%:*}: set"; else echo "${n%%:*}: not set"; fi
+          done
+
       - name: Find the table tennis Cloudflare account (prints only Cloudflare's verdict and the account name)
         id: acc
         env:
-          RAW: ${{ secrets.TT_CLOUDFLARE_API_TOKEN }}
-          ACC_OVERRIDE: ${{ secrets.TT_CLOUDFLARE_ACCOUNT_ID }}
+          RAW: ${{ secrets.TT_CLOUDFLARE_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+          ACC_OVERRIDE: ${{ secrets.TT_CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           T="$(printf '%s' "$RAW" | tr -d '[:space:]')"
           if [ -z "$T" ]; then echo "::error::Repo secret TT_CLOUDFLARE_API_TOKEN is not set. Make an API token in the TABLE TENNIS Cloudflare account (My Profile > API Tokens > Create Token > Edit Cloudflare Workers) and add it here as TT_CLOUDFLARE_API_TOKEN."; exit 1; fi
@@ -55,7 +66,7 @@ jobs:
 
       - name: Check the shared SportyBet gate exists on this account (the table tennis worker)
         env:
-          RAW: ${{ secrets.TT_CLOUDFLARE_API_TOKEN }}
+          RAW: ${{ secrets.TT_CLOUDFLARE_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
           A: ${{ steps.acc.outputs.id }}
         run: |
           T="$(printf '%s' "$RAW" | tr -d '[:space:]')"
@@ -65,7 +76,7 @@ jobs:
 
       - name: Create the R2 bucket if it is missing
         env:
-          RAW: ${{ secrets.TT_CLOUDFLARE_API_TOKEN }}
+          RAW: ${{ secrets.TT_CLOUDFLARE_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ steps.acc.outputs.id }}
         run: |
           export CLOUDFLARE_API_TOKEN="$(printf '%s' "$RAW" | tr -d '[:space:]')"
@@ -76,7 +87,7 @@ jobs:
       - name: Deploy to Cloudflare
         id: deploy
         env:
-          RAW: ${{ secrets.TT_CLOUDFLARE_API_TOKEN }}
+          RAW: ${{ secrets.TT_CLOUDFLARE_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ steps.acc.outputs.id }}
         run: |
           export CLOUDFLARE_API_TOKEN="$(printf '%s' "$RAW" | tr -d '[:space:]')"
@@ -91,7 +102,7 @@ jobs:
 
       - name: Sync worker secrets (Cloudbet key, Sportradar key, admin token, engine PIN)
         env:
-          RAW: ${{ secrets.TT_CLOUDFLARE_API_TOKEN }}
+          RAW: ${{ secrets.TT_CLOUDFLARE_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ steps.acc.outputs.id }}
           CB_KEY: ${{ secrets.CLOUDBET_API_KEY }}
           SR_KEY: ${{ secrets.SPORTSRADAR_API_KEY }}
