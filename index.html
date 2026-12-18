@@ -42570,6 +42570,9 @@ lvWire();
     const text = name + " " + (shownLine > 0 ? "+" : "") + f1(shownLine);
     return { name:"Handicap", marketKey:"handicap", line, displayLineUsed:line, proj:model.lamH-model.lamA, projection:model.lamH-model.lamA,
       edge:(eff-0.5)*100, edgePct:(eff-0.5)*100, edgePctUnit:"percentage_points", side:chooseA?"TEAM_A":"TEAM_B",
+      /* [IH-EDGE-GOALS-V1] the output table shows the edge in goals like basketball's points (owner: no % edges):
+         projected margin + line, for the picked side */
+      edgeGoals:(chooseA?1:-1)*((model.lamH-model.lamA)+line),
       originalPredictionText:chooseA?"TEAM A":"TEAM B", winProbability:win, lossProbability:chooseA?bCover:aCover, pushProbability:push,
       confidence:grade, confidenceGrade:grade, confidenceDisplay:grade||"—", pick:grade?text:"NO PLAY", displayPick:grade?text:"NO PLAY", predictionText:grade?text:"NO PLAY",
       noPlayReason:grade?"":"Handicap cover probability is below the model threshold.", whyPick:text+" cover probability "+pct(eff)+(push>0.0005?"; push "+pct(push):"")+". Overtime/shootout included.",
@@ -42593,6 +42596,8 @@ lvWire();
     const text=who+" to win & "+(parts[1]==="over"?"Over ":"Under ")+line;
     return {name:"Winner & Over/Under",marketKey:"winner_total",line,displayLineUsed:line,proj:probability,projection:probability,
       edge:(effective-0.5)*100,edgePct:(effective-0.5)*100,side:best.toUpperCase(),winProbability:probability,
+      /* [IH-EDGE-GOALS-V1] shown in goals: projected total goals against the line, for the picked Over/Under */
+      projGoals:model.lamH+model.lamA, edgeGoals:(parts[1]==="over"?1:-1)*((model.lamH+model.lamA)-line),
       lossProbability:Math.max(0,1-push-probability),pushProbability:push,confidence:grade,confidenceGrade:grade,confidenceDisplay:grade||"—",
       pick:grade?text:"NO PLAY",displayPick:grade?text:"NO PLAY",predictionText:grade?text:"NO PLAY",
       noPlayReason:grade?"":"Joint probability is below the model threshold.",whyPick:text+" joint probability "+pct(effective)+". Winner includes OT/SO; goals total excludes OT/SO.",
@@ -42656,9 +42661,11 @@ lvWire();
     if (lock) lock.p.isLock = true;
     picks.forEach(function (p) {
       const play = !!p.confidence;
-      const projTxt = Number.isFinite(Number(p.proj)) ? (p.marketKey === "winner" || p.marketKey === "handicap" ? "Δ " + f1(p.proj) + " goals" : p.marketKey === "winner_total" ? pct(p.proj) : f1(p.proj)) : "—";
-      const pctEdge = p.marketKey === "winner" || p.marketKey === "handicap" || p.marketKey === "winner_total"; /* these edges are percentage points over 50% */
-      const edgeTxt = Number.isFinite(Number(p.edge)) ? ((p.edge >= 0 ? "+" : "") + Number(p.edge).toFixed(1) + (pctEdge ? "%" : " goals")) : "—";
+      /* [IH-EDGE-GOALS-V1] projection and edge in goals on every row (basketball shows points); never a % edge */
+      const projTxt = p.marketKey === "winner_total" ? (Number.isFinite(Number(p.projGoals)) ? f1(p.projGoals) : "—") : Number.isFinite(Number(p.proj)) ? (p.marketKey === "winner" || p.marketKey === "handicap" ? "Δ " + f1(p.proj) + " goals" : f1(p.proj)) : "—";
+      const pctEdge = p.marketKey === "winner" || p.marketKey === "handicap" || p.marketKey === "winner_total";
+      const edgeV = pctEdge ? Number(p.edgeGoals) : Number(p.edge);
+      const edgeTxt = Number.isFinite(edgeV) ? ((edgeV >= 0 ? "+" : "") + edgeV.toFixed(1) + " goals") : "—";
       const cls = !play ? "pred-noplay" : (p.marketKey === "winner" ? (p.side === "home" ? "pred-home" : "pred-away") : p.marketKey === "handicap" ? (p.side === "TEAM_A" ? "pred-home" : "pred-away") : p.marketKey === "winner_total" ? (String(p.side).startsWith("HOME") ? "pred-home" : "pred-away") : (p.side === "Over" ? "pred-over" : "pred-under"));
       html += "<tr><td>" + esc(p.name) + "</td><td>" + projTxt + "</td><td>" + edgeTxt + "</td><td class=\"" + (play ? getConfidenceClass(p.confidence) : "conf-none") + "\">" + esc(p.confidence || "—") + "</td>" +
         "<td class=\"" + cls + "\" title=\"" + esc((p.isLock ? "🔒 Lock pick: strongest qualifying pick of this match. " : "") + (play ? p.whyPick : p.noPlayReason)) + "\"><span class=\"ih-why-toggle\" style=\"cursor:pointer\">" + esc(play ? p.pick : "NO PLAY ⓘ") + (p.isLock ? " <span class=\"lock\">🔒</span>" : "") + "</span>" + (play ? "<small class=\"muted-note\">" + pct(p.winProbability) + "</small>" : "") +
