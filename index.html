@@ -7579,7 +7579,8 @@ var IH_SPORTY_BET_FIELDS = [
   ["__qx_hq", "hqMarket", "Highest Period"],
   ["__qx_lq", "lqMarket", "Lowest Period"]];
 var IH_SPORTY_BET_KIND_IDS = { ft: "225", a: "227", b: "228", q1: "__qx_p1", q2: "__qx_p2", q3: "__qx_p3", q4: "__qx_ot", q1a: "__qx_p1a", q1b: "__qx_p1b", hq: "__qx_hq", lq: "__qx_lq" };
-var IH_SPORTY_BET_QX_IDS = { q1: [], q2: [], q3: [], q4: [], q1a: [], q1b: [], hq: [], lq: [] };
+/* IH-SB-SNAPSHOT-V2: the worker serves SportyBet's period totals (market 446, periodnr=N) as __qx_pN with the real id in _rid */
+var IH_SPORTY_BET_QX_IDS = { q1: ["__qx_p1"], q2: ["__qx_p2"], q3: ["__qx_p3"], q4: [], q1a: [], q1b: [], hq: [], lq: [] };
 var IH_SPORTY_BET_KINDS = { "225": "ft", "227": "a", "228": "b", "__qx_p1": "q1", "__qx_p2": "q2", "__qx_p3": "q3", "__qx_ot": "q4", "__qx_p1a": "q1a", "__qx_p1b": "q1b", "__qx_hq": "hq", "__qx_lq": "lq" };
 var IH_SPORTY_BET_ALT_IDS = { "225": ["18"], "227": ["19"], "228": ["20"] };
 var IH_SPORTY_BET_SPONSOR = {};
@@ -8484,7 +8485,8 @@ status: envelopeResult.data.status || envelopeResult.data.matchStatus || envelop
 markets: markets,
 _ihFetchedAt: fetchedAt,
 _cloudbetStale: _okFlags.stale === true,
-_cloudbetQuoteAgeMs: _quoteAgeKnown
+_cloudbetQuoteAgeMs: _quoteAgeKnown,
+_ihProvider: String(envelopeResult.provider || "")
 }
 };
 } finally {
@@ -8792,10 +8794,14 @@ out.inventory = ihAutoInventory(markets);
 const quoteFetchedAt = Number(data._ihFetchedAt) || 0;
 const quoteAgeKnown = data._cloudbetQuoteAgeMs != null && Number.isFinite(Number(data._cloudbetQuoteAgeMs));
 const quoteAgeMs = Number(data._cloudbetQuoteAgeMs || 0) + Math.max(0, Date.now() - quoteFetchedAt);
-if (r.stale === true || data._cloudbetStale === true || !quoteFetchedAt || !quoteAgeKnown || quoteAgeMs > 60000) {
+/* IH-SB-SNAPSHOT-V1 (as basketball BB-SB-SNAPSHOT-V1): SportyBet snapshot lines are read by the worker every 20-60 min
+   through the shared gate; an older snapshot still fills, predicts and books, and the status shows its age. */
+const _isSnap = data._ihProvider === "sportybet-snapshot";
+if (_isSnap ? (!quoteFetchedAt || !quoteAgeKnown) : (r.stale === true || data._cloudbetStale === true || !quoteFetchedAt || !quoteAgeKnown || quoteAgeMs > 60000)) {
 out.skipped.push("STALE_OR_EXPIRED_CLOUDBET_QUOTE");
 return out;
 }
+if (_isSnap) out.snapAgeMin = Math.max(0, Math.round(quoteAgeMs / 60000));
 window.__ihAutoFillMeta = window.__ihAutoFillMeta || {};
 const put = function(id, text) {
 const el = document.getElementById(id);
@@ -9462,11 +9468,11 @@ function ihBookmakerWinnerPrices(raw) {
     if (!raw || !Array.isArray(raw.markets)) return null;
     var home = raw.homeTeamName || "", away = raw.awayTeamName || "", hit = [];
     raw.markets.forEach(function (m) {
-      if (!m || String(m.id) !== "219") return;
-      var d = String(m.desc || m.name || "").toLowerCase();
+      if (!m || String(m.id) !== "219" && String(m.id) !== "406") return; /* 406 = SportyBet winner incl. OT and penalties (snapshot) */
+      var d = String(m.desc || m.name || "").toLowerCase().replace(/\(incl\. overtime and penalties\)/, "");
       if (d && /half|quarter|handicap|total|odd|even|race|margin|1x2|draw/.test(d)) return;
       var sp = ihBookmakerSidePrices(m, home, away);
-      if (Number.isFinite(sp.home) && Number.isFinite(sp.away)) hit.push({ home: sp.home, away: sp.away, mid: String(m.id), spec: String(m.specifier || ""), hids: { home: sp.hid, away: sp.aid } });
+      if (Number.isFinite(sp.home) && Number.isFinite(sp.away)) hit.push({ home: sp.home, away: sp.away, mid: String(m._rid != null ? m._rid : m.id), spec: String(m.specifier || ""), hids: { home: sp.hid, away: sp.aid } });
     });
     return hit.length === 1 ? hit[0] : null;
   } catch (_e) { return null; }
@@ -9643,7 +9649,7 @@ function ihBookmakerResolveField(markets, f, home, away, want, ctx) {
     if (!r) (IH_SPORTY_BET_ALT_IDS[f[0]] || []).forEach(function (alt) { if (!r) r = ihBookmakerPickLine(markets.filter(function (m) { return !(m.desc || m.name) || ihBookmakerDescMatch(m, kind, home, away); }), alt, w); });
      
     if (!r) {
-      var byDesc = markets.filter(function (m) { return ihBookmakerDescMatch(m, kind, home, away); }).map(function (m) { return Object.assign({}, m, { id: "__desc_" + f[0], _rid: m.id }); });
+      var byDesc = markets.filter(function (m) { return ihBookmakerDescMatch(m, kind, home, away); }).map(function (m) { return Object.assign({}, m, { id: "__desc_" + f[0], _rid: m._rid != null ? m._rid : m.id }); });
       r = ihBookmakerPickLine(byDesc, "__desc_" + f[0], w, _anchor);
     }
     if (r) return r;

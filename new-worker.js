@@ -5197,7 +5197,98 @@ async function ihsStatusRoute(env, url) {
     today: meta.dayCount || 0, dailyCap: IHS_DAILY_CAP, lastGateWait: meta.lastGateWait || null, log: meta.log || [] };
   const id = url.searchParams.get("id");
   if (id) { const m = /(\d{1,12})$/.exec(id); const all = m ? await ihsRead(env, "ev-" + ihsBucket(m[1]) + ".json") : null; body.event = all ? all["sr:match:" + m[1]] || null : null; }
+  if (url.searchParams.get("list") === "1") { const snap = await ihsRead(env, "snap.json"); body.events = (snap && snap.events || []).map(function (e) { return { id: e.eventId, home: e.homeTeamName, away: e.awayTeamName, start: e.estimateStartTime, league: e.__tcat + " - " + e.__tn, pg: e.pg }; }); }
   return bbSportyJson(body, 200, BB_SPORTY_CORS);
+}
+
+/* IH-SB-SNAPSHOT-V2 (owner order 18 Dec 2026: "Isn't it supposed to be predicting normally and using the Snapshot lines?
+   And that's how it's supposed to be for all engine"). The page's line routes now read the stored SportyBet snapshot
+   first, like basketball and tennis. Nothing here calls SportyBet: these are R2 reads only.
+   SportyBet ice hockey market ids (read from the live snapshot, 18 Dec 2026) are handed to the page under the ids its
+   line readers already use, with the real SportyBet id kept in _rid for booking:
+     18  Over/Under (regulation)        -> "225"   (the engine's FT total is regulation-only)
+     19  home team Over/Under (reg.)    -> "227"
+     20  away team Over/Under (reg.)    -> "228"
+     446 Nth period total (periodnr=N)  -> "__qx_pN"
+     406 Winner incl. OT and penalties  -> kept as "406" (winner reader)
+     410 Handicap incl. OT and pens     -> kept as "410" (the engine's handicap settles on the final result incl. OT)
+   16 (regulation Asian handicap) and 412 (total incl. OT) are not served: they settle differently from the engine's
+   handicap and total, and serving them would let the page read or book the wrong market.
+   A game missing from the snapshot falls back to the old route only while the snapshot is still partial or not built. */
+var IHS_SERVE_MAP = { "18": "225", "19": "227", "20": "228" };
+var IHS_SERVE_DROP = { "16": 1, "412": 1 };
+function ihsServeMarkets(markets) {
+  const out = [];
+  (markets || []).forEach(function (m) {
+    if (!m || m.id == null) return;
+    const id = String(m.id);
+    if (IHS_SERVE_DROP[id]) return;
+    let sid = IHS_SERVE_MAP[id] || id;
+    if (id === "446") { const pm = /(?:^|[|&])periodnr=([1-3])(?:$|[|&])/.exec(String(m.specifier || "")); if (!pm) return; sid = "__qx_p" + pm[1]; }
+    const o = Object.assign({}, m, { id: sid, provider: "sportybet-snapshot" });
+    if (sid !== id) o._rid = id;
+    if (id === "410") { o.fullDesc = o.desc; o.desc = o.name = "Handicap"; } /* the page's handicap reader skips names with "overtime"; the engine's handicap includes OT */
+    out.push(o);
+  });
+  return out;
+}
+async function ihsSnapEvent(env, rawId, now) {
+  const m = /^(?:sr:match:)?(\d{1,12})$/.exec(String(rawId || ""));
+  if (!m) return { status: 400, miss: true };
+  const id = "sr:match:" + m[1], idx = await ihsRead(env, "index.json");
+  if (!idx) return { status: 503, miss: true, ready: false };
+  const all = await ihsRead(env, "ev-" + ihsBucket(m[1]) + ".json"), e = all && all[id];
+  now = now || Date.now();
+  if (!e || !(Number(e.estimateStartTime) > now)) return { status: 404, miss: true, ready: true, partial: !!idx.partial, at: idx.at };
+  const ageMs = Math.max(0, now - Number(idx.at || 0)), markets = ihsServeMarkets(e.markets);
+  const data = Object.assign({}, e, { markets: markets, tournament: { id: e.__tid, name: e.__tn }, category: { id: e.sport.category.id, name: e.__tcat }, sportId: IHS_SPORT, startTime: new Date(e.estimateStartTime).toISOString() });
+  return { status: 200, ageMs: ageMs, body: { bizCode: 10000, ok: true, route: "/sporty/event", provider: "sportybet-snapshot", data: data, markets: markets, marketsUnavailable: !markets.length,
+    stale: ageMs > 15 * 60e3, staleAgeMs: ageMs > 15 * 60e3 ? ageMs : 0, quoteAgeMs: ageMs, quoteFetchedAt: Number(idx.at) || now, snapshotAt: idx.at, partial: !!idx.partial, at: Date.now() } };
+}
+/* the snapshot is "complete" when every list page is stored and the oldest page is under 90 min old: then a game it
+   does not list is not offered by SportyBet (no line = no play) and the old route is not asked. */
+function ihsComplete(r) { return r && r.ready && !r.partial && Date.now() - Number(r.at || 0) < IHS_PAGE_KEEP_MS; }
+function ihsSnapHeaders(ageMs) { return sbCacheHeaders("hit", ageMs, { "X-Sporty-Upstream": "sportybet-snapshot", "X-Sporty-Store": "snapshot" }); }
+async function ihsSportyRoute(request, url, env) {
+  const p = url.pathname;
+  if (p !== "/sporty/list" && p !== "/sporty/event" && p !== "/sporty/events") return null;
+  if (request.method !== "GET") return null;
+  if (url.searchParams.get("src") === "cloudbet") return null;
+  if (p === "/sporty/event") {
+    const r = await ihsSnapEvent(env, url.searchParams.get("id"));
+    if (r.status === 200) return bbSportyJson(r.body, 200, ihsSnapHeaders(r.ageMs));
+    if (r.status === 404 && ihsComplete(r)) return bbSportyJson({ ok: false, error: "event_not_in_snapshot", provider: "sportybet-snapshot", detail: "SportyBet does not list this match (or it has started): no line, no play.", eventId: String(url.searchParams.get("id") || ""), snapshotAt: r.at }, 404, BB_SPORTY_CORS);
+    return null;
+  }
+  if (p === "/sporty/events") {
+    const seen = {}, ids = [], t0 = Date.now();
+    String(url.searchParams.get("ids") || "").split(",").forEach(function (x) { const m = /^(?:sr:match:)?(\d{1,12})$/.exec(String(x || "").trim()); if (m && !seen[m[1]] && ids.length < CB_BATCH_MAX_IDS) { seen[m[1]] = 1; ids.push(m[1]); } });
+    if (!ids.length) return null;
+    const events = {}, missing = [], rest = [];
+    let complete = false;
+    for (const id of ids) {
+      const r = await ihsSnapEvent(env, id);
+      if (r.status === 200) events["sr:match:" + id] = r.body;
+      else { if (ihsComplete(r)) { complete = true; missing.push("sr:match:" + id); } else rest.push(id); }
+    }
+    let provider = "sportybet-snapshot";
+    if (rest.length) {
+      const u = new URL(url.toString()); u.searchParams.set("ids", rest.join(","));
+      try {
+        const res = await cbEventsBatchRoute(request, u, env), js = res && res.status === 200 ? await res.json() : null;
+        if (js && js.events) { Object.keys(js.events).forEach(function (k) { events[k] = js.events[k]; }); provider = "sportybet-snapshot+cloudbet"; }
+        (js && js.missing || rest.map(function (id) { return "sr:match:" + id; })).forEach(function (k) { if (!events[k]) missing.push(k); });
+      } catch (_e) { rest.forEach(function (id) { missing.push("sr:match:" + id); }); }
+    }
+    return bbSportyJson({ ok: true, route: "/sporty/events", provider: provider, snapshotComplete: complete, events: events, missing: missing, count: Object.keys(events).length, durationMs: Date.now() - t0, at: Date.now() }, 200, BB_SPORTY_CORS);
+  }
+  /* /sporty/list: the snapshot once every page is stored; while it is partial the old list keeps the slate complete */
+  const idx = await ihsRead(env, "index.json"), now = Date.now();
+  if (!idx || idx.partial || now - Number(idx.at || 0) >= IHS_PAGE_KEEP_MS) return null;
+  const page = Math.min(40, Math.max(1, parseInt(url.searchParams.get("page") || "1", 10) || 1));
+  const L = (await ihsRead(env, "list-" + page + ".json")) || { page: page, pageSize: IHS_PAGE, totalNum: idx.n, eventCount: 0, hasMore: false, endOfData: true, events: [], data: { tournaments: [] } };
+  const ageMs = Math.max(0, now - Number(idx.at || 0));
+  return bbSportyJson(Object.assign({ bizCode: 10000, ok: true, route: "/sporty/list", provider: "sportybet-snapshot", partial: false, errors: [], cached: true, stale: ageMs > 15 * 60e3, staleAgeMs: ageMs > 15 * 60e3 ? ageMs : 0, snapshotAt: idx.at, snapshotAgeMs: ageMs, at: Date.now() }, L), 200, ihsSnapHeaders(ageMs));
 }
 
 var worker_v3_default = {
@@ -5238,6 +5329,8 @@ var worker_v3_default = {
       return ihUsageRoute(env);
     }
     if (url.pathname === "/sporty/list" || url.pathname === "/sporty/event" || url.pathname === "/sporty/events" || url.pathname === "/sporty/find" || url.pathname === "/sporty/health" || url.pathname === "/sporty/book" || url.pathname === "/sporty/booking" || url.pathname === "/sporty/cache-status") {
+      const _snapLines = await ihsSportyRoute(request, url, env); /* IH-SB-SNAPSHOT-V2: SportyBet snapshot lines first */
+      if (_snapLines) return _snapLines;
       const _sporty = await bbSportyRoute(request, url, env, ctx);
       if (_sporty)
         return _sporty;
