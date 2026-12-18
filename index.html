@@ -12733,7 +12733,7 @@ function refreshAllMarketECEFromTracker() {
         ihStrictFinite(p.pushProbability) && Number(p.pushProbability) >= 0 && Number(p.pushProbability) < 1 &&
         ihStrictFinite(p.lossProbability) && Number(p.lossProbability) >= 0 && Number(p.lossProbability) <= 1 &&
         Math.abs(Number(p.winProbability) + Number(p.pushProbability) + Number(p.lossProbability) - 1) <= 0.02 &&
-        String(p.modelVersion || p.snapshot?.modelVersion || p.calibrationVersion || "") === currentModelVersion,
+        String(ihPickModelVersion(p) || p.calibrationVersion || "") === currentModelVersion,
     );
     const groups = {};
      
@@ -14204,7 +14204,10 @@ const TRACKER_FIXED_USER_KEY = "THE_BET_CEO_KEY_H_ICEHOCKEY";
  
  
  
-const ENGINE_MODEL_VERSION = "engine_v3_fixpack_20261016";
+/* The model that makes the picks (MODEL_ID of the ice hockey model below). It was the basketball-era label
+   "engine_v3_fixpack_20261016", which no saved pick ever carried, so the Engine Report and the learner counted no pick
+   as this engine's. Tennis labels each pick with the build that made it; so does this page now. */
+const ENGINE_MODEL_VERSION = "ih-poisson-v1";
 
  
  
@@ -14680,6 +14683,12 @@ function defaultTrackerDerivedState() {
 
  
  
+/* A pick's model version; picks saved before the label existed carry inputSource "ih-poisson-v1" (the model that made them). */
+function ihPickModelVersion(p) {
+  const v = String(p && (p.modelVersion || (p.snapshot && p.snapshot.modelVersion)) || "").trim();
+  if (v && v !== "legacy") return v;
+  return String(p && p.inputSource || "") === "ih-poisson-v1" ? "ih-poisson-v1" : v;
+}
 function normalizeModelVersion(version) {
   return String(version || "legacy").trim() || "legacy";
 }
@@ -14768,7 +14777,7 @@ function isPickEligibleForLearning(pick) {
   const currentVersion = typeof getCurrentModelVersion === "function"
     ? String(getCurrentModelVersion() || "")
     : (typeof ENGINE_MODEL_VERSION !== "undefined" ? String(ENGINE_MODEL_VERSION) : "");
-  const pickVersion = String(pick.modelVersion || "");
+  const pickVersion = String(ihPickModelVersion(pick) || "");
   if (!currentVersion || pickVersion !== currentVersion) return false;
   return true;
 }
@@ -15275,7 +15284,7 @@ function buildTrackerVersionStates() {
   const byVersion = new Map();
    
   getAllTrackedPicksForReport().forEach((pick) => {
-    const version = normalizeModelVersion(pick?.modelVersion);
+    const version = normalizeModelVersion(ihPickModelVersion(pick));
     if (!byVersion.has(version)) byVersion.set(version, []);
     byVersion.get(version).push(pick);
   });
@@ -18459,7 +18468,8 @@ function ensureTrackedPickKeys(pick = {}) {
      
     next.settledAt = next.manualSettledAt || next.eventDate || next.createdAt || "1970-01-01T00:00:00.000Z";
   }
-  next.modelVersion = normalizeModelVersion(next.modelVersion);
+  /* picks saved before the label existed: inputSource names the model that made them */
+  next.modelVersion = normalizeModelVersion(next.modelVersion || (String(next.inputSource || "") === "ih-poisson-v1" ? "ih-poisson-v1" : ""));
   next.createdAt = next.createdAt || new Date().toISOString();
   next.signature = next.signature || makeTrackedSignature(next);
   next.pickId = next.pickId || next.signature;
@@ -30620,7 +30630,7 @@ const fixtureSelect = document.getElementById("fixtureSelect");
     try { ver = typeof getCurrentModelVersion === "function" ? String(getCurrentModelVersion() || "") : ""; } catch (e) { ver = ""; }
      
     if (ver) {
-      var cur = buildTrackRecord(all.filter(function (p) { return String(p && p.modelVersion || "") === ver; }));
+      var cur = buildTrackRecord(all.filter(function (p) { return String(ihPickModelVersion(p) || "") === ver; }));
       if (cur.n >= CAL.TRUST_N) return cur;
     }
     return buildTrackRecord(all);
@@ -42913,7 +42923,7 @@ lvWire();
         const payload = plays.map(function (p) {
           return Object.assign({}, p, {
             league: league, eventId: fm.eventId || "", eventDate: fm.eventDate || null, homeTeam: fm.homeTeam || home, awayTeam: fm.awayTeam || away,
-            homeId: selectedTeamIds.A || null, awayId: selectedTeamIds.B || null, marketName: p.name, lineAtPick: p.line, createdAt: now, inputSource: MODEL_ID,
+            homeId: selectedTeamIds.A || null, awayId: selectedTeamIds.B || null, marketName: p.name, lineAtPick: p.line, createdAt: now, inputSource: MODEL_ID, modelVersion: MODEL_ID,
           }, window.IH_SHADOW === true ? { auto: true } : {}); /* [IH-TN-UI] whole-slate run: AUTO pick */
         });
         try { await addTrackedPicks(payload); tracked = payload.length; } catch (_t) { try { engineDebug("Tracking hockey picks failed", { error: _t && _t.message }); } catch (_e) {} }
