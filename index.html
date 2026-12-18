@@ -42594,6 +42594,15 @@ lvWire();
     const t = byId("results");
     if (!t) return;
     let html = "<tr><th>Pick</th><th>Projection</th><th>Edge</th><th>Model Grade</th><th>Prediction</th></tr>";
+    /* [IH-TN-UI] tennis: 🔒 lock = the single strongest tracked pick of the match (grade, then win probability) */
+    const GR = { A: 3, B: 2, C: 1 }; let lock = null;
+    picks.forEach(function (p) {
+      p.isLock = false;
+      if (!p.confidence || p.trackable === false || p.marketKey === "winner_total") return;
+      const wp = Number(p.winProbability), sc = (GR[String(p.confidence).toUpperCase()] || 0) * 100 + (Number.isFinite(wp) ? wp : 0);
+      if (!lock || sc > lock.sc) lock = { p: p, sc: sc };
+    });
+    if (lock) lock.p.isLock = true;
     picks.forEach(function (p) {
       const play = !!p.confidence;
       const projTxt = Number.isFinite(Number(p.proj)) ? (p.marketKey === "winner" || p.marketKey === "handicap" ? "Δ " + f1(p.proj) + " goals" : p.marketKey === "winner_total" ? pct(p.proj) : f1(p.proj)) : "—";
@@ -42601,7 +42610,7 @@ lvWire();
       const edgeTxt = Number.isFinite(Number(p.edge)) ? ((p.edge >= 0 ? "+" : "") + Number(p.edge).toFixed(1) + (pctEdge ? "%" : " goals")) : "—";
       const cls = !play ? "pred-noplay" : (p.marketKey === "winner" ? (p.side === "home" ? "pred-home" : "pred-away") : p.marketKey === "handicap" ? (p.side === "TEAM_A" ? "pred-home" : "pred-away") : p.marketKey === "winner_total" ? (String(p.side).startsWith("HOME") ? "pred-home" : "pred-away") : (p.side === "Over" ? "pred-over" : "pred-under"));
       html += "<tr><td>" + esc(p.name) + "</td><td>" + projTxt + "</td><td>" + edgeTxt + "</td><td class=\"" + (play ? getConfidenceClass(p.confidence) : "conf-none") + "\">" + esc(p.confidence || "—") + "</td>" +
-        "<td class=\"" + cls + "\" title=\"" + esc(play ? p.whyPick : p.noPlayReason) + "\"><span class=\"ih-why-toggle\" style=\"cursor:pointer\">" + esc(play ? p.pick : "NO PLAY ⓘ") + "</span>" + (play ? "<small class=\"muted-note\">" + pct(p.winProbability) + "</small>" : "") +
+        "<td class=\"" + cls + "\" title=\"" + esc((p.isLock ? "🔒 Lock pick: strongest qualifying pick of this match. " : "") + (play ? p.whyPick : p.noPlayReason)) + "\"><span class=\"ih-why-toggle\" style=\"cursor:pointer\">" + esc(play ? p.pick : "NO PLAY ⓘ") + (p.isLock ? " <span class=\"lock\">🔒</span>" : "") + "</span>" + (play ? "<small class=\"muted-note\">" + pct(p.winProbability) + "</small>" : "") +
         /* [IH-TN-UI] tennis: tap a prediction (or NO PLAY ⓘ) for its reason and where the line came from */
         "<details class=\"why-pick-details\"><summary style=\"display:none\"></summary><div class=\"why-pick-body\"><ul class=\"why-pick-list\">" +
         [play ? p.whyPick : p.noPlayReason, lineNote(p)].filter(Boolean).map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul></div></details></td></tr>";
@@ -45716,6 +45725,69 @@ if (window.__ihShadowRun !== true) {
 /* === IH-EVIDENCE-RUNNER-V1 END === */
 })();</script>
 <style id="ih-l10-css">.last5-label-note{font-size:10px;color:#777;font-weight:600;margin-left:3px;white-space:nowrap;}.l10-count-short{color:#e02020;}</style>
+<style id="ih-glance-css">
+#ihLearnGlance{margin:10px 0 12px;padding:14px;border-radius:14px;background:#0f1724;border:1px solid #23324a;color:#e8eef7}
+#ihLearnGlance .bbg-h{font-size:12px;font-weight:900;letter-spacing:.6px;text-transform:uppercase;color:#55d6ff;margin-bottom:10px}
+#ihLearnGlance .bbg-g{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#ihLearnGlance .bbg-t{background:#151f2e;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:2px}
+#ihLearnGlance .bbg-t span{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#99a8ba}
+#ihLearnGlance .bbg-t b{font-size:20px;font-weight:900}
+#ihLearnGlance .bbg-t i{font-style:normal;font-size:11px;color:#99a8ba}
+#ihLearnGlance .bbg-n{margin-top:10px;font-size:12px;color:#99a8ba;line-height:1.4}
+</style>
+<script id="ih-glance-ui">
+/* [IH-TN-UI] tennis Learning page "At a glance": the same tiles, filled only from what this page holds
+   (the tracked picks and the learner's promotion registry). Nothing here changes a prediction. */
+(function () {
+  "use strict";
+  function esc(t) { return String(t == null ? "" : t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function startMs(p) { var t = Date.parse(p && (p.eventDate || p.kickoff || p.startTime) || ""); return Number.isFinite(t) ? t : NaN; }
+  function glanceHtml() {
+    var pool = typeof getCanonicalTrackedPicksPool === "function" ? getCanonicalTrackedPicksPool() : [];
+    pool = Array.isArray(pool) ? pool : [];
+    var rec = typeof ihTrackerRecord === "function" ? ihTrackerRecord(pool) : { settled: 0, wins: 0, losses: 0, pushes: 0, winPct: NaN };
+    var now = Date.now(), auto = 0, voided = 0, waiting = {}, upcoming = {};
+    pool.forEach(function (p) {
+      if (typeof ihIsAutoPick === "function" && ihIsAutoPick(p)) auto++;
+      var r = String(p && p.resultStatus || "").toLowerCase();
+      if (/^(void|cancel)/.test(r)) { voided++; return; }
+      if ((typeof ihTrackerPickOutcome === "function" && ihTrackerPickOutcome(p)) || (r && r !== "pending")) return;
+      var t = startMs(p), key = String(p.eventId || ((p.homeTeam || "") + "|" + (p.awayTeam || "") + "|" + (p.eventDate || "")));
+      if (Number.isFinite(t) && now > t) waiting[key] = 1; else upcoming[key] = 1;
+    });
+    var nW = Object.keys(waiting).length, nU = Object.keys(upcoming).length;
+    var api = window.ihEvPromotions, entries = [];
+    try { entries = api && typeof api.liveEntries === "function" ? api.liveEntries() || [] : []; } catch (_e) { entries = []; }
+    var live = entries.filter(function (e) { return e && (e.state === "CANARY" || e.state === "CHAMPION"); }).length;
+    var off = false; try { off = !!(api && typeof api.killed === "function" && api.killed()); } catch (_e) {}
+    var hit = Number.isFinite(rec.winPct) ? rec.winPct.toFixed(1) + "% hit rate" : "no decided picks yet";
+    return '<div id="ihLearnGlance"><div class="bbg-h">At a glance</div><div class="bbg-g">' +
+      '<div class="bbg-t"><span>Predictions saved</span><b>' + pool.length + "</b><i>" + auto + " by the automatic run · " + (pool.length - auto) + " yours</i></div>" +
+      '<div class="bbg-t"><span>Settled</span><b>' + rec.settled + "</b><i>" + rec.wins + "W-" + rec.losses + "L-" + rec.pushes + "P · " + hit + " · " + voided + " void kept apart</i></div>" +
+      '<div class="bbg-t"><span>Waiting for results</span><b>' + nW + " match" + (nW === 1 ? "" : "es") + "</b><i>started; settled from the Sportradar final</i></div>" +
+      '<div class="bbg-t"><span>Upcoming</span><b>' + nU + "</b><i>matches not started yet</i></div>" +
+      '<div class="bbg-t"><span>Live learned changes</span><b>' + live + "</b><i>" + (off ? "learner changes switched OFF" : "only through the promotion registry, after beating the current setting on unseen games") + "</i></div>" +
+      "</div>" + '<div class="bbg-n">Everything here runs automatically: recording, settlement and the learner. Nothing needs your permission. Tap any box below to open it.</div></div>';
+  }
+  function mount() {
+    try {
+      var panel = document.getElementById("trackerAnalyticsPanel");
+      if (!panel || typeof isTrackerConfigsView === "function" && !isTrackerConfigsView()) return;
+      var host = panel.querySelector("#ihLearnGlanceHost");
+      if (!host) { host = document.createElement("div"); host.id = "ihLearnGlanceHost"; }
+      if (panel.firstChild !== host) panel.insertBefore(host, panel.firstChild);
+      host.innerHTML = glanceHtml();
+    } catch (_e) {}
+  }
+  var prev = window.renderConfigsPanel;
+  window.renderConfigsPanel = function () {
+    var out = typeof prev === "function" ? prev.apply(this, arguments) : undefined;
+    mount();
+    return out;
+  };
+  window.ihLearnGlance = { html: glanceHtml, mount: mount };
+})();
+</script>
 <script id="ih-l10-ui">
 /* [IH-TN-UI] Sample-count labels (tennis tn-l10-ui / basketball BB-L10-UI-V1, ice hockey terms): every count comes from
    the values actually in the box. A team list reads n/10 VERIFIED only when 10 values exist, otherwise n/10 INCOMPLETE
