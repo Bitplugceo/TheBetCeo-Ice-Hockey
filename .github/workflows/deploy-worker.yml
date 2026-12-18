@@ -30,7 +30,7 @@ jobs:
           node-version: 22
 
       - name: Test the worker before deploying
-        run: node tests/shared-gate.test.mjs && node tests/fast.test.mjs
+        run: node tests/shared-gate.test.mjs && node tests/fast.test.mjs && node tests/usage.test.mjs
 
       - name: Which Cloudflare secrets this repo has (names only, never values)
         env:
@@ -100,7 +100,7 @@ jobs:
           echo "url=$URL" >> "$GITHUB_OUTPUT"
           echo "### Worker address: $URL" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Sync worker secrets (Cloudbet key, Sportradar key, admin token, engine PIN)
+      - name: Sync worker secrets (Cloudbet key, Sportradar key, admin token, engine PIN, usage badge)
         env:
           RAW: ${{ secrets.TT_CLOUDFLARE_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ steps.acc.outputs.id }}
@@ -116,6 +116,9 @@ jobs:
           put BB_ADMIN_TOKEN "$BB_ADMIN"
           if [ -n "$BB_PIN" ]; then case "$BB_PIN" in (*[!0-9]*) echo "::error::BB_ENGINE_PIN must be 4-8 digits"; exit 1;; esac; fi
           put BB_ENGINE_PIN "$BB_PIN"
+          # the debug page's "N/100k" badge reads today's requests for this account with the deploy token (as tennis)
+          put CF_USAGE_TOKEN "$CLOUDFLARE_API_TOKEN"
+          put CF_USAGE_ACCOUNT "$CLOUDFLARE_ACCOUNT_ID"
 
       - name: Check the deployed worker
         env:
@@ -124,3 +127,4 @@ jobs:
           sleep 8
           curl -s "$URL/ih/gate" | head -c 900; echo
           curl -s "$URL/lock/v1/check" | head -c 300; echo
+          curl -s "$URL/usage/v1" | head -c 300; echo

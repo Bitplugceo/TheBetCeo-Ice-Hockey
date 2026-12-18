@@ -6764,6 +6764,24 @@ const STANDALONE_BUILD_MARKER = "ih_engine_standalone_build";
  
  
 const WORKER_URL = "https://thebetceo-icehockey.ridwantunde636.workers.dev/";
+/* [IH-TN-UI] tennis TN-USAGE-BADGE: today's Cloudflare worker requests as a tiny "N/100k" at the top right of the
+   debug page. The worker reads Cloudflare's analytics (kept 5 min); the page asks when the debug page opens and every
+   5 min while it stays open. The ice hockey worker shares the table tennis account, so this is that account's count. */
+let g_ihUsage = null, g_ihUsageAt = 0, g_ihUsageTimer = null;
+function ihUsageFmt(n) { n = Number(n) || 0; return n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1).replace(/\.0$/, "") + "k" : String(n); }
+function ihUsageBadgeHtml() {
+  const u = g_ihUsage; const txt = u && u.ok ? ihUsageFmt(u.used) + "/100k" : "…/100k";
+  const pct = u && u.ok ? u.used / (u.cap || 100000) : 0; const col = pct >= 0.9 ? "#ff5c61" : pct >= 0.7 ? "#ffcf73" : "#7d8590";
+  return '<span id="ihUsageBadge" title="Cloudflare worker requests today (whole table tennis account, which this worker shares; UTC day)" style="position:absolute;top:3px;right:8px;font-size:9px;font-weight:800;color:' + col + ';letter-spacing:.3px;">' + txt + "</span>";
+}
+async function ihUsageRefresh() {
+  if (g_ihUsageTimer) clearTimeout(g_ihUsageTimer);
+  g_ihUsageTimer = setTimeout(() => { const ov = document.getElementById("afdbOverlay"); if (ov && ov.style.display !== "none") ihUsageRefresh(); else g_ihUsageTimer = null; }, 5 * 60e3);
+  if (Date.now() - g_ihUsageAt < 60e3 && g_ihUsage) return;
+  g_ihUsageAt = Date.now();
+  try { const r = await fetch(WORKER_URL.replace(/\/+$/, "") + "/usage/v1", { cache: "no-store" }); const j = await r.json(); if (j && j.ok) g_ihUsage = j; } catch (_e) {}
+  const el = document.getElementById("ihUsageBadge"); if (el) el.outerHTML = ihUsageBadgeHtml();
+}
 
  
  
@@ -15790,8 +15808,8 @@ const AFDB = (function () {
   const LOG_LIMIT = 600;
   let _log = [];
   let _isOpen = false;
-  let _showOnlyErrors = true;
-  let _currentLogLevel = "ERROR";
+  let _showOnlyErrors = false;
+  let _currentLogLevel = "ALL"; /* [IH-TN-UI] tennis opens the log on ALL */
    
   const LEVELS = {
     BOOT: { color: "#7aa6ff" },
@@ -16020,11 +16038,10 @@ const AFDB = (function () {
       "</div></details>";
      
     panel.innerHTML =
-      '<div style="background:#080808;border-bottom:1px solid #222;padding:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;flex-shrink:0;"><div style="color:#d4af37;font-size:14px;font-weight:900;letter-spacing:1px;">\ud83d\udd2c AUTO-FETCH DEBUG BRAIN (ICE HOCKEY)</div><div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+      '<div style="background:#080808;border-bottom:1px solid #222;padding:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;flex-shrink:0;position:relative;">' + (typeof ihUsageBadgeHtml === "function" ? ihUsageBadgeHtml() : "") + '<div style="color:#d4af37;font-size:14px;font-weight:900;letter-spacing:1px;">\ud83d\udd2c AUTO-FETCH DEBUG BRAIN (ICE HOCKEY)</div><div style="display:flex;gap:8px;flex-wrap:wrap;">' +
       headerBtns +
       "</div></div>" +
-      driftHtml +
-      knownIssuesHtml +
+      driftHtml + /* [IH-TN-UI] no known-issues list in the debug page (tennis) */
       '<div style="display:flex;flex-direction:column;flex:1;overflow-y:auto;background:#0a0a0a;"><div style="flex:1;"><div style="padding:10px 12px;background:#111;color:#d4af37;font-size:11px;font-weight:900;text-transform:uppercase;position:sticky;top:0;z-index:10;border-bottom:1px solid #222;display:flex;justify-content:space-between;align-items:center;"><span>\ud83d\udce1 FETCH & ENGINE LOGS</span><button onclick="AFDB.toggleFilter()" style="background:none;border:none;color:#4ea9ff;font-size:14px;font-weight:bold;cursor:pointer;">' +
       filterLabel +
       '</button></div><div style="padding-bottom:15px;">' +
@@ -16043,6 +16060,7 @@ const AFDB = (function () {
       ov.style.display = "flex";
       _render();
     }
+    try { if (typeof ihUsageRefresh === "function") ihUsageRefresh(); } catch (_e) {}
   }
    
   function close() {
