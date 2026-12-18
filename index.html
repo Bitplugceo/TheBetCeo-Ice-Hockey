@@ -19998,6 +19998,7 @@ function ihLeagueDisplayName(key) {
     const c = JSON.parse(localStorage.getItem("IH_SR_HOCKEY_LEAGUES_V1") || "null");
     const row = c && Array.isArray(c.rows) ? c.rows.find(function (r) { return "ih_" + r.id === k; }) : null;
     if (row) return row.category + " — " + row.name;
+    if (typeof ihLeagueNameFallback === "function") { const nm = ihLeagueNameFallback(k); if (nm) return nm; } /* IH-LEAGUE-NAMES-V1 */
   } catch (_e) {}
   return k;
 }
@@ -21501,6 +21502,24 @@ function isRetainedMarketKey(marketKey) {
 
  
  
+/* IH-LEAGUE-NAMES-V1: the dropdown only holds the chosen day's leagues, so picks from other days
+   showed raw ids (ih_844). Remember every league name the page has seen and fall back to it. */
+const IH_LEAGUE_NAMES_KEY = "IH_LEAGUE_NAMES_V1";
+function ihLeagueNameMap() { try { const m = JSON.parse(localStorage.getItem(IH_LEAGUE_NAMES_KEY) || "{}"); return m && typeof m === "object" ? m : {}; } catch (_e) { return {}; } }
+window.ihRememberLeagueNames = function (rows) {
+  if (!Array.isArray(rows) || !rows.length) return;
+  const m = ihLeagueNameMap(); let changed = false;
+  rows.forEach(function (r) { if (!r || r.id == null || !r.name) return; const v = (r.category ? String(r.category) + " — " : "") + String(r.name); const k = "ih_" + String(r.id); if (m[k] !== v) { m[k] = v; changed = true; } });
+  if (!changed) return;
+  const keys = Object.keys(m); if (keys.length > 600) keys.slice(0, keys.length - 600).forEach(function (k) { delete m[k]; });
+  try { localStorage.setItem(IH_LEAGUE_NAMES_KEY, JSON.stringify(m)); } catch (_e) {}
+};
+function ihLeagueNameFallback(k) {
+  const id = String(k || "").toLowerCase();
+  const m = ihLeagueNameMap(); if (m[id]) return m[id];
+  try { const c = JSON.parse(localStorage.getItem("IH_SR_HOCKEY_LEAGUES_V1") || "null"); const rows = c && Array.isArray(c.rows) ? c.rows : []; const r = rows.find(function (x) { return x && "ih_" + String(x.id) === id; }); if (r && r.name) return (r.category ? r.category + " — " : "") + r.name; } catch (_e) {}
+  return "";
+}
 function ihTrackerLeagueLabel(key) {
   const k = String(key || "");
   try {
@@ -21511,7 +21530,7 @@ function ihTrackerLeagueLabel(key) {
       }
     }
   } catch (_tlE) {}
-  return k;
+  return ihLeagueNameFallback(k) || k;
 }
 /* [IH-TN-UI] Tracked Picks: All / My picks / Auto (whole-slate run), as in tennis */
 function ihIsAutoPick(p) { return !!(p && (p.auto === true || /^auto\|/.test(String(p.signature || "")))); }
@@ -36688,7 +36707,7 @@ function apRICollectCandidate(market, line, league, eventMarketInputs) {
    
   const ihBrCss = `
 /* IH-ENGINE-SECTION:CSS:CSS-008 START | RANGE=64489-64491| CODE_LINES=1 | SHARE=0.03% | NAME=brain-backtester-dashboard-styles | CLASS=COMPONENT-STYLES */
-.ihbr{font:14px/1.45 system-ui,sans-serif;color:#e8eefc;display:grid;gap:12px;padding:2px}.ihbr h2{margin:0;font-size:22px}.ihbr .hero{background:linear-gradient(135deg,#0b2a4a,#1b1146);border:1px solid #2e4a7a;border-radius:18px;padding:16px}.ihbr .eyebrow{font-size:11px;letter-spacing:.14em;color:#7dd3fc;text-transform:uppercase;font-weight:700}.ihbr .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ihbr .k{background:#0f172a;border:1px solid #243049;border-radius:14px;padding:12px}.ihbr .k b{display:block;font-size:24px}.ihbr .k span{font-size:11px;color:#94a3b8;text-transform:uppercase;letter-spacing:.08em}.ihbr .sec{background:#0f172a;border:1px solid #243049;border-radius:16px;padding:12px}.ihbr .sec h3{margin:0 0 8px;font-size:15px}.ihbr .row{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid #1e293b;font-size:12.5px}.ihbr .row:first-of-type{border-top:0}.ihbr .tag{font-size:10px;font-weight:800;padding:2px 7px;border-radius:99px;white-space:nowrap}.ihbr .TRAP,.ihbr .bad{background:#7f1d1d;color:#fecaca}.ihbr .POCKET,.ihbr .good{background:#14532d;color:#ihf7d0}.ihbr .WATCH,.ihbr .mid{background:#713f12;color:#fde68a}.ihbr .bar{height:8px;background:#1e293b;border-radius:9px;overflow:hidden}.ihbr .bar i{display:block;height:100%;background:linear-gradient(90deg,#22d3ee,#34d399)}.ihbr button{background:#38bdf8;color:#04121f;border:0;border-radius:12px;padding:11px;font-weight:800;width:100%}.ihbr .muted{color:#94a3b8;font-size:12px}
+.ihbr{font:14px/1.45 system-ui,sans-serif;color:#e8eefc;display:grid;gap:12px;padding:2px}.ihbr h2{margin:0;font-size:22px}.ihbr .hero{background:linear-gradient(135deg,#0b2a4a,#1b1146);border:1px solid #2e4a7a;border-radius:18px;padding:16px}.ihbr .eyebrow{font-size:11px;letter-spacing:.14em;color:#7dd3fc;text-transform:uppercase;font-weight:700}.ihbr .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ihbr .k{background:#0f172a;border:1px solid #243049;border-radius:14px;padding:12px}.ihbr .k b{display:block;font-size:24px}.ihbr .k span{font-size:11px;color:#94a3b8;text-transform:uppercase;letter-spacing:.08em}.ihbr .sec{background:#0f172a;border:1px solid #243049;border-radius:16px;padding:12px}.ihbr .sec h3{margin:0 0 8px;font-size:15px}.ihbr .row{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid #1e293b;font-size:12.5px}.ihbr .row:first-of-type{border-top:0}.ihbr .tag{font-size:10px;font-weight:800;padding:2px 7px;border-radius:99px;white-space:nowrap}.ihbr .TRAP,.ihbr .bad{background:#7f1d1d;color:#fecaca}.ihbr .POCKET,.ihbr .good{background:#14532d;color:#bbf7d0}.ihbr .WATCH,.ihbr .mid{background:#713f12;color:#fde68a}.ihbr .bar{height:8px;background:#1e293b;border-radius:9px;overflow:hidden}.ihbr .bar i{display:block;height:100%;background:linear-gradient(90deg,#22d3ee,#34d399)}.ihbr button{background:#38bdf8;color:#04121f;border:0;border-radius:12px;padding:11px;font-weight:800;width:100%}.ihbr .muted{color:#94a3b8;font-size:12px}
 /* IH-ENGINE-SECTION:CSS:CSS-008 END */
   `;
   function ihBrRender() {
@@ -39471,7 +39490,7 @@ return L.join("\n");
     const hard=codePack();
     return `<style>
 /* IH-ENGINE-SECTION:CSS:CSS-010 START | RANGE=66555-66557| CODE_LINES=1 | SHARE=0.03% | NAME=god-supervisor-dashboard-styles | CLASS=SUPERVISOR-DASHBOARD-STYLES */
-.ihgod{color:#e9eef6;font:13px/1.5 system-ui;background:#0d1520;padding:12px;display:grid;gap:10px}.ihgod *{box-sizing:border-box}.ihgod .gh{border:1px solid #34465d;border-top:3px solid #48cf91;padding:14px;background:#142131}.ihgod h2{margin:0;color:#fff;font-size:20px}.ihgod .gm{color:#a9b7c9;margin:3px 0}.ihgod .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.ihgod .gk{background:#142131;border:1px solid #2b3b50;padding:10px;min-width:0}.ihgod .gk span,.ihgod .gk small{display:block;color:#a9b7c9;font-size:10px}.ihgod .gk b{display:block;font-size:19px;color:#fff;overflow-wrap:anywhere}.ihgod .sec{background:#111d2b;border:1px solid #2b3b50;padding:10px;min-width:0}.ihgod h3{margin:0 0 7px;color:#f5f7fb;font-size:14px}.ihgod .gr{display:flex;justify-content:space-between;gap:8px;border-top:1px solid #26384d;padding:7px 0;overflow-wrap:anywhere}.ihgod .gr span{min-width:0}.ihgod .gr b{white-space:nowrap}.ihgod .gr small{display:block;color:#9cacc0;font-size:10px}.ihgod .gc{border-top:1px solid #26384d;padding:9px 0;overflow-wrap:anywhere}.ihgod .gc b{color:#74dbad}.ihgod .gc small{display:block;color:#a9b7c9;font-size:10px}.ihgod .gc p{margin:3px 0;color:#cbd5e1}.ihgod pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#09111b;border:1px solid #31445d;padding:9px;color:#ihd4eb;font-size:10px;max-height:280px;overflow:auto}.ihgod .pill{display:inline-block;padding:3px 8px;border:1px solid #2d795a;color:#77e0ae;font-weight:800;font-size:10px}.ihgod .warn{color:#ffd28b}.ihgod details>summary{cursor:default;color:#e7edf5;font-weight:800}.ihgod details:not([open]) .inside{display:none}@media(max-width:420px){.ihgod{padding:8px}.ihgod .grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ihgod{color:#e9eef6;font:13px/1.5 system-ui;background:#0d1520;padding:12px;display:grid;gap:10px}.ihgod *{box-sizing:border-box}.ihgod .gh{border:1px solid #34465d;border-top:3px solid #48cf91;padding:14px;background:#142131}.ihgod h2{margin:0;color:#fff;font-size:20px}.ihgod .gm{color:#a9b7c9;margin:3px 0}.ihgod .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.ihgod .gk{background:#142131;border:1px solid #2b3b50;padding:10px;min-width:0}.ihgod .gk span,.ihgod .gk small{display:block;color:#a9b7c9;font-size:10px}.ihgod .gk b{display:block;font-size:19px;color:#fff;overflow-wrap:anywhere}.ihgod .sec{background:#111d2b;border:1px solid #2b3b50;padding:10px;min-width:0}.ihgod h3{margin:0 0 7px;color:#f5f7fb;font-size:14px}.ihgod .gr{display:flex;justify-content:space-between;gap:8px;border-top:1px solid #26384d;padding:7px 0;overflow-wrap:anywhere}.ihgod .gr span{min-width:0}.ihgod .gr b{white-space:nowrap}.ihgod .gr small{display:block;color:#9cacc0;font-size:10px}.ihgod .gc{border-top:1px solid #26384d;padding:9px 0;overflow-wrap:anywhere}.ihgod .gc b{color:#74dbad}.ihgod .gc small{display:block;color:#a9b7c9;font-size:10px}.ihgod .gc p{margin:3px 0;color:#cbd5e1}.ihgod pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#09111b;border:1px solid #31445d;padding:9px;color:#bbd4eb;font-size:10px;max-height:280px;overflow:auto}.ihgod .pill{display:inline-block;padding:3px 8px;border:1px solid #2d795a;color:#77e0ae;font-weight:800;font-size:10px}.ihgod .warn{color:#ffd28b}.ihgod details>summary{cursor:default;color:#e7edf5;font-weight:800}.ihgod details:not([open]) .inside{display:none}@media(max-width:420px){.ihgod{padding:8px}.ihgod .grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* IH-ENGINE-SECTION:CSS:CSS-010 END */
 </style>`+
       '<div class="ihgod"><div class="gh"><div class="pill">'+safe(S.status)+'</div><h2>GOD Autonomous Learning System</h2><p class="gm">The learner runs automatically from the engine runtime and settlement hooks. This page is a passive evidence console; there are no manual Run, Backtest or Learn controls.</p><p class="gm">Last inventory: '+safe(inv.at?new Date(inv.at).toLocaleString():"not scanned")+' · last research: '+safe(S.lastResearchAt?new Date(S.lastResearchAt).toLocaleString():"not run")+'</p><p class="gm">Automatic cycle: capture → settle → inventory → historical replay → train → holdout validation → promote/demote → canary → rollback when required.</p></div>'+
@@ -39637,7 +39656,7 @@ return L.join("\n");
  
 #apStatus{
   padding:8px 12px;font-size:12px;font-weight:700;
-  background:#141414;color:#ihb;border-bottom:1px solid #2a2a2a;
+  background:#141414;color:#bbb;border-bottom:1px solid #2a2a2a;
   flex-shrink:0;min-height:20px;
 }
  
@@ -41857,6 +41876,7 @@ lvWire();
     }
     window.__ihLeagueNote = rows.length ? "" : "No leagues with matches " + (offset ? "tomorrow" : "today") + ". Try " + (offset ? "Today" : "Tomorrow") + ".";
     renderLeagueOptions(select, rows);
+    try { if (typeof window.ihRememberLeagueNames === "function") window.ihRememberLeagueNames(rows); } catch (_nmE) {}
     if (statusEl) statusEl.textContent = "";
     window.__ihHockeyCatalogState = { count: rows.length, status: { source: "Sportradar day schedule", day: info.localDate }, at: Date.now() };
     try { engineDebug("League list refreshed from the Sportradar day schedule", { day: info.localDate, leagues: rows.length, matches: info.events.length }); } catch (_e) {}
@@ -45930,6 +45950,11 @@ if (window.__ihShadowRun !== true) {
   window.ihTicketBook = { pendingPicks: pendingPicks, identityFor: identityFor, teamsMatch: teamsMatch };
 })();
 </script>
+<style id="ap-ticket-fit-v1">/* AP-TICKET-FIT-V1: keep 🎫 on the same row, right after ⚙ Settings, on phone widths */
+#apTicketBtn{padding:8px 9px}
+@media (max-width:440px){#apToolbar{gap:6px;padding:10px 8px}#apToolbar .apTool{padding:8px 8px}#apToolbar .apLegsBox button{width:28px}}
+@media (max-width:380px){#apToolbar .apTool{padding:7px 6px;font-size:11px;gap:4px}#apToolbar{gap:5px}}
+</style>
 </body>
 </html>
 <!-- IH-ENGINE-SECTION:HTML:HTML-012 END -->
