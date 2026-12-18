@@ -1191,6 +1191,10 @@ const IH_LEAGUE_GROUP = {};
 var IH_710 = { recentWindow: 5, recentRequiredHits: null, h2hWindow: 5, h2hMinMeetings: 2, h2hRequiredHits: 3, h2hMinShare: 0.6, h2hVeto: true, recentGateEnabled: false };  /* Recent-form never vetoes; the same-market H2H 3-of-5 support gate is the strict rule. */
 var IH_STRICT_710_STORAGE_KEY = "IH_DISABLE_STRICT_710_H2H_V1";
 function ihStrictQualificationDisabled() {
+  /* [IH-TN-UI] no Normal/Hard modes (owner order 18 Dec 2026, same as the tennis and table tennis Auto Parlay): one
+     qualification rule, the default Hard rule every pick so far was made with (the automatic run included). The
+     button is hidden; an old saved "Normal" choice is ignored so this device and the automatic run always agree. */
+  return false;
   try {
     if (typeof window !== "undefined" && window.__IH_FORCE_STRICT_710_GATE__ === true) return false;
     const control = typeof document !== "undefined" ? document.getElementById("ihDisableStrictQualification") : null;
@@ -30353,7 +30357,7 @@ const fixtureSelect = document.getElementById("fixtureSelect");
     s.cfg.day = s.cfg.day === 1 ? 1 : 0;
     if (!Array.isArray(s.cfg.leagues)) s.cfg.leagues = [];
     s.cfg.allMode = true;  
-    s.cfg.minGrade = s.cfg.minGrade === "A" ? "A" : "B";  
+    s.cfg.minGrade = ["C", "B", "A"].indexOf(s.cfg.minGrade) >= 0 ? s.cfg.minGrade : "B"; /* tennis: C / B / A, default B */  
      
     s.cfg.ttlH = 0;
     s.cfg.diversify = false;
@@ -40020,13 +40024,12 @@ background:#2a2a2a;color:#ddd;
      
     <button type="button" class="apTool" id="apSettingsBtn">⚙ Settings</button>
     <!-- Live Bet off: its feed polled SportyBet every few seconds; ice hockey now shares one SportyBet queue with table tennis --><button type="button" class="apTool" id="apLivePageBtn" hidden style="display:none" aria-hidden="true" tabindex="-1">🔴 Live</button>
-    <button type="button" class="apTool" id="apReversePageBtn" title="Open Reverse Intelligence" aria-label="Open Reverse Intelligence" aria-haspopup="dialog">🧠</button>
   </div>
   <div id="apStatusRow">
     <div id="apStatus">Choose leagues and tap Predict.</div>
     <!-- UI change: tap the grey mode label itself to switch between Normal and Hard qualification. -->
     <div id="ihStrictQualificationControl">
-      <button type="button" id="ihDisableStrictQualification" data-mode="normal" aria-pressed="true" aria-label="Normal prediction mode. Tap to switch to Hard mode.">Normal</button>
+      <button type="button" id="ihDisableStrictQualification" hidden style="display:none" data-mode="hard" aria-pressed="false" aria-label="Hard prediction mode.">Hard</button>
     </div>
     <button type="button" id="apSortTime" title="Sort by kickoff time" aria-label="Sort tables by kickoff time" aria-pressed="false">⏰</button>
   </div>
@@ -40039,6 +40042,8 @@ background:#2a2a2a;color:#ddd;
     <div class="apSetRow"><label>Min grade</label>
        
       <div class="apSeg" id="apGradeSeg">
+         
+        <button type="button" data-g="C">C</button>
          
         <button type="button" data-g="B">B</button>
          
@@ -40149,37 +40154,7 @@ background:#2a2a2a;color:#ddd;
 <div id="lvLeagueList"></div>
 </div>
 </div>
-<div id="apReversePage" aria-hidden="true" role="dialog" aria-label="Reverse Intelligence">
-    <div id="apReverseHead">
-      <button type="button" id="apReverseBack" aria-label="Back to Auto Parley">← Back</button>
-      <strong>🧠 REVERSE INTELLIGENCE</strong>
-    </div>
-    <div id="apReversePageBody">
-      <div id="apReversePanel" aria-label="Reverse Intelligence">
-        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-          <span style="font-size:10px;color:#a7b8ad">Paste a SportyBet booking code. Every new paste is ADDED to the games already loaded (8 + 8 = 16, and so on) · then tap Shuffle &amp; book to pick from all of them</span>
-        </div>
-        <div style="display:flex;gap:7px;margin-top:8px;align-items:center">
-          <input id="apReverseCode" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="500" placeholder="Paste a booking code to add it" aria-label="SportyBet booking codes to shuffle from" style="flex:1;min-width:0;padding:10px;border:1px solid #385444;border-radius:8px;background:#09120d;color:#fff;font-size:16px;touch-action:manipulation">
-          <button type="button" class="apTool" id="apReverseClearBox" aria-label="Clear codes" title="Clear codes" style="padding:10px 12px">✕ Clear</button>
-          <button type="button" class="apTool pri" id="apReverseRun">🔄 Shuffle &amp; book</button>
-        </div>
-        <div id="apReverseLoaded" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px"></div>
-        <div id="apReverseTotal" role="status" aria-live="polite" style="display:none;margin-top:8px;padding:8px 10px;border-radius:8px;background:#14281d;border:1px solid #34513f;color:#d8efe0;font-size:13px;font-weight:800;line-height:1.4"></div>
-        <div style="display:flex;align-items:center;gap:10px;margin-top:10px;color:#b7c7bc;font-size:12px">
-          <span>Games to pick</span>
-          <div class="apLegsBox" title="Games to pick">
-            <button type="button" id="apRevMinus" aria-label="Fewer games">&minus;</button>
-            <input id="apRevLegs" type="text" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="Games to pick" value="8" style="font-size:16px;color:#fff;-webkit-text-fill-color:#fff;opacity:1">
-            <button type="button" id="apRevPlus" aria-label="More games">+</button>
-          </div>
-        </div>
-        <div id="apReverseStatus" role="status" aria-live="polite" style="font-size:11px;color:#b7c7bc;margin-top:7px">Paste a code to load it. Paste more to add them together, then tap Shuffle &amp; book.</div>
-        <div id="apReverseResults" style="margin-top:8px"></div>
-        <div id="apReverseCodes"></div>
-      </div>
-    </div>
-  </div>
+<!-- [IH-TN-UI] Reverse Intelligence removed (owner order 18 Dec 2026, as in table tennis) -->
 </div>
  
 <div id="apLeagueModal" aria-hidden="true" role="dialog">
