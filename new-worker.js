@@ -5108,6 +5108,10 @@ var worker_v3_default = {
       return jsonResponse(await sbSharedGateStatus(env), 200);
     }
     if (url.pathname === "/ih/fast") return ihFastRoute(request, url, env);
+    /* [IH-HEALTH-V1] 18 Dec 2026: the page asks /ih/health which features this worker has. The route was missing (400),
+       so the page asked again every minute. It now answers honestly: no server-side learner (the learner runs in the
+       app and syncs through /learn-sync), and the page then asks only every 5 minutes. */
+    if (url.pathname === "/ih/health") return jsonResponse({ ok: true, worker: "ice-hockey", caps: { learner: false, fast: true, book: true, usage: true } }, 200);
     if (url.pathname === "/usage/v1") {
       if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });
       return ihUsageRoute(env);
