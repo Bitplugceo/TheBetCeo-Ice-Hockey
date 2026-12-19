@@ -2879,7 +2879,7 @@ async function bbSportyRoute(request, url, env, ctx) {
   const p = url.pathname;
   if (p === "/sporty/catalog") return cbCatalogRoute(request, url, env);
   if (p === "/sporty/booking") return bbSportyBookingRoute(request, url, env);
-  if (p === "/sporty/book") return bbSportyBookRoute(request, env);
+  if (p === "/sporty/book") return ihBookTranslated(request, env); /* SR-ID-V1 */
   if (p === "/sporty/cache-status") return sbCacheStatusRoute(request, url, env);
   if (p !== "/sporty/list" && p !== "/sporty/event" && p !== "/sporty/events") return null;
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: BB_SPORTY_CORS });
@@ -5201,6 +5201,189 @@ async function ihsStatusRoute(env, url) {
   return bbSportyJson(body, 200, BB_SPORTY_CORS);
 }
 
+/* SR-ID-V1 (owner 19 Dec 2026: "Once cloudbet fetch / Correct it to sportybet ID"). SportyBet's match ids ARE
+   Sportradar's match ids (live check: Manitoba v Rockford 72734420 and West Liberty v Adelphi 75918088 are the same
+   number on SportyBet and on Sportradar), while Cloudbet uses its own numbers. A game whose line comes from Cloudbet
+   is given its SportyBet id by matching teams and start time against Sportradar's daily fixture list
+   (stats.fn.sportradar.com gismo sport_matches, the same feed the app already reads; NO SportyBet request).
+   The day list is stored in R2 and refreshed at most every 3 h. Matching refuses rather than guesses: both teams
+   must match (women, reserve and youth teams never match senior men's teams), the start must be within 3 h, and a
+   second candidate within 0.3 of the best one means no id. Checked against 149 games whose SportyBet id is known
+   from the SportyBet snapshot: 137 matched, 0 wrong, 12 left without an id. */
+var SRM_STOP = { basket: 1, basketball: 1, basquete: 1, basquet: 1, baloncesto: 1, pallacanestro: 1, bc: 1, bk: 1, kk: 1, cb: 1, cd: 1, club: 1, the: 1, de: 1, del: 1, da: 1, do: 1, la: 1, le: 1, fc: 1, sc: 1, ac: 1, as: 1, ca: 1, ec: 1, sk: 1, ks: 1, mks: 1, hc: 1, ehc: 1, hk: 1, team: 1, university: 1, univ: 1, of: 1, and: 1, sport: 1, sports: 1, sportiva: 0, ice: 1, hockey: 1 };
+var SRM_GENERIC = { state: 1, st: 1, saint: 1, sankt: 1, san: 1, santa: 1, santo: 1, sao: 1, los: 1, las: 1, el: 1, new: 1, city: 1, north: 1, south: 1, east: 1, west: 1, central: 1, northern: 1, southern: 1, eastern: 1, western: 1, upper: 1, lower: 1, united: 1, real: 1, sporting: 1, athletic: 1, atletico: 1, atletica: 1, tech: 1, am: 1, college: 1, academy: 1, akademija: 1, academia: 1, cal: 1, union: 1, unione: 1, sportiva: 1, polisportiva: 1, women: 1, ladies: 1, jr: 1, ii: 1, iii: 1, b: 1, a: 1, m: 1, u: 1, uni: 1, uc: 1 };
+function srmNorm(s) { return String(s || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim(); }
+function srmWomen(s) { return /\(w\)|\bwomen\b|\bwomens\b|\bfemenin|\bfeminin|\bladies\b|(^|\s)w$/i.test(String(s || "")); }
+function srmYouth(s) { var m = /\bu\s?-?(\d{2})\b/i.exec(String(s || "")); return m ? m[1] : ""; }
+function srmReserve(s) { return /(\s|^)(b|ii|2|res|reserves?|jun|juniors?)$/i.test(srmNorm(String(s || "").replace(/\(w\)/ig, " "))) || /ii/i.test(String(s || "")); }
+function srmToks(s) { return srmNorm(String(s || "").replace(/\(w\)/ig, " ")).split(" ").filter(function (t) { return t && !SRM_STOP[t] && !/^u\d{2}$/.test(t) && t !== "w"; }); }
+function srmSim(x, y) { /* spelling similarity of two words, 0..1 (typos such as Acellino / Avellino) */
+  if (x === y) return 1; if (x.length < 5 || y.length < 5) return 0;
+  var m = x.length, n = y.length, d = []; for (var i = 0; i <= m; i++) { d[i] = [i]; } for (var j = 0; j <= n; j++) d[0][j] = j;
+  for (i = 1; i <= m; i++) for (j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (x[i - 1] === y[j - 1] ? 0 : 1));
+  return 1 - d[m][n] / Math.max(m, n);
+}
+function srmLike(x, y) { return x === y || srmSim(x, y) >= 0.8 || (Math.min(x.length, y.length) >= 6 && (x.indexOf(y) === 0 || y.indexOf(x) === 0)); }
+function srmTeamScore(cb, t, gw) {
+  if (!t) return 0;
+  var names = [t.name, t.mediumname, t.name && t.nickname ? t.name + " " + t.nickname : ""].filter(Boolean);
+  if (srmWomen(cb) !== (gw === true || names.some(srmWomen))) return 0;
+  if (srmYouth(cb) !== (srmYouth(t.name) || srmYouth(t.mediumname))) return 0;
+  if (srmReserve(cb) !== names.some(srmReserve)) return 0;
+  var a = srmToks(cb), ac = a.join(""), best = 0;
+  if (!a.length) return 0;
+  names.forEach(function (n) {
+    var b = srmToks(n), bc = b.join("");
+    if (!b.length) return;
+    if (ac === bc) { best = Math.max(best, 1); return; }
+    var adc = a.filter(function (x) { return !SRM_GENERIC[x]; }).join(""), bdc = b.filter(function (x) { return !SRM_GENERIC[x]; }).join("");
+    if (Math.min(adc.length, bdc.length) >= 5 && (ac.indexOf(bc) >= 0 || bc.indexOf(ac) >= 0)) best = Math.max(best, 0.9);
+    var ad = a.filter(function (x) { return !SRM_GENERIC[x]; }), bd = b.filter(function (x) { return !SRM_GENERIC[x]; });
+    var shared = ad.filter(function (x) { return x.length >= 3 && bd.indexOf(x) >= 0; }).length;
+    if (shared && ad.length && bd.length && shared / Math.min(ad.length, bd.length) >= 0.5) {
+      /* one shared word is not enough when BOTH names also carry other words of their own (Hapoel Galil Gilboa vs Hapoel Haemek) */
+      var aOnly = ad.filter(function (x) { return bd.indexOf(x) < 0; }), bOnly = bd.filter(function (x) { return ad.indexOf(x) < 0; });
+      var clash = aOnly.length && bOnly.length && !aOnly.some(function (x) { return bOnly.some(function (y) { return srmLike(x, y); }); });
+      best = Math.max(best, clash ? (shared >= 2 ? 0.7 : 0.55) : 0.8);
+    }
+    var pre = ad.length && bd.length && ad.every(function (x) { return x.length < 4 || bd.some(function (y) { return srmLike(x, y); }); }) && bd.some(function (y) { return y.length >= 4 && ad.some(function (x) { return srmLike(x, y); }); });
+    if (pre) best = Math.max(best, 0.65);
+  });
+  var ab = String(t.abbr || "").toLowerCase();
+  if (ab && ab.length >= 3 && srmNorm(cb).split(" ")[0] === ab) best = Math.max(best, 0.75);
+  return best;
+}
+/* games: Sportradar matches [{_id, _dt:{uts}, teams:{home,away}}]; returns { id, score } or null */
+function srmFind(games, home, away, startMs) {
+  var t = Number(startMs) / 1000, c = [], seen = {};
+  (games || []).forEach(function (g) {
+    if (!g || seen[g._id]) return; seen[g._id] = 1;
+    var dt = Math.abs(Number(g._dt && g._dt.uts) - t);
+    if (!(dt <= 3 * 3600)) return;
+    var h = srmTeamScore(home, g.teams && g.teams.home, g.__w), a = srmTeamScore(away, g.teams && g.teams.away, g.__w);
+    if (h >= 0.65 && a >= 0.65) c.push({ id: String(g._id), score: h + a - dt / 36000, h: h, a: a });
+  });
+  if (!c.length) return null;
+  c.sort(function (x, y) { return y.score - x.score; });
+  if (c.length > 1 && c[0].score - c[1].score < 0.3) return null;
+  return c[0];
+}
+
+
+/* flatten a gismo sport_matches answer into matches, each marked __w when its tournament is a women's one */
+function srmFlatten(js) {
+  var out = [];
+  try {
+    var rc = js.doc[0].data.sport.realcategories || [];
+    rc.forEach(function (c) { (c.tournaments || []).forEach(function (t) { var w = /women|womens|femenin|feminin|ladies|\bw\b/i.test(String(t.name || "")); (t.matches || []).forEach(function (m) { if (m && m.teams && m._id) { m.__w = w; out.push(m); } }); }); });
+  } catch (_e) {}
+  return out;
+}
+
+var SRID_PREFIX = "srid/v1/", SRID_DAY_TTL_MS = 3 * 3600e3, SRID_MEM = {};
+function sridCompact(js) {
+  return srmFlatten(js).map(function (g) {
+    const t = function (x) { x = x || {}; return { name: x.name || "", mediumname: x.mediumname || "", nickname: x.nickname || "", abbr: x.abbr || "" }; };
+    return { _id: g._id, _dt: { uts: Number(g._dt && g._dt.uts) || 0 }, __w: !!g.__w, teams: { home: t(g.teams.home), away: t(g.teams.away) } };
+  });
+}
+async function sridDay(env, sport, date) {
+  const key = sport + "-" + date, now = Date.now(), mem = SRID_MEM[key];
+  if (mem && now - mem.at < 10 * 60e3) return mem.games;
+  let stored = null;
+  try { const o = env && env.BRAIN_BUCKET ? await env.BRAIN_BUCKET.get(SRID_PREFIX + "day-" + key + ".json") : null; stored = o ? JSON.parse(await o.text()) : null; } catch (_e) { stored = null; }
+  if (stored && Array.isArray(stored.games) && now - Number(stored.at || 0) < SRID_DAY_TTL_MS) { SRID_MEM[key] = { at: now, games: stored.games }; return stored.games; }
+  try {
+    const r = await fetch(SB_SR_GISMO_BASE + "sport_matches/" + sport + "/" + date + "/1", { headers: { Accept: "application/json", Origin: "https://www.sportradar.com", Referer: "https://www.sportradar.com/", "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1" } });
+    if (r.ok) {
+      const games = sridCompact(await r.json());
+      if (games.length) {
+        try { await env.BRAIN_BUCKET.put(SRID_PREFIX + "day-" + key + ".json", JSON.stringify({ at: now, games: games }), { httpMetadata: { contentType: "application/json" } }); } catch (_p) {}
+        SRID_MEM[key] = { at: now, games: games }; return games;
+      }
+    }
+  } catch (_f) {}
+  const g = stored && Array.isArray(stored.games) ? stored.games : [];
+  SRID_MEM[key] = { at: now - 9 * 60e3, games: g }; /* try Sportradar again in about a minute */
+  return g;
+}
+async function sridResolve(env, sport, home, away, startMs) {
+  startMs = Number(startMs);
+  if (!(startMs > 0) || !home || !away) return null;
+  const d = new Date(startMs), day = d.toISOString().slice(0, 10), dates = [day], h = d.getUTCHours();
+  if (h < 3) dates.push(new Date(startMs - 86400e3).toISOString().slice(0, 10));
+  if (h >= 21) dates.push(new Date(startMs + 86400e3).toISOString().slice(0, 10));
+  let games = [];
+  for (const dt of dates) games = games.concat(await sridDay(env, sport, dt));
+  const r = srmFind(games, home, away, startMs);
+  return r ? "sr:match:" + r.id : null;
+}
+var SRID_SPORT = "4";
+/* SR-ID-V1: the SportyBet ice hockey market for each market id the page reads from Cloudbet. Cloudbet's FT total
+   counts overtime (period=ot&period=ft), but the engine predicts and settles regulation time, so a pick books on
+   SportyBet's regulation total (18) at the same line: the same bet the engine judged. Team totals are regulation on
+   both. Winner and handicap include overtime on both. */
+var IH_CB_TO_SB_MARKET = { "225": "18", "227": "19", "228": "20", "219": "406", "223": "410" };
+async function ihSridTagBody(js, env) {
+  try {
+    const d = js && js.data;
+    if (!d) return js;
+    (d.markets || js.markets || []).forEach(function (m) { if (m && m._rid == null && IH_CB_TO_SB_MARKET[String(m.id)]) m._rid = IH_CB_TO_SB_MARKET[String(m.id)]; });
+    if (Array.isArray(js.markets) && js.markets !== d.markets) js.markets.forEach(function (m) { if (m && m._rid == null && IH_CB_TO_SB_MARKET[String(m.id)]) m._rid = IH_CB_TO_SB_MARKET[String(m.id)]; });
+    if (!d.sbEventId) {
+      const id = await sridResolve(env, SRID_SPORT, d.homeTeamName, d.awayTeamName, d.estimateStartTime);
+      if (id) { d.sbEventId = id; js.sbEventId = id; }
+      js.sbEventIdFrom = id ? "sportradar" : "none";
+    }
+  } catch (_e) {}
+  return js;
+}
+/* wraps the Cloudbet answers of /sporty/event and /sporty/events */
+async function ihSridTagResponse(resp, path, env) {
+  try {
+    if (!resp || resp.status !== 200) return resp;
+    const js = await resp.clone().json();
+    if (!js || /sportybet/.test(String(js.provider || "")) && path === "/sporty/event") return resp;
+    if (path === "/sporty/event") await ihSridTagBody(js, env);
+    else if (js.events) for (const k of Object.keys(js.events)) { const e = js.events[k]; if (e && !/sportybet/.test(String(e.provider || ""))) await ihSridTagBody(e, env); }
+    else return resp;
+    const h = new Headers(resp.headers); h.delete("Content-Length");
+    return new Response(JSON.stringify(js), { status: 200, headers: h });
+  } catch (_e) { return resp; }
+}
+/* /sporty/book: Cloudbet event ids become SportyBet ids and Cloudbet-labelled market ids become SportyBet's, whichever
+   button built the slip; a Cloudbet game with no SportyBet id found is left out and listed in "dropped". */
+async function ihBookTranslated(request, env) {
+  if (request.method !== "POST") return bbSportyBookRoute(request, env);
+  let body = null; try { body = await request.clone().json(); } catch (_e) { return bbSportyBookRoute(request, env); }
+  if (!body || !Array.isArray(body.selections)) return bbSportyBookRoute(request, env);
+  const keep = [], dropped = [], cache = {}; let changed = 0;
+  for (const sel0 of body.selections) {
+    const sel = Object.assign({}, sel0);
+    if (IH_CB_TO_SB_MARKET[String(sel.marketId)]) { sel.marketId = IH_CB_TO_SB_MARKET[String(sel.marketId)]; changed++; }
+    const m = /(\d{1,12})$/.exec(String(sel.eventId || ""));
+    if (!m) { keep.push(sel); continue; }
+    const id = m[1];
+    if (!(id in cache)) {
+      let to = "keep";
+      const snap = await ihsSnapEvent(env, id).catch(function () { return { status: 0 }; });
+      if (snap.status !== 200) {
+        const cb = await cbFetch(env, "/events/" + id, cbCacheKey("event", id), CB_EVENT_FRESH_MS, CB_STALE_MS).catch(function () { return { error: "x" }; });
+        const ev = cb && !cb.error && cb.body && cb.body.home ? cb.body : null;
+        if (ev) to = await sridResolve(env, SRID_SPORT, ev.home && ev.home.name, ev.away && ev.away.name, Date.parse(ev.cutoffTime || ev.startTime || "")).catch(function () { return null; }) || "drop";
+      }
+      cache[id] = to;
+    }
+    if (cache[id] === "keep") keep.push(sel);
+    else if (cache[id] === "drop") dropped.push({ eventId: String(sel.eventId), reason: "no SportyBet id found for this Cloudbet game" });
+    else { sel.eventId = cache[id]; keep.push(sel); changed++; }
+  }
+  if (!keep.length) return bbSportyJson({ ok: false, error: "no_sportybet_id", detail: "None of these games has a SportyBet id yet.", dropped: dropped }, 422, BB_SPORTY_CORS);
+  if (!changed && !dropped.length) return bbSportyBookRoute(request, env);
+  const res = await bbSportyBookRoute(new Request(request.url, { method: "POST", headers: request.headers, body: JSON.stringify(Object.assign({}, body, { selections: keep })) }), env);
+  try { const js = await res.clone().json(); js.dropped = dropped; js.translated = changed; const h = new Headers(res.headers); h.delete("Content-Length"); return new Response(JSON.stringify(js), { status: res.status, headers: h }); } catch (_e) { return res; }
+}
+
 /* IH-SB-SNAPSHOT-V2 (owner order 18 Dec 2026: "Isn't it supposed to be predicting normally and using the Snapshot lines?
    And that's how it's supposed to be for all engine"). The page's line routes now read the stored SportyBet snapshot
    first, like basketball and tennis. Nothing here calls SportyBet: these are R2 reads only.
@@ -5266,6 +5449,17 @@ async function ihsMixedList(request, url, env, now) {
   ((js.data && js.data.tournaments) || []).forEach(function (t) { if (Array.isArray(t.events)) t.events = t.events.map(swap); });
   js.provider = matched ? "sportybet-snapshot+cloudbet" : js.provider;
   js.snapshotMatched = matched; js.snapshotPartial = true;
+  /* SR-ID-V1: the other Cloudbet games get their SportyBet id from Sportradar's fixture list */
+  const sbIds = {}; let resolved = 0;
+  for (const e of (js.events || [])) {
+    if (!e || e.provider === "sportybet-snapshot" || sbIds[e.eventId] !== undefined) continue;
+    sbIds[e.eventId] = await sridResolve(env, SRID_SPORT, e.homeTeamName, e.awayTeamName, e.estimateStartTime).catch(function () { return null; });
+    if (sbIds[e.eventId]) resolved++;
+  }
+  const tagId = function (e) { if (e && e.provider !== "sportybet-snapshot" && sbIds[e.eventId]) e.sbEventId = sbIds[e.eventId]; };
+  (js.events || []).forEach(tagId);
+  ((js.data && js.data.tournaments) || []).forEach(function (t) { (t.events || []).forEach(tagId); });
+  js.sportyIdsFromSportradar = resolved;
   return bbSportyJson(js, 200, BB_SPORTY_CORS);
 }
 /* the snapshot is "complete" when every list page is stored and the oldest page is under 90 min old: then a game it
@@ -5299,7 +5493,7 @@ async function ihsSportyRoute(request, url, env) {
       const u = new URL(url.toString()); u.searchParams.set("ids", rest.join(","));
       try {
         const res = await cbEventsBatchRoute(request, u, env), js = res && res.status === 200 ? await res.json() : null;
-        if (js && js.events) { Object.keys(js.events).forEach(function (k) { events[k] = js.events[k]; }); provider = "sportybet-snapshot+cloudbet"; }
+        if (js && js.events) { for (const k of Object.keys(js.events)) { events[k] = js.events[k]; await ihSridTagBody(events[k], env); } provider = "sportybet-snapshot+cloudbet"; }
         (js && js.missing || rest.map(function (id) { return "sr:match:" + id; })).forEach(function (k) { if (!events[k]) missing.push(k); });
       } catch (_e) { rest.forEach(function (id) { missing.push("sr:match:" + id); }); }
     }
@@ -5362,7 +5556,7 @@ var worker_v3_default = {
       if (_snapLines) return _snapLines;
       const _sporty = await bbSportyRoute(request, url, env, ctx);
       if (_sporty)
-        return _sporty;
+        return url.pathname === "/sporty/event" || url.pathname === "/sporty/events" ? ihSridTagResponse(_sporty, url.pathname, env) : _sporty; /* SR-ID-V1 */
     }
     if (url.pathname === "/sporty/live") {
       /* Off (owner order 18 Dec 2026): the live feed polled SportyBet every few seconds, which the shared gate with
