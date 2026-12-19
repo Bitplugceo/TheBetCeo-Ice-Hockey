@@ -10319,10 +10319,22 @@ function _ihIdbTx(mode, work, timeoutMs) {
 
  
  
+/* GFX-27: a save that fell back to localStorage must win over the older IndexedDB copy; keep whichever is newer by updatedAt */
+function ihNewerTrackerCopy(idbVal, lsRaw) {
+  if (lsRaw == null) return idbVal;
+  let lsVal;
+  try { lsVal = JSON.parse(lsRaw); } catch (_e) { lsVal = lsRaw; }
+  if (idbVal === undefined || idbVal === null) return lsVal;
+  const stamp = (v) => { try { const o = typeof v === "string" ? JSON.parse(v) : v; const t = Date.parse(o && o.updatedAt); return Number.isFinite(t) ? t : -Infinity; } catch (_e) { return -Infinity; } };
+  return stamp(lsVal) > stamp(idbVal) ? lsVal : idbVal;
+}
 async function readAsyncStorage(key) {
    
   try {
-    return await _ihIdbTx("readonly", (store) => store.get(key), 4000);
+    const idbVal = await _ihIdbTx("readonly", (store) => store.get(key), 4000);
+    let lsRaw = null;
+    try { lsRaw = localStorage.getItem(key); } catch (_ls) {}
+    return ihNewerTrackerCopy(idbVal, lsRaw);
   } catch (err) {
      
     try {
@@ -10376,6 +10388,8 @@ async function writeAsyncStorage(key, value) {
       },
       6000,
     );
+    /* GFX-27: IndexedDB now holds the newest copy; drop any fallback copy so a stale one can never win later */
+    try { localStorage.removeItem(key); } catch (_rm) {}
     return typeof value === "string" ? value : JSON.stringify(value);
   } catch (err) {
      
@@ -14061,7 +14075,7 @@ function ensureTrackedPickKeys(pick = {}) {
   next.clv = (typeof computeClv === "function")
     ? computeClv(
         next.side,
-        next.lineAtPick ?? next.line, next.closingLine)
+        next.midLine ?? next.lineAtPick ?? next.line, next.closingLine) /* GFX-29: buffered picks measure CLV from the main line */
     : null;
   next.edge = ihStrictFinite(next.edge) ? Number(next.edge) : null;
    
@@ -14199,7 +14213,7 @@ function getLatestSeenLineForTrackedPick(pick = {}) {
 }
  
 function getTrackedPickLineMoveProxy(pick = {}) {
-  const lineAtPick = Number(pick?.lineAtPick ?? pick?.line);
+  const lineAtPick = Number(pick?.midLine ?? pick?.lineAtPick ?? pick?.line); /* GFX-29: main line, not the buffered one */
   const latestLine = getLatestSeenLineForTrackedPick(pick);
   const side = String(pick?.side || getPickSideFromText(pick?.predictionText || "")).toLowerCase();
    
@@ -18879,14 +18893,10 @@ function isWinnerMarketKey(mk) {
 function manualSettlePlaceholder(pick) {
   const mk = String(pick && pick.marketKey || "").toLowerCase();
   if (isWinnerMarketKey(mk)) return "HOME/AWAY";
-  if (mk === "team_a" || mk === "team_b") return "84";
-  if (mk === "h1_team_a" || mk === "h1_team_b") return "42";
-  if (mk === "h1") return "42-40";
-  if (/^q[1-4]$/.test(mk)) return "44";
-  if (mk === "hq") return "52";  
-  if (mk === "lq") return "37";  
-  if (mk === "winner") return "84-82";
-  return "84-82";
+  if (mk === "team_a" || mk === "team_b") return "3 (regulation goals)";
+  if (mk === "p1" || mk === "q1") return "1-0 (1st period)";
+  if (mk === "handicap") return "3-2 (final incl. OT)";
+  return "3-2 (regulation, 60 min)";
 }
  
 function manualSettleMarketLabel(pick) {
@@ -18972,7 +18982,7 @@ function promptManualSettleValue(pick, status) {
        
       titleEl.textContent = winner
         ? String(status || "SETTLE").toUpperCase() + " — Enter winner"
-        : String(status || "SETTLE").toUpperCase() + " — Enter final score";
+        : String(status || "SETTLE").toUpperCase() + (/^(?:ft|team_a|team_b)$/i.test(String(pick.marketKey || "")) ? " — Regulation score (60 min)" : " — Enter final score");
     if (matchEl) matchEl.textContent = home + " vs " + away;
     if (marketEl) marketEl.textContent = manualSettleMarketLabel(pick);
     inputEl.value = "";
@@ -19131,7 +19141,7 @@ async function settleTrackedPick(signature, status) {
   const _validation = ihValidateManualSettlementScore(pick, status, score);
   if (!_validation.ok) { alert(_validation.message); return false; }
   if (String(score).trim()) pick.actualScore = String(score).trim();
-   
+  if (/^(?:ft|team_a|team_b)$/i.test(String(pick.marketKey || ""))) pick.actualScoreBasis = "regulation"; /* GFX-25: the prompt asks for the 60-minute score */
   return await applyManualSettlementToTrackedPick(signature, status, {
     actualScore: String(score).trim(),
   });
@@ -19152,7 +19162,7 @@ async function settleTrackedPickManualFull(signature) {
     pick.closingLine !== null && pick.closingLine !== undefined ? String(pick.closingLine) : "";
    
   const closingLineInput = prompt(
-    `Optional — Closing line for CLV tracking (leave blank to skip).\nPick line was: ${pick.lineAtPick ?? pick.line}`,
+    `Optional — Closing line for CLV tracking (leave blank to skip).\nPick line was: ${pick.lineAtPick ?? pick.line}${pick.midLine != null && pick.midLine !== (pick.lineAtPick ?? pick.line) ? ` (buffered; main line ${pick.midLine} is used for CLV)` : ""}`,
     _clvHint,
   );
    
@@ -19161,7 +19171,7 @@ async function settleTrackedPickManualFull(signature) {
      
     if (Number.isFinite(_cl)) {
       pick.closingLine = _cl;
-      const _lp = Number(pick.lineAtPick ?? pick.line);
+      const _lp = Number(pick.midLine ?? pick.lineAtPick ?? pick.line); /* GFX-29 */
       const _s = String(pick.side || "").toLowerCase();
        
       if (Number.isFinite(_lp) && typeof computeClv === "function") {
@@ -19195,27 +19205,31 @@ async function settleTrackedPickManualFull(signature) {
     const _scoreStr = String(score || "").trim();
     const _hm = _scoreStr.match(/(-?\d+(?:\.\d+)?)\s*[-:]\s*(-?\d+(?:\.\d+)?)/);
      
-    if (_hm && _mk === "winner") {
+    /* GFX-30: winner and handicap are both cross-checked. The prompt's two boxes are Team A (left) and Team B (right),
+       the same orientation the automatic settle uses (pick.line is Team A's line). Winner and handicap include OT/shootout,
+       so the score is the FINAL score and can't be a tie. */
+    if (_hm && (_mk === "winner" || _mk === "handicap")) {
       const sHome = Number(_hm[1]), sAway = Number(_hm[2]);
-      const _side = String(pick.side || "").toLowerCase();
+      const _sideRaw = String(pick.side || "").toLowerCase();
+      const _txt = String(pick.originalPredictionText || pick.predictionText || pick.pick || "").toUpperCase().trim();
+      const _side = (_sideRaw === "home" || _sideRaw === "team_a" || (!_sideRaw && /^(TEAM\s*A|HOME)\b/.test(_txt))) ? "home"
+        : (_sideRaw === "away" || _sideRaw === "team_b" || (!_sideRaw && /^(TEAM\s*B|AWAY)\b/.test(_txt))) ? "away" : "";
       const _line = Number(pick.line);
       let autoGrade = null;
-       
-      if ((_side !== "home" && _side !== "away")) {
+      if (Number.isFinite(sHome) && Number.isFinite(sAway) && sHome === sAway) {
+        alert("Winner and handicap include OT and the shootout: enter the FINAL score (it cannot be a tie).");
+        return;
+      }
+      if (!_side) {
         autoGrade = null;
       }   else if (_mk === "winner" && Number.isFinite(sHome) && Number.isFinite(sAway)) {
-         
-        if (sHome === sAway) autoGrade = "push";
-        else if (sHome > sAway) autoGrade = _side === "home" ? "win" : "loss";
+        if (sHome > sAway) autoGrade = _side === "home" ? "win" : "loss";
         else autoGrade = _side === "away" ? "win" : "loss";
-      }   else if (Number.isFinite(sHome) && Number.isFinite(sAway) && Number.isFinite(_line)) {
-        const marginActual = sHome - sAway;
-        const lineSide = String(pick.lineSide || "home").toLowerCase();
-        const netCover = lineSide === "away" ? marginActual - _line : marginActual + _line;
-         
-        if (netCover > 0) autoGrade = _side === "home" ? "win" : "loss";
-        else if (netCover < 0) autoGrade = _side === "away" ? "win" : "loss";
-        else autoGrade = "push";
+      }   else if (_mk === "handicap" && Number.isFinite(sHome) && Number.isFinite(sAway) && Number.isFinite(_line)) {
+        const netCover = (sHome - sAway) + _line; /* Team A margin + Team A's line, as in the automatic settle */
+        if (Math.abs(netCover) < 1e-9) autoGrade = "push";
+        else if (netCover > 0) autoGrade = _side === "home" ? "win" : "loss";
+        else autoGrade = _side === "away" ? "win" : "loss";
       }
        
       if (autoGrade) {
@@ -19245,7 +19259,7 @@ async function settleTrackedPickManualFull(signature) {
     }
   }
   pick.actualScore = score;
-   
+  if (/^(?:ft|team_a|team_b)$/i.test(String(pick.marketKey || ""))) pick.actualScoreBasis = "regulation"; /* GFX-25 */
   await applyManualSettlementToTrackedPick(signature, finalStatus, {
     actualScore: String(score || "").trim(),
   });
@@ -20417,9 +20431,7 @@ async function refreshTrackedPickResults() {
    
   try {
      
-    if (typeof ihTmBackfillGameScores === "function") {
-      setTimeout(() => { ihTmBackfillGameScores().catch(() => {}); }, 15000);
-    }
+
   } catch (_tmBf) {}
    
   try {
@@ -22439,116 +22451,9 @@ function ihTmAllTrackedPicks() {
 
  
  
-const IH_TM_BACKFILL_KEY = "ih_team_memory_backfill_v1";
-
- 
- 
-const IH_TM_BACKFILL_MAX = 25;
- 
-let g_ihTmBackfillAt = 0;
- 
-let g_ihTmBackfillBusy = false;
-
- 
- 
-function ihTmScoreFromCompetition(competition, homeId) {
-  const comps = (competition && competition.competitors) || [];
-  const st = (competition && competition.status && competition.status.type) || {};
-  if (!ihIsCompetitionFinalStatus(competition) || ihCompetitionNotPlayed(competition && competition.status)) return null;
-  const home = comps.find((c) => c && c.homeAway === "home") || comps[0];
-  const away = comps.find((c) => c && c.homeAway === "away") || comps[1];
-  if (!home || !away) return null;
-   
-  const val = (v) => {
-    if (v == null) return NaN;
-    const n = parseFloat(typeof v === "object" ? (v.value ?? v.displayValue) : v);
-    return Number.isFinite(n) ? n : NaN;
-  };
-  const sH = val(home.score), sA = val(away.score);
-  if (!(sH > 0 && sA > 0)) return null;
-  const id = String(homeId == null ? "" : homeId);
-  if (!id) return null;
-  let aIsHome;
-   
-  if (id === String(home.id == null ? "" : home.id)) aIsHome = true;
-  else if (id === String(away.id == null ? "" : away.id)) aIsHome = false;
-  else return null;  
-  const ls = (c) => (Array.isArray(c.linescores) ? c.linescores : []).map(val);
-  const lh = ls(home), la = ls(away);
-  const h1h = lh.length >= 4 && Number.isFinite(lh[0] + lh[1]) ? lh[0] + lh[1] : null;
-  const h1a = la.length >= 4 && Number.isFinite(la[0] + la[1]) ? la[0] + la[1] : null;
-  return aIsHome ? { a: sH, b: sA, h1a: h1h, h1b: h1a } : { a: sA, b: sH, h1a: h1a, h1b: h1h };
-}
-
- 
- 
-function ihTmBackfillCandidates(picks, attempted, now) {
-  const byEvent = new Map();
-   
-  (picks || []).forEach((p) => {
-    if (!p || !p.eventId || !ihTmIsSettled(p)) return;
-     
-    const k = (typeof normalizeLeagueKey === "function" ? normalizeLeagueKey(p.league || "") : String(p.league || "").toLowerCase().trim()) + "|" + String(p.eventId);
-    const e = byEvent.get(k) || { key: k, league: p.league, eventId: p.eventId, homeId: p.homeId, picks: [], has: false };
-    if (p.gameScore && ihTmNum(p.gameScore.a) > 0 && ihTmNum(p.gameScore.b) > 0) e.has = true;
-    if (!e.homeId && p.homeId) e.homeId = p.homeId;
-    e.picks.push(p);
-    byEvent.set(k, e);
-  });
-  const retryMs = 3 * 86400000;
-  return [...byEvent.values()].filter((e) => !e.has && e.homeId && !(attempted[e.key] && now - attempted[e.key] < retryMs));
-}
-
- 
- 
-async function ihTmFetchCompetition(league, eventId) {
-  if (!(window.isIceHockeyLeague && window.isIceHockeyLeague(league))) return null;
-  return await fetchHockeyCompetitionForEvent(eventId);
-}
-
- 
- 
-async function ihTmBackfillGameScores(opts) {
-  const o = opts || {};
-  const now = Date.now();
-  if (g_ihTmBackfillBusy || (!o.force && now - g_ihTmBackfillAt < 10 * 60 * 1000)) return { filled: 0, tried: 0, skipped: true };
-  if (!ihTeamMemoryEnabled()) return { filled: 0, tried: 0, skipped: true };
-  g_ihTmBackfillBusy = true;
-  g_ihTmBackfillAt = now;
-  let filled = 0, tried = 0;
-   
-  try {
-    const attempted = ihTmLoad(IH_TM_BACKFILL_KEY, {});
-    const fetcher = o.fetchCompetition || ihTmFetchCompetition;
-    const todo = ihTmBackfillCandidates(o.picks || ihTmAllTrackedPicks(), attempted, now).slice(0, o.max || IH_TM_BACKFILL_MAX);
-     
-    for (const e of todo) {
-      tried++;
-      let comp = null;
-      try { comp = await fetcher(e.league, e.eventId); } catch (_e) { comp = null; }
-      const gs = comp ? ihTmScoreFromCompetition(comp, e.homeId) : null;
-       
-      if (gs) {
-         
-         
-        const live = o.picks ? e.picks : ihTmRawTrackedPicks().filter((p) => p && String(p.eventId) === String(e.eventId) && (typeof normalizeLeagueKey === "function" ? normalizeLeagueKey(p.league || "") : String(p.league || "").toLowerCase().trim()) === (typeof normalizeLeagueKey === "function" ? normalizeLeagueKey(e.league || "") : String(e.league || "").toLowerCase().trim()));
-        live.forEach((p) => { if (String(p.homeId || "") === String(e.homeId)) p.gameScore = { ...gs }; });
-        filled++;
-        delete attempted[e.key];
-      }   else {
-        attempted[e.key] = now;
-      }
-    }
-    ihTmSave(IH_TM_BACKFILL_KEY, attempted);
-     
-    if (filled && !o.picks && typeof forceTrackerSaveNow === "function") {
-      try { await forceTrackerSaveNow([]); } catch (_s) {}
-    }
-  } finally {
-    g_ihTmBackfillBusy = false;
-  }
-  return { filled, tried, skipped: false };
-}
+/* GFX-31: the game-score backfill is removed. It refetched every shutout from Sportradar every 3 days (a basketball
+   "both scores > 0" check), and nothing that predicts reads team memory; the settler already stores gameScore. */
+try { localStorage.removeItem("ih_team_memory_backfill_v1"); } catch (_tmb) {}
 
  
  
@@ -26637,6 +26542,12 @@ function bindMulti() {
   function ihALLegacyActualValue(p, mk, roleA) {
     const direct = [p && p.actualValue, p && p.marketActual, p && p.settledActualValue, p && p.numericActual, p && p.actualMarketValue];
     for (const v of direct) { const n = ihALNum(v); if (n != null) return n; }
+    /* GFX-25: totals settle on regulation; prefer the stored regulation goals (gameScore.regA/regB are Team A/Team B) */
+    if (["ft", "team_a", "team_b"].includes(mk) && p && p.gameScore) {
+      const ra = ihALNum(p.gameScore.regA), rb = ihALNum(p.gameScore.regB);
+      if (ra != null && rb != null) return mk === "ft" ? ra + rb : mk === "team_a" ? ra : rb;
+    }
+    if (["ft", "team_a", "team_b"].includes(mk) && p && p.actualScoreBasis === "final") return null;
     const raw = p && (p.actualScore != null ? p.actualScore : p.settlementScore != null ? p.settlementScore : p.finalScore);
     if (raw == null || raw === "") return null;
 
@@ -26799,6 +26710,36 @@ function bindMulti() {
     } catch (_pz) {}
     let importedTracker = 0, importedShadow = 0, foundTrackerState = false;
     const tracker = ihALGetLegacyTrackerState();
+    /* GFX-25 one-time repair: imported tracker rows took the final score (OT/shootout included) as the actual total.
+       Re-read regulation where the tracked pick now carries it; where it doesn't and the stored value contradicts the
+       stored grade (only possible after OT), drop the value from numeric training instead of guessing. */
+    try {
+      if (localStorage.getItem("IH_AL_REG_REPAIR_V1") !== "1") {
+        const byKey = new Map();
+        if (tracker && Array.isArray(tracker.activePicks) && Array.isArray(tracker.archivedPicks)) {
+          [...tracker.activePicks, ...tracker.archivedPicks].forEach((p) => { if (p && typeof p === "object") { const k = String(p.pickId || p.signature || p.id || p.trackerKey || ""); if (k) byKey.set(k, p); } });
+        }
+        const fixed = [];
+        g_ihAL.batches.forEach((b) => {
+          if (!b || b.source !== "legacy-tracker-import" || !Array.isArray(b.markets)) return;
+          const m = b.markets[0];
+          if (!m || !["ft", "team_a", "team_b"].includes(m.marketKey) || m.actualValue == null) return;
+          const src = byKey.get(String(b.fixtureMeta && b.fixtureMeta.originalPickId || "")) || (b.sourceSnapshots && b.sourceSnapshots.legacyTrackedPick) || null;
+          const gs = src && src.gameScore;
+          const ra = gs ? ihALNum(gs.regA) : null, rb = gs ? ihALNum(gs.regB) : null;
+          let next = m.actualValue, note = m.settlementNote;
+          if (ra != null && rb != null) next = m.marketKey === "ft" ? ra + rb : m.marketKey === "team_a" ? ra : rb;
+          else if (["WIN", "LOSS", "PUSH"].includes(String(m.result || "").toUpperCase())) {
+            const implied = ihALScoreResult(m, Number(m.actualValue));
+            if (implied && String(implied).toUpperCase() !== String(m.result).toUpperCase()) { next = null; note = "Regulation score unknown for this imported pick (the game went past 60 minutes); kept as an outcome only, not used for numeric training."; }
+          }
+          if (next !== m.actualValue) { m.actualValue = next; m.settlementNote = note; fixed.push(b); }
+        });
+        fixed.forEach((b) => { try { ihALRecomputeBatch(b); } catch (_rc) {} ihALSaveBatch(b); });
+        if (fixed.length) ihALInvalidateCaches(true);
+        localStorage.setItem("IH_AL_REG_REPAIR_V1", "1");
+      }
+    } catch (_rr) {}
     if (!g_ihAL.legacyTrackerScanned && tracker && Array.isArray(tracker.activePicks) && Array.isArray(tracker.archivedPicks)) {
       const active = tracker.activePicks, archived = tracker.archivedPicks;
       if (active.length + archived.length > 0 || finalAttempt) {
@@ -33780,7 +33721,8 @@ reason: ""
             side = pickSide(p); if (lp == null) return;
             closeLine = Number(r.line);
             p.closingLine = closeLine;
-            p.clv = typeof computeClv === "function" ? computeClv(side, lp, closeLine) : null;
+            var refLine = num(p.midLine) != null ? num(p.midLine) : lp; /* GFX-29: buffered pick -> compare the main line at pick time */
+            p.clv = typeof computeClv === "function" ? computeClv(side, refLine, closeLine) : null; p.clvRefLine = refLine;
             p.closingOver = num(r.over); p.closingUnder = num(r.under);
             if (Math.abs(closeLine - lp) < 1e-9) { mine = side === "OVER" ? num(r.over) : num(r.under); opp = side === "OVER" ? num(r.under) : num(r.over); }
           }
@@ -34110,7 +34052,7 @@ reason: ""
   function gradeOf(p) { var g = String(p.confidenceGrade || p.confidence || "").toUpperCase().trim(); return /^[ABC]/.test(g) ? g.charAt(0) : "—"; }
   function pickLabel(p) { return String(p.marketName || label(lc(p.marketKey))).split("<")[0].trim() + " " + String(p.pick || p.displayPick || "").trim(); }
   function matchLabel(p) { return (p.homeTeam && p.homeTeam !== "—" ? p.homeTeam : "A") + " vs " + (p.awayTeam && p.awayTeam !== "—" ? p.awayTeam : "B"); }
-  function lineOf(p) { return num(p.lineAtPick != null ? p.lineAtPick : p.line); }
+  function lineOf(p) { return num(p.midLine != null ? p.midLine : p.lineAtPick != null ? p.lineAtPick : p.line); } /* GFX-29: movement is measured on the main line */
   function dq(info) {
     info = info || {};
     var tier = lc(info.sampleTier), score = 0;
@@ -34383,7 +34325,7 @@ reason: ""
   }
   function exportPicksCsv() {
     var head = ["date", "league", "home", "away", "market", "pick", "line", "grade", "status", "final_score", "closing_line", "clv", "data_quality", "created_at"];
-    var rows = pool().map(function (p) { var d = dqOfPick(p); return [p.eventDate || "", p.league || "", p.homeTeam || "", p.awayTeam || "", p.marketName || p.marketKey || "", p.pick || p.displayPick || "", lineOf(p), gradeOf(p), p.resultStatus || "pending", p.finalScore || p.actualValue || "", p.closingLine, p.clv, d ? d.level : "", p.createdAt || ""]; });
+    var rows = pool().map(function (p) { var d = dqOfPick(p); return [p.eventDate || "", p.league || "", p.homeTeam || "", p.awayTeam || "", p.marketName || p.marketKey || "", p.pick || p.displayPick || "", num(p.lineAtPick != null ? p.lineAtPick : p.line), gradeOf(p), p.resultStatus || "pending", p.finalScore || p.actualValue || "", p.closingLine, p.clv, d ? d.level : "", p.createdAt || ""]; });
     return deliver("thebetceo-picks-" + stamp() + ".csv", toCsv(head, rows), "text/csv");
   }
   function exportLedgerCsv() {
