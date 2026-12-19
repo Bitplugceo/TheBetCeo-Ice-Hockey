@@ -70,6 +70,9 @@ function serve() {
     return r.abort(); }); /* dry: the page writes nothing either */
   await page.addInitScript(() => { window.IH_SHADOW = true; /* picks made here are AUTO picks */ });
   await page.goto(`http://127.0.0.1:${port}/index.html`, { waitUntil: "domcontentloaded" }); await page.waitForTimeout(8000);
+  /* APP-SETTINGS-V1: predict in the mode the app saved on the worker (normal / hard / strong; Hard when none is saved) */
+  { const ms = await page.evaluate(() => (window.appSettings ? window.appSettings.loadForShadow() : { ok: false, mode: "hard", error: "no appSettings" })).catch((e) => ({ ok: false, mode: "hard", error: String(e && e.message || e) }));
+    console.log("Prediction mode saved by the app: " + ms.mode + (ms.ok ? "" : " (default; " + ms.error + ")")); }
   await page.evaluate(() => { const o = document.getElementById("engineLockOverlay"); if (o) o.remove(); });
   let saved = {}; try { const j = await (await fetch(workerBase + "/ih/fast")).json(); count(workerBase + "/ih/fast"); saved = (j && j.rows) || {}; } catch (_e) {}
 
