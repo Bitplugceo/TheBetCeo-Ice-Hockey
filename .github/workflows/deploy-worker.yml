@@ -30,7 +30,7 @@ jobs:
           node-version: 22
 
       - name: Test the worker before deploying
-        run: node tests/shared-gate.test.mjs && node tests/fast.test.mjs && node tests/usage.test.mjs && node tests/snapshot.test.mjs && node tests/srid.test.mjs
+        run: node tests/shared-gate.test.mjs && node tests/fast.test.mjs && node tests/usage.test.mjs && node tests/snapshot.test.mjs && node tests/srid.test.mjs && node tests/list-light.test.mjs
 
       - name: Which Cloudflare secrets this repo has (names only, never values)
         env:
