@@ -1,0 +1,32 @@
+name: Page tests
+
+# GFX-11: the page's model, H2H gate, simulation and buffer line are tested on every change to the page.
+# Synthetic inputs only; the buffer-line test loads the page from disk with every network request aborted.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "tests/model.test.mjs"
+      - "tests/buffer-line.test.mjs"
+      - ".github/workflows/page-tests.yml"
+  pull_request:
+    paths:
+      - "index.html"
+      - "tests/**"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Model, gate and simulation
+        run: node tests/model.test.mjs
+      - name: Install a headless browser for the buffer-line test
+        run: npm i --no-save --no-package-lock playwright@1 && npx playwright install --with-deps chromium
+      - name: Buffer line
+        run: node tests/buffer-line.test.mjs

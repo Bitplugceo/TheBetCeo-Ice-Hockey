@@ -2905,9 +2905,9 @@ function learnJson(data, status = 200) {
 /* evidence/v1: durable home of the unified Evidence Engine report (learner overhaul
    2026-12-14). The statistics themselves do NOT run here: the free-plan Worker budgets
    ~8 ms CPU per tick, far below what chronological experiments with event-clustered
-   bootstraps need. The scheduled server job (.github/workflows/evidence-engine.yml running
-   tools/evidence-job.js over shared/bb-evidence-engine.js) computes the report 24/7 while the
-   app is closed and stores it here; the app reads it back. CPU-cheap by construction: the
+   bootstraps need. GFX-39: ice hockey has no server job that writes here (that job exists only
+   in the basketball repo) and the page no longer reads it; the route is kept so a report a
+   device posts is stored. CPU-cheap by construction: the
    report text is size-capped, shape-checked without a full re-serialisation, stored as-is.
    R2 layout (append-only history + latest pointer):
      evidence/v1/<user>/latest.json

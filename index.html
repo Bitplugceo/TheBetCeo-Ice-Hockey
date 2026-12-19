@@ -26955,11 +26955,12 @@ function bindMulti() {
           winProbability: ihALNum(p.winProbability),
           winProbabilityRaw: ihALNum(p.winProbabilityRaw),
           pushProbability: ihALNum(p.pushProbability),
-          odds: ihALNum(p.priceDecimal != null ? p.priceDecimal : p.odds != null ? p.odds : p.price),
+          odds: ihALNum(p.priceDecimal != null ? p.priceDecimal : p.odds != null ? p.odds : p.marketPrice != null ? p.marketPrice : p.price), /* GFX-32 */
           baseThreshold,
           thresholdUsed,
-          thresholdAddon: Number.isFinite(thresholdAddon) ? thresholdAddon : 0,
-          thresholdMultiplierUsed: multiplier,
+          thresholdAddon: p.thresholdKind === "probability" ? 0 : (Number.isFinite(thresholdAddon) ? thresholdAddon : 0),
+          thresholdKind: p.thresholdKind === "probability" ? "probability" : "edge",
+          thresholdMultiplierUsed: p.thresholdMultiplierUsed != null ? Number(p.thresholdMultiplierUsed) : multiplier,
           result: null,
           actualValue: null,
           settlementNote: null,
@@ -27174,9 +27175,14 @@ function bindMulti() {
       matching.forEach((batch) => {
         const scores = ihALCompetitionScores(batch, competition);
         if (!scores) return;
+        const before = JSON.stringify(batch.markets.map((m) => [m.result || null, m.actualValue == null ? null : m.actualValue, m.settlementNote || null]));
         batch.markets.forEach((m) => {
           if (m.result) return;
-           
+          /* GFX-34: Winner & Over/Under is no longer predicted (GFX-9); close the rows older runs left open */
+          if (String(m.marketKey || "").toLowerCase() === "winner_total") {
+            if (final) { m.result = "VOID"; m.settledAt = ihALNowIso(); m.settlementNote = "Winner & Over/Under is no longer predicted; row closed without a grade."; }
+            return;
+          }
           if (m.settlementNote) m.settlementNote = null;
           let actual = final ? ihALActualForMarket(m, scores, competition) : ihALEarlyActual(m, batch, competition, false);
           if (final && (actual == null || !Number.isFinite(Number(actual)))) actual = ihALEarlyActual(m, batch, competition, true);
@@ -27195,7 +27201,8 @@ function bindMulti() {
         batch.settledMarketCount = batch.markets.filter((m) => !!m.result).length;
         batch.trainingEligibleCount = batch.markets.filter((m) => ihALRecordPregameEligible(batch, m) && m.actualValue != null).length;
         batch.status = batch.markets.every((m) => !!m.result) ? "SETTLED" : (batch.settledMarketCount ? "PARTLY SETTLED / NEEDS DATA" : "PENDING / NEEDS DATA");
-        changed.push(batch);
+        const after = JSON.stringify(batch.markets.map((m) => [m.result || null, m.actualValue == null ? null : m.actualValue, m.settlementNote || null]));
+        if (after !== before) changed.push(batch); /* GFX-34: report a change only when something changed */
       });
       if (changed.length) ihALInvalidateCaches(true);
       changed.forEach((b) => ihALSaveBatch(b));
@@ -27283,9 +27290,16 @@ function bindMulti() {
     recs.forEach((r) => {
       const m = r.market;
       const base = ihALNum(m.baseThreshold), edge = ihALNum(m.edge), addon = ihALNum(m.thresholdAddon) || 0;
-      if (base == null || edge == null) return;
-      const threshold = base * multiplier + addon;
-      if (Math.abs(edge) + 1e-9 < threshold) return;
+      if (m.thresholdKind === "probability") {
+        /* GFX-33: the IH model plays on a probability minimum; the multiplier scales its distance above 50% */
+        const wp = ihALNum(m.winProbability), push = ihALNum(m.pushProbability) || 0;
+        if (base == null || wp == null) return;
+        if (wp / Math.max(1e-9, 1 - push) + 1e-9 < 0.5 + (base - 0.5) * multiplier) return;
+      } else {
+        if (base == null || edge == null) return;
+        const threshold = base * multiplier + addon;
+        if (Math.abs(edge) + 1e-9 < threshold) return;
+      }
       const ret = ihALReturnForOutcome(m.result, m.odds);
       if (ret == null) return;
       selected++;
@@ -28521,6 +28535,18 @@ function bindMulti() {
   window.ihALGetState = function () { return g_ihAL; };
   window.ihALGetDiagnostics = function () { return { summary: ihALBuildInsights(), dbStatus: g_ihAL.dbStatus, warning: g_ihAL.fallbackWarning, mode: g_ihAL.mode, lastTrainingSummary: g_ihAL.lastTrainingSummary, marginGateLab: g_ihAL.marginGateLab }; };
   window.ihALSettleFromCompetition = ihALSettleFromCompetition;
+  /* GFX-33: what the learner has proven reaches the model. The multiplier only moves the play minimum (see the model's
+     ihLearnerPlayMin); a projection correction is used only after it passed its chronological holdout (enabled). */
+  window.ihALActiveMultiplier = function (marketKey) { try { if (localStorage.getItem("IH_LEARNER_OWNER_OFF") === "1") return 1; const b = ihALBucket(marketKey); return b ? ihALActiveMultiplier(b) : 1; } catch (_e) { return 1; } };
+  window.ihALProjectionCorrection = function (marketKey, league, teamAName, teamBName) {
+    try {
+      if (localStorage.getItem("IH_LEARNER_OWNER_OFF") === "1") return 0; /* GFX-38: emergency off */
+      const mk = String(marketKey || "").toLowerCase(), model = g_ihAL.models && g_ihAL.models[mk];
+      if (!model || model.enabled !== true) return 0;
+      const c = ihALEstimateCorrection(model, { marketKey: mk, league: String(league || "unknown"), teamAName: String(teamAName || ""), teamBName: String(teamBName || ""), roleA: "home" });
+      return Number.isFinite(c) ? Math.max(-1, Math.min(1, c)) : 0; /* at most one goal either way */
+    } catch (_e) { return 0; }
+  };
   window.ihALCapturePredictionBatch = ihALCapturePredictionBatch;
    
   
@@ -28603,7 +28629,7 @@ function bindMulti() {
         if (s.n < 10) return; const r = s.w / s.n, [lo, hi] = ihBrWilson(s.w, s.n, 2.576), er = s.en ? s.ew / s.en : r, lr = s.ln ? s.lw / s.ln : r;
         let status = "WATCH";
         if (hi < 0.5 && er < 0.5 && lr < 0.5 && s.ln >= 3 && s.n >= 12) status = "TRAP";
-        else if (lo > 0.5238 && er > 0.5238 && lr > 0.5238 && s.ln >= 4 && s.n >= 20) status = "POCKET";
+        else if (lo > 1 / 1.50 && er > 1 / 1.50 && lr > 1 / 1.50 && s.ln >= 4 && s.n >= 20) status = "POCKET"; /* GFX-32: beat the IH 1.50 floor break-even, not -110 */
         else if (Math.abs(r - 0.5) < 0.12) return;
         seg.push({ k, n: s.n, w: s.w, rate: r, lo, hi, er, lr, status });
       });
@@ -28649,7 +28675,7 @@ function bindMulti() {
       '<div class="grid"><div class="k"><span>Decisions backtested</span><b>' + (st.rows || 0) + '</b></div><div class="k"><span>Overall hit rate</span><b>' + (st.rows ? pct(st.wins / st.rows) : "–") + '</b></div><div class="k"><span>Validated traps</span><b>' + traps.length + '</b></div><div class="k"><span>Validated pockets</span><b>' + pockets.length + '</b></div></div>' +
       (function () { const c = ihBrCapAudit(); const row = (a, b) => '<div class="row"><span>' + a + "</span><span>" + b + "</span></div>";
         return sec("Recording check (live predictions)", c.runs ? row("Live runs saved", c.runs + " (" + c.events + " games)") + row("From Auto Parlay", c.parlay) + row("Saved in last 24h", c.last24) + row("Markets recorded", c.markets + " (" + c.noPlay + " NO PLAY)") + row("Saved before kickoff, verified", c.preKick) + row("Last saved", c.last ? new Date(c.last).toLocaleString() : "–") + row("Imported history (not live)", c.legacy) : "", "⚠ No live prediction runs are saved yet. " + c.legacy + " records are imported history only."); })() +
-      sec("Traps (can veto live picks)", traps.slice(0, 10).map(line).join(""), "None proven yet. A trap needs ≥12 results, a 99% bound under 50%, and the same weakness in both halves of history.") +
+      sec("Traps (shown only, not applied to picks)", traps.slice(0, 10).map(line).join(""), "None proven yet. A trap needs ≥12 results, a 99% bound under 50%, and the same weakness in both halves of history.") +
       sec("Pockets (proven strengths)", pockets.slice(0, 10).map(line).join(""), "None proven yet. Needs ≥20 results with a 99% lower bound above the 52.4% break-even.") +
       sec("Historical pick-streak diagnostic (not a team-form rule)", cr ? '<div class="row"><span>After a team won ≤1 of its last 5 graded picks, the next pick won ' + cr.w + "/" + cr.n + " (" + pct(cr.rate) + ')</span><span class="tag ' + (cr.valid ? "TRAP" : "WATCH") + '">' + (cr.valid ? "DIAGNOSTIC ONLY" : "WATCH") + "</span></div>" : "", "Not computed yet.") +
       sec("Watch list", watch.map(line).join(""), "Nothing leaning yet.") +
@@ -29084,7 +29110,6 @@ function bindMulti() {
     const now = settledPlayCount(p.since); if (now - 0 >= p.needed) { log("Probation over: " + now + " new-era results recorded; learned corrections back at full strength."); S.probation = null; save(); return false; }
     return true;
   }
-  function corrScale() { try { return S.level >= 2 && probationActive() ? S.probation.scale : 1; } catch (_e) { return 1; } }
 
    
   function allRowsRaw() { const st = AL(); const out = []; if (!st) return out; st.batches.forEach((b) => { if (!b || !Array.isArray(b.markets)) return; b.markets.forEach((m) => { if (m) out.push({ b, m }); }); }); return out; }
@@ -29912,7 +29937,7 @@ function bindMulti() {
     const full = fitPlattLite(cal); fit.a = full.a; fit.b = full.b;
     fit.calEce = +eceOf(cal.map((x) => ({ p: calApply(full, x.p), w: x.w }))).toFixed(3);
     fit.active = hold.length >= 20 ? (holdCal < holdRaw && llCal <= llRaw + 1e-6) : (fit.calEce < fit.rawEce);
-    fit.note = fit.active ? "Shrink applied: held-out error " + (holdRaw * 100).toFixed(1) + " → " + (holdCal * 100).toFixed(1) + " goals." : "Fit did not beat raw probabilities on later games — left off.";
+    fit.note = fit.active ? "Shrink applied to pick grades: held-out error " + (holdRaw * 100).toFixed(1) + " → " + (holdCal * 100).toFixed(1) + " pts." : "Fit did not beat raw probabilities on later games — left off.";
     return fit;
   }
   function calibrate(pRaw, push) {
@@ -29939,7 +29964,9 @@ function bindMulti() {
     const st = AL(), lim = nowMs() - SETTLE_GRACE_MS, by = new Map(); if (!st || !Array.isArray(st.batches)) return [];
     st.batches.forEach((b) => {
       if (!b || !b.eventId || !fin(b.eventDateMs) || b.eventDateMs >= lim || !Array.isArray(b.markets)) return;
-      if (!b.markets.some((m) => m && !m.result)) return;
+      /* GFX-34: a row the final already failed to settle (settlementNote) is not refetched, and nothing is retried past PURGE_AFTER_MS */
+      if (b.eventDateMs < nowMs() - PURGE_AFTER_MS) return;
+      if (!b.markets.some((m) => m && !m.result && !m.settlementNote)) return;
       const k = norm(b.league) + ":" + String(b.eventId);
       if (!by.has(k)) by.set(k, { k, league: b.league, eventId: String(b.eventId), t: b.eventDateMs, batches: [] });
       by.get(k).batches.push(b);
@@ -30308,7 +30335,7 @@ L.push("Generated: " + new Date().toISOString());
 try {
 sec2("[1] LEARNED POLICY (currently live)");
 L.push("status: " + (S.cfg && S.cfg.status));
-L.push("win multiplier (wm): " + (S.cfg && S.cfg.wm) + " \u2014 scales confidence when the engine is running hot/cold");
+L.push("win multiplier (wm): " + (S.cfg && S.cfg.wm) + " \u2014 research value only; the memory blend is not applied to picks (calibration is)");
 L.push("evidence k (evK): " + (S.cfg && S.cfg.evK) + " \u2014 how much data a market needs before the learner trusts it");
 L.push("kernel (k): " + (S.cfg && S.cfg.k) + " \u2014 memory blend factor");
 L.push("half-life (half): " + (S.cfg && S.cfg.half));
@@ -30375,14 +30402,7 @@ return L.join("\n");
    
   let LIVE = null;
   function metaTime(meta) { const v = meta && (meta.eventDate || meta.startTimestamp || meta.eventTimestamp); let t = null; if (typeof v === "number" && Number.isFinite(v)) t = v < 1e12 ? v * 1000 : v; else if (v) { const p = Date.parse(String(v)); if (Number.isFinite(p)) t = p; } return t != null ? t : nowMs() + MS_H; }
-  function blendDelta(p, league, meta, projCur, sample) {
-    const mk = String(p && p.marketKey || "").toLowerCase(); if (!SUP.has(mk)) return null;
-    const line = num(p.displayLineUsed != null && p.displayLineUsed !== "" ? p.displayLineUsed : p.line); if (line == null || !fin(projCur)) return null;
-    const _cm=histCompetition({fixtureMeta:meta||{}}).id; const mem = memPredict({ mk, teamA: sample.teamAName, teamB: sample.teamBName, roleA: sample.roleA, t: metaTime(meta), competitionId:_cm }, S.cfg.k, S.cfg.half); if (!mem) return { delta: 0, note: "no memory opinion (teams not in fact base)" };
-    const armed = S.level >= 2 && S.cfg.status === "ARMED" && S.cfg.wm > 0, wmEff = S.cfg.wm * mem.ev / (mem.ev + S.cfg.evK);
-    const delta = armed ? clamp(wmEff * (mem.mean - Number(projCur)), -1.2 * mem.sd, 1.2 * mem.sd) : 0;
-    return { delta: +delta.toFixed(3), memMean: +mem.mean.toFixed(2), memSd: +mem.sd.toFixed(2), pOver: +pOverFrom(mem, line).toFixed(3), ev: +mem.ev.toFixed(1), nA: mem.nA, nB: mem.nB, nPair: mem.nPair, wmEff: +wmEff.toFixed(3), armed };
-  }
+
   function onCapture(batch) {
     const e = S.eras[S.eras.length - 1] || {}; let inj = null;
     try { const f = (g) => g && Array.isArray(g.notes) ? g.notes.slice(0, 12).map((x) => String(typeof x === "string" ? x : (x && (x.text || x.name || JSON.stringify(x))) || "").slice(0, 140)) : []; inj = { A: typeof g_injA !== "undefined" ? f(g_injA) : [], B: typeof g_injB !== "undefined" ? f(g_injB) : [] }; } catch (_e) {}
@@ -30907,7 +30927,7 @@ return L.join("\n");
     t(Math.abs(unitsFor("WIN", 1.9) - 0.9) < 1e-9 && unitsFor("LOSS") === -1 && unitsFor("PUSH") === 0, "units");
     return f;
   }
-  window.ihOmega = { version: VERSION, state: () => S, learnerReport: ihLearnerChangeReport, run: runJob, recoverHistory: recoverHistoricalLedger, recoveryState: () => window.__ihOmegaHistoricalRecoveryState || null, tick, render, calibrate, refitCalibration, catchUpSettle, storageGuard, selfTest, hardcodePack, blendDelta, corrScale, coreWeight, coreWindowMode: (league, market) => coreWeight("window", "blend", league, market), coreRecencyDecay: (league, market) => coreWeight("recency", 1, league, market), onCapture, memPredict, resolveTeam, labRows, checkEra, dnaSnapshot, showInfo, closeInfo, rememberSection: (key, isOpen) => { sectionOpen[String(key)] = !!isOpen; }, setLevel: (n) => { S.level = clamp(Number(n) || 1, 1, 3); log("Autopilot level set to " + S.level + "."); saveNow(); refreshUi(); }, _internals: { Walk, evalTheta, loadFacts, fixtureUt, runLab, runCoreLab, coreProj, runNow: function () { return runJob(true); }, watchdog, playRows, histEventRow, histBatchKey } };
+  window.ihOmega = { version: VERSION, state: () => S, learnerReport: ihLearnerChangeReport, run: runJob, recoverHistory: recoverHistoricalLedger, recoveryState: () => window.__ihOmegaHistoricalRecoveryState || null, tick, render, calibrate, refitCalibration, catchUpSettle, storageGuard, selfTest, hardcodePack, coreWeight, coreWindowMode: (league, market) => coreWeight("window", "blend", league, market), coreRecencyDecay: (league, market) => coreWeight("recency", 1, league, market), onCapture, memPredict, resolveTeam, labRows, checkEra, dnaSnapshot, showInfo, closeInfo, rememberSection: (key, isOpen) => { sectionOpen[String(key)] = !!isOpen; }, setLevel: (n) => { S.level = clamp(Number(n) || 1, 1, 3); log("Autopilot level set to " + S.level + "."); saveNow(); refreshUi(); }, _internals: { Walk, evalTheta, loadFacts, fixtureUt, runLab, runCoreLab, coreProj, runNow: function () { return runJob(true); }, watchdog, playRows, histEventRow, histBatchKey } };
 
    
   (function boot() {
@@ -31094,7 +31114,7 @@ return L.join("\n");
   function marketRows(){const al=stateAL(),bs=al&&Array.isArray(al.batches)?al.batches:[],out=[];bs.forEach(b=>(b.markets||[]).forEach(m=>out.push({b,m})));return {batches:bs,rows:out};}
   function wilsonLow(w,n){if(!n)return 0;const z=1.96,p=w/n,d=1+z*z/n,c=p+z*z/(2*n),s=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n));return (c-s)/d;}
   function deterministicCI(diffs, rounds){if(!diffs.length)return {mean:0,low:0,high:0,n:0};const mean=diffs.reduce((a,b)=>a+b,0)/diffs.length;let seed=0x5f3759df+diffs.length*7919;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};const n=rounds||1000,vals=[];for(let k=0;k<n;k++){let sum=0;for(let j=0;j<diffs.length;j++)sum+=diffs[Math.floor(rnd()*diffs.length)];vals.push(sum/diffs.length);}vals.sort((a,b)=>a-b);return {mean,low:vals[Math.floor(n*.025)],high:vals[Math.floor(n*.975)],n:diffs.length};}
-  function eventUtility(r, mult){const edge=Math.abs(r.edge),thr=r.threshold*mult,selected=edge+1e-9>=thr;if(!selected)return {selected:false,u:0};const result=String(r.result).toUpperCase();if(!(Number.isFinite(r.odds)&&r.odds>1.01&&r.odds<15))return {selected:false,u:0,excludedOdds:true};return {selected:true,u:result==="WIN"?r.odds-1:result==="LOSS"?-1:0};}
+  function eventUtility(r, mult){const edge=Math.abs(r.edge),thr=r.kind==="probability"?0.5+(r.threshold-0.5)*mult:r.threshold*mult,selected=(r.kind==="probability"?r.prob:edge)+1e-9>=thr; /* GFX-36: IH rows carry a probability minimum */if(!selected)return {selected:false,u:0};const result=String(r.result).toUpperCase();if(!(Number.isFinite(r.odds)&&r.odds>1.01&&r.odds<15))return {selected:false,u:0,excludedOdds:true};return {selected:true,u:result==="WIN"?r.odds-1:result==="LOSS"?-1:0};}
   function inventory(data){
     const al=stateAL()||{},bs=data.batches,rows=data.rows,seen=new Set(),byMarket={},byLeague={},byGate={},byComp={},excluded={pregame:0,identity:0,unsettled:0,missingLine:0,missingThreshold:0,missingEdge:0,missingOdds:0,unknownCompetition:0};
     rows.forEach(({b,m})=>{
@@ -31102,7 +31122,7 @@ return L.join("\n");
       const ci=compId(b)||"UNVERIFIED";byComp[ci]=(byComp[ci]||0)+1;
       if(!pregameVerified(b)){excluded.pregame++;if(!b.eventIdVerified||b.eventIdentityVerified===false||b.homeAwayReversedWarning)excluded.identity++;}
       if(!validSettled(m))excluded.unsettled++;
-      if(num(m.line)==null)excluded.missingLine++;if(num(m.baseThreshold)==null)excluded.missingThreshold++;if(num(m.edge)==null)excluded.missingEdge++;if(!(num(m.odds)>1.01&&num(m.odds)<15))excluded.missingOdds++;
+      if(num(m.line)==null)excluded.missingLine++;if(num(m.baseThreshold)==null)excluded.missingThreshold++;if(m.thresholdKind!=="probability"&&num(m.edge)==null)excluded.missingEdge++;if(!(num(m.odds)>1.01&&num(m.odds)<15))excluded.missingOdds++;
       if(!compId(b))excluded.unknownCompetition++;
       if(validSettled(m)&&pregameVerified(b))seen.add(String(b.eventKey||b.eventId)+"|"+mk);
     });
@@ -31116,16 +31136,17 @@ return L.join("\n");
       if(!pregameVerified(b)||!validSettled(m))return;
       const mk=String(m.marketKey||"").toLowerCase(),gate=String(m.gateClass||"").toUpperCase();
       if(!mk||!(["PLAY","THRESHOLD_BLOCK"].includes(gate)))return;
+      const kind=m.thresholdKind==="probability"?"probability":"edge";
       const edge=num(m.edge),threshold=num(m.baseThreshold),line=num(m.line),side=String(m.side||"").toUpperCase();
-      const odds=num(m.odds);
-       
-      if(edge==null||threshold==null||threshold<=0||line==null||!side||odds==null||odds<=1.01||odds>=15)return;
+      const odds=num(m.odds),wp=num(m.winProbabilityRaw!=null?m.winProbabilityRaw:m.winProbability),push=num(m.pushProbability)||0;
+      const prob=wp==null?null:wp/Math.max(1e-9,1-push);
+      if((kind==="edge"&&edge==null)||(kind==="probability"&&prob==null)||threshold==null||threshold<=0||line==null||!side||odds==null||odds<=1.01||odds>=15)return;
       const league=norm(b.league)||"unknown",competition=compId(b);
        
       if(!competition)return;
       const scope=league+"|COMP:"+competition+"|"+mk;
       const event=String(b.eventKey||b.eventId||"");if(!event)return;
-      const r={scope,event,t:b.eventDateMs,captured:b.capturedAtMs,settled:Date.parse(m.settledAt),edge:Math.abs(edge),threshold,line,side,result:String(m.result).toUpperCase(),odds,gate,league,competition,market:mk,teamA:b.teamAName,teamB:b.teamBName};
+      const r={scope,event,t:b.eventDateMs,captured:b.capturedAtMs,settled:Date.parse(m.settledAt),edge:Math.abs(edge||0),kind,prob,threshold,line,side,result:String(m.result).toUpperCase(),odds,gate,league,competition,market:mk,teamA:b.teamAName,teamB:b.teamBName};
       const key=scope+"|"+event;const old=map.get(key);if(!old||r.captured>old.captured)map.set(key,r);
     });
     return Array.from(map.values()).sort((a,b)=>a.t-b.t);
@@ -31177,7 +31198,7 @@ return L.join("\n");
     S.lastScanAt=now();S.lastResearchAt=now();S.stats.scans++;S.stats.eventsSeen=rows.length;S.stats.eligibleRows=rows.length;S.stats.scopeTests=results.length;
      
     const al=stateAL();const current=al&&al.mode||"GUARD";
-    if(current!=="GUARD"&&window.__ihALBridge&&typeof window.__ihALBridge.saveMeta==="function"){
+    if(current!=="GUARD"&&!(function(){try{return localStorage.getItem("IH_LEARNER_OWNER_OFF")==="1";}catch(_o){return false;}})()&&window.__ihALBridge&&typeof window.__ihALBridge.saveMeta==="function"){
       try{al.mode="GUARD";window.__ihALBridge.saveMeta();}catch(_e){}
     }
     const applied=S.scopedThresholdMultipliers||(S.scopedThresholdMultipliers={});
@@ -31187,7 +31208,7 @@ return L.join("\n");
       S.changes.unshift(change);S.canaries.unshift({changeId:change.id,scope:r.scope,oldValue:old,newValue:next,appliedAt:now(),status:"WATCHING",settledEvents:0,checkedEvents:0});if(next<old)S.stats.promotions++;else S.stats.demotions++;
     });
     processCanaries(rows);
-    S.changes=S.changes.slice(0,800);S.canaries=S.canaries.slice(0,400);S.status="AUTONOMOUS · EVIDENCE GATED";save();
+    S.changes=S.changes.slice(0,800);S.canaries=S.canaries.slice(0,400);S.status=rows.length?"AUTONOMOUS · EVIDENCE GATED":"WAITING · no priced rows with a stored threshold yet";save();
     return {inventory:inv,scopes:results};
   }
   
@@ -31253,7 +31274,7 @@ return L.join("\n");
   
 
    
-  try{const al=stateAL();if(al&&al.mode!=="GUARD"){al.mode="GUARD";if(window.__ihALBridge&&window.__ihALBridge.saveMeta)window.__ihALBridge.saveMeta();}}catch(_e){}
+  try{const al=stateAL();if(al&&al.mode!=="GUARD"&&!(function(){try{return localStorage.getItem("IH_LEARNER_OWNER_OFF")==="1";}catch(_o){return false;}})()){al.mode="GUARD";if(window.__ihALBridge&&window.__ihALBridge.saveMeta)window.__ihALBridge.saveMeta();}}catch(_e){}
   try{const om=stateOmega();if(om&&Number(om.level)!==3&&window.ihOmega&&window.ihOmega.setLevel)window.ihOmega.setLevel(3);}catch(_e){}
   let busy=false,lastSignature="";
   function runCycle(force){if(busy)return;busy=true;try{const data=marketRows();const sig=[data.batches.length,data.rows.length,data.rows.filter(x=>validSettled(x.m)).length].join(":");try{if(window.ihOmega&&window.ihOmega.tick)window.ihOmega.tick();}catch(_tick){}try{if(typeof window.ihALScheduleTraining==="function"&&data.rows.some(x=>validSettled(x.m)))window.ihALScheduleTraining();}catch(_alTick){}if(force||sig!==lastSignature||now()-S.lastScanAt>15*60*1000){lastSignature=sig;scanAndResearch(force);}}catch(e){pushError("autonomous-cycle",e);save();}finally{busy=false;}}
@@ -31261,7 +31282,9 @@ return L.join("\n");
   try{const oldSettle=window.ihALSettleFromCompetition;if(typeof oldSettle==="function")window.ihALSettleFromCompetition=function(){const r=oldSettle.apply(this,arguments);setTimeout(()=>{runCycle(true);try{if(window.ihOmega&&window.ihOmega.run)window.ihOmega.run(true);}catch(_e){}},2500);return r;};}catch(_e){}
   try{const oldCapture=window.ihALCapturePredictionBatch;if(typeof oldCapture==="function")window.ihALCapturePredictionBatch=function(){const r=oldCapture.apply(this,arguments);setTimeout(()=>runCycle(false),5000);return r;};}catch(_e){}
   setTimeout(()=>{runCycle(true);},12000);
-  setInterval(()=>runCycle(false),60000);
+  setInterval(()=>runCycle(false),15*60000); /* GFX-36: every 15 minutes, not every minute */
+  /* GFX-36: the model reads the proven scoped multiplier for its league and market (scope = league|COMP:id|market) */
+  window.ihGodScopedMultiplier=function(league,mk){try{if(localStorage.getItem("IH_LEARNER_OWNER_OFF")==="1")return 1;const x=S.scopedThresholdMultipliers||{},pre=norm(league)+"|COMP:",suf="|"+String(mk||"").toLowerCase();const v=Object.keys(x).filter(k=>k.indexOf(pre)===0&&k.slice(-suf.length)===suf).map(k=>Number(x[k])).filter(n=>n>=0.7&&n<=1.35);return v.length?v.reduce((a,b)=>a+b,0)/v.length:1;}catch(_e){return 1;}};
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)runCycle(false);});
 })();
 /* IH-ENGINE-SECTION:JS:JS-027 END */
@@ -31272,8 +31295,9 @@ return L.join("\n");
 (function(){
   try {
      
-    if (typeof window.ihALSetMode === "function") window.ihALSetMode("GUARD");
-    else { try { const state=window.__ihALState || window.g_ihAL; if(state) state.mode="GUARD"; } catch(_e){} }
+    const _ownerOff = (function(){try{return localStorage.getItem("IH_LEARNER_OWNER_OFF")==="1";}catch(_o){return false;}})(); /* GFX-38 */
+    if (typeof window.ihALSetMode === "function") window.ihALSetMode(_ownerOff ? "OFF" : "GUARD");
+    else { try { const state=window.__ihALState || window.g_ihAL; if(state) state.mode=_ownerOff ? "OFF" : "GUARD"; } catch(_e){} }
     if (window.ihOmega && typeof window.ihOmega.setLevel === "function") window.ihOmega.setLevel(3);
   } catch(_e){}
 })();
@@ -32767,6 +32791,33 @@ reason: ""
       n: { aFor: aFor.length, aAg: aAg.length, bFor: bFor.length, bAg: bAg.length }, baseUsed: !!base, muHome: muHome, muAway: muAway };
   }
   function gradeFor(p, bands) { return p >= bands.A ? "A" : p >= bands.B ? "B" : p >= bands.C ? "C" : ""; }
+  /* GFX-33: the learner's proven threshold multiplier for this market moves the play minimum (grade C) only:
+     minimum = 50% + (C - 50%) x multiplier, multiplier 0.80-1.20. Grades A and B are unchanged. */
+  function ihLearnerPlayMin(key, bands) {
+    let mult = 1;
+    try { if (typeof window !== "undefined" && typeof window.ihALActiveMultiplier === "function") mult = Number(window.ihALActiveMultiplier(key)); } catch (_m) { mult = 1; }
+    if (!Number.isFinite(mult) || mult <= 0) mult = 1;
+    /* GFX-36: the GOD supervisor's proven multiplier for this league + market applies on top */
+    try {
+      if (typeof window !== "undefined" && typeof window.ihGodScopedMultiplier === "function") {
+        const lg = typeof document !== "undefined" && document.getElementById("leagueSelect") ? document.getElementById("leagueSelect").value : "";
+        const g = Number(window.ihGodScopedMultiplier(lg, key));
+        if (Number.isFinite(g) && g > 0) mult = Math.max(0.7, Math.min(1.35, mult * g));
+      }
+    } catch (_g) {}
+    return { base: bands.C, min: Math.min(bands.B, 0.5 + (bands.C - 0.5) * mult), mult: mult };
+  }
+  /* GFX-35: Omega's calibration shrink, used only once it beat raw probabilities on later games (fit.active, level 2+).
+     Returns the conditional (no-push) probability to grade on, or null to keep the model's own. */
+  function ihOmegaCalibrated(win, push) {
+    try {
+      const o = typeof window !== "undefined" ? window.ihOmega : null;
+      const c = o && typeof o.calibrate === "function" ? o.calibrate(win, push) : null;
+      if (!c || !Number.isFinite(Number(c.p))) return null;
+      return { p: Number(c.p), cond: Number(c.p) / Math.max(1e-9, 1 - (Number(push) || 0)) };
+    } catch (_c) { return null; }
+  }
+  function gradeWithMin(p, bands, min) { return p >= bands.A ? "A" : p >= bands.B ? "B" : p >= min ? "C" : ""; }
   const f1 = function (x) { return (Math.round(x * 100) / 100).toFixed(2); };
   const pct = function (x) { return (x * 100).toFixed(1) + "%"; };
 
@@ -32774,16 +32825,19 @@ reason: ""
     const r = overUnder(dist, line);
     const overSide = r.over >= r.under;
     const win = overSide ? r.over : r.under, loss = overSide ? r.under : r.over, push = r.push;
-    const eff = win / Math.max(1e-9, 1 - push);
-    const grade = gradeFor(eff, CFG.GRADE_TOTAL);
+    const cal = ihOmegaCalibrated(win, push);
+    const eff = cal ? cal.cond : win / Math.max(1e-9, 1 - push);
+    const thr = ihLearnerPlayMin(key, CFG.GRADE_TOTAL);
+    const grade = gradeWithMin(eff, CFG.GRADE_TOTAL, thr.min);
     const side = overSide ? "Over" : "Under";
     const play = !!grade;
     const text = play ? side + " " + line : "NO PLAY";
     return Object.assign({
       name: name, marketKey: key, line: line, displayLineUsed: line, proj: proj, projection: proj,
-      edge: overSide ? proj - line : line - proj, side: side, winProbability: win, lossProbability: loss, pushProbability: push,
+      edge: overSide ? proj - line : line - proj, side: side, winProbability: cal ? cal.p : win, winProbabilityRaw: win, calibrationApplied: !!cal, lossProbability: loss, pushProbability: push,
       confidence: grade, confidenceGrade: grade, confidenceDisplay: grade || "—", pick: text, displayPick: text, predictionText: text,
-      noPlayReason: play ? "" : "Model probability " + pct(eff) + " is below the " + pct(CFG.GRADE_TOTAL.C) + " minimum (" + side + " " + line + ").",
+      noPlayReason: play ? "" : "Model probability " + pct(eff) + " is below the " + pct(thr.min) + " minimum (" + side + " " + line + ").",
+      baseThreshold: thr.base, effectiveThreshold: thr.min, thresholdKind: "probability", thresholdMultiplierUsed: thr.mult,
       whyPick: side + " " + line + ": model " + pct(win) + (push > 0.0005 ? " (push " + pct(push) + ")" : "") + ", expected " + f1(proj) + " goals.",
       isLock: false, fullModel: true, modelId: MODEL_ID,
     }, extra || {});
@@ -32815,17 +32869,19 @@ reason: ""
     }
     let aCover=0, bCover=0, push=0;
     margins.forEach((prob, margin) => { const adjusted = margin + line; if (adjusted > 1e-9) aCover += prob; else if (adjusted < -1e-9) bCover += prob; else push += prob; });
-    const chooseA = aCover >= bCover, win = chooseA ? aCover : bCover, eff = win / Math.max(1e-9,1-push);
-    const grade = gradeFor(eff, CFG.GRADE_WINNER), shownLine = chooseA ? line : -line, name = chooseA ? teamA : teamB;
+    const chooseA = aCover >= bCover, win = chooseA ? aCover : bCover, hcal = ihOmegaCalibrated(win, push), eff = hcal ? hcal.cond : win / Math.max(1e-9,1-push);
+    const hthr = ihLearnerPlayMin("handicap", CFG.GRADE_WINNER);
+    const grade = gradeWithMin(eff, CFG.GRADE_WINNER, hthr.min), shownLine = chooseA ? line : -line, name = chooseA ? teamA : teamB;
     const text = name + " " + (shownLine > 0 ? "+" : "") + f1(shownLine);
     return { name:"Handicap", marketKey:"handicap", line, displayLineUsed:line, proj:model.lamH-model.lamA, projection:model.lamH-model.lamA,
       edge:(eff-0.5)*100, edgePct:(eff-0.5)*100, edgePctUnit:"percentage_points", side:chooseA?"TEAM_A":"TEAM_B",
       /* [IH-EDGE-GOALS-V1] the output table shows the edge in goals like basketball's points (owner: no % edges):
          projected margin + line, for the picked side */
       edgeGoals:(chooseA?1:-1)*((model.lamH-model.lamA)+line),
-      originalPredictionText:chooseA?"TEAM A":"TEAM B", winProbability:win, lossProbability:chooseA?bCover:aCover, pushProbability:push,
+      originalPredictionText:chooseA?"TEAM A":"TEAM B", winProbability:hcal?hcal.p:win, winProbabilityRaw:win, calibrationApplied:!!hcal, lossProbability:chooseA?bCover:aCover, pushProbability:push,
       confidence:grade, confidenceGrade:grade, confidenceDisplay:grade||"—", pick:grade?text:"NO PLAY", displayPick:grade?text:"NO PLAY", predictionText:grade?text:"NO PLAY",
-      noPlayReason:grade?"":"Handicap cover probability is below the model threshold.", whyPick:text+" cover probability "+pct(eff)+(push>0.0005?"; push "+pct(push):"")+". Overtime/shootout included.",
+      noPlayReason:grade?"":"Handicap cover probability is below the model threshold.",
+      baseThreshold:hthr.base, effectiveThreshold:hthr.min, thresholdKind:"probability", thresholdMultiplierUsed:hthr.mult, whyPick:text+" cover probability "+pct(eff)+(push>0.0005?"; push "+pct(push):"")+". Overtime/shootout included.",
       isLock:false, fullModel:true, modelId:MODEL_ID };
   }
 
@@ -32833,16 +32889,43 @@ reason: ""
     const model = buildModel(inp, base), lines = inp.lines || {}, picks = [];
     const A = fixture.home, B = fixture.away, totalMean = model.lamH + model.lamA;
     const validLine = v => Number.isFinite(Number(v)) && Number(v) > 0;
+    /* GFX-32: a pick made on the SportyBet snapshot line carries that line's price, so the learner and the Edge Lab
+       judge it at the real price instead of a -110 default. A buffered pick already carries marketPrice. */
+    const withSnapshotPrice = (p) => {
+      try {
+        if (!p || p.marketPrice > 1 || p.priceDecimal > 1 || typeof ihBufferLadderFor !== "function") return p;
+        const rec = ihBufferLadderFor(p.marketKey, String(byId("leagueSelect") && byId("leagueSelect").value || ""));
+        const sd = String(p.side || "").toUpperCase();
+        if (!rec || Math.abs(Number(rec.line) - Number(p.line)) > 1e-6 || (sd !== "OVER" && sd !== "UNDER")) return p;
+        const pr = Number(sd === "OVER" ? rec.over : rec.under);
+        if (pr > 1) p.priceDecimal = pr;
+      } catch (_pr) {}
+      return p;
+    };
     const pushTotal = (key, name, dist, line, projection) => picks.push(validLine(line)
-      ? (typeof ihApplyBufferLine === "function" ? ihApplyBufferLine(totalPick(key, name, dist, Number(line), projection, model), function (l) { return totalPick(key, name, dist, l, projection, model); }, String(byId("leagueSelect") && byId("leagueSelect").value || "")) : totalPick(key, name, dist, Number(line), projection, model))
+      ? withSnapshotPrice(typeof ihApplyBufferLine === "function" ? ihApplyBufferLine(totalPick(key, name, dist, Number(line), projection, model), function (l) { return totalPick(key, name, dist, l, projection, model); }, String(byId("leagueSelect") && byId("leagueSelect").value || "")) : totalPick(key, name, dist, Number(line), projection, model))
       : missingLinePick(key, name, projection, name + " line has not been supplied by a verified odds feed."));
 
+    /* GFX-33: a projection correction the learner proved on a chronological holdout shifts that market's expected goals
+       (at most one goal); the raw projection is kept on the pick so the learner keeps fitting on raw values. */
+    const lgKey = String(byId("leagueSelect") && byId("leagueSelect").value || "");
+    const corrFor = (key) => { try { const c = typeof window.ihALProjectionCorrection === "function" ? Number(window.ihALProjectionCorrection(key, lgKey, A, B)) : 0; return Number.isFinite(c) ? c : 0; } catch (_c) { return 0; } };
+    const markCorr = (raw, c) => { const p = picks[picks.length - 1]; if (p && c) { p.ihALRawProjection = raw; p.ihALAppliedCorrection = c; } };
+    const M2 = model.M || CFG.MAX_GOALS;
+
     // The only four editable/home-page markets.
-    pushTotal("ft", "Total Goals", model.totalDist, lines.ftLine, totalMean);
-    const p1Mean = totalMean * model.share[0];
-    pushTotal("p1", "1st Period Goals", pmf(p1Mean, model.size, 14), lines.p1Line, p1Mean);
-    pushTotal("team_a", "Team A Total Goals", model.pH, lines.aLine, model.lamH);
-    pushTotal("team_b", "Team B Total Goals", model.pA, lines.bLine, model.lamA);
+    const cFt = corrFor("ft"), fFt = totalMean > 0 ? Math.max(0.05, totalMean + cFt) / totalMean : 1;
+    pushTotal("ft", "Total Goals", cFt ? convolve(pmf(model.lamH * fFt, model.size, M2), pmf(model.lamA * fFt, model.size, M2), 2 * M2) : model.totalDist, lines.ftLine, totalMean * fFt);
+    markCorr(totalMean, cFt);
+    const p1Mean = totalMean * model.share[0], cP1 = corrFor("p1"), p1Used = Math.max(0.05, p1Mean + cP1);
+    pushTotal("p1", "1st Period Goals", pmf(p1Used, model.size, 14), lines.p1Line, p1Used);
+    markCorr(p1Mean, cP1);
+    const cA = corrFor("team_a"), lamAUsed = Math.max(0.05, model.lamH + cA);
+    pushTotal("team_a", "Team A Total Goals", cA ? pmf(lamAUsed, model.size, M2) : model.pH, lines.aLine, lamAUsed);
+    markCorr(model.lamH, cA);
+    const cB = corrFor("team_b"), lamBUsed = Math.max(0.05, model.lamA + cB);
+    pushTotal("team_b", "Team B Total Goals", cB ? pmf(lamBUsed, model.size, M2) : model.pA, lines.bLine, lamBUsed);
+    markCorr(model.lamA, cB);
 
     // Background-only markets; they are always represented in the output table.
     const handicapLine = lines.handicapLine != null && lines.handicapLine !== "" && Number.isFinite(Number(lines.handicapLine)) ? Number(lines.handicapLine) : NaN;
@@ -32928,7 +33011,7 @@ reason: ""
     let t = bits.join(" vs "); if (Number.isFinite(ed)) t += (t ? " · " : "") + "edge " + (ed >= 0 ? "+" : "") + ed.toFixed(1) + " goals";
     if (t) out.push(t);
     const band = mk === "winner" || mk === "handicap" || mk === "winner_total" ? CFG.GRADE_WINNER : CFG.GRADE_TOTAL, wp = Number(p.winProbability), push = Number(p.pushProbability) || 0;
-    out.push("Required: model probability " + pct(band.C) + " or more" + (Number.isFinite(wp) && wp > 0 ? " (this pick " + pct(wp / Math.max(1e-9, 1 - push)) + ")" : ""));
+    out.push("Required: model probability " + pct(Number(p.effectiveThreshold) > 0 ? Number(p.effectiveThreshold) : band.C) + " or more" + (Number.isFinite(wp) && wp > 0 ? " (this pick " + pct(wp / Math.max(1e-9, 1 - push)) + ")" : ""));
     return out;
   }
 
@@ -33375,7 +33458,7 @@ reason: ""
   var DAY = 86400000;
   var CLV_WINDOW_MIN = 90, CLV_MIN_GAP_MS = 4 * 60000, CLV_MAX_EVENTS = 4, CLV_FRESH_MIN = 45;
   var CFG = {
-    z: 1.645, defaultBE: 0.5238,
+    z: 1.645, defaultBE: 1 / 1.50, /* GFX-32: the IH price floor, not the basketball -110 */
     lm: { min: 20, recent: 20, recentMax: 0.35 },
     gm: { min: 40, recent: 30, recentMax: 0.37 },
     lg: { min: 30, recent: 20, recentMax: 0.35, noCooldown: true }, /* LEAGUE-TRUST-V1 + GFX-7: the whole league; reopens only on its shadow record */
@@ -33418,7 +33501,7 @@ reason: ""
   function breakEven(rows) {
     var t = tally(rows);
     var be = t.coverage >= 0.6 && t.be ? t.be : CFG.defaultBE;
-    return Math.min(0.62, Math.max(0.5, be));
+    return Math.min(0.70, Math.max(0.5, be));
   }
   function alState() { try { return window.ihALGetState ? window.ihALGetState() : null; } catch (e) { return null; } }
   function pregameOk(b) { return !!(b && num(b.eventDateMs) && num(b.capturedAtMs) && b.capturedAtMs < b.eventDateMs && b.eventDateVerified && b.eventIdVerified && b.eventIdentityVerified === true && !b.homeAwayReversedWarning && b.eventId); }
@@ -34174,15 +34257,15 @@ reason: ""
     return out;
   }
   function estimate(p, rates, s) {
-    var prior = 0.5238, K = 30, g = gradeOf(p), r = rates[g] || { n: 0, w: 0 };
+    var prior = 1 / 1.50, K = 30, g = gradeOf(p), r = rates[g] || { n: 0, w: 0 }; /* GFX-37: IH floor break-even, not -110 */
     var pg = (r.w + K * prior) / (r.n + K), model = num(p.decisiveWinProbability);
     if (model == null) { var _wp = num(p.winProbability), _pp = num(p.pushProbability); model = _wp != null && _pp != null && _pp >= 0 && _pp < 1 ? _wp / (1 - _pp) : null; }
     var pm = model != null && model > 0.3 && model < 0.95 ? model : null;
-    var odds = num(p.priceDecimal != null ? p.priceDecimal : p.odds);
-    var src = "default odds";
+    var odds = num(p.priceDecimal != null ? p.priceDecimal : p.odds != null ? p.odds : p.marketPrice); /* GFX-37 */
+    var src = "no SportyBet price";
     if (!(odds > 1.01 && odds < 15)) {
       var side = H.pickSide(p), cl = side === "OVER" ? num(p.closingOver) : side === "UNDER" ? num(p.closingUnder) : null;
-      if (cl > 1.01 && cl < 15) { odds = cl; src = "closing price"; } else odds = s.defaultOdds;
+      if (cl > 1.01 && cl < 15) { odds = cl; src = "closing price"; } else { odds = NaN; src = "no SportyBet price"; } /* GFX-37: no assumed price, no stake */
     } else src = "captured price";
     return { p: pm != null ? Math.min(pm, pg) : pg, pg: pg, pm: pm, odds: odds, oddsSrc: src, grade: g };
   }
@@ -34224,7 +34307,7 @@ reason: ""
       '<label>Kelly fraction<input type="number" id="stKelly" step="0.05" value="' + s.kelly + '"></label>' +
       '<label>Max per pick %<input type="number" id="stMax" step="0.25" value="' + s.maxPct + '"></label>' +
       '<label>Daily cap %<input type="number" id="stDay" step="0.5" value="' + s.dayCapPct + '"></label>' +
-      '<label>Fallback odds<input type="number" id="stOdds" step="0.01" value="' + s.defaultOdds + '"></label></div>' +
+      '</div>' +
       '<button type="button" class="el-btn" id="stSave">Save settings</button><p class="el-p">Stakes use a quarter-Kelly by default: the stake that grows a bankroll fastest at the edge shown, cut to a quarter so one bad week does not hurt. The win chance used is the lower of the engine\'s probability and what that grade has really achieved, so an overconfident model cannot inflate stakes. Settings stay on this device.</p></div>';
     if (!st.list.length) return h + '<div class="el-card"><p class="el-p">No pending picks to size right now.</p></div>';
     h += '<div class="el-card"><div class="el-k">Suggested stakes</div>' + table(["Pick", "Win chance", "Odds", "Stake"], st.list.sort(function (a, b) { return koOf(a.pick) - koOf(b.pick); }).map(function (x) {
@@ -34433,7 +34516,7 @@ window.ihEvPromotions = {
       var c = canaries[ch.id];
       var st = c ? (c.status === "PASSED" ? "CHAMPION" : c.status === "WATCHING" ? "CANARY" : "ROLLED_BACK") : (ch.type === "CANARY_ROLLBACK" ? "ROLLED_BACK" : "CHAMPION");
       out.push({
-        scope: String(ch.scope || ""), state: st, kind: String(ch.type || ""), canaryShare: 0.2,
+        scope: String(ch.scope || ""), state: st, kind: String(ch.type || ""),
         explanation: String(ch.reason || ""),
         monitor: c ? { verdict: String(c.status || ""), n: Number(c.settledEvents || c.checkedEvents || 0), need: 40 } : null,
         history: [{ atMs: Date.parse(ch.at) || 0, from: ch.oldValue, to: ch.newValue }]
@@ -34445,7 +34528,8 @@ window.ihEvPromotions = {
     try { var g = typeof window.ihALGetState === "function" ? window.ihALGetState() : null; return !!(g && g.mode === "OFF"); } catch (_e) { return false; }
   },
   kill: function (on) {
-    try { if (typeof window.ihALSetMode === "function") window.ihALSetMode(on ? "OFF" : "GUARD"); } catch (_e) {}
+    /* GFX-38: the owner's choice is kept, so the supervisor and the page-load sync no longer switch it back on */
+    try { localStorage.setItem("IH_LEARNER_OWNER_OFF", on ? "1" : "0"); if (typeof window.ihALSetMode === "function") window.ihALSetMode(on ? "OFF" : "GUARD"); } catch (_e) {}
   },
   state: function () { return null; }
 };
@@ -34463,10 +34547,9 @@ window.ihEvPromotions = {
    (RESEARCH -> PROMISING -> VALIDATED -> CANARY -> CHAMPION), and never past a hard
    safety gate.
 
-   Source of truth for this file: shared/bb-evidence-engine.js. index.html carries a
-   byte-identical inline copy between the IH-EVIDENCE-V1 markers (tests enforce this),
-   and new-worker.js imports the shared file, so the browser and the 24/7 Worker job run
-   exactly the same evidence code.
+   GFX-39: this inline copy (between the IH-EVIDENCE-V1 markers) is the only copy for ice
+   hockey. There is no shared source file, no server job and no parity test in this repo;
+   the report is computed on the device while the app is open.
 
    Rules this module enforces by construction:
    - No future leakage: a historical game enters a Last-10 window only when its FINAL
@@ -35211,7 +35294,8 @@ window.ihEvPromotions = {
   }
 
   var THRESHOLD_GRID = [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8, 9, 10, 12];
-  var REFERENCE_ODDS = 1.909; /* -110 reference: only used when a real price is missing, and labelled */
+  var REFERENCE_ODDS = 1.50; /* GFX-32: the ice hockey price floor; only used when a real price is missing, and labelled */
+  var REFERENCE_BE = 1 / REFERENCE_ODDS;
 
   function policyStats(rows, t) {
     var w = 0, l = 0, p = 0, profit = 0, priced = 0, perEv = {};
@@ -35256,13 +35340,13 @@ window.ihEvPromotions = {
     res.chosenThreshold = chosen;
     res.validation = { n: v.n, hitRate: round(v.hitRate, 4), roi: round(v.roi, 4), roiCI: [round(vb.lo, 4), round(vb.hi, 4)], pricedShare: round(v.pricedShare, 3) };
     res.forward = { n: f.n, hitRate: round(f.hitRate, 4), roi: round(f.roi, 4), roiCI: [round(fb.lo, 4), round(fb.hi, 4)] };
-    res.priceBasis = v.pricedShare >= 0.9 ? "ACTUAL_PRICES" : v.pricedShare > 0 ? "MIXED_ACTUAL_AND_REFERENCE_1.909" : "REFERENCE_1.909_ONLY";
+    res.priceBasis = v.pricedShare >= 0.9 ? "ACTUAL_PRICES" : v.pricedShare > 0 ? "MIXED_ACTUAL_AND_REFERENCE_1.50" : "REFERENCE_1.50_ONLY";
     /* Family = number of thresholds screened. A positive ROI lower bound at alpha/family is
        required (Bonferroni on the CI; conservative and simple to audit). */
     var family = feasible.length;
     var vbStrict = clusteredBootstrap(v.perEventReturns, { seed: scopeLabel + "|thr|val|strict|" + chosen, alpha: ALPHA / family });
     res.validation.roiStrictLower = round(vbStrict.lo, 4);
-    if (res.priceBasis === "REFERENCE_1.909_ONLY") res.reasons.push("no captured prices: ROI uses the -110 reference and cannot prove real profitability");
+    if (res.priceBasis === "REFERENCE_1.50_ONLY") res.reasons.push("no captured prices: ROI uses the 1.50 floor price as a reference and cannot prove real profitability");
     if (v.n < 20) { res.status = PROMOTION.PROMISING; res.reasons.push("too few validation plays (" + v.n + ")"); }
     else if (!(vbStrict.lo > 0)) { res.status = res.validation.roi > 0 ? PROMOTION.PROMISING : PROMOTION.REJECTED; res.reasons.push("validation ROI lower bound not above zero after correcting for " + family + " thresholds tried"); }
     else if (!(f.n >= 15 && f.roi > 0)) { res.status = PROMOTION.PROMISING; res.reasons.push("forward period not yet confirming"); }
@@ -35343,7 +35427,7 @@ window.ihEvPromotions = {
     });
     return Object.keys(cats).sort().map(function (k) {
       var s = cats[k], n = s.wins + s.losses, ci = wilson(s.wins, n);
-      var verdict = n < 30 ? "COLLECTING" : ci[1] < 0.5238 ? "BLOCK_IS_PROTECTIVE" : ci[0] > 0.5238 ? (s.learnable ? "BLOCK_MAY_BE_COSTING_WINS" : "HARD_GATE_KEPT_REGARDLESS") : "INCONCLUSIVE";
+      var verdict = n < 30 ? "COLLECTING" : ci[1] < REFERENCE_BE ? "BLOCK_IS_PROTECTIVE" : ci[0] > REFERENCE_BE ? (s.learnable ? "BLOCK_MAY_BE_COSTING_WINS" : "HARD_GATE_KEPT_REGARDLESS") : "INCONCLUSIVE";
       return { category: s.category, learnable: s.learnable, blocked: s.n, gradable: s.gradable, counterfactualWins: s.wins, counterfactualLosses: s.losses, pushes: s.pushes, counterfactualHitRate: n ? round(s.wins / n, 4) : null, ci: [round(ci[0], 4), round(ci[1], 4)], verdict: verdict };
     });
   }
@@ -35450,7 +35534,7 @@ window.ihEvPromotions = {
       if (r.result === "WIN") w++; else if (r.result === "LOSS") l++; else if (r.result === "PUSH") p++;
     });
     var d = w + l, ci = wilson(w, d);
-    var verdict = d < 30 ? "COLLECTING" : ci[1] < 0.5238 ? "VETO_WOULD_HAVE_HELPED" : ci[0] > 0.5238 ? "VETO_WOULD_HAVE_COST_WINS" : "INCONCLUSIVE";
+    var verdict = d < 30 ? "COLLECTING" : ci[1] < REFERENCE_BE ? "VETO_WOULD_HAVE_HELPED" : ci[0] > REFERENCE_BE ? "VETO_WOULD_HAVE_COST_WINS" : "INCONCLUSIVE";
     return { flagged: n, settledDecisive: d, vetoedWins: w, vetoedLosses: l, pushes: p, hitRate: d ? round(w / d, 4) : null, ci: [round(ci[0], 4), round(ci[1], 4)], verdict: verdict };
   }
 
@@ -35766,7 +35850,7 @@ window.ihEvPromotions = {
       })(),
       promotions: promo ? promo.registry : null,
       promotionChanges: promo ? promo.changes : [],
-      liveEffect: "Live settings change ONLY through the promotion registry: VALIDATED -> CANARY (20% of games) -> CHAMPION, with automatic rollback. Everything else in this report is research."
+      liveEffect: "Live settings change only through the supervisor's proven settings (applied to all games, watched on the next 40, rolled back automatically if worse). Everything else in this report is research."
     };
     report.runtimeMs = Date.now() - t0;
     return report;
@@ -35819,8 +35903,7 @@ window.ihEvPromotions = {
      2,000-game pass never freezes the page; falls back to the main thread only if Workers are
      unavailable.
    - Runs 2 minutes after boot and every 30 minutes while the app is open; the scheduled
-     server job (evidence-engine.yml) keeps producing reports while the app is closed, and
-     the card shows whichever report is newer (device or server).
+     (no server job for ice hockey: reports are computed on this device only, while the app is open).
    - The card sits at the top of the learner page (trackerAnalyticsPanel). */
 "use strict";
 if (window.__ihEvidenceRunnerInstalled) return;
@@ -35954,7 +36037,7 @@ function liveChangesHtml() {
   return '<div style="margin-top:8px;border:1px solid ' + (live.length ? "#4bdd9a" : "#223652") + ';border-radius:10px;padding:8px;background:#0f1d30">' +
     '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap"><b>Live changes made by the learner (' + live.length + ")</b>" +
     '<button type="button" onclick="window.ihEvPromotions&&window.ihEvPromotions.kill(!window.ihEvPromotions.killed());window.ihEvidence&&window.ihEvidence.render&&window.ihEvidence.render()" style="background:' + (off ? "#5a1f27" : "#14233a") + ';color:#fff;border:1px solid #2e4a7a;border-radius:8px;padding:3px 8px;font-size:11px">' + (off ? "Live changes OFF — turn on" : "Emergency off") + "</button></div>" +
-    (live.length ? live.map(row).join("") : '<div style="font-size:11px;color:#99a8ba;margin-top:4px">None yet. A setting goes live only after it beats the current one on unseen games (Holm-corrected, 95% CI, ≥150 games) and holds on later games; it then runs on 20% of games until ≥40 fresh games confirm it.</div>') +
+    (live.length ? live.map(row).join("") : '<div style="font-size:11px;color:#99a8ba;margin-top:4px">None yet. A setting goes live only after it beats the current one on later, unseen games (Benjamini–Hochberg q ≤ 0.05, ≥240 games, ≥72 held out). It then applies to all games and is rolled back if the next 40 games show it is worse.</div>') +
     (past.length ? '<details style="margin-top:4px"><summary style="cursor:pointer;font-size:11px">Rolled back / retired (' + past.length + ")</summary>" + past.map(row).join("") + "</details>" : "") +
     "</div>";
 }
@@ -35962,7 +36045,7 @@ function cardHtml() {
   var r = current();
   var head = '<section class="bbal-card" style="border:1px solid #2e4a7a;border-radius:14px;padding:12px;margin-bottom:12px;background:#0d1626;color:#eaf0f8;font:13px/1.45 system-ui,sans-serif">' +
     '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><div><div style="font-weight:900;font-size:15px">🧪 Evidence Centre <small style="color:#99a8ba;font-weight:600">(unified learner · IH-EVIDENCE-V1)</small></div>' +
-    '<div style="color:#99a8ba;font-size:11px">Live picks change ONLY through the promotion registry below: VALIDATED → CANARY (20% of games) → CHAMPION, with automatic rollback. Everything else here is research.</div></div>' +
+    '<div style="color:#99a8ba;font-size:11px">Live picks change only through the proven settings below (watched on the next 40 games, then kept or rolled back automatically). Everything else here is research.</div></div>' +
     '<div style="display:flex;gap:6px"><button type="button" onclick="window.ihEvidence&&window.ihEvidence.run(true)" style="background:#1b3a63;color:#fff;border:1px solid #2e4a7a;border-radius:8px;padding:5px 10px;font-weight:800">' + (state.running ? "Running…" : "Run now") + '</button>' +
     '<button type="button" onclick="window.ihEvidence&&window.ihEvidence.download()" style="background:#14233a;color:#cfe;border:1px solid #2e4a7a;border-radius:8px;padding:5px 10px">Report JSON</button></div></div>';
   if (state.lastError) head += '<div style="color:#ff6d7a;font-size:11px;margin-top:6px">Last run error: ' + esc(state.lastError) + "</div>";
@@ -36029,7 +36112,7 @@ window.renderConfigsPanel = function () {
   var out;
   if (typeof prevRender === "function") out = prevRender.apply(this, arguments);
   render();
-  pullServer(false);
+  /* GFX-39: no ice hockey server job writes /evidence/v1/report, so nothing is pulled */
   return out;
 };
 window.ihEvidence = {

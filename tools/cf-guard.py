@@ -1,6 +1,6 @@
 """Before each whole-slate run: today's worker requests on the Cloudflare account the given token reaches (UTC day, as
 Cloudflare counts it), read from Cloudflare's GraphQL analytics (read-only). Writes over=1 to GITHUB_OUTPUT at the
-cap. Prints counts only, never the token or the account id. Same check as the tennis engine's tools/cf-usage.py --guard.
+cap, and also whenever usage can't be read (GFX-41: the run is skipped rather than spending blind). Prints counts only, never the token or the account id. Same check as the tennis engine's tools/cf-usage.py --guard.
     CF_TOKEN=... [CF_ACC=...] python3 tools/cf-guard.py 90000"""
 import json, os, sys, urllib.request, datetime as dt
 
@@ -14,17 +14,17 @@ def call(url, body=None):
     try: return json.load(urllib.request.urlopen(req, timeout=60))
     except Exception as e: return {"errors": [{"message": str(e)}]}
 if not T:
-    print("no Cloudflare token: run allowed"); out(False, ""); sys.exit(0)
+    print("no Cloudflare token: run skipped"); out(True, ""); sys.exit(0)
 if not A:
     r = call("https://api.cloudflare.com/client/v4/accounts?per_page=50")
     A = ((r.get("result") or [{}])[0] or {}).get("id", "") if r.get("success") else ""
-    if not A: print("account unreadable, run allowed:", [e.get("message") for e in r.get("errors") or []]); out(False, ""); sys.exit(0)
+    if not A: print("account unreadable, run skipped:", [e.get("message") for e in r.get("errors") or []]); out(True, ""); sys.exit(0)
 now = dt.datetime.now(dt.timezone.utc)
 r = call("https://api.cloudflare.com/client/v4/graphql", {"query": """query($a:String!,$s:Time!,$u:Time!){viewer{accounts(filter:{accountTag:$a}){
   workersInvocationsAdaptive(limit:1000,filter:{datetime_geq:$s,datetime_leq:$u}){sum{requests}}}}}""",
   "variables": {"a": A, "s": now.strftime("%Y-%m-%dT00:00:00Z"), "u": now.strftime("%Y-%m-%dT%H:%M:%SZ")}})
 if r.get("errors") or not (r.get("data") or {}).get("viewer") or not r["data"]["viewer"]["accounts"]:
-    print("usage unreadable, run allowed:", [e.get("message") for e in r.get("errors") or []]); out(False, ""); sys.exit(0)
+    print("usage unreadable, run skipped:", [e.get("message") for e in r.get("errors") or []]); out(True, ""); sys.exit(0)
 used = sum(x["sum"]["requests"] for x in r["data"]["viewer"]["accounts"][0]["workersInvocationsAdaptive"])
 print(f"worker requests today on this account (UTC): {used} of 100,000; this job stops at {cap}")
 out(used >= cap, used)
