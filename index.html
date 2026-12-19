@@ -31190,6 +31190,9 @@ const fixtureSelect = document.getElementById("fixtureSelect");
     var off = keyToOffset(g.dayKey);
     if (!isFinite(off) || off < 0) { g.status = "gone"; g.err = "Match day already passed"; g.at = Date.now(); return; }
     if (hasStarted(g)) { g.status = "gone"; g.err = "Already started"; g.at = Date.now(); return; }
+    var _tracked = null; try { _tracked = apTrackedPicksFor(g); } catch (_eTr) { _tracked = null; }
+    if (_tracked) { g.src = "tracked"; await apFinishGame(g, _tracked.picks, _tracked.meta, Date.now() + 1); return; } /* AP-REUSE-TRACKED-V1: already predicted */
+    g.src = "";
      
     if (!hasFixture(g.league, g.value)) {
       await ensureFixtures(g.league, off, true); if (!hasFixture(g.league, g.value)) { await sleep(800); if (!ctx.want) return; await ensureFixtures(g.league, off, true); }
@@ -31278,6 +31281,12 @@ const fixtureSelect = document.getElementById("fixtureSelect");
       var rt = $("results"), txt = rt && rt.textContent ? rt.textContent.replace(/\s+/g, " ").trim().slice(0, 160) : "";
       g.status = "nodata"; g.err = txt || "Engine returned no result"; g.at = Date.now(); g.projections = []; return;
     }
+    await apFinishGame(g, picks, meta, tStart);
+  }
+  /* AP-REUSE-TRACKED-V1 19 Dec 2026 (owner: "no need for it to start predicting all over again if the games have already
+     been predicted and already in tracked picks ... it will just fill the current auto parlay table with them"). The end
+     of a game's prediction is shared by a fresh engine run and a game taken from Tracked Picks. */
+  async function apFinishGame(g, picks, meta, tStart) {
     try { apAttachSportyBook(picks, meta, g); } catch (_bkId) {}
     var res = bestOfGame(picks, meta);
     g.projections = picks.map(function (p) {
@@ -31315,7 +31324,28 @@ const fixtureSelect = document.getElementById("fixtureSelect");
       g.err = "No actionable pick cleared the engine's own eligibility rules";
     }
   }
-   
+  /* the game's picks already in Tracked Picks (pending, not started), latest row per market; null = predict as before */
+  function apTrackedPicksFor(g) {
+    var st = null; try { st = AppState.tracker.state; } catch (_e) { st = null; }
+    var rows = st && Array.isArray(st.activePicks) ? st.activePicks : []; if (!rows.length || !g) return null;
+    var tn = function (v) { return String(v == null ? "" : v).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim(); };
+    var ids = [g.value, g.eventId, g.srMatchId, g.sbId].map(function (v) { return String(v == null ? "" : v).replace(/^sr:match:/i, "").trim(); }).filter(Boolean);
+    var ko = startMs(g), h = tn(g.home), a = tn(g.away), byMk = {};
+    rows.forEach(function (p) {
+      if (!p || p.lean || p.isShadow === true || String(p.resultStatus || "pending").toLowerCase() !== "pending") return;
+      var id = String(p.eventId == null ? "" : p.eventId).replace(/^sr:match:/i, "").trim(), same = !!id && ids.indexOf(id) >= 0;
+      if (!same && h && a) { var t = Date.parse(String(p.eventDate || "")); same = tn(p.homeTeam) === h && tn(p.awayTeam) === a && isFinite(ko) && isFinite(t) && Math.abs(t - ko) < 6 * 3600e3; }
+      if (!same) return;
+      var at = Date.parse(String(p.createdAt || "")) || Number(p.autoCapturedAt) || 0, mk = String(p.marketKey || "");
+      if (!byMk[mk] || at >= byMk[mk].at) byMk[mk] = { p: p, at: at };
+    });
+    var keys = Object.keys(byMk); if (!keys.length) return null;
+    var first = byMk[keys[0]].p, t0 = Date.parse(String(first.eventDate || ""));
+    if (isFinite(t0) && t0 <= Date.now()) return null;
+    var picks = keys.map(function (k) { var t = byMk[k].p, txt = String(t.predictionText || t.displayPick || t.pick || "").trim(); return Object.assign({}, t, { name: t.marketName || t.name || String(t.marketKey || "").toUpperCase(), pick: txt, displayPick: txt, confidenceDisplay: t.confidenceDisplay || t.confidenceGrade || t.confidence || "", fromTracked: true }); });
+    return { picks: picks, meta: { eventId: String(g.value || first.eventId || ""), homeTeam: first.homeTeam || g.home, awayTeam: first.awayTeam || g.away, eventDate: first.eventDate } };
+  }
+
   function pendingFor(dk) {
     var order = S.cfg.leagues;
      
