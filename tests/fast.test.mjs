@@ -48,6 +48,6 @@ const post = (env, snaps, headers) => call(env, "/ih/fast", { method: "POST", he
   const g = await call(env, "/ih/fast?id=1&lk=" + encodeURIComponent(u.body.token)); ok(g.status === 200 && g.body.n === 1, "reading with lk=: served " + JSON.stringify(g.body).slice(0, 80));
   const o = await call(env, "/usage/v1"); ok(o.status === 401, "other routes locked too (" + o.status + ")");
   const env2 = { BRAIN_BUCKET: fakeR2(), BB_ENGINE_PIN: "5555" };
-  const x = await call(env2, "/ih/fast?id=1&lk=" + encodeURIComponent(u.body.token)); ok(x.status === 401, "a token from another PIN is refused");
+  const x = await call(env2, "/ih/fast?id=1&lk=" + encodeURIComponent(u.body.token)); ok(x.status === 401, "a token from another engine (bucket) is refused");
 }
 console.log(pass + " passed, " + fail + " failed"); if (fail) process.exit(1);

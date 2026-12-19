@@ -50,16 +50,17 @@ function serve() {
     const nodeFetch = globalThis.fetch;
     globalThis.fetch = (input, init) => { let u = String(input && input.url ? input.url : input); if (u.indexOf(workerBase + "/") === 0 && u.indexOf("/lock/v1/") < 0) u += (u.includes("?") ? "&" : "?") + "lk=" + encodeURIComponent(lockTok); return nodeFetch(u, init); };
   }
-  /* Sportradar: from Node (a browser page on 127.0.0.1 is refused); when Sportradar refuses this machine, through the
-     worker's proxy for the rest of the run */
-  const sr = { direct: 0, proxy: 0, failed: 0, useProxy: false };
+  /* Sportradar: from Node (a browser page on 127.0.0.1 is refused). GFX-42: when Sportradar refuses this machine
+     (403 / Access Denied), that refusal is respected: no detour through the worker's proxy; the run stops early. */
+  const sr = { direct: 0, proxy: 0, failed: 0, refused: false };
   await page.route(/^https:\/\/stats\.fn\.sportradar\.com\//, async (r) => {
     const u = r.request().url();
     const get = async (url) => { const res = await fetch(url, { headers: { Accept: "application/json" } }); return { status: res.status, type: res.headers.get("content-type") || "application/json", body: Buffer.from(await res.arrayBuffer()) }; };
     try {
-      let out = null;
-      if (!sr.useProxy) { out = await get(u).catch(() => null); if (out && out.status === 200 && /"doc"/.test(out.body.slice(0, 300).toString())) sr.direct++; else { if (out && (out.status === 403 || /Access Denied/i.test(out.body.slice(0, 400).toString()))) sr.useProxy = true; out = null; } }
-      if (!out) { count(workerBase + "/?url="); out = await get(workerBase + "/?url=" + encodeURIComponent(u)); sr.proxy++; }
+      if (sr.refused) { sr.failed++; return r.abort(); }
+      const out = await get(u);
+      if (out.status === 403 || /Access Denied/i.test(out.body.slice(0, 400).toString())) { sr.refused = true; sr.failed++; return r.abort(); }
+      if (out.status === 200 && /"doc"/.test(out.body.slice(0, 300).toString())) sr.direct++; else sr.failed++;
       await r.fulfill({ status: out.status, body: out.body, headers: { "content-type": out.type, "access-control-allow-origin": "*" } });
     } catch (e) { sr.failed++; await r.abort(); }
   });
@@ -78,7 +79,7 @@ function serve() {
 
   const out = [], snaps = [], slates = []; let left = MAX; const doneIds = new Set();
   for (const day of [0, 1]) {
-    if (left <= 0) break;
+    if (left <= 0 || sr.refused) break;
     const slate = await page.evaluate(async ({ day, horizonH }) => {
       const ls = document.getElementById("leagueSelect"); if (ls) ls.value = "";
       await loadFixtures(day);
@@ -92,6 +93,7 @@ function serve() {
     left -= fresh.length;
     console.log(`${day ? "tomorrow" : "today"}: matches listed ${slate.listed}; starting within ${HORIZON_H} h ${due.length}; stats saved < ${RESAVE_MS / 60e3} min ago ${slates[slates.length - 1].alreadySaved}; running ${fresh.length}`);
     for (const f of fresh) {
+      if (sr.refused) { console.log("Sportradar refused the runner: the remaining matches were not run"); break; }
       doneIds.add(f.id);
       const r = await page.evaluate(async ({ f, day }) => {
         const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
@@ -153,6 +155,8 @@ function serve() {
     if (fast.error === "locked") fast.error = "locked: set the repo secret BB_ENGINE_PIN (the page PIN) so the run can save stats";
   }
   const summary = { at: new Date().toISOString(), dry: DRY, slates, ran: out.length, withLines: out.filter((x) => x.lines).length, plays: out.reduce((s, x) => s + (x.plays ? x.plays.length : 0), 0), verified: snaps.length, skipped: out.filter((x) => x.skipped).length, errors: out.filter((x) => x.error).length, tracker, fast, sportradar: sr, blockedWrites: DRY ? blocked : undefined, workerRequests: wk.n, workerByRoute: wk.by, pageErrors: errors.slice(0, 10) };
+  summary.sportradar = { direct: sr.direct, failed: sr.failed, refused: sr.refused };
+  if (sr.refused) console.log("Sportradar refused the runner (403): the run stopped early instead of detouring through the worker.");
   console.log("SUMMARY " + JSON.stringify(summary));
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, "## Ice hockey whole-slate run\n\n```json\n" + JSON.stringify(summary, null, 1) + "\n```\n\n" + out.map((x) => `- ${x.match} (${x.league}): ${x.error ? "error " + x.error : x.skipped ? "skipped (" + x.skipped + ")" : "stats " + x.stats + "; lines " + x.lines + (x.plays && x.plays.length ? "; AUTO picks: " + x.plays.join(", ") : "; no pick") + "; saved stats " + (x.verified ? "yes" : "no (" + x.why + ")")}`).join("\n") + "\n");
   await browser.close(); srv.close();
