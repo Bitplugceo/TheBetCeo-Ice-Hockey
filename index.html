@@ -8586,6 +8586,89 @@ function ihBookmakerLeagueBoost(e, league) {
 }
 
 
+/* IH-BUFFER-LINE-V1 (owner order 19 Dec 2026, lowest price confirmed at 1.50): a total pick moves one listed ladder
+   line toward its safe side (Over -> lower line, Under -> higher line) when that line's price is 1.50 or more and the
+   model still plays the same side there. Grade, booking and settlement use the adjusted line; midLine/midPick keep
+   the main line for learning. Single listed line or missing price: the main line stays. */
+var IH_BUFFER_MAX_STEPS = 1, IH_BUFFER_MIN_PRICE = 1.50;
+var IH_BUFFER_FIELDS = { ft: "ftMarket", p1: "p1Market", team_a: "teamAMarket", team_b: "teamBMarket" };
+function ihBufferLadderOf(markets, q) {
+if (!q || q.mid == null || !Array.isArray(markets)) return [];
+var mid = String(q.mid), base = String(q.specifier || "").replace(/total=-?[\d.]+/, "total=*");
+if (base.indexOf("total=*") < 0) return [];
+var mainM = null;
+markets.forEach(function(m) { if (m && String(m._rid != null ? m._rid : m.id) === mid && String(m.specifier || "") === String(q.specifier || "")) mainM = mainM || m; });
+var key = mainM && mainM.cbKey ? String(mainM.cbKey) : "";
+var seen = {}, out = [];
+markets.forEach(function(m) {
+if (!m || String(m._rid != null ? m._rid : m.id) !== mid || m.suspended === true) return;
+if (typeof ihSportyIsEstimatedMarket === "function" && ihSportyIsEstimatedMarket(m)) return;
+if (key && String(m.cbKey || "") !== key) return;
+var sp = String(m.specifier || "");
+if (sp.replace(/total=-?[\d.]+/, "total=*") !== base) return;
+var mt = /total=(-?[\d.]+)/.exec(sp), ln = mt ? Number(mt[1]) : NaN;
+if (!Number.isFinite(ln) || seen[ln]) return;
+var pr = ihBookmakerOutcomePrices(m);
+var ov = Number.isFinite(Number(pr.over)) && Number(pr.over) > 1 && Number(pr.over) < 100 ? Number(pr.over) : null;
+var un = Number.isFinite(Number(pr.under)) && Number(pr.under) > 1 && Number(pr.under) < 100 ? Number(pr.under) : null;
+if (ov == null && un == null) return;
+seen[ln] = 1;
+out.push({ line: ln, over: ov, under: un, specifier: sp });
+});
+out.sort(function(a, b) { return a.line - b.line; });
+return out;
+}
+function ihBufferCandidates(ladder, mainLine, side, maxSteps, minPrice) {
+var out = [];
+if (!Array.isArray(ladder) || ladder.length < 2 || !Number.isFinite(Number(mainLine))) return out;
+var up = String(side || "").toUpperCase(), isOver = up === "OVER", isUnder = up === "UNDER";
+if (!isOver && !isUnder) return out;
+var rows = ladder.filter(function(x) { return x && Number.isFinite(Number(x.line)); }).slice().sort(function(a, b) { return a.line - b.line; });
+var i0 = -1;
+rows.forEach(function(x, i) { if (Math.abs(Number(x.line) - Number(mainLine)) < 1e-6) i0 = i; });
+if (i0 < 0) return out;
+for (var k = 1; k <= maxSteps; k++) {
+var r = rows[isOver ? i0 - k : i0 + k];
+if (!r) break;
+var pr = Number(isOver ? r.over : r.under);
+if (!(Number.isFinite(pr) && pr >= minPrice)) break;
+out.push({ line: Number(r.line), price: pr, specifier: String(r.specifier || ""), steps: k });
+}
+return out;
+}
+/* The stashed ladder for the selected fixture's market, or null. */
+function ihBufferLadderFor(marketKey, league) {
+try {
+var id = IH_BUFFER_FIELDS[String(marketKey || "").toLowerCase()], stash = window.__ihSportyPriceStash, v = window.__ihSportyVerifiedEvent;
+var fs = document.getElementById("fixtureSelect"), fv = String(fs && fs.value || "");
+if (!id || !stash || !v || !fv || String(v.fixture) !== fv || String(v.league) !== String(league || "")) return null;
+var best = null;
+Object.keys(stash).forEach(function(k) {
+var e = stash[k];
+if (!e || String(e.eventId) !== String(v.eventId) || !e.prices || !e.prices[id]) return;
+if (!best || Number(e.at) > Number(best.at)) best = e;
+});
+return best ? best.prices[id] : null;
+} catch (_e) { return null; }
+}
+/* pickAt(line) builds the model's pick at a line (pure). Returns the buffered pick, or the main one unchanged. */
+function ihApplyBufferLine(mainPick, pickAt, league) {
+try {
+if (!mainPick || typeof pickAt !== "function" || mainPick.fullModel === false) return mainPick;
+var line = Number(mainPick.line), side = String(mainPick.side || "").toUpperCase();
+if (!Number.isFinite(line) || (side !== "OVER" && side !== "UNDER")) return mainPick;
+var rec = ihBufferLadderFor(mainPick.marketKey, league);
+if (!rec || Math.abs(Number(rec.line) - line) > 1e-6) return mainPick;
+var cands = ihBufferCandidates(rec.ladder, line, side, IH_BUFFER_MAX_STEPS, IH_BUFFER_MIN_PRICE);
+for (var i = cands.length - 1; i >= 0; i--) {
+var c = cands[i], alt = pickAt(c.line);
+if (!alt || String(alt.side || "").toUpperCase() !== side || !alt.confidence) continue;
+return Object.assign(alt, { midLine: line, midPick: mainPick.pick, midEdge: mainPick.edge, midWinProbability: mainPick.winProbability,
+bufferSteps: c.steps, bufferPrice: c.price, marketPrice: c.price, bufferSpecifier: c.specifier, bufferVersion: "IH-BUFFER-LINE-V1" });
+}
+} catch (_e) {}
+return mainPick;
+}
 function ihALNormCbEventId(v) {
   const t = String(v == null ? "" : v).trim().replace(/^sr:match:/i, "");
   return /^\d{1,12}$/.test(t) ? t : "";
@@ -8862,6 +8945,8 @@ under: underPrice,
 marketId: String(q.mid == null ? "" : q.mid),
 specifier: String(q.specifier || "")
 };
+/* IH-BUFFER-LINE-V1: keep this market's priced ladder (same id, same specifier apart from total=). */
+try { inv[String(f[1])].ladder = ihBufferLadderOf(markets, q); } catch (_lad) {}
 });
 /* Stash is bound to the verified Cloudbet event id; without one nothing is stashed. */
 const _stashEventId = ihALNormCbEventId(r.eventId || r.event && r.event.eventId || data.eventId);
@@ -30557,12 +30642,14 @@ const fixtureSelect = document.getElementById("fixtureSelect");
       if (!p || typeof p !== "object" || p.sportyBook) return;
       var id = map[String(p.marketKey || "").toLowerCase()], rec = id ? entry.prices[id] : null;
       if (!rec || !/^\d+$/.test(String(rec.marketId || "")) || !rec.specifier) return;
-      var ln = usedLine(p);
-      if (!isFinite(ln) || Math.abs(Number(rec.line) - ln) > 1e-6) return;
+      var ln = usedLine(p), spec = String(rec.specifier);
+      /* IH-BUFFER-LINE-V1: a buffered pick books its own listed ladder line */
+      if (isFinite(ln) && Math.abs(Number(rec.line) - ln) > 1e-6 && Array.isArray(rec.ladder)) { var _lr = rec.ladder.filter(function (x) { return Math.abs(Number(x.line) - ln) < 1e-6; })[0]; if (_lr && _lr.specifier) spec = String(_lr.specifier); else return; }
+      else if (!isFinite(ln) || Math.abs(Number(rec.line) - ln) > 1e-6) return;
       var up = String(p.displayPick || p.pick || "").toUpperCase();
       var side = /\bOVER\b/.test(up) ? "12" : /\bUNDER\b/.test(up) ? "13" : "";
       if (!side) return; /* IH-NOPRICE-BOOK-V1 (owner 18 Dec 2026): the SportyBet line is enough; a missing price no longer drops it */
-      p.sportyBook = { eventId: "sr:match:" + evId, marketId: String(rec.marketId), specifier: String(rec.specifier), outcomeId: side };
+      p.sportyBook = { eventId: "sr:match:" + evId, marketId: String(rec.marketId), specifier: spec, outcomeId: side };
       n++;
     });
     return n;
@@ -42564,7 +42651,7 @@ lvWire();
     const A = fixture.home, B = fixture.away, totalMean = model.lamH + model.lamA;
     const validLine = v => Number.isFinite(Number(v)) && Number(v) > 0;
     const pushTotal = (key, name, dist, line, projection) => picks.push(validLine(line)
-      ? totalPick(key, name, dist, Number(line), projection, model)
+      ? (typeof ihApplyBufferLine === "function" ? ihApplyBufferLine(totalPick(key, name, dist, Number(line), projection, model), function (l) { return totalPick(key, name, dist, l, projection, model); }, String(byId("leagueSelect") && byId("leagueSelect").value || "")) : totalPick(key, name, dist, Number(line), projection, model))
       : missingLinePick(key, name, projection, name + " line has not been supplied by a verified odds feed."));
 
     // The only four editable/home-page markets.
