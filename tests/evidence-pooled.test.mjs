@@ -22,7 +22,7 @@ const at = Date.UTC(2026, 11, 20);
   const rep = E.runAll(make(2000, 7, 1.2, 0.82), { promotions: null, nowMs: at });
   const ex = rep.experiments.find((e) => e.experiment === "edge_threshold_mult" && e.scope === "ALL|ft");
   ok(ex && ex.status === "VALIDATED", "planted edge (82% above 1.2x, no prices): VALIDATED " + JSON.stringify(ex && { s: ex.status, c: ex.chosenThreshold, v: ex.validation, r: ex.reasons }));
-  ok(ex && ex.priceBasis === "REFERENCE_1.50_ONLY", "unpriced records valued at the 1.50 floor: " + (ex && ex.priceBasis));
+  ok(ex && ex.priceBasis === "REFERENCE_1.80_ONLY", "unpriced records valued at the 1.80 reference: " + (ex && ex.priceBasis));
   const pe = rep.promotions && rep.promotions.entries["thrmult:ALL|ft"];
   ok(pe && pe.state === "CANARY" && pe.previous === 1, "promoted to CANARY as thrmult: " + JSON.stringify(pe && { s: pe.state, v: pe.value }));
 }
@@ -32,9 +32,9 @@ const at = Date.UTC(2026, 11, 20);
   ok(ex && ex.status !== "VALIDATED", "pure noise: not validated (" + (ex && ex.status) + ")");
 }
 {
-  const rep = E.runAll(make(2000, 13, 1.2, 0.62), { promotions: null, nowMs: at });
+  const rep = E.runAll(make(2000, 13, 1.2, 0.54), { promotions: null, nowMs: at });
   const ex = rep.experiments.find((e) => e.experiment === "edge_threshold_mult" && e.scope === "ALL|ft");
-  ok(ex && ex.status !== "VALIDATED", "62% loses at the 1.50 floor price: not validated (" + (ex && ex.status) + ")");
+  ok(ex && ex.status !== "VALIDATED", "54% loses at the 1.80 reference (break-even 55.6%): not validated (" + (ex && ex.status) + ")");
 }
 { /* IH-EVIDENCE-SIDE-V1: an Under with a positive (side-relative) edge that stayed under wins */
   const row = { line: 5.5, actual: 4, edge: 0.6, side: "UNDER", market: "ft" };

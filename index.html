@@ -25986,6 +25986,13 @@ function bindMulti() {
 })(typeof window !== "undefined" ? window : globalThis);
 /* IH-ENGINE-SECTION:JS:JS-022 END */
 </script>
+<script>/* IH-LEARN-NOPRICE-V1 (owner 20 Dec 2026: "They should all be learning without the price. So far the line is there."):
+   every learner grades a game from its SportyBet line and the final score. A captured price is used when there is one;
+   a game without one counts at a 1.80 reference (break-even 55.6%, below the usual ~1.85-1.95 totals price) instead of
+   being dropped. The 1.50 floor stays the floor for real plays; as a learning reference it demanded a 66.7% hit rate. */
+window.IH_LEARN_REF_ODDS = 1.80;
+function ihLearnOdds(o) { var x = Number(o); return o != null && o !== "" && Number.isFinite(x) && x > 1.01 && x < 15 ? x : window.IH_LEARN_REF_ODDS; }
+</script>
 <script>
 /* IH-ENGINE-SECTION:JS:JS-024 START | RANGE=61382-64593| CODE_LINES=3094 | SHARE=6.59% | NAME=ice-hockey-autonomous-learning-engine | CLASS=AUTONOMOUS-LEARNING-AND-EVIDENCE */
  
@@ -27246,9 +27253,9 @@ function bindMulti() {
     return rows;
   }
   /* IH-GUARD-PRICE-V1 (20 Dec 2026, owner: "Nothing is live yet"): the Guard dropped every record without a captured
-     SportyBet price, so it could never gather its 120 games. A record without a price now counts at the 1.50 floor price
-     (no priced pick is played below it); a captured price is always used when present. */
-  var IH_AL_REFERENCE_ODDS = 1.50;
+     SportyBet price, so it could never gather its 120 games. A record without a price now counts at the 1.80 learning
+     reference (IH-LEARN-NOPRICE-V1); a captured price is always used when present. */
+  var IH_AL_REFERENCE_ODDS = window.IH_LEARN_REF_ODDS || 1.80;
   function ihALGateAllowedForThreshold(m) {
     const odds = ihALNum(m && m.odds);
     return !!m && (m.gateClass === "PLAY" || m.gateClass === "THRESHOLD_BLOCK") &&
@@ -28791,7 +28798,7 @@ function bindMulti() {
   const VERSION = "OMEGA-1.2-LEDGER-FACTS";
   const LS_KEY = "IH_OMEGA_STATE_V1", KV_DB = "IH_OMEGA_DB_V1", KV_STORE = "kv";
   const ALLOW = ["avg", "ihEventStrictlyBeforeCutoff", "ihMergeT6IntoIntegrity", "ihParseEventTimeMs", "ihResolvePredictionCutoffMs", "ihStrictFinite", "ihTeamMemoryEnabled", "ihTmNum", "countLast10Values", "defaultInjuryMeta", "filterEventsAsOf", "forcePickNoPlayWithNote", "getAllowedMarketsForLeague", "getConfidenceRank", "getFixtureSideRole", "getLeagueMarketEligibility", "getLeagueRegulationPeriods", "isRetainedMarketKey", "isVenueSplitLast10Field", "last10SeriesFieldIds", "normalizeAsOfCutoff", "normalizeLeagueKey", "parseGames", "parseMarketLine", "parseMarketRangeMeta", "resolvePredictionAsOf", "runEngine", "setManualSource", "setTeamInputIntegrityTag"];
-  const BREAKEVEN = 0.5238, DEFAULT_ODDS = 1.909, MS_H = 3600e3;
+  const DEFAULT_ODDS = window.IH_LEARN_REF_ODDS || 1.80, BREAKEVEN = 1 / DEFAULT_ODDS, MS_H = 3600e3; /* IH-LEARN-NOPRICE-V1: the one learning reference of every learner (was 1.909) */
   const SUP = new Set(["ft", "p1", "team_a", "team_b"]); /* AUDIT3: the ice hockey total markets (1st period included); no basketball keys */
 
    
@@ -30654,7 +30661,7 @@ return L.join("\n");
     const graded = latest.map(({ b, m }) => ({
       t: b.eventDateMs, cls: String(m.gateClass), mk: String(m.marketKey || "").toLowerCase(),
       side: String(m.side).toUpperCase(), competitionId: String(histCompetition(b).id),
-      league: factLeague(b.league), odds: fin(m.odds) && Number(m.odds)>1.01 && Number(m.odds)<15 ? Number(m.odds) : null,
+      league: factLeague(b.league), odds: ihLearnOdds(m.odds), /* IH-LEARN-NOPRICE-V1 */
       res: gradeSide(m.side, m.line, m.actualValue), eventKey: b.eventKey
     })).filter(x => ["WIN", "LOSS", "PUSH"].includes(x.res)).sort((a,b)=>a.t-b.t);
     const stat = (list) => {
@@ -30685,7 +30692,7 @@ return L.join("\n");
        !m.settledAt||!Number.isFinite(Date.parse(m.settledAt))||
        !/^(WIN|LOSS|PUSH)$/i.test(String(m.result||"")))).length;
     const out={at:nowMs(),gradedRows:graded.length,unverifiedRows:unverified,rows,pockets,min:MIN,
-      note:"No synthetic odds or break-even price is used. Unpriced records cannot be used for ROI."};
+      note:"Games without a captured price count at the 1.80 reference (break-even 55.6%); a captured price is used when present."};
     _rejCache={sig,out}; return out;
   }
   function learningHubHtml(row, sec, esc, pc) {
@@ -31152,9 +31159,9 @@ return L.join("\n");
       if(!mk||!(["PLAY","THRESHOLD_BLOCK"].includes(gate)))return;
       const kind=m.thresholdKind==="probability"?"probability":"edge";
       const edge=num(m.edge),threshold=num(m.baseThreshold),line=num(m.line),side=String(m.side||"").toUpperCase();
-      const odds=num(m.odds),wp=num(m.winProbabilityRaw!=null?m.winProbabilityRaw:m.winProbability),push=num(m.pushProbability)||0;
+      const odds=ihLearnOdds(m.odds),wp=num(m.winProbabilityRaw!=null?m.winProbabilityRaw:m.winProbability),push=num(m.pushProbability)||0; /* IH-LEARN-NOPRICE-V1 */
       const prob=wp==null?null:wp/Math.max(1e-9,1-push);
-      if((kind==="edge"&&edge==null)||(kind==="probability"&&prob==null)||threshold==null||threshold<=0||line==null||!side||odds==null||odds<=1.01||odds>=15)return;
+      if((kind==="edge"&&edge==null)||(kind==="probability"&&prob==null)||threshold==null||threshold<=0||line==null||!side)return;
       const league=norm(b.league)||"unknown",competition=compId(b);
        
       if(!competition)return;
@@ -33503,7 +33510,7 @@ reason: ""
   var DAY = 86400000;
   var CLV_WINDOW_MIN = 90, CLV_MIN_GAP_MS = 4 * 60000, CLV_MAX_EVENTS = 4, CLV_FRESH_MIN = 45;
   var CFG = {
-    z: 1.645, defaultBE: 1 / 1.50, /* GFX-32: the IH price floor, not the basketball -110 */
+    z: 1.645, defaultBE: 1 / ((typeof window !== "undefined" && window.IH_LEARN_REF_ODDS) || 1.80), /* IH-LEARN-NOPRICE-V1: the learning reference (55.6%), not the 1.50 floor (66.7% paused leagues that were winning) */
     lm: { min: 20, recent: 20, recentMax: 0.35 },
     gm: { min: 40, recent: 30, recentMax: 0.37 },
     lg: { min: 30, recent: 20, recentMax: 0.35, noCooldown: true }, /* LEAGUE-TRUST-V1 + GFX-7: the whole league; reopens only on its shadow record */
@@ -33641,7 +33648,7 @@ reason: ""
     return st;
   }
   /* CALC-5: unpriced rows are judged at the engine's own average SportyBet price (1 / mean odds of every priced,
-     decided ledger row, 30 or more), not at the 1.50 floor; with fewer priced rows the floor stays. Pure: it also runs in the worker. */
+     decided ledger row, 30 or more); with fewer priced rows the 1.80 learning reference is used. Pure: it also runs in the worker. */
   function fallbackBEFrom(rows) {
     var n = 0, sum = 0;
     (rows || []).forEach(function (r) { if (r && r.odds != null && r.result !== "PUSH") { n++; sum += r.odds; } });
@@ -35354,9 +35361,9 @@ window.ihEvPromotions = {
 
   /* goals, not basketball points: hockey edges are tenths of a goal (the old 0.5-12 grid had three usable steps) */
   var THRESHOLD_GRID = [0, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.5, 0.6, 0.7, 0.8, 1, 1.25, 1.5, 2];
-  var REFERENCE_ODDS = 1.50; /* GFX-32: the ice hockey price floor; only used when a real price is missing, and labelled */
+  var REFERENCE_ODDS = 1.80; /* IH-LEARN-NOPRICE-V1: only used when a real price is missing, and labelled (was the 1.50 floor, break-even 66.7%) */
   var REFERENCE_BE = 1 / REFERENCE_ODDS;
-  var REF_LABEL = "1.50";
+  var REF_LABEL = "1.80";
 
   function policyStats(rows, t) {
     var w = 0, l = 0, p = 0, profit = 0, priced = 0, perEv = {};
@@ -35403,21 +35410,20 @@ window.ihEvPromotions = {
     res.chosenThreshold = chosen;
     res.validation = { n: v.n, hitRate: round(v.hitRate, 4), roi: round(v.roi, 4), roiCI: [round(vb.lo, 4), round(vb.hi, 4)], pricedShare: round(v.pricedShare, 3) };
     res.forward = { n: f.n, hitRate: round(f.hitRate, 4), roi: round(f.roi, 4), roiCI: [round(fb.lo, 4), round(fb.hi, 4)] };
-    res.priceBasis = v.pricedShare >= 0.9 ? "ACTUAL_PRICES" : v.pricedShare > 0 ? "MIXED_ACTUAL_AND_REFERENCE_1.50" : "REFERENCE_1.50_ONLY";
+    res.priceBasis = v.pricedShare >= 0.9 ? "ACTUAL_PRICES" : v.pricedShare > 0 ? "MIXED_ACTUAL_AND_REFERENCE_" + REF_LABEL : "REFERENCE_" + REF_LABEL + "_ONLY";
     /* Family = number of thresholds screened. A positive ROI lower bound at alpha/family is
        required (Bonferroni on the CI; conservative and simple to audit). */
     var family = feasible.length;
     var vbStrict = clusteredBootstrap(v.perEventReturns, { seed: scopeLabel + "|thr|val|strict|" + chosen, alpha: ALPHA / family });
     res.validation.roiStrictLower = round(vbStrict.lo, 4);
-    if (res.priceBasis !== "ACTUAL_PRICES") res.reasons.push("records without a captured price are valued at the 1.50 floor price (no priced pick is ever played below it)");
+    if (res.priceBasis !== "ACTUAL_PRICES") res.reasons.push("records without a captured price are valued at the 1.80 reference price (break-even 55.6%)");
     if (v.n < 20) { res.status = PROMOTION.PROMISING; res.reasons.push("too few validation plays (" + v.n + ")"); }
     else if (!(vbStrict.lo > 0)) { res.status = res.validation.roi > 0 ? PROMOTION.PROMISING : PROMOTION.REJECTED; res.reasons.push("validation ROI lower bound not above zero after correcting for " + family + " thresholds tried"); }
     else if (!(f.n >= 15 && f.roi > 0)) { res.status = PROMOTION.PROMISING; res.reasons.push("forward period not yet confirming"); }
     else if (nEvents < TIERS.validation) { res.status = PROMOTION.PROMISING; res.reasons.push("passed every statistical test but the scope has " + nEvents + " settled events; VALIDATED needs >= " + TIERS.validation); }
-    /* IH-EVIDENCE-POOLED-V1 (20 Dec 2026): a record without a captured price is valued at the 1.50 floor price, the
-       lowest price any priced pick is played at, so a policy profitable at 1.50 is profitable at the real price; such
-       a result may now be promoted (it used to stop at PROMISING forever). */
-    else { res.status = PROMOTION.VALIDATED; res.reasons.push(res.priceBasis === "ACTUAL_PRICES" ? "profitable on unseen validation and forward games at actual prices" : "profitable on unseen validation and forward games, valuing unpriced records at the 1.50 floor price"); }
+    /* IH-EVIDENCE-POOLED-V1 / IH-LEARN-NOPRICE-V1 (20 Dec 2026): a record without a captured price is valued at the
+       1.80 reference (below the usual totals price); such a result may now be promoted (it used to stop at PROMISING). */
+    else { res.status = PROMOTION.VALIDATED; res.reasons.push(res.priceBasis === "ACTUAL_PRICES" ? "profitable on unseen validation and forward games at actual prices" : "profitable on unseen validation and forward games, valuing unpriced records at the " + REF_LABEL + " reference price"); }
     return res;
   }
 
@@ -35726,7 +35732,7 @@ window.ihEvPromotions = {
        CANARY/CHAMPION significantly worse on fresh games (CI excludes 0) -> ROLLED_BACK
      Fresh-game monitoring replays every observed game after the promotion, so it does not
      wait for the 20% arm alone. A rolled-back setting cannot return for 30 days. One canary
-     per scope at a time. Unpriced records count at the 1.50 floor price (thresholdExperiment). */
+     per scope at a time. Unpriced records count at the 1.80 reference price (thresholdExperiment). */
   var PROMOTION_POLICY = Object.freeze({ canaryShare: 0.2, canaryMinEvents: 40, rollbackCooldownMs: 30 * 86400000, maxHistory: 12 });
   var PROMOTION_AUTHORITY = "owner order 2026-12-14: proven settings may go live (CANARY then CHAMPION, automatic rollback)";
 
