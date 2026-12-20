@@ -23,12 +23,16 @@ const modelBody = L.slice(strictAt, exportAt).join("\n");
 const modelStub = `
 var window = { isIceHockeyLeague: () => true }; var document = { getElementById: () => null };
 function parseGames() { return null } function parseMarketLine(v) { return Number(v) }
+${topFn("normalizeDashes")}
 ${topFn("ihStrictFinite")}
 ${topFn("forcePickNoPlayWithNote")}
 var ihApplyBufferLine = undefined, IH_BUFFER_MIN_PRICE = 1.5, ihBufferLadderFor = function () { return null; };
 `;
 const M = new Function(modelStub + modelBody + `
-return { pmf, handicapPick, totalPick, ihBuildUnifiedFullMarketSimulation, ihApplyUnifiedSimulationToPick, win: window };`)();
+return { pmf, handicapPick, totalPick, ihBuildUnifiedFullMarketSimulation, ihApplyUnifiedSimulationToPick, handicapLineOf, ihPriceCheck, buildModel, win: window };`)();
+/* the same model with a neutral-site fixture (CALC-8) */
+const MN = new Function(modelStub + "function ihIsNeutralFixture() { return true; }\n" + modelBody + `
+return { buildModel };`)();
 
 /* ---- §9.6 hand checks: independent Poisson 3.1 / 2.7 ---- */
 const pH = M.pmf(3.1, 0, 16), pA = M.pmf(2.7, 0, 16);
@@ -101,6 +105,77 @@ for (const mode of ["normal", "hard"]) {
   ok(mode + ": margin gate maps the pick to a team", !!(ev && ev.info && ev.info.pickTeam), JSON.stringify(ev && ev.fails));
   G.ih710ApplyGate(p, {});
   if (mode === "normal") ok("normal: handicap pick survives the gate", p.pick !== "NO PLAY" && !!p.confidence, p.pick + " | " + (p.noPlayReason || ""));
+}
+
+/* ---- CALC-1: the handicap line is signed (Team A's own line) ---- */
+ok("handicap reader keeps -1.5", M.handicapLineOf("-1.5") === -1.5, String(M.handicapLineOf("-1.5")));
+ok("handicap reader keeps +1.5", M.handicapLineOf("+1.5") === 1.5);
+ok("handicap reader keeps 0", M.handicapLineOf("0") === 0);
+ok("handicap reader reads a minus sign (U+2212)", M.handicapLineOf("\u22122.5") === -2.5);
+ok("handicap reader refuses text and empty", M.handicapLineOf("abc") === null && M.handicapLineOf("") === null && M.handicapLineOf(null) === null);
+
+/* ---- CALC-2: a play must beat the price it is booked at ---- */
+{
+  const mk = () => M.totalPick("p1", "1st Period Goals", M.pmf(1.47, 0, 14), 1.5, 1.47, { lamH: 0.77, lamA: 0.70 });
+  const base = mk();
+  ok("synthetic P1 Under 1.5 plays at 56.8% (grade C)", base.confidence === "C" && /^Under/.test(base.pick), base.pick + " " + base.winProbability);
+  const fair = Object.assign(mk(), { priceDecimal: 1.95 }); M.ihPriceCheck(fair);
+  ok("price 1.95 (needs 51.3%) keeps the play", fair.confidence === "C");
+  const short = Object.assign(mk(), { priceDecimal: 1.68 }); M.ihPriceCheck(short);
+  ok("price 1.68 (needs 59.5%) makes it NO PLAY", short.pick === "NO PLAY" && !short.confidence && /needs 59\.5%/.test(short.noPlayReason), short.noPlayReason);
+  const unpriced = mk(); M.ihPriceCheck(unpriced);
+  ok("a pick without a price is unchanged", unpriced.confidence === "C");
+}
+
+/* ---- CALC-8: a neutral site gives no home edge ---- */
+{
+  const ten = (x) => Array(10).fill(x);
+  const inp = { aFTScored: ten(3), aFTAllowed: ten(3), bFTScored: ten(3), bFTAllowed: ten(3),
+    aFTScoredHome: ten(3.2), aFTAllowedHome: ten(2.8), bFTScoredAway: ten(2.8), bFTAllowedAway: ten(3.2) };
+  const base = { home: 3.2, away: 2.8, total: 6, size: 0, share: null, k: 20 };
+  const n = MN.buildModel(inp, base), h = M.buildModel(inp, base);
+  ok("neutral site: equal teams get equal expected goals", Math.abs(n.lamH - n.lamA) < 1e-9, n.lamH + " vs " + n.lamA);
+  ok("home rink still gives home ice", h.lamH > h.lamA + 0.1, h.lamH + " vs " + h.lamA);
+}
+
+/* ---- CALC-4: the handicap H2H uses the final incl. OT/SO ---- */
+{
+  const H = new Function(`var IH_710 = { h2hWindow: 5 };
+function ih710GateMeetingPool() { return [
+  { id: 1, aFT: 2, bFT: 2, finalA: 3, finalB: 2, overtime: true },
+  { id: 2, aFT: 2, bFT: 2, finalA: 2, finalB: 2, overtime: true },
+  { id: 3, aFT: 3, bFT: 1 } ]; }
+${topFn("ihStrictFinite")}
+${topFn("ih710RegGoals")}
+${topFn("ih710H2HMargins")}
+return ih710H2HMargins;`)();
+  const m = H();
+  ok("H2H margins: OT win +1, level-after-OT skipped, regulation fallback", JSON.stringify(m) === "[1,2]", JSON.stringify(m));
+}
+
+/* ---- CALC-6: Sportradar ft/ot/ap are running scores ---- */
+{
+  const S = new Function(`${topFn("hockeyIsEvent")}
+${topFn("hockeyFinalGoals")}
+${topFn("hockeyPeriodGoals")}
+${topFn("srHockeyStatusText")}
+${topFn("srHockeyNotPlayed")}
+${topFn("srHockeyIsEnded")}
+${topFn("srMatchToHockeyEvent")}
+return { srMatchToHockeyEvent, hockeyPeriodGoals };`)();
+  const team = (id) => ({ uid: id, name: "T" + id });
+  const ot = S.srMatchToHockeyEvent({ _id: 1, teams: { home: team(1), away: team(2) }, status: { name: "AET" }, matchstatus: "result",
+    result: { home: 3, away: 2, winner: "home" }, periods: { p1: { home: 1, away: 1 }, p2: { home: 0, away: 0 }, p3: { home: 1, away: 1 }, ft: { home: 2, away: 2 }, ot: { home: 3, away: 2 } } });
+  const h = S.hockeyPeriodGoals(ot.homeScore), a = S.hockeyPeriodGoals(ot.awayScore);
+  ok("OT goals are ot - ft (1-0), not the running score", h.ot === 1 && a.ot === 0, h.ot + "-" + a.ot);
+  ok("regulation stays 2-2 and the final 3-2", h.regulation === 2 && a.regulation === 2 && ot.homeScore.current === 3);
+  const so = S.srMatchToHockeyEvent({ _id: 2, teams: { home: team(1), away: team(2) }, status: { name: "AP" }, matchstatus: "result",
+    result: { home: 3, away: 2, winner: "home" }, periods: { p1: { home: 1, away: 1 }, p2: { home: 0, away: 0 }, p3: { home: 1, away: 1 }, ft: { home: 2, away: 2 }, ot: { home: 2, away: 2 }, ap: { home: 3, away: 2 } } });
+  const sh = S.hockeyPeriodGoals(so.homeScore);
+  ok("shootout game: OT goals 0, shootout flagged", sh.ot === 0 && Number.isFinite(sh.shootout) && /penalties/.test(so.status.description), sh.ot + " " + so.status.description);
+  const noP3 = S.srMatchToHockeyEvent({ _id: 3, teams: { home: team(1), away: team(2) }, status: { name: "AET" }, matchstatus: "result",
+    result: { home: 4, away: 3, winner: "home" }, periods: { p1: { home: 1, away: 1 }, p2: { home: 2, away: 2 }, ft: { home: 3, away: 3 }, ot: { home: 4, away: 3 } } });
+  ok("a missing period falls back to the feed's regulation score", S.hockeyPeriodGoals(noP3.homeScore).regulation === 3, String(S.hockeyPeriodGoals(noP3.homeScore).regulation));
 }
 
 console.log("ice hockey model tests: " + pass + " passed, " + fail + " failed");
