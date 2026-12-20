@@ -76,6 +76,15 @@ function serve() {
     console.log("Prediction mode saved by the app: " + ms.mode + (ms.ok ? "" : " (default; " + ms.error + ")")); }
   await page.evaluate(() => { const o = document.getElementById("engineLockOverlay"); if (o) o.remove(); });
   let saved = {}; try { const j = await (await fetch(workerBase + "/ih/fast")).json(); count(workerBase + "/ih/fast"); saved = (j && j.rows) || {}; } catch (_e) {}
+  /* IH-LEARN-SYNC-V1: the learner records of the last 4 days from the worker, so this run can settle the finished ones
+     (results from Sportradar, as the app does) and upload them again with their results */
+  let learner = { skipped: DRY ? "dry run" : null };
+  if (!DRY) learner.pull = await page.evaluate(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    for (let i = 0; i < 30 && !(window.ihRemoteLearner && window.ihRemoteLearner.on()); i++) await sleep(500);
+    if (!window.ihRemoteLearner || !window.ihRemoteLearner.on()) return { error: "worker learner sync unavailable" };
+    return await window.ihRemoteLearner.pull({ sinceMs: Date.now() - 4 * 86400e3 });
+  }).catch((e) => ({ error: String(e && e.message || e).slice(0, 160) }));
 
   const out = [], snaps = [], slates = []; let left = MAX; const doneIds = new Set();
   for (const day of [0, 1]) {
@@ -143,6 +152,18 @@ function serve() {
     try { if (typeof g_trackerSaveTimer !== "undefined" && g_trackerSaveTimer) clearTimeout(g_trackerSaveTimer); await flushTrackerSave(); } catch (e) { return { error: String(e && e.message || e) }; }
     const all = [...(g_trackerState.activePicks || [])]; return { autoPicks: all.filter((p) => p && p.auto === true).length, syncError: g_ihTrackerSyncError ? g_ihTrackerSyncError.msg : null };
   });
+  /* IH-LEARN-SYNC-V1: settle the finished games among the learner records, then upload every new or settled record
+     before this browser closes (it is thrown away after the run) */
+  if (!DRY) {
+    learner.settle = await page.evaluate(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      if (!window.ihOmega || typeof window.ihOmega.catchUpSettle !== "function") return { error: "no settle pass" };
+      for (let i = 0; i < 40; i++) { const r = await window.ihOmega.catchUpSettle(true); if (!(r && r.skipped && /already running/.test(String(r.reason)))) return r || { ok: true }; await sleep(3000); }
+      return { error: "settle pass busy" };
+    }).catch((e) => ({ error: String(e && e.message || e).slice(0, 160) }));
+    learner.upload = await page.evaluate(async () => (window.ihRemoteLearner ? await window.ihRemoteLearner.drain(120000) : { error: "no sync" })).catch((e) => ({ error: String(e && e.message || e).slice(0, 160) }));
+    console.log("Learner records: " + JSON.stringify(learner));
+  }
   /* saved stats: verified captures only, sent from here with the PIN lock token */
   const fast = { verified: snaps.length, saved: 0, refused: 0, error: null };
   if (!DRY && snaps.length) {
@@ -154,7 +175,7 @@ function serve() {
     }
     if (fast.error === "locked") fast.error = "locked: set the repo secret BB_ENGINE_PIN (the page PIN) so the run can save stats";
   }
-  const summary = { at: new Date().toISOString(), dry: DRY, slates, ran: out.length, withLines: out.filter((x) => x.lines).length, plays: out.reduce((s, x) => s + (x.plays ? x.plays.length : 0), 0), verified: snaps.length, skipped: out.filter((x) => x.skipped).length, errors: out.filter((x) => x.error).length, tracker, fast, sportradar: sr, blockedWrites: DRY ? blocked : undefined, workerRequests: wk.n, workerByRoute: wk.by, pageErrors: errors.slice(0, 10) };
+  const summary = { at: new Date().toISOString(), dry: DRY, slates, ran: out.length, withLines: out.filter((x) => x.lines).length, plays: out.reduce((s, x) => s + (x.plays ? x.plays.length : 0), 0), verified: snaps.length, skipped: out.filter((x) => x.skipped).length, errors: out.filter((x) => x.error).length, tracker, fast, learner, sportradar: sr, blockedWrites: DRY ? blocked : undefined, workerRequests: wk.n, workerByRoute: wk.by, pageErrors: errors.slice(0, 10) };
   summary.sportradar = { direct: sr.direct, failed: sr.failed, refused: sr.refused };
   if (sr.refused) console.log("Sportradar refused the runner (403): the run stopped early instead of detouring through the worker.");
   console.log("SUMMARY " + JSON.stringify(summary));

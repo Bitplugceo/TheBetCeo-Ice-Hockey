@@ -10,6 +10,10 @@ on:
       - "index.html"
       - "tests/model.test.mjs"
       - "tests/buffer-line.test.mjs"
+      - "tests/learn-sync.test.mjs"
+      - "tests/learn-sync-page.test.mjs"
+      - "tests/evidence-pooled.test.mjs"
+      - "new-worker.js"
       - ".github/workflows/page-tests.yml"
   pull_request:
     paths:
@@ -26,7 +30,13 @@ jobs:
           node-version: 22
       - name: Model, gate and simulation
         run: node tests/model.test.mjs
+      - name: Pooled learner evidence test
+        run: node tests/evidence-pooled.test.mjs
+      - name: Worker learner-record store (learn-sync)
+        run: node tests/learn-sync.test.mjs
       - name: Install a headless browser for the buffer-line test
         run: npm i --no-save --no-package-lock playwright@1 && npx playwright install --with-deps chromium
       - name: Buffer line
         run: node tests/buffer-line.test.mjs
+      - name: App learner-record sync
+        run: node tests/learn-sync-page.test.mjs

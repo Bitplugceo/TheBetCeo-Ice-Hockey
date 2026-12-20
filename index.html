@@ -26240,8 +26240,10 @@ function bindMulti() {
     batch.trainingEligibleCount = batch.markets.filter((m) => ihALRecordPregameEligible(batch, m) && m.actualValue != null).length;
     batch.status = batch.markets.every((m) => !!m.result || !!m.settlementNote) ? "SETTLED / REVIEWED" : (batch.settledMarketCount ? "PARTLY SETTLED" : "PENDING");
   }
-  async function ihALDeleteBatches(ids) {
+  async function ihALDeleteBatches(ids, fromServer) {
     const set = new Set((ids || []).filter(Boolean)); if (!set.size) return 0;
+    /* IH-LEARN-SYNC-V1: a record deleted here is deleted on the worker too (kept as a tombstone, never re-uploaded) */
+    if (!fromServer) { try { set.forEach((id) => ihRL.q.delete(String(id))); ihRLTomb(Array.from(set)); } catch (_t) {} }
     for (let i = g_ihAL.batches.length - 1; i >= 0; i--) if (g_ihAL.batches[i] && set.has(g_ihAL.batches[i].id)) g_ihAL.batches.splice(i, 1);
     try { for (let i = ihALPutQueue.length - 1; i >= 0; i--) if (ihALPutQueue[i] && ihALPutQueue[i].batch && set.has(ihALPutQueue[i].batch.id)) { try { ihALPutQueue[i].resolve(false); } catch (_r) {} ihALPutQueue.splice(i, 1); } } catch (_q) {}
     try { for (let i = ihALPendingWrites.length - 1; i >= 0; i--) if (ihALPendingWrites[i] && set.has(ihALPendingWrites[i].id)) ihALPendingWrites.splice(i, 1); } catch (_p) {}
@@ -27243,11 +27245,15 @@ function bindMulti() {
     ihALTrainingRowsCache.set(cacheKey, rows);
     return rows;
   }
+  /* IH-GUARD-PRICE-V1 (20 Dec 2026, owner: "Nothing is live yet"): the Guard dropped every record without a captured
+     SportyBet price, so it could never gather its 120 games. A record without a price now counts at the 1.50 floor price
+     (no priced pick is played below it); a captured price is always used when present. */
+  var IH_AL_REFERENCE_ODDS = 1.50;
   function ihALGateAllowedForThreshold(m) {
     const odds = ihALNum(m && m.odds);
     return !!m && (m.gateClass === "PLAY" || m.gateClass === "THRESHOLD_BLOCK") &&
       m.side && ihALNum(m.edge) != null && ihALNum(m.baseThreshold) != null &&
-      odds != null && odds > 1.01 && odds < 15 &&
+      (odds == null || odds > 1.01 && odds < 15) &&
       ["WIN", "LOSS", "PUSH"].includes(String(m.result || "").toUpperCase());
   }
   function ihALGetThresholdEvents(bucket) {
@@ -27267,7 +27273,7 @@ function bindMulti() {
     return result;
   }
   function ihALReturnForOutcome(outcome, odds) {
-    const r = String(outcome || "").toUpperCase(), d = Number(odds);
+    const r = String(outcome || "").toUpperCase(), d = odds == null || odds === "" ? IH_AL_REFERENCE_ODDS : Number(odds); /* IH-GUARD-PRICE-V1 */
     if (!(Number.isFinite(d) && d > 1.01 && d < 15)) return null;
     return r === "WIN" ? d - 1 : r === "LOSS" ? -1 : r === "PUSH" ? 0 : null;
   }
@@ -27327,7 +27333,7 @@ function bindMulti() {
     if (events.length < IH_AL_MIN_THRESHOLD_EVENTS) return { bucket, status: "GATHERING", eventCount: events.length, required: IH_AL_MIN_THRESHOLD_EVENTS, currentMultiplier: current, reason: "Guard needs " + IH_AL_MIN_THRESHOLD_EVENTS + " distinct, pre-game settled events in this market family." };
     const cut = Math.max(1, Math.min(events.length - 1, Math.floor(events.length * 0.70)));
     const train = events.slice(0, cut), test = events.slice(cut);
-    if (test.length < 25) return { bucket, status: "GATHERING", eventCount: events.length, required: IH_AL_MIN_THRESHOLD_EVENTS, currentMultiplier: current, reason: "Not enough chronological holdout events." };
+    if (test.length < 25) return { bucket, status: "GATHERING", eventCount: events.length, required: IH_AL_MIN_THRESHOLD_EVENTS, currentMultiplier: current, reason: "The later-games holdout has " + test.length + " games (needs 25)." };
     const grid = Array.from(new Set([current - 0.10, current - 0.05, current, current + 0.05, current + 0.10].map((v) => Math.round(Math.max(IH_AL_THRESHOLD_MULT_MIN, Math.min(IH_AL_THRESHOLD_MULT_MAX, v)) * 100) / 100))).sort((a, b) => a - b);
     const baselineTrain = ihALEvaluateMultiplier(train, current);
     let best = { multiplier: current, ...baselineTrain };
@@ -27937,85 +27943,46 @@ function bindMulti() {
     } catch (_e) { return null; }
   }
   setTimeout(function () { try { ihWorkerCaps(); } catch (_e) {} }, 1500);
-  var ihRL = { version: 0, st: "off", q: new Map, seq: 0, timer: null, backoff: 0, started: false, busy: false };
+  /* IH-LEARN-SYNC-V1 (20 Dec 2026, owner: "Nothing is live yet with all this games we already have?"). The learner
+     ledger lived only on the device that made the prediction. The whole-slate run (tools/shadow-run.js, hourly in
+     GitHub Actions) predicts every match but its headless browser is thrown away after each run, so its learner
+     records were lost, and the phone's ledger held only 144 imported tracker picks: every lab showed 0. Now every
+     learner record is uploaded to the worker (/learn-sync/v1, R2 learn/<user>/b/<id>) and the app downloads the
+     records it does not have yet (new ones and ones written again since, e.g. settled), the way basketball does.
+     The evidence job (tools/evidence-job.js) learns from the same records. Requests: one list every 10 minutes while
+     the app is open, reads 40 records per request, uploads up to 10 records per request; ?user= and text/plain keep
+     every call free of a CORS preflight (no extra Cloudflare request). */
+  var ihRL = { st: "off", q: new Map, seq: 0, timer: null, backoff: 0, started: false, busy: false, pulledAt: 0, uploaded: 0, downloaded: 0 };
+  var IH_RL_SEEN_KEY = "IH_LEARN_SYNC_SEEN_V1";
+  function ihRLUser() {
+    try { const u = typeof getTrackerUserKey === "function" ? String(getTrackerUserKey() || "") : ""; return /^[a-zA-Z0-9_-]{8,120}$/.test(u) ? u : ""; } catch (_e) { return ""; }
+  }
   function ihRLEligible() {
-    try {
-      return !!CLD.tok && localStorage.getItem("IH_LEARNER_REMOTE") !== "0" && typeof WORKER_BASE_URL !== "undefined" && !!WORKER_BASE_URL;
-    } catch (_e) { return false; }
+    try { return localStorage.getItem("IH_LEARNER_REMOTE") !== "0" && typeof WORKER_BASE_URL !== "undefined" && !!WORKER_BASE_URL && !!ihRLUser(); } catch (_e) { return false; }
   }
   function ihRLOn() {
-    try {
-      if (!ihRLEligible() || typeof ihWorkerCaps !== "function") return false;
-      const c = ihWorkerCaps();
-      return !!(c && c.learner);
-    } catch (_e) { return false; }
+    if (!ihRLEligible()) return false;
+    try { const c = typeof ihWorkerCaps === "function" ? ihWorkerCaps() : null; return !!(c && c.learnSync); } catch (_e) { return false; }
   }
-  async function ihRLReq(method, path, body, extra) {
-    const ctrl = new AbortController;
-    let timedOut = false;
-    const tm = setTimeout(() => { timedOut = true; ctrl.abort(); }, 20000);
-    let r;
+  function ihRLUrl(sub, qs) { return WORKER_BASE_URL.replace(/\/+$/, "") + "/learn-sync/v1/" + sub + "?user=" + encodeURIComponent(ihRLUser()) + (qs ? "&" + qs : ""); }
+  async function ihRLReq(method, sub, qs, body) {
+    const ctrl = new AbortController, tm = setTimeout(() => ctrl.abort(), 20000);
     try {
-      r = await fetch(WORKER_BASE_URL + path, {
-        method: method,
-        headers: Object.assign({}, typeof CLD.tok === "string" && CLD.tok.trim() ? { Authorization: "Bearer " + CLD.tok } : {}, extra || {}),
-        body: body,
-        signal: ctrl.signal,
-        cache: "no-store"
-      });
+      const r = await fetch(ihRLUrl(sub, qs), { method: method, headers: body ? { "Content-Type": "text/plain" } : {}, body: body, signal: ctrl.signal, cache: "no-store" });
+      const j = await r.json().catch(() => null);
+      if (!r.ok || !j || j.ok === false) throw new Error(method + " " + sub + " HTTP " + r.status + (j && j.error ? " " + j.error : ""));
+      return j;
     } catch (e) {
-      clearTimeout(tm);
-      if (e && e.name === "AbortError") throw new Error(method + " " + path + (timedOut ? " timed out after 20s" : " was aborted"));
+      if (e && e.name === "AbortError") throw new Error(method + " " + sub + " timed out after 20s");
       throw e;
-    }
-    return {
-      status: r.status, ok: r.ok, body: r.body,
-      json: async function () { try { if (timedOut) throw new Error(method + " " + path + " timed out after 20s"); return await r.json(); } finally { clearTimeout(tm); } },
-      text: async function () { try { if (timedOut) throw new Error(method + " " + path + " timed out after 20s"); return await r.text(); } finally { clearTimeout(tm); } }
-    };
+    } finally { clearTimeout(tm); }
   }
-  function ihRLApply(st) {
-    if (!st || st.ok === false) return false;
-    if (st.unchanged) { ihRL.st = "up to date · v" + ihRL.version; return true; }
-    const ver = Number(st.version);
-    if (st.ready !== true || !Number.isFinite(ver) || ver < ihRL.version) return false;
-    const tm = {}, src = st.thresholdMultipliers && typeof st.thresholdMultipliers === "object" ? st.thresholdMultipliers : {};
-    Object.keys(src).forEach(function (k) {
-      const v = Number(src[k]);
-      if (Number.isFinite(v) && v >= IH_AL_THRESHOLD_MULT_MIN - 1e-9 && v <= IH_AL_THRESHOLD_MULT_MAX + 1e-9) tm[k] = v;
-    });
-    g_ihAL.thresholdMultipliers = Object.assign({}, IH_AL_HARDCODED_DEFAULTS.thresholdMultipliers || {}, tm);
-    if (st.projectionModels && typeof st.projectionModels === "object") g_ihAL.models = Object.assign({}, IH_AL_HARDCODED_DEFAULTS.projectionModels || {}, st.projectionModels);
-    if (Array.isArray(st.changes)) g_ihAL.changes = st.changes.slice(-IH_AL_MAX_CHANGE_LOG);
-    if (Array.isArray(st.canaries)) g_ihAL.canaries = st.canaries.slice(-200);
-    if (st.lastTrainingAt) g_ihAL.lastTrainingAt = st.lastTrainingAt;
-    if (Number.isFinite(Number(st.lastTrainingBatchCount))) g_ihAL.lastTrainingBatchCount = Number(st.lastTrainingBatchCount);
-    if (Number.isFinite(Number(st.lastTrainingSettledKeys))) g_ihAL.lastTrainingSettledKeys = Number(st.lastTrainingSettledKeys);
-    if (st.lastTrainingSummary && typeof st.lastTrainingSummary === "object") g_ihAL.lastTrainingSummary = st.lastTrainingSummary;
-    g_ihAL.lastNotice = "Worker learner v" + ver + " applied.";
-    ihRL.version = ver;
-    ihRL.st = "applied v" + ver + " · " + (new Date).toLocaleTimeString();
-    try { ihALInvalidateCaches(true); } catch (_e) {}
-    try { ihALSaveMeta(); } catch (_e) {}
-    try { ihALNotify(); } catch (_e) {}
-    return true;
-  }
-  async function ihRLPull(force) {
-    if (!ihRLOn() || ihRL.busy) return false;
-    ihRL.busy = true;
-    try {
-      const r = await ihRLReq("GET", "/ih/learn/state" + (!force && ihRL.version > 0 ? "?since=" + ihRL.version : ""));
-      if (!r.ok) { ihRL.st = "state HTTP " + r.status; return false; }
-      return ihRLApply(await r.json());
-    } catch (e) {
-      ihRL.st = "state error: " + String(e && e.message || e).slice(0, 80);
-      return false;
-    } finally { ihRL.busy = false; }
-  }
+  function ihRLSeen() { try { return JSON.parse(localStorage.getItem(IH_RL_SEEN_KEY) || "{}") || {}; } catch (_e) { return {}; } }
+  function ihRLSeenSave(m) { try { localStorage.setItem(IH_RL_SEEN_KEY, JSON.stringify(m)); } catch (_e) {} }
   function ihRLQueue(batch) {
     if (!batch || !batch.id || !ihRLEligible()) return;
     ihRL.q.set(String(batch.id), { b: batch, n: ++ihRL.seq });
-    if (ihRL.q.size > 200) ihRL.q.delete(ihRL.q.keys().next().value);
+    if (ihRL.q.size > 400) ihRL.q.delete(ihRL.q.keys().next().value);
     if (!ihRL.timer) ihRL.timer = setTimeout(ihRLFlush, 4000 + ihRL.backoff);
   }
   function ihRLPrep(b) {
@@ -28028,47 +27995,98 @@ function bindMulti() {
     ihRL.timer = null;
     if (!ihRL.q.size) return true;
     if (!ihRLOn()) { ihRL.timer = setTimeout(ihRLFlush, 60000); return false; }
-    const sent = [];
+    const sent = [], parts = [];
     let bytes = 0;
-    const parts = [];
     for (const [id, e] of ihRL.q) {
-      const s = JSON.stringify(ihRLPrep(e.b));
-      if (sent.length && bytes + s.length > 1500000) break;
-      parts.push(s);
-      sent.push([id, e.n]);
-      bytes += s.length;
+      let s; try { s = JSON.stringify(ihRLPrep(e.b)); } catch (_s) { ihRL.q.delete(id); continue; }
+      if (sent.length && bytes + s.length > 1400000) break;
+      parts.push(s); sent.push([id, e.n]); bytes += s.length;
       if (sent.length >= 10) break;
     }
+    if (!parts.length) return true;
     try {
-      const r = await ihRLReq("POST", "/ih/learn/batch", '{"v":1,"batches":[' + parts.join(",") + "]}", { "Content-Type": "application/json" });
-      if (!r.ok) throw new Error("HTTP " + r.status);
-      sent.forEach(function (p) {
-        const cur = ihRL.q.get(p[0]);
-        if (cur && cur.n === p[1]) ihRL.q.delete(p[0]);
-      });
+      const j = await ihRLReq("POST", "batches", "", '{"rows":[' + parts.join(",") + "]}");
+      sent.forEach(function (p) { const cur = ihRL.q.get(p[0]); if (cur && cur.n === p[1]) ihRL.q.delete(p[0]); });
+      ihRL.uploaded += Number(j.stored) || 0;
       ihRL.backoff = 0;
+      ihRL.st = "synced " + new Date().toLocaleTimeString() + " · " + ihRL.uploaded + " uploaded, " + ihRL.downloaded + " downloaded this session";
       if (ihRL.q.size) ihRL.timer = setTimeout(ihRLFlush, 500);
       return true;
     } catch (e) {
       ihRL.backoff = Math.min(300000, (ihRL.backoff || 5000) * 2);
-      ihRL.st = "upload retry: " + String(e && e.message || e).slice(0, 60);
+      ihRL.st = "upload retry: " + String(e && e.message || e).slice(0, 80);
       ihRL.timer = setTimeout(ihRLFlush, ihRL.backoff);
       return false;
     }
   }
+  /* Upload everything still waiting; used by the whole-slate run before its browser closes. */
+  async function ihRLDrain(maxMs) {
+    const t0 = Date.now();
+    while (ihRL.q.size && Date.now() - t0 < (maxMs || 60000)) {
+      if (ihRL.timer) { clearTimeout(ihRL.timer); ihRL.timer = null; }
+      const okFlush = await ihRLFlush();
+      if (!okFlush) { if (ihRL.timer) { clearTimeout(ihRL.timer); ihRL.timer = null; } await new Promise((r) => setTimeout(r, 3000)); }
+    }
+    return { left: ihRL.q.size, uploaded: ihRL.uploaded, st: ihRL.st };
+  }
+  /* Download the records this device does not have yet, and the ones written again since it last read them.
+     opts.sinceMs: only records written after that time (the whole-slate run reads recent ones only). */
+  async function ihRLPull(force, opts) {
+    if (!ihRLOn() || ihRL.busy) return false;
+    if (!force && Date.now() - ihRL.pulledAt < 10 * 60000) return false;
+    ihRL.busy = true; ihRL.pulledAt = Date.now();
+    try {
+      await ihALInit();
+      const list = await ihRLReq("GET", "batches", "list=1&meta=1");
+      const ids = Array.isArray(list.ids) ? list.ids : [], up = list.up || {}, seen = ihRLSeen();
+      const have = new Map(g_ihAL.batches.map((b) => [b && b.id, b])), since = Number(opts && opts.sinceMs) || 0;
+      /* records deleted on another device go here too */
+      const tombs = (Array.isArray(list.tombs) ? list.tombs : []).filter((id) => have.has(id));
+      if (tombs.length) { try { await ihALDeleteBatches(tombs, true); } catch (_t) {} }
+      const want = ids.filter((id) => (!since || Number(up[id]) > since) && (!have.has(id) || !(Number(seen[id]) > 0) || Number(up[id]) > Number(seen[id])));
+      const stats = { added: 0, merged: 0, markets: 0, results: 0, bad: 0, cloud: true }, intern = new Map();
+      for (let i = 0; i < want.length; i += 40) {
+        ihRL.st = "downloading " + Math.min(want.length, i + 40) + "/" + want.length + "…";
+        const page = want.slice(i, i + 40);
+        const j = await ihRLReq("GET", "batches", "ids=" + page.map(encodeURIComponent).join(","));
+        (j.rows || []).forEach((row) => { try { ihALMergeIncoming(row, have, intern, null, stats); } catch (_m) { stats.bad++; } });
+        page.forEach((id) => { if (up[id]) seen[id] = up[id]; });
+        await ihALYieldToBrowser();
+      }
+      /* local records the server has never had (made before this sync existed, or while offline) go up once */
+      const onServer = new Set(ids);
+      g_ihAL.batches.forEach((b) => { if (b && b.id && !onServer.has(b.id) && !seen["up:" + b.id]) { ihRLQueue(b); seen["up:" + b.id] = 1; } });
+      const keep = {}; ids.forEach((id) => { if (seen[id]) keep[id] = seen[id]; }); g_ihAL.batches.forEach((b) => { if (b && seen["up:" + b.id]) keep["up:" + b.id] = 1; });
+      ihRLSeenSave(keep);
+      ihRL.downloaded += stats.added + stats.merged;
+      if (stats.added || stats.merged) ihALAfterMerge(stats, "Worker learner records");
+      ihRL.st = "synced " + new Date().toLocaleTimeString() + " · " + ids.length + " records on the worker · " + ihRL.downloaded + " downloaded, " + ihRL.uploaded + " uploaded this session";
+      return { listed: ids.length, wanted: want.length, added: stats.added, merged: stats.merged, results: stats.results };
+    } catch (e) {
+      ihRL.st = "download error: " + String(e && e.message || e).slice(0, 80);
+      return false;
+    } finally { ihRL.busy = false; try { ihALNotify(); } catch (_n) {} }
+  }
+  async function ihRLTomb(ids) {
+    if (!ids || !ids.length || !ihRLEligible()) return;
+    for (let i = 0; i < ids.length; i += 200) { try { await ihRLReq("POST", "delete", "", JSON.stringify({ ids: ids.slice(i, i + 200) })); } catch (_e) {} }
+  }
   function ihRLStart() {
     if (ihRL.started) return;
     ihRL.started = true;
+    if (window.IH_SHADOW) return; /* the whole-slate run pulls and drains on its own schedule */
     setInterval(function () { if (!document.hidden) ihRLPull(false); }, 120000);
     document.addEventListener("visibilitychange", function () { if (!document.hidden) ihRLPull(false); else if (ihRL.q.size && ihRLOn()) ihRLFlush(); });
-    setTimeout(function () { ihRLPull(true); }, 3000);
+    setTimeout(function () { ihRLPull(true); }, 6000);
   }
   setTimeout(ihRLStart, 12000);
   window.ihRemoteLearner = {
     on: ihRLOn,
-    pull: function () { return ihRLPull(true); },
+    pull: function (opts) { return ihRLPull(true, opts); },
     flush: ihRLFlush,
-    status: function () { return { on: ihRLOn(), version: ihRL.version, queued: ihRL.q.size, st: ihRL.st }; }
+    drain: ihRLDrain,
+    status: function () { return { on: ihRLOn(), queued: ihRL.q.size, uploaded: ihRL.uploaded, downloaded: ihRL.downloaded, st: ihRL.st }; },
+    test: { save: function (b) { g_ihAL.batches.push(b); return ihALSaveBatch(b); }, del: function (ids) { return ihALDeleteBatches(ids); } } /* tests/learn-sync-page.test.mjs */
   };
   
   function ihALBuildCodeSnippet() {
@@ -28154,7 +28172,7 @@ function bindMulti() {
       <section class="ihal-card"><div class="ihal-card-head"><div><div class="ihal-card-title">Recent prediction ledger</div><div class="ihal-card-sub">Results are reconciled automatically. Unresolved outcomes remain ungraded and are excluded from training until verified.</div></div></div><div class="ihal-tablewrap"><table><thead><tr><th>Game / league</th><th>Market / line</th><th>Captured prediction</th><th>Result / gate detail</th><th>Actual</th><th>Settlement</th></tr></thead><tbody>${recentHtml}</tbody></table></div></section>
       <details class="ihal-card"><summary class="ihal-card-head" style="cursor:pointer;list-style:none"><div><div class="ihal-card-title">Complete runtime tunable inventory (${tunables.length} registered values)</div><div class="ihal-card-sub">Baseline and currently resolved registry values. The runtime Guard multipliers and learned corrections are displayed above and below separately.</div></div><span>＋</span></summary><div class="ihal-tablewrap"><table><thead><tr><th>Parameter</th><th>Registered value</th><th>Resolved default</th><th>Scope</th><th>Min / max</th></tr></thead><tbody>${configRows}</tbody></table></div></details>
       <section class="ihal-card"><div class="ihal-card-head"><div><div class="ihal-card-title">Hard-code export / current Guard state</div><div class="ihal-card-sub">Copies the runtime multipliers and validated market correction maps. Keep using the learner; hard-coding is a durable snapshot, not a substitute for ongoing settlement.</div></div></div><div class="ihal-card-body"><textarea id="ihALCodeOutput" class="ihal-textarea" spellcheck="false">${ihALEscape(ihALBuildCodeSnippet())}</textarea><div class="ihal-small" style="margin-top:8px">For safety, the snippet is not injected into the main HTML automatically. Review the audit evidence and paste the values into the single IH_AL_HARDCODED_DEFAULTS object in this file when ready.</div></div></section>
-      <div class="ihal-footer" style="margin-bottom:10px">${ihRLOn() ? "<b>Worker learner:</b> " + ihALEscape(ihRL.st) + " · " + ihRL.q.size + " upload(s) queued<br>" : ""}<b>Cloud backup:</b> ${ihALEscape(ihCloud.st)}${CLD.url ? " · " + Object.keys(ihCloudDirty()).length + " week-file(s) waiting to upload" : ""}<br></div>
+      <div class="ihal-footer" style="margin-bottom:10px">${"<b>Worker learner records:</b> " + ihALEscape(ihRLOn() ? ihRL.st : "waiting for the worker") + (ihRL.q.size ? " · " + ihRL.q.size + " upload(s) queued" : "") + "<br>"}<b>Cloud backup:</b> ${ihALEscape(ihCloud.st)}${CLD.url ? " · " + Object.keys(ihCloudDirty()).length + " week-file(s) waiting to upload" : ""}<br></div>
       <div class="ihal-footer"><b>Important persistence boundary:</b> this learner uses a separate IndexedDB database on this website origin, so clearing the prediction tracker inside the app will not erase the learner’s history. Clearing Safari website data, deleting the app’s site storage, or opening a different origin can still remove local browser data. Use <b>Export full brain</b> backups. No browser-only script can guarantee that data survives a deliberate browser storage wipe without a server/cloud database.</div>
     </div>`;
   }
@@ -28607,7 +28625,9 @@ function bindMulti() {
          
         const ln = ihALNum(m.line), av = ihALNum(m.actualValue), sd = String(m.side).toUpperCase();
         if (ln != null && av != null && (sd === "OVER" || sd === "UNDER") && av !== ln) { const exp = (sd === "OVER") === (av > ln) ? "WIN" : "LOSS"; if (exp !== String(m.result).toUpperCase()) diag.push("GRADING MISMATCH " + b.teamAName + " v " + b.teamBName + " " + m.marketKey + ": " + sd + " " + ln + " actual " + av + " stored " + m.result); }
-        if (Number.isFinite(Number(m.edge)) && (sd === "OVER" || sd === "UNDER") && ((Number(m.edge) > 0) !== (sd === "OVER")) && Number(m.edge) !== 0 && !m.appliedCorrection) diag.push("EDGE/SIDE CONTRADICTION " + b.teamAName + " v " + b.teamBName + " " + m.marketKey + " edge " + m.edge + " side " + sd);
+        /* IH-EVIDENCE-SIDE-V1: the saved edge points toward the picked side, so only a negative edge (projection on the
+           other side of the line) disagrees with the side; a positive edge on an Under is normal, not a contradiction */
+        if (Number.isFinite(Number(m.edge)) && (sd === "OVER" || sd === "UNDER") && Number(m.edge) < 0 && !m.appliedCorrection) diag.push("EDGE/SIDE CONTRADICTION " + b.teamAName + " v " + b.teamBName + " " + m.marketKey + " edge " + m.edge + " side " + sd);
         if (i % 300 === 299) { ihBr.run.done = i + 1; await ihALYieldToBrowser(); }
       }
        
@@ -29032,6 +29052,14 @@ function bindMulti() {
       store.factDiagnostics=Object.assign({},store.factDiagnostics||{}, {recoveryStatus:cp.status.toUpperCase(),recoveryProcessed:cp.processed,recoveryTotal:cp.sourceRecords,recoveryPending:cp.pending,
         recoveryPercent:cp.sourceRecords?Math.min(100,Math.floor(100*cp.processed/cp.sourceRecords)):0,recoveryCompletedAt:cp.completedAt||null,ledgerGamesAdded:cp.recoveredGames||0,marginBlockedRecords:cp.marginBlockedRecords||0,excluded:cp.excluded||0,exclusionReasons:cp.exclusionReasons||{}});
       const persist=await histStoreWrite(store);store.factDiagnostics.backfillPersistence=persist; await kvSet(HIST_RECOVERY_KEY,cp);
+      }
+      /* IH-RECOVERY-DONE-V1 (20 Dec 2026): with nothing left to process the run used to publish status "running" and
+         leave the saved diagnostics at "RUNNING 99% (144/144)" for ever. Nothing pending = complete. */
+      if(!pending.length){
+        cp.processed=batches.filter((x)=>x&&processed.get(histBatchId(x))===histBatchKey(x)).length;cp.pending=Math.max(0,batches.length-cp.processed);
+        cp.status=cp.pending===0?"complete":"partial"; if(cp.pending===0&&!cp.completedAt) cp.completedAt=nowMs();
+        try{ const st2=histStoreRead(); const fd=st2&&st2.factDiagnostics; if(fd&&String(fd.recoveryStatus||"").toUpperCase()==="RUNNING"){ st2.factDiagnostics=Object.assign({},fd,{recoveryStatus:cp.status.toUpperCase(),recoveryProcessed:cp.processed,recoveryTotal:batches.length,recoveryPending:cp.pending,recoveryPercent:batches.length?Math.min(100,Math.floor(100*cp.processed/batches.length)):100,recoveryCompletedAt:cp.completedAt||null}); await histStoreWrite(st2); FB=null; } }catch(_fd){}
+        await kvSet(HIST_RECOVERY_KEY,cp);
       }
       window.__ihOmegaHistoricalRecoveryState=histRecoverySummary(cp);
       if(pending.length){ FB=null; try { loadFacts(true); } catch (_e) {} }
@@ -30694,7 +30722,7 @@ return L.join("\n");
     body += row("Margin-gate overrides live", mrules.length); body += row("Policy (memory + traps)", chip(S.cfg.status || "OFF", S.cfg.status === "ARMED")); body += row("Probability calibration", S.calibFit && S.calibFit.active ? chip("ACTIVE", true) : chip("OFF", false));
      
     const R = rejectedLab();
-    body += '<div class="muted" style="margin:10px 0 4px"><b>4 · Learning from NO PLAY and rejected games</b> (each blocked pick graded against the real result · ' + R.gradedRows + ' graded so far · ' + R.ungradable + ' rows have no line/side captured and cannot be graded)</div>';
+    body += '<div class="muted" style="margin:10px 0 4px"><b>4 · Learning from NO PLAY and rejected games</b> (each blocked pick graded against the real result · ' + R.gradedRows + ' graded so far · ' + (Number(R.unverifiedRows) || 0) + ' blocked rows still lack a verified date, identity, competition or result and wait)</div>';
     R.rows.forEach((r) => { body += row(esc(r.cls.replace(/_/g, " ")) + ' <span class="tag ' + (r.status === "CANDIDATE" ? "PROVEN" : "KEEP") + '">' + r.status + "</span>", r.all.n + " graded · blocked side hit " + pc(r.all.hit) + " · ROI@1.85 " + (r.all.roi == null ? "–" : (r.all.roi * 100).toFixed(1) + "%") + "<br><span class='muted'>later 40%: " + ((r.hold && r.hold.n) || 0) + " games, " + pc(r.hold && r.hold.hit) + " (95% low " + pc(r.hold && r.hold.low) + ") · " + esc(r.note) + "</span>"); });
     if (R.pockets.length) body += row("Strongest blocked pockets (n≥30, observation only)", R.pockets.map((p) => esc(p.key) + " " + p.s.w + "/" + p.s.n + " · low " + pc(p.s.low)).join("<br>"));
     body += '<div class="muted">Safety/data blocks are shown for evidence but are never auto-loosened. Margin and threshold blocks have their own holdout labs above and below.</div>';
@@ -30913,7 +30941,7 @@ return L.join("\n");
     t(Math.abs(unitsFor("WIN", 1.9) - 0.9) < 1e-9 && unitsFor("LOSS") === -1 && unitsFor("PUSH") === 0, "units");
     return f;
   }
-  window.ihOmega = { version: VERSION, state: () => S, learnerReport: ihLearnerChangeReport, run: runJob, recoverHistory: recoverHistoricalLedger, recoveryState: () => window.__ihOmegaHistoricalRecoveryState || null, tick, render, calibrate, refitCalibration, catchUpSettle, storageGuard, selfTest, hardcodePack, coreWeight, coreWindowMode: (league, market) => coreWeight("window", "blend", league, market), coreRecencyDecay: (league, market) => coreWeight("recency", 1, league, market), onCapture, memPredict, resolveTeam, labRows, checkEra, dnaSnapshot, showInfo, closeInfo, rememberSection: (key, isOpen) => { sectionOpen[String(key)] = !!isOpen; }, setLevel: (n) => { S.level = clamp(Number(n) || 1, 1, 3); log("Autopilot level set to " + S.level + "."); saveNow(); refreshUi(); }, _internals: { Walk, evalTheta, loadFacts, fixtureUt, runLab, runCoreLab, coreProj, runNow: function () { return runJob(true); }, watchdog, playRows, histEventRow, histBatchKey } };
+  window.ihOmega = { version: VERSION, state: () => S, learnerReport: ihLearnerChangeReport, run: runJob, recoverHistory: recoverHistoricalLedger, recoveryState: () => window.__ihOmegaHistoricalRecoveryState || null, tick, render, calibrate, refitCalibration, catchUpSettle, storageGuard, selfTest, hardcodePack, coreWeight, coreWindowMode: (league, market) => coreWeight("window", "blend", league, market), coreRecencyDecay: (league, market) => coreWeight("recency", 1, league, market), onCapture, memPredict, resolveTeam, labRows, checkEra, dnaSnapshot, showInfo, closeInfo, rememberSection: (key, isOpen) => { sectionOpen[String(key)] = !!isOpen; }, setLevel: (n) => { const lv = clamp(Number(n) || 1, 1, 3); if (lv === S.level) return; S.level = lv; log("Autopilot level set to " + S.level + "."); saveNow(); refreshUi(); }, /* only a real change is logged (it was logged on every page load) */ _internals: { Walk, evalTheta, loadFacts, fixtureUt, runLab, runCoreLab, coreProj, runNow: function () { return runJob(true); }, watchdog, playRows, histEventRow, histBatchKey } };
 
    
   (function boot() {
@@ -33279,7 +33307,8 @@ reason: ""
       /* IH-LEARN-CAPTURE-V1 (19 Dec 2026, owner: "make sure all the engines are saving all no played also just like
          basketball"): the learner's capture hook wrapped a buildResultRows function this page does not have, so no run
          reached the learner. Every prediction, NO PLAY included, is now captured here. */
-      try { if (typeof window.ihALCapturePredictionBatch === "function") window.ihALCapturePredictionBatch({ finalPicks: out.picks, finalLines: inp.lines, league: league, fixtureMeta: fm }); } catch (_capErr) {}
+      /* IH-LEARN-SYNC-V1: the whole-slate run's check replay (same match, same inputs) is not a second prediction */
+      try { if (typeof window.ihALCapturePredictionBatch === "function" && !window.__ihFastVerifySnap) window.ihALCapturePredictionBatch({ finalPicks: out.picks, finalLines: inp.lines, league: league, fixtureMeta: fm }); } catch (_capErr) {}
       renderResults(out.picks, fixture, out.model);
       const plays = out.picks.filter(function (p) { return !!p.confidence && p.trackable !== false && p.marketKey !== "winner_total"; });
       let tracked = 0;
@@ -34993,6 +35022,7 @@ window.ihEvPromotions = {
         projection: num(m.projection),
         baseProjection: num(m.baseProjection != null ? m.baseProjection : m.projection),
         edge: num(m.edge),
+        baseThreshold: num(m.baseThreshold != null ? m.baseThreshold : m.thresholdUsed),
         winProbability: num(m.winProbability),
         confidence: String(m.confidence || "UNRATED").toUpperCase(),
         odds: num(m.odds),
@@ -35314,13 +35344,19 @@ window.ihEvPromotions = {
     if (r.line === null || r.actual === null || r.edge === null || r.edge === 0) return null;
     if (TOTAL_MARKETS.indexOf(r.market) < 0) return null;
     if (r.actual === r.line) return "PUSH";
-    var over = r.edge > 0;
+    /* IH-EVIDENCE-SIDE-V1 (20 Dec 2026): ice hockey saves the edge toward the side it picked (Under 5.5 with a 4.9
+       projection has edge +0.6), so the edge's sign is not Over/Under. Every Under was graded as an Over. The side
+       now comes from the record; only a record without one falls back to the sign. */
+    var sd = String(r.side || "").toUpperCase();
+    var over = sd === "OVER" ? true : sd === "UNDER" ? false : r.edge > 0;
     return (over === (r.actual > r.line)) ? "WIN" : "LOSS";
   }
 
-  var THRESHOLD_GRID = [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8, 9, 10, 12];
+  /* goals, not basketball points: hockey edges are tenths of a goal (the old 0.5-12 grid had three usable steps) */
+  var THRESHOLD_GRID = [0, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.5, 0.6, 0.7, 0.8, 1, 1.25, 1.5, 2];
   var REFERENCE_ODDS = 1.50; /* GFX-32: the ice hockey price floor; only used when a real price is missing, and labelled */
   var REFERENCE_BE = 1 / REFERENCE_ODDS;
+  var REF_LABEL = "1.50";
 
   function policyStats(rows, t) {
     var w = 0, l = 0, p = 0, profit = 0, priced = 0, perEv = {};
@@ -35349,7 +35385,9 @@ window.ihEvPromotions = {
     if (nEvents < TIERS.research) { res.reasons.push("needs >= " + TIERS.research + " settled events with line, edge and actual (has " + nEvents + ")"); return res; }
     var split = chronoSplit(usable);
     var minPlays = Math.max(25, Math.floor(split.train.length * 0.05));
-    var trainCurve = THRESHOLD_GRID.map(function (t) { var s = policyStats(split.train, t); return { t: t, n: s.n, hitRate: round(s.hitRate, 4), roi: round(s.roi, 4), pricedShare: round(s.pricedShare, 3) }; });
+    var GRID = opts.grid || THRESHOLD_GRID;
+    if (opts.experiment) res.experiment = opts.experiment;
+    var trainCurve = GRID.map(function (t) { var s = policyStats(split.train, t); return { t: t, n: s.n, hitRate: round(s.hitRate, 4), roi: round(s.roi, 4), pricedShare: round(s.pricedShare, 3) }; });
     res.trainCurve = trainCurve;
     var feasible = trainCurve.filter(function (c) { return c.n >= minPlays && isFinite(c.roi); });
     if (!feasible.length) { res.status = PROMOTION.REJECTED; res.reasons.push("no threshold produced enough training plays"); return res; }
@@ -35371,13 +35409,31 @@ window.ihEvPromotions = {
     var family = feasible.length;
     var vbStrict = clusteredBootstrap(v.perEventReturns, { seed: scopeLabel + "|thr|val|strict|" + chosen, alpha: ALPHA / family });
     res.validation.roiStrictLower = round(vbStrict.lo, 4);
-    if (res.priceBasis === "REFERENCE_1.50_ONLY") res.reasons.push("no captured prices: ROI uses the 1.50 floor price as a reference and cannot prove real profitability");
+    if (res.priceBasis !== "ACTUAL_PRICES") res.reasons.push("records without a captured price are valued at the 1.50 floor price (no priced pick is ever played below it)");
     if (v.n < 20) { res.status = PROMOTION.PROMISING; res.reasons.push("too few validation plays (" + v.n + ")"); }
     else if (!(vbStrict.lo > 0)) { res.status = res.validation.roi > 0 ? PROMOTION.PROMISING : PROMOTION.REJECTED; res.reasons.push("validation ROI lower bound not above zero after correcting for " + family + " thresholds tried"); }
     else if (!(f.n >= 15 && f.roi > 0)) { res.status = PROMOTION.PROMISING; res.reasons.push("forward period not yet confirming"); }
     else if (nEvents < TIERS.validation) { res.status = PROMOTION.PROMISING; res.reasons.push("passed every statistical test but the scope has " + nEvents + " settled events; VALIDATED needs >= " + TIERS.validation); }
-    else { res.status = res.priceBasis === "ACTUAL_PRICES" ? PROMOTION.VALIDATED : PROMOTION.PROMISING; res.reasons.push(res.priceBasis === "ACTUAL_PRICES" ? "profitable on unseen validation and forward games at actual prices" : "profitable at the reference price only; needs real captured prices before promotion"); }
+    /* IH-EVIDENCE-POOLED-V1 (20 Dec 2026): a record without a captured price is valued at the 1.50 floor price, the
+       lowest price any priced pick is played at, so a policy profitable at 1.50 is profitable at the real price; such
+       a result may now be promoted (it used to stop at PROMISING forever). */
+    else { res.status = PROMOTION.VALIDATED; res.reasons.push(res.priceBasis === "ACTUAL_PRICES" ? "profitable on unseen validation and forward games at actual prices" : "profitable on unseen validation and forward games, valuing unpriced records at the 1.50 floor price"); }
     return res;
+  }
+
+  /* IH-EVIDENCE-POOLED-V1: a single league x market scope rarely reaches the settled games research needs, so this test
+     pools every league of one market on a scale-free rule: play when |edge| >= m x that league's own threshold (the
+     base threshold the live engine used for the pick). Same chronological train / validation / forward split, same
+     corrected lower bound, same forward check, same 150-game floor; only the sample is larger. A league's own
+     threshold promotion, when it has one, always takes precedence. */
+  var SLIM_VERSION = 2;
+  var MULT_GRID = [0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.75, 2, 2.5];
+  function relRows(rows) {
+    return rows.filter(function (r) { return r.thrRef > 0 && r.edge !== null; }).map(function (r) { return Object.assign({}, r, { edge: r.edge / r.thrRef }); });
+  }
+  function thresholdMultExperiment(rows, scopeLabel, opts) {
+    opts = opts || {};
+    return thresholdExperiment(relRows(rows), scopeLabel, { currentThreshold: opts.currentMultiplier == null ? 1 : opts.currentMultiplier, grid: MULT_GRID, experiment: "edge_threshold_mult" });
   }
 
   /* ------------------------------------------------------------------ calibration & grades */
@@ -35585,6 +35641,7 @@ window.ihEvPromotions = {
       if (series && series[mk]) keep[mk] = series[mk];
     });
     return {
+      slimV: SLIM_VERSION,
       id: b.id || null, league: b.league || null, eventId: b.eventId || null, eventIdVerified: !!b.eventIdVerified,
       eventKey: b.eventKey || null, eventDateMs: num(b.eventDateMs), capturedAtMs: num(b.capturedAtMs),
       competitionId: competitionOf(b), teamAName: b.teamAName || null, teamBName: b.teamBName || null,
@@ -35595,7 +35652,7 @@ window.ihEvPromotions = {
       markets: b.markets.filter(Boolean).map(function (m) {
         return {
           marketKey: m.marketKey, line: num(m.line), projection: num(m.projection), baseProjection: num(m.baseProjection),
-          edge: num(m.edge), side: m.side || null, pick: m.pick || null, originalPick: m.originalPick || null,
+          edge: num(m.edge), baseThreshold: num(m.baseThreshold != null ? m.baseThreshold : m.thresholdUsed), side: m.side || null, pick: m.pick || null, originalPick: m.originalPick || null,
           decision: m.decision || null, reason: m.reason || "", gateClass: m.gateClass || null,
           winProbability: num(m.winProbability), confidence: m.confidence || null, odds: num(m.odds),
           result: m.result || null, actualValue: num(m.actualValue), leagueAllowed: m.leagueAllowed !== false,
@@ -35669,7 +35726,7 @@ window.ihEvPromotions = {
        CANARY/CHAMPION significantly worse on fresh games (CI excludes 0) -> ROLLED_BACK
      Fresh-game monitoring replays every observed game after the promotion, so it does not
      wait for the 20% arm alone. A rolled-back setting cannot return for 30 days. One canary
-     per scope at a time. Thresholds need real captured prices (thresholdExperiment). */
+     per scope at a time. Unpriced records count at the 1.50 floor price (thresholdExperiment). */
   var PROMOTION_POLICY = Object.freeze({ canaryShare: 0.2, canaryMinEvents: 40, rollbackCooldownMs: 30 * 86400000, maxHistory: 12 });
   var PROMOTION_AUTHORITY = "owner order 2026-12-14: proven settings may go live (CANARY then CHAMPION, automatic rollback)";
 
@@ -35691,6 +35748,7 @@ window.ihEvPromotions = {
     var odds = r.odds !== null && r.odds > 1 ? r.odds : REFERENCE_ODDS;
     return o === "WIN" ? odds - 1 : -1;
   }
+  function rowReturnRel(r, m) { return r.thrRef > 0 && r.edge !== null ? rowReturn(Object.assign({}, r, { edge: r.edge / r.thrRef }), m) : 0; }
   function scopeRows(rows, scope) {
     var parts = String(scope).split("|"), lg = parts[0], mk = parts[1];
     return rows.filter(function (r) { return r.market === mk && (lg === "ALL" || r.league === lg); });
@@ -35699,6 +35757,10 @@ window.ihEvPromotions = {
      Negative = candidate better, the convention canaryMonitor expects. */
   function freshDiffs(rows, entry, sinceMs) {
     var fresh = scopeRows(rows, entry.scope).filter(function (r) { return r.eventMs > sinceMs; });
+    if (entry.kind === "thrmult") {
+      var oldM = entry.previous == null ? 1 : Number(entry.previous);
+      return perEvent(fresh.filter(function (r) { return r.settled && r.thrRef > 0 && sideOutcome(r) !== null; }), function (r) { return -rowReturnRel(r, entry.value) + rowReturnRel(r, oldM); });
+    }
     if (entry.kind === "threshold") {
       var oldT = entry.previous == null ? null : Number(entry.previous);
       if (!(oldT >= 0)) return [];
@@ -35712,9 +35774,14 @@ window.ihEvPromotions = {
   }
   function promotionExplain(entry) {
     var ev = entry.evidence || {};
+    if (entry.kind === "thrmult") {
+      return "Edge thresholds for " + String(entry.scope).replace(/^ALL\|/, "every league's ") + " market set to " + entry.value + " x each league's own threshold (was " + (entry.previous == null ? 1 : entry.previous) +
+        " x): validation ROI " + (ev.validationRoi != null ? (ev.validationRoi * 100).toFixed(1) + "%" : "?") + " on " + (ev.validationN || "?") + " unseen plays" + (ev.priceBasis && ev.priceBasis !== "ACTUAL_PRICES" ? " (unpriced plays valued at " + REF_LABEL + ")" : " at real prices") + ", forward ROI " +
+        (ev.forwardRoi != null ? (ev.forwardRoi * 100).toFixed(1) + "%" : "?") + " on " + (ev.forwardN || "?") + " later plays.";
+    }
     if (entry.kind === "threshold") {
       return "Edge threshold for " + entry.scope + " changed " + (entry.previous == null ? "(table)" : entry.previous) + " -> " + entry.value +
-        " goals: validation ROI " + (ev.validationRoi != null ? (ev.validationRoi * 100).toFixed(1) + "%" : "?") + " on " + (ev.validationN || "?") + " unseen plays at real prices, forward ROI " +
+        " goals: validation ROI " + (ev.validationRoi != null ? (ev.validationRoi * 100).toFixed(1) + "%" : "?") + " on " + (ev.validationN || "?") + " unseen plays" + (ev.priceBasis && ev.priceBasis !== "ACTUAL_PRICES" ? " (unpriced plays valued at " + REF_LABEL + ")" : " at real prices") + ", forward ROI " +
         (ev.forwardRoi != null ? (ev.forwardRoi * 100).toFixed(1) + "%" : "?") + ".";
     }
     var c = entry.cfg || {};
@@ -35750,25 +35817,26 @@ window.ihEvPromotions = {
     /* 2. promote newly VALIDATED evidence */
     (experiments || []).forEach(function (ex) {
       if (!ex || ex.status !== PROMOTION.VALIDATED) return;
-      var kind = ex.experiment === "edge_threshold" ? "threshold" : ex.experiment === "projection_blend" ? "projection" : null;
+      var kind = ex.experiment === "edge_threshold" ? "threshold" : ex.experiment === "edge_threshold_mult" ? "thrmult" : ex.experiment === "projection_blend" ? "projection" : null;
       if (!kind) return;
       var key = kind + ":" + ex.scope;
       var e = reg.entries[key];
-      var cand = kind === "threshold" ? ex.chosenThreshold : ex.candidateCfg;
+      var isThr = kind === "threshold" || kind === "thrmult";
+      var cand = isThr ? ex.chosenThreshold : ex.candidateCfg;
       if (cand == null) return;
       if (e && e.state === "CANARY") return;
-      var same = e && (kind === "threshold" ? Number(e.value) === Number(cand) : sameCfg(e.cfg, cand));
+      var same = e && (isThr ? Number(e.value) === Number(cand) : sameCfg(e.cfg, cand));
       if (e && e.state === "CHAMPION" && same) return;
       if (e && e.state === "ROLLED_BACK" && same && now - (e.stateAtMs || 0) < PROMOTION_POLICY.rollbackCooldownMs) return;
       var champion = e && e.state === "CHAMPION";
       var entry = {
         key: key, kind: kind, scope: ex.scope, state: "CANARY", sinceMs: now, stateAtMs: now, canaryShare: PROMOTION_POLICY.canaryShare,
         authority: PROMOTION_AUTHORITY, history: e && e.history ? e.history.slice() : [],
-        evidence: kind === "threshold"
+        evidence: isThr
           ? { events: ex.events, validationN: ex.validation && ex.validation.n, validationRoi: ex.validation && ex.validation.roi, roiStrictLower: ex.validation && ex.validation.roiStrictLower, forwardN: ex.forward && ex.forward.n, forwardRoi: ex.forward && ex.forward.roi, priceBasis: ex.priceBasis }
           : (function () { var best = (ex.validation || []).filter(function (x) { return x.id === ex.candidate; })[0] || {}; return { events: ex.events, valN: best.valN, valDelta: best.valDelta, valCI: best.valCI, pHolm: best.pHolm, forwardN: ex.forward && ex.forward.n, forwardDelta: ex.forward && ex.forward.delta }; })()
       };
-      if (kind === "threshold") { entry.value = Number(cand); entry.previous = champion ? Number(e.value) : (ex.currentThreshold == null ? null : Number(ex.currentThreshold)); }
+      if (isThr) { entry.value = Number(cand); entry.previous = champion ? Number(e.value) : (ex.currentThreshold == null ? (kind === "thrmult" ? 1 : null) : Number(ex.currentThreshold)); }
       else { entry.cfg = cand; entry.previous = champion ? e.cfg : null; }
       entry.explanation = promotionExplain(entry);
       reg.entries[key] = entry;
@@ -35786,7 +35854,7 @@ window.ihEvPromotions = {
     if (e.state === "CHAMPION") return { entry: e, arm: "CHAMPION", cfg: e.cfg, value: e.value };
     var arm = canaryArm(eventKey, e.canaryShare);
     if (arm === "CANARY") return { entry: e, arm: "CANARY", cfg: e.cfg, value: e.value };
-    return e.previous != null ? { entry: e, arm: "CONTROL", cfg: k === "projection" ? e.previous : null, value: k === "threshold" ? e.previous : null } : null;
+    return e.previous != null ? { entry: e, arm: "CONTROL", cfg: k === "projection" ? e.previous : null, value: k === "threshold" || k === "thrmult" ? e.previous : null } : null;
   }
 
   /* ------------------------------------------------------------------ full run */
@@ -35820,6 +35888,15 @@ window.ihEvPromotions = {
       var mk = k.split("|")[1];
       if (TOTAL_MARKETS.indexOf(mk) < 0) return;
       experiments.push(projectionExperiment(byMarket[k], "ALL|" + mk, { baseline: championFor("ALL|" + mk) }));
+    });
+    /* IH-EVIDENCE-POOLED-V1: each record's own threshold reference: the base threshold saved with the pick, else the
+       league table the caller passes */
+    rows.forEach(function (r) { var t = r.baseThreshold > 0 ? r.baseThreshold : num(thresholdOf(r.league, r.market)); r.thrRef = t > 0 ? t : null; });
+    Object.keys(byMarket).sort().forEach(function (k) {
+      var mk = k.split("|")[1];
+      if (TOTAL_MARKETS.indexOf(mk) < 0) return;
+      var mc = prevReg && prevReg.entries["thrmult:ALL|" + mk];
+      experiments.push(thresholdMultExperiment(byMarket[k], "ALL|" + mk, { currentMultiplier: mc && mc.state === "CHAMPION" ? mc.value : 1 }));
     });
     Object.keys(byLeagueMarket).sort().forEach(function (k) {
       var parts = k.split("|"), lg = parts[0], mk = parts[1];
@@ -35906,7 +35983,7 @@ window.ihEvPromotions = {
     coreProjection: coreProjection, recencyBlendMean: recencyBlendMean, deltaReplay: deltaReplay, replayParity: replayParity,
     /* labs */
     chronoSplit: chronoSplit, candidateGrid: candidateGrid, projectionExperiment: projectionExperiment,
-    sideOutcome: sideOutcome, policyStats: policyStats, thresholdExperiment: thresholdExperiment,
+    sideOutcome: sideOutcome, policyStats: policyStats, thresholdExperiment: thresholdExperiment, thresholdMultExperiment: thresholdMultExperiment, MULT_GRID: MULT_GRID, SLIM_VERSION: SLIM_VERSION, REFERENCE_ODDS: REFERENCE_ODDS,
     calibrationLab: calibrationLab, breakEven: breakEven, expectedValue: expectedValue, noVig: noVig,
     categorizeReason: categorizeReason, noPlayLab: noPlayLab,
     forensics: forensics, residualProfile: residualProfile,
