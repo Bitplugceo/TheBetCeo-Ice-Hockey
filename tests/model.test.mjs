@@ -178,5 +178,19 @@ return { srMatchToHockeyEvent, hockeyPeriodGoals };`)();
   ok("a missing period falls back to the feed's regulation score", S.hockeyPeriodGoals(noP3.homeScore).regulation === 3, String(S.hockeyPeriodGoals(noP3.homeScore).regulation));
 }
 
+/* ---- AUDIT3: overtime is sudden death (every OT/shootout game is a one-goal margin); price floor on every priced pick ---- */
+{
+  const sim = M.ihBuildUnifiedFullMarketSimulation({ league: "T", teamAFT: 3.0, teamBFT: 2.6, seedKey: "audit3", teamAName: "A", teamBName: "B" });
+  const reg = sim.samples.margin, fin = sim.samples.winner_margin; let ot = 0, bad = 0, aOt = 0;
+  for (let i = 0; i < reg.length; i++) if (reg[i] === 0) { ot++; if (Math.abs(fin[i]) !== 1) bad++; if (fin[i] === 1) aOt++; }
+  ok("OT/shootout games all end with a one-goal margin", ot > 500 && bad === 0, ot + " OT games, " + bad + " with another margin");
+  ok("the stronger side wins a little more often in OT", aOt / ot > 0.5 && aOt / ot < 0.56, (aOt / ot).toFixed(3));
+  ok("OT goals sample is 0 or 1 only", sim.samples.q4.every((v) => v === 0 || v === 1));
+  const low = M.ihPriceCheck({ confidence: "A", pick: "Over 5.5", winProbability: 0.9, pushProbability: 0, marketPrice: 1.40 });
+  ok("a main-line pick priced 1.40 is NO PLAY (floor 1.50)", low.pick === "NO PLAY", low.pick);
+  const fine = M.ihPriceCheck({ confidence: "A", pick: "Over 5.5", winProbability: 0.7, pushProbability: 0, marketPrice: 1.60 });
+  ok("a pick priced 1.60 the model beats stays a play", fine.pick === "Over 5.5", fine.pick);
+}
+
 console.log("ice hockey model tests: " + pass + " passed, " + fail + " failed");
 if (fail) process.exit(1);

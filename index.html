@@ -1916,14 +1916,7 @@ function ihFixtureStartMs() {
  
  
  
-function ihFetchT(url, opts, ms) {
-  var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-  var t = ctrl ? setTimeout(function () { ctrl.abort(); }, ms || 15000) : null;
-  var o = Object.assign({}, opts || {}); if (ctrl) o.signal = ctrl.signal;
-   
-  return fetch(url, o).catch(function (e) { if (e && e.name === "AbortError") { var te = new Error("SportyBet request timed out (" + Math.round((ms || 15000) / 1000) + "s) - check your connection"); te.ihExpectedNetwork = true; throw te; } throw e; })
-    .finally(function () { if (t) clearTimeout(t); });
-}
+/* AUDIT3: ihFetchT and ihTodayTomorrow live once, in the SportyBet fetch script below (the copies here were never used) */
 
  
 
@@ -1932,13 +1925,6 @@ function ihFetchT(url, opts, ms) {
 
  
  
-function ihTodayTomorrow(e) {
-  var t = Number(e && e.estimateStartTime);
-   
-  if (!Number.isFinite(t) || t <= 0) return false;
-  var now = new Date(), end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 2).getTime();
-  return t >= now.getTime() - 3 * 3600000 && t < end;
-}
 
  
 
@@ -9612,15 +9598,7 @@ async function ihBookmakerJson(url, opts) {
   return ihSportyJson(url, Object.assign({ needData: true }, opts || {}, { callSite: (opts && opts.callSite) || "ihBookmakerJson" }));
 }
 
-function ihBookmakerCompactOutcomes(m) {
-  var arr = m && (m.outcomes || m.outcomeList || m.selections);
-  if (!Array.isArray(arr)) return undefined;
-   
-  return arr.map(function (o) {
-    if (!o || typeof o !== "object") return null;
-    return { id: o.id, desc: o.desc, description: o.description, name: o.name, label: o.label, odds: o.odds, odd: o.odd, price: o.price, decimalOdds: o.decimalOdds, isActive: o.isActive, active: o.active };
-  }).filter(Boolean);
-}
+/* AUDIT3: ihBookmakerCompactOutcomes is defined once, above (it keeps each outcome's status) */
 
 /* GFX-23: the separate fast list reader was removed: Auto Parlay uses ihSportyGetList (quality-aware cache, 429 window) */
 
@@ -25985,7 +25963,6 @@ function bindMulti() {
     
 
 
-  const IH_H2H_TIME_DECAY_HALF_LIFE_DAYS = 730;
   
   
   
@@ -28795,8 +28772,7 @@ function bindMulti() {
   const LS_KEY = "IH_OMEGA_STATE_V1", KV_DB = "IH_OMEGA_DB_V1", KV_STORE = "kv";
   const ALLOW = ["avg", "ihEventStrictlyBeforeCutoff", "ihMergeT6IntoIntegrity", "ihParseEventTimeMs", "ihResolvePredictionCutoffMs", "ihStrictFinite", "ihTeamMemoryEnabled", "ihTmNum", "countLast10Values", "defaultInjuryMeta", "filterEventsAsOf", "forcePickNoPlayWithNote", "getAllowedMarketsForLeague", "getConfidenceRank", "getFixtureSideRole", "getLeagueMarketEligibility", "getLeagueRegulationPeriods", "isRetainedMarketKey", "isVenueSplitLast10Field", "last10SeriesFieldIds", "normalizeAsOfCutoff", "normalizeLeagueKey", "parseGames", "parseMarketLine", "parseMarketRangeMeta", "resolvePredictionAsOf", "runEngine", "setManualSource", "setTeamInputIntegrityTag"];
   const BREAKEVEN = 0.5238, DEFAULT_ODDS = 1.909, MS_H = 3600e3;
-  const SUP = new Set(["ft", "h1", "h2", "q1", "q2", "q3", "q4", "team_a", "team_b", "h1_team_a", "h1_team_b"]);
-  const TOTALS = new Set(["ft", "h1", "h2", "q1", "q2", "q3", "q4"]);
+  const SUP = new Set(["ft", "p1", "team_a", "team_b"]); /* AUDIT3: the ice hockey total markets (1st period included); no basketball keys */
 
    
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -29631,7 +29607,7 @@ function bindMulti() {
     if(n<25)return null;const mTot=sum/n,varTot=Math.max(1,sumSq/n-mTot*mTot);
     return {n,mu:sum/(2*n),muTot:mTot,sdTot:Math.sqrt(varTot),ha:homeN?homeDiff/(2*homeN):0};
   }
-  const MCOMP = { ft: "ft", h1: "h1", h2: "h2", q1: "q1", q2: "q2", q3: "q3", q4: "q4", team_a: "ft", team_b: "ft", h1_team_a: "h1", h1_team_b: "h1", q1_team_a: "q1", q1_team_b: "q1", winner: "ft", handicap: "ft" };
+  const MCOMP = { p1: "q1", ft: "ft", h1: "h1", h2: "h2", q1: "q1", q2: "q2", q3: "q3", q4: "q4", team_a: "ft", team_b: "ft", h1_team_a: "h1", h1_team_b: "h1", q1_team_a: "q1", q1_team_b: "q1", winner: "ft", handicap: "ft" };
    
   function fixtureUt(idA, idB, asOf, competitionId) {
     if(!competitionId)return null;const F=loadFacts(),counts=new Map();
@@ -32835,7 +32811,11 @@ reason: ""
       const price = Number(p && (p.marketPrice > 1 ? p.marketPrice : p.priceDecimal));
       if (!p || !p.confidence || !(price > 1)) return p;
       const cond = Number(p.winProbability) / Math.max(1e-9, 1 - (Number(p.pushProbability) || 0));
-      if (Number.isFinite(cond) && cond < 1 / price && typeof forcePickNoPlayWithNote === "function")
+      /* AUDIT3 (owner: lowest price 1.50 for ice hockey): every priced pick, main line included, must pay 1.50 or more */
+      const floor = typeof IH_BUFFER_MIN_PRICE === "number" ? IH_BUFFER_MIN_PRICE : 1.5;
+      if (price < floor && typeof forcePickNoPlayWithNote === "function")
+        forcePickNoPlayWithNote(p, "Price " + price.toFixed(2) + " is below the " + floor.toFixed(2) + " floor.");
+      else if (Number.isFinite(cond) && cond < 1 / price && typeof forcePickNoPlayWithNote === "function")
         forcePickNoPlayWithNote(p, "Price " + price.toFixed(2) + " needs " + (100 / price).toFixed(1) + "%; model " + (cond * 100).toFixed(1) + "%.");
     } catch (_be) {}
     return p;
@@ -33143,9 +33123,13 @@ reason: ""
       valid++;
       var totals = [pa[0] + pb[0], pa[1] + pb[1], pa[2] + pb[2]];
       var otA = 0, otB = 0, wentOt = aReg === bReg, decidedShootout = false;
+      var soA = 0, soB = 0;
       if (wentOt) {
-        otA = ihUnifiedPoisson(rng, otLambda); otB = ihUnifiedPoisson(rng, otLambda);
-        if (otA === otB) { decidedShootout = true; otA = rng() < 0.5 ? 1 : 0; otB = otA === 1 ? 0 : 1; }
+        /* AUDIT3: overtime is sudden death, so it ends 1-0 or goes to a shootout: the winner's margin is always one goal.
+           Overtime goals arrive at 2 x otLambda in total, split by the two teams' scoring rates; no goal -> shootout 50/50. */
+        var shA = lamA / Math.max(1e-9, lamA + lamB);
+        if (rng() < 1 - Math.exp(-2 * otLambda)) { if (rng() < shA) otA = 1; else otB = 1; }
+        else { decidedShootout = true; if (rng() < 0.5) soA = 1; else soB = 1; }
       }
       samples.team_a.push(aReg); samples.team_b.push(bReg);
       samples.ft.push(aReg + bReg);
@@ -33155,7 +33139,7 @@ reason: ""
       samples.q1_team_a.push(pa[0]); samples.q1_team_b.push(pb[0]);
       samples.hq.push(Math.max(totals[0], totals[1], totals[2]));
       samples.lq.push(Math.min(totals[0], totals[1], totals[2]));
-      var aFinal = aReg + otA, bFinal = bReg + otB;
+      var aFinal = aReg + otA + soA, bFinal = bReg + otB + soB; /* a shootout counts as one goal to the winner, as books settle it */
       samples.margin.push(aReg - bReg);
       samples.winner_margin.push(aFinal - bFinal);
       samples.handicap_margin.push(aReg - bReg);
