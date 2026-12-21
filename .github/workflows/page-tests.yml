@@ -14,10 +14,13 @@ on:
       - "tests/learn-sync-page.test.mjs"
       - "tests/evidence-pooled.test.mjs"
       - "new-worker.js"
+      - "tests/**"
       - ".github/workflows/page-tests.yml"
   pull_request:
     paths:
       - "index.html"
+      - "new-worker.js"
+      - "wrangler.toml"
       - "tests/**"
 
 jobs:
@@ -34,6 +37,9 @@ jobs:
         run: node tests/evidence-pooled.test.mjs
       - name: Worker learner-record store (learn-sync)
         run: node tests/learn-sync.test.mjs
+      # GFX-50: the worker tests also run on every pull request, not only at deploy time on main
+      - name: Worker tests
+        run: node tests/shared-gate.test.mjs && node tests/fast.test.mjs && node tests/usage.test.mjs && node tests/snapshot.test.mjs && node tests/srid.test.mjs && node tests/list-light.test.mjs && node tests/lock.test.mjs
       - name: Install a headless browser for the buffer-line test
         run: npm i --no-save --no-package-lock playwright@1 && npx playwright install --with-deps chromium
       - name: Buffer line

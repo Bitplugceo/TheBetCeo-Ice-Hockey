@@ -17,7 +17,8 @@ if not T:
     print("no Cloudflare token: run skipped"); out(True, ""); sys.exit(0)
 if not A:
     r = call("https://api.cloudflare.com/client/v4/accounts?per_page=50")
-    A = ((r.get("result") or [{}])[0] or {}).get("id", "") if r.get("success") else ""
+    res = (r.get("result") or []) if r.get("success") else []
+    A = res[0].get("id", "") if len(res) == 1 else ""  # GFX-18: same rule as the deploy: exactly one account, else skip
     if not A: print("account unreadable, run skipped:", [e.get("message") for e in r.get("errors") or []]); out(True, ""); sys.exit(0)
 now = dt.datetime.now(dt.timezone.utc)
 r = call("https://api.cloudflare.com/client/v4/graphql", {"query": """query($a:String!,$s:Time!,$u:Time!){viewer{accounts(filter:{accountTag:$a}){

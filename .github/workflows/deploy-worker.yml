@@ -22,6 +22,9 @@ concurrency: { group: ih-deploy, cancel-in-progress: false }
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    env:
+      # GFX-4: one reviewed wrangler version for every step; change it only in a commit that says so.
+      WRANGLER: wrangler@4.176.0
     steps:
       - uses: actions/checkout@v4
 
@@ -81,8 +84,8 @@ jobs:
         run: |
           export CLOUDFLARE_API_TOKEN="$(printf '%s' "$RAW" | tr -d '[:space:]')"
           B="$(sed -n 's/^bucket_name = "\(.*\)"/\1/p' wrangler.toml | head -1)"
-          if npx --yes wrangler@latest r2 bucket list 2>&1 | tee /tmp/r2.txt | grep -q "$B"; then echo "R2 bucket $B exists"; exit 0; fi
-          npx --yes wrangler@latest r2 bucket create "$B"
+          if npx --yes "$WRANGLER" r2 bucket list 2>&1 | tee /tmp/r2.txt | grep -q "$B"; then echo "R2 bucket $B exists"; exit 0; fi
+          npx --yes "$WRANGLER" r2 bucket create "$B"
 
       - name: Deploy to Cloudflare
         id: deploy
@@ -92,7 +95,7 @@ jobs:
         run: |
           export CLOUDFLARE_API_TOKEN="$(printf '%s' "$RAW" | tr -d '[:space:]')"
           set +e +o pipefail
-          npx --yes wrangler@latest deploy --config wrangler.toml 2>&1 | tee /tmp/deploy.txt
+          npx --yes "$WRANGLER" deploy --config wrangler.toml 2>&1 | tee /tmp/deploy.txt
           rc=${PIPESTATUS[0]}
           set -e
           [ "$rc" = 0 ] || exit "$rc"
@@ -111,20 +114,20 @@ jobs:
           ANALYTICS: ${{ secrets.TT_CF_ANALYTICS_TOKEN }}
         run: |
           export CLOUDFLARE_API_TOKEN="$(printf '%s' "$RAW" | tr -d '[:space:]')"
-          put() { if [ -n "$2" ]; then printf '%s' "$2" | npx --yes wrangler@latest secret put "$1" --config wrangler.toml >/dev/null && echo "$1 set"; else echo "::notice::$1 not set in the repo secrets"; fi; }
+          put() { if [ -n "$2" ]; then printf '%s' "$2" | npx --yes "$WRANGLER" secret put "$1" --config wrangler.toml >/dev/null && echo "$1 set"; else echo "::notice::$1 not set in the repo secrets"; fi; }
           put CLOUDBET_API_KEY "$CB_KEY"
           put SPORTSRADAR_API_KEY "$SR_KEY"
           put BB_ADMIN_TOKEN "$BB_ADMIN"
           BB_PIN="$(printf '%s' "$BB_PIN" | tr -d '[:space:]')"
           if [ -z "$BB_PIN" ]; then echo "::warning::no PIN secret found (IH_ENGINE_PIN, BB_ENGINE_PIN, ENGINE_PIN, PIN, ENGINE_LOCK_PIN, LOCK_PIN or APP_PIN): the ice hockey worker has NO lock"; fi
-          if [ -n "$BB_PIN" ]; then case "$BB_PIN" in (*[!0-9]*) echo "::error::BB_ENGINE_PIN must be 4-8 digits"; exit 1;; esac; fi
+          if [ -n "$BB_PIN" ] && ! printf '%s' "$BB_PIN" | grep -Eq '^[0-9]{4,8}$'; then echo "::error::BB_ENGINE_PIN must be 4-8 digits"; exit 1; fi
           put BB_ENGINE_PIN "$BB_PIN"
           # GFX-40: the debug page's "N/100k" badge reads today's requests with a READ-ONLY token
           # (repo secret TT_CF_ANALYTICS_TOKEN: table tennis account, "Account Analytics: Read" only).
           # The deploy token never goes into the worker; without the read-only token the badge says usage_token_not_set.
           ANALYTICS="$(printf '%s' "$ANALYTICS" | tr -d '[:space:]')"
           if [ -n "$ANALYTICS" ]; then put CF_USAGE_TOKEN "$ANALYTICS"
-          else npx --yes wrangler@latest secret delete CF_USAGE_TOKEN --config wrangler.toml >/dev/null 2>&1 <<< "y" && echo "CF_USAGE_TOKEN removed (no TT_CF_ANALYTICS_TOKEN)" || echo "::notice::CF_USAGE_TOKEN not set (add TT_CF_ANALYTICS_TOKEN for the usage badge)"; fi
+          else npx --yes "$WRANGLER" secret delete CF_USAGE_TOKEN --config wrangler.toml >/dev/null 2>&1 <<< "y" && echo "CF_USAGE_TOKEN removed (no TT_CF_ANALYTICS_TOKEN)" || echo "::notice::CF_USAGE_TOKEN not set (add TT_CF_ANALYTICS_TOKEN for the usage badge)"; fi
           put CF_USAGE_ACCOUNT "$CLOUDFLARE_ACCOUNT_ID"
 
       - name: Check the deployed worker
