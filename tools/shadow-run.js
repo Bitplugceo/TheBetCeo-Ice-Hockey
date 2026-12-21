@@ -14,7 +14,7 @@
    Env: IH_ENGINE_PIN (the page PIN; needed to save stats when the worker has a PIN). Used by
    .github/workflows/shadow-run.yml. */
 "use strict";
-const http = require("http"), fs = require("fs"), path = require("path");
+const http = require("http"), fs = require("fs"), path = require("path"), zlib = require("zlib");
 const { chromium } = require("playwright");
 const ROOT = path.join(__dirname, ".."), MAX = Number(process.env.SHADOW_MAX) || 30, DRY = !!process.env.SHADOW_DRY;
 const HORIZON_H = Number(process.env.SHADOW_HORIZON_H) || 12, RESAVE_MS = (Number(process.env.SHADOW_RESAVE_MIN) || 120) * 60e3;
@@ -50,6 +50,21 @@ function serve() {
     const nodeFetch = globalThis.fetch;
     globalThis.fetch = (input, init) => { let u = String(input && input.url ? input.url : input); if (u.indexOf(workerBase + "/") === 0 && u.indexOf("/lock/v1/") < 0) u += (u.includes("?") ? "&" : "?") + "lk=" + encodeURIComponent(lockTok); return nodeFetch(u, init); };
   }
+  /* IH-LEARN-BASE-V1: the learner's base (records within 120 days, learnt settings, learner states) saved by the last
+     run. Without it this browser would learn from the last 4 days only and predict with the starting settings. */
+  const USER = (() => { const m = /const TRACKER_FIXED_USER_KEY = "([^"]+)"/.exec(fs.readFileSync(path.join(ROOT, "index.html"), "utf8")); return m ? m[1] : ""; })();
+  const baseUrl = workerBase + "/evidence/v1/base?user=" + encodeURIComponent(USER);
+  let base = null; const learnBase = { found: false };
+  try {
+    const r = await fetch(baseUrl, { headers: { "X-Engine-User": USER } }); count(baseUrl);
+    if (r.status === 200) { const j = JSON.parse(zlib.gunzipSync(Buffer.from(await r.arrayBuffer())).toString("utf8")); if (j && j.kind === "ih-learner-base" && Array.isArray(j.rows)) { base = j; learnBase.found = true; learnBase.records = j.rows.length; learnBase.savedAt = new Date(Number(j.at) || 0).toISOString(); } }
+    else learnBase.status = r.status;
+  } catch (e) { learnBase.error = String(e && e.message || e).slice(0, 160); }
+  if (base && base.ls && typeof base.ls === "object") {
+    const lsRe = /^(IH_OMEGA_STATE_V1|IH_GOD_AUTONOMY_V1|IH_BRAIN_V2|IH_VERIFIED_TUNINGS|IH_OOS_VALIDATION_RESULTS|IH_CALIBRATION_METRICS|IH_EDGELAB_RELEASE_ALL_V1|IH_EDGELAB_RELEASE_SCOPES_V1|IH_EL_SETTINGS_V1|IH_EL_ALERTED)$/;
+    const ls = {}; Object.keys(base.ls).forEach((k) => { if (lsRe.test(k) && typeof base.ls[k] === "string") ls[k] = base.ls[k]; });
+    await page.addInitScript((m) => { try { Object.keys(m).forEach((k) => localStorage.setItem(k, m[k])); } catch (_e) {} }, ls);
+  }
   /* Sportradar: from Node (a browser page on 127.0.0.1 is refused). GFX-42: when Sportradar refuses this machine
      (403 / Access Denied), that refusal is respected: no detour through the worker's proxy; the run stops early. */
   const sr = { direct: 0, proxy: 0, failed: 0, refused: false };
@@ -76,15 +91,55 @@ function serve() {
     console.log("Prediction mode saved by the app: " + ms.mode + (ms.ok ? "" : " (default; " + ms.error + ")")); }
   await page.evaluate(() => { const o = document.getElementById("engineLockOverlay"); if (o) o.remove(); });
   let saved = {}; try { const j = await (await fetch(workerBase + "/ih/fast")).json(); count(workerBase + "/ih/fast"); saved = (j && j.rows) || {}; } catch (_e) {}
-  /* IH-LEARN-SYNC-V1: the learner records of the last 4 days from the worker, so this run can settle the finished ones
+  /* IH-LEARN-SYNC-V1 + IH-LEARN-BASE-V1: the learner base from the last run plus every record written since, so this run can settle the finished ones
      (results from Sportradar, as the app does) and upload them again with their results */
-  let learner = { skipped: DRY ? "dry run" : null };
+  let learner = { skipped: DRY ? "dry run" : null, base: learnBase };
+  if (base) {
+    try {
+      learnBase.restore = await page.evaluate(async (b) => {
+        const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+        for (let i = 0; i < 40 && !window.ihLearnerBase; i++) await sleep(250);
+        return window.ihLearnerBase ? await window.ihLearnerBase.restore(b) : { error: "no learner base support" };
+      }, { meta: base.meta || null, seen: base.seen || {}, skip: base.skip || {} });
+      const st = { added: 0, merged: 0, bad: 0 };
+      for (let i = 0; i < base.rows.length; i += 300) {
+        const r = await page.evaluate((rows) => window.ihLearnerBase.addBatches(rows), base.rows.slice(i, i + 300));
+        st.added += r.added || 0; st.merged += r.merged || 0; st.bad += r.bad || 0;
+      }
+      learnBase.loaded = Object.assign(st, await page.evaluate(() => window.ihLearnerBase.finishLoad()));
+    } catch (e) { learnBase.error = String(e && e.message || e).slice(0, 160); }
+    base = null; /* free the memory */
+  }
+  /* every record written since the base was saved (new runs, and ones settled elsewhere) */
   if (!DRY) learner.pull = await page.evaluate(async () => {
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     for (let i = 0; i < 30 && !(window.ihRemoteLearner && window.ihRemoteLearner.on()); i++) await sleep(500);
     if (!window.ihRemoteLearner || !window.ihRemoteLearner.on()) return { error: "worker learner sync unavailable" };
-    return await window.ihRemoteLearner.pull({ sinceMs: Date.now() - 4 * 86400e3 });
+    return await window.ihRemoteLearner.pull();
   }).catch((e) => ({ error: String(e && e.message || e).slice(0, 160) }));
+  /* settle what has finished, then train, so the picks below use what the learner has learnt */
+  learner.prep = await page.evaluate(async (dry) => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms)), out = {};
+    try {
+      if (!dry && window.ihOmega && typeof window.ihOmega.catchUpSettle === "function") {
+        for (let i = 0; i < 40; i++) { const r = await window.ihOmega.catchUpSettle(true); if (!(r && r.skipped && /already running/.test(String(r.reason)))) { out.settle = r || { ok: true }; break; } await sleep(3000); }
+      }
+      out.train = window.ihLearnerBase ? await window.ihLearnerBase.train() : null;
+      const t0 = Date.now();
+      if (window.ihOmega && window.ihOmega._internals && window.ihOmega._internals.runNow) {
+        for (let i = 0; i < 20; i++) {
+          const before = (window.ihOmega.state().lab || {}).lastRunAt || 0;
+          await Promise.race([window.ihOmega._internals.runNow(), sleep(600000)]);
+          if (((window.ihOmega.state().lab || {}).lastRunAt || 0) !== before) break;
+          await sleep(5000);
+        }
+        const S = window.ihOmega.state();
+        out.omega = { ms: Date.now() - t0, lastRunAt: S.lab && S.lab.lastRunAt ? new Date(S.lab.lastRunAt).toISOString() : null, level: S.level, settledTotal: S.settle && S.settle.settled || 0 };
+      }
+    } catch (e) { out.error = String(e && e.message || e).slice(0, 160); }
+    return out;
+  }, DRY).catch((e) => ({ error: String(e && e.message || e).slice(0, 160) }));
+  console.log("Learner before the slate: " + JSON.stringify(learner));
 
   const out = [], snaps = [], slates = []; let left = MAX; const doneIds = new Set();
   for (const day of [0, 1]) {
@@ -131,11 +186,12 @@ function serve() {
           try { selectedTeamIds.A = null; selectedTeamIds.B = null; g_fetchMeta = defaultFetchMeta(); AppState.context.data = defaultMassacreFetchContext(); } catch (_e) {}
           window.__lastEventsA = null; window.__lastEventsB = null; window.__h2hEntryCache = []; window.__h2hGateRows = [];
           Object.keys(snap.fields).forEach((id) => { const el = document.getElementById(id); if (el) el.value = ""; });
-          window.__ihFastVerifySnap = snap;
-          const second = await pickAndFetch();
-          if (!second || !second.fast) why = "replay not applied";
-          else { const run2 = await runEngine(); const sig2 = window.ihFastRepredict.signature(window.__lastRunFinalPicks); verified = !!(run2 && run2.ok) && sig2 === sig1; if (!verified) why = "replay gave different output rows"; }
-          window.__ihFastVerifySnap = null;
+          window.__ihFastVerifySnap = snap; window.__ihVerifyReplay = true; /* IH-LEARN-BASE-V1: the replay is a check, not a second learner record */
+          try {
+            const second = await pickAndFetch();
+            if (!second || !second.fast) why = "replay not applied";
+            else { const run2 = await runEngine(); const sig2 = window.ihFastRepredict.signature(window.__lastRunFinalPicks); verified = !!(run2 && run2.ok) && sig2 === sig1; if (!verified) why = "replay gave different output rows"; }
+          } finally { window.__ihFastVerifySnap = null; window.__ihVerifyReplay = false; }
         } else why = run1 && run1.message ? "run: " + run1.message : "no capture";
         if (snap) { snap.verified = verified; snap.at = Date.now(); }
         return { stats: snap ? snap.nA + "/" + snap.nB : "?", lines, plays, run: run1 && run1.ok ? "ok" : (run1 && run1.message) || "failed", verified, why, snap: verified ? snap : null };
@@ -162,6 +218,18 @@ function serve() {
       return { error: "settle pass busy" };
     }).catch((e) => ({ error: String(e && e.message || e).slice(0, 160) }));
     learner.upload = await page.evaluate(async () => (window.ihRemoteLearner ? await window.ihRemoteLearner.drain(120000) : { error: "no sync" })).catch((e) => ({ error: String(e && e.message || e).slice(0, 160) }));
+    /* IH-LEARN-BASE-V1: save the base for the next run */
+    learner.saveBase = await (async () => {
+      const head = await page.evaluate(() => (window.ihLearnerBase ? window.ihLearnerBase.prepareExport() : null));
+      if (!head) return { error: "no learner base support" };
+      const rows = [];
+      for (let i = 0; i < head.n; i += 300) rows.push(...JSON.parse(await page.evaluate(([a, b]) => window.ihLearnerBase.exportChunk(a, b), [i, 300])));
+      head.rows = rows;
+      const gz = zlib.gzipSync(Buffer.from(JSON.stringify(head), "utf8"));
+      const r = await fetch(baseUrl, { method: "PUT", headers: { "Content-Type": "application/gzip", "X-Engine-User": USER }, body: gz }); count(baseUrl);
+      const j = await r.json().catch(() => ({}));
+      return { status: r.status, ok: !!j.ok, records: rows.length, duplicateRunsLeftOut: head.left, bytes: gz.length, error: j.error || undefined };
+    })().catch((e) => ({ error: String(e && e.message || e).slice(0, 160) }));
     console.log("Learner records: " + JSON.stringify(learner));
   }
   /* saved stats: verified captures only, sent from here with the PIN lock token */
