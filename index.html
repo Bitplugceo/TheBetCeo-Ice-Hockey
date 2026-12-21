@@ -24713,6 +24713,7 @@ function ihLearnOdds(o) { var x = Number(o); return o != null && o !== "" && Num
       mode: g_ihAL.mode,
       thresholdMultipliers: g_ihAL.thresholdMultipliers,
       models: g_ihAL.models,
+      advModels: g_ihAL.advModels || {},
       changes: g_ihAL.changes.slice(-IH_AL_MAX_CHANGE_LOG),
       canaries: g_ihAL.canaries.slice(-200),
       lastTrainingAt: g_ihAL.lastTrainingAt,
@@ -25028,6 +25029,7 @@ function ihLearnOdds(o) { var x = Number(o); return o != null && o !== "" && Num
     if (["GUARD", "LEARN", "OFF"].includes(String(meta.mode || "").toUpperCase())) g_ihAL.mode = String(meta.mode).toUpperCase();
     g_ihAL.thresholdMultipliers = Object.assign({}, IH_AL_HARDCODED_DEFAULTS.thresholdMultipliers || {}, meta.thresholdMultipliers || {});
     g_ihAL.models = Object.assign({}, IH_AL_HARDCODED_DEFAULTS.projectionModels || {}, meta.models || {});
+    if (meta.advModels && typeof meta.advModels === "object") g_ihAL.advModels = Object.assign({}, meta.advModels); /* IH-ADV-V1 */
     if (Array.isArray(meta.changes)) g_ihAL.changes = meta.changes.slice(-IH_AL_MAX_CHANGE_LOG);
     if (Array.isArray(meta.canaries)) g_ihAL.canaries = meta.canaries.slice(-200);
     g_ihAL.lastTrainingAt = meta.lastTrainingAt || null;
@@ -25510,7 +25512,7 @@ function ihLearnOdds(o) { var x = Number(o); return o != null && o !== "" && Num
         const thresholdAddon = baseThreshold != null && thresholdUsed != null ? thresholdUsed - baseThreshold * multiplier : 0;
         const reason = ihALReason(p);
         const gateClass = autoPausedPick ? "AUTO_PAUSE" : ihALGateClass(p, side, line, edge);
-        const keys = ["edge", "rawEdge", "line", "displayLineUsed", "proj", "projection", "marginProjection", "preAdjustmentProj", "winProbability", "pushProbability", "lossProbability", "confidence", "confidenceDisplay", "confidenceGrade", "volatility", "volatilityRatio", "volLimit", "effectiveThreshold", "baseThreshold", "edgeVsMarket", "evPerUnit", "price", "odds", "priceDecimal", "priceAmerican", "noVigProb", "overProbability", "underProbability", "isLock", "lockRestricted", "modelType", "modelScope", "modelVersion", "sampleTier", "settledResults", "requiredResults", "hasH2H", "h2hCount", "trap", "trapEffectMethod", "injuryBucket", "injuryAdjustment", "gamePaceGapRisk", "gameDefensiveFloorFlag", "gameBlowoutGap", "gameVolatilityBlock", "marketIntegrity", "confidenceTrace", "blockedPick", "noPlayReason", "note", "whyPick", "pick", "displayPick", "bufferedPickText", "validationStatus", "validationErrors", "validationWarnings",  "lineSanityWarnings", "configSnapshot", "snapshot", "dataSnapshotId", "featureSchemaHash", "configFingerprint", "underEdgeFactorUsed", "adjustmentDependence", "marginConsistencyBlocked", "marginConsistencyOverridden", "marginConsistencyOverrideRule", "marginCheckMeta", "teamAName", "teamBName", "homeTeam", "awayTeam", "pace", "net", "restDays", "restDaysA", "restDaysB", "injuryCountA", "injuryCountB", "foulRisk", "form", "h2h", "formWindowDiagnostics", "recencyWeights", "featureValues", "diagnostics", "omega"];
+        const keys = ["edge", "rawEdge", "line", "displayLineUsed", "proj", "projection", "marginProjection", "preAdjustmentProj", "winProbability", "pushProbability", "lossProbability", "confidence", "confidenceDisplay", "confidenceGrade", "volatility", "volatilityRatio", "volLimit", "effectiveThreshold", "baseThreshold", "edgeVsMarket", "evPerUnit", "price", "odds", "priceDecimal", "priceAmerican", "noVigProb", "overProbability", "underProbability", "isLock", "lockRestricted", "modelType", "modelScope", "modelVersion", "sampleTier", "settledResults", "requiredResults", "hasH2H", "h2hCount", "trap", "trapEffectMethod", "injuryBucket", "injuryAdjustment", "gamePaceGapRisk", "gameDefensiveFloorFlag", "gameBlowoutGap", "gameVolatilityBlock", "marketIntegrity", "confidenceTrace", "blockedPick", "noPlayReason", "note", "whyPick", "pick", "displayPick", "bufferedPickText", "validationStatus", "validationErrors", "validationWarnings",  "lineSanityWarnings", "configSnapshot", "snapshot", "dataSnapshotId", "featureSchemaHash", "configFingerprint", "underEdgeFactorUsed", "adjustmentDependence", "marginConsistencyBlocked", "marginConsistencyOverridden", "marginConsistencyOverrideRule", "marginCheckMeta", "teamAName", "teamBName", "homeTeam", "awayTeam", "pace", "net", "restDays", "restDaysA", "restDaysB", "injuryCountA", "injuryCountB", "foulRisk", "form", "h2h", "formWindowDiagnostics", "recencyWeights", "featureValues", "diagnostics", "omega", "ihAdvProjection", "ihAdvBase", "ihAdvCorrection", "ihAdvW", "ihAdvWhy", "ihAdvDetail"];
         const features = {};
         keys.forEach((k) => { if (Object.prototype.hasOwnProperty.call(p, k)) features[k] = ihALSafeClone(p[k], 0, { nodes: 0, maxNodes: 300 }); });
         if (p.marketIntegrity) features.marketIntegrity = ihALSafeClone(p.marketIntegrity, 0, { nodes: 0, maxNodes: 300 });
@@ -26073,6 +26075,72 @@ function ihLearnOdds(o) { var x = Number(o); return o != null && o !== "" && Num
     }
     return { status: valid ? "PROVEN" : "HOLDOUT_FAILED", marketKey, n: rows.length, trainN: train.length, holdoutN: test.length, baselineMae, correctedMae, meanMaeImprovement: ci.mean, ciLow: ci.low, ciHigh: ci.high, reason: valid ? "Residual correction reduced absolute projection error on unseen, later-dated games; full fit ready for Guard." : "Correction did not beat the unadjusted model convincingly on the later holdout. No new correction activated.", model: fullModel };
   }
+  /* IH-ADV-V1 (21 Dec 2026, owner: "Then are we using advanced stats for all the engines? ... wire it in the engine 100%
+     perfectly"): ice hockey's free advanced stats are the special-teams numbers Sportradar gives for every league
+     (power-play goals, power plays, penalties: /ih/adv on the worker). Every prediction records a special-teams
+     projection next to the model's own (features ihAdvProjection / ihAdvBase), or why it has none (ihAdvWhy). This
+     learner tests, per market, whether blending it in (projection + w x (special teams - model), w 0.25 to 1) cuts the
+     goal error: w is chosen on the oldest 60% of settled games, must cut the error on the next 20% with a bootstrap
+     95% interval above zero, and must still help on the newest 20%. Every settled game with a result counts, priced or
+     not and with or without a line (it is a goals forecast). Only then is it used live; it is switched off again if the
+     games settled after it went live show it doing harm. */
+  const IH_AL_ADV_MARKETS = ["ft", "p1", "team_a", "team_b"];
+  const IH_AL_ADV_GRID = [0.25, 0.5, 0.75, 1];
+  const IH_AL_ADV_MIN = 150, IH_AL_ADV_COOLDOWN_MS = 7 * 86400000;
+  function ihALAdvRows(marketKey) {
+    const mk = String(marketKey || "").toLowerCase();
+    return ihALLatestByEventMarket(ihALAllMarketRows(), (b, m) => {
+      if (!ihALRecordPregameEligible(b, m) || String(m.marketKey).toLowerCase() !== mk) return false;
+      const f = m.features || {};
+      return m.actualValue != null && !!m.settledAt && ihALNum(m.baseProjection) != null && ihALNum(f.ihAdvProjection) != null && ihALNum(f.ihAdvBase) != null;
+    }).map((r) => {
+      const f = r.market.features || {};
+      return { t: Number(r.batch.eventDateMs || r.batch.capturedAtMs || 0), actual: Number(r.market.actualValue), p0: Number(r.market.baseProjection) - (Number(f.ihAdvCorrection) || 0), gap: Number(f.ihAdvProjection) - Number(f.ihAdvBase) };
+    }).filter((r) => Number.isFinite(r.actual) && Number.isFinite(r.p0) && Number.isFinite(r.gap)).sort((a, b) => a.t - b.t);
+  }
+  function ihALAdvGain(rows, w, cur) { return rows.map((r) => Math.abs(r.p0 + cur * r.gap - r.actual) - Math.abs(r.p0 + w * r.gap - r.actual)); }
+  function ihALAdvValidate(marketKey, cur) {
+    const rows = ihALAdvRows(marketKey);
+    if (rows.length < IH_AL_ADV_MIN) return { status: "GATHERING", marketKey, n: rows.length, required: IH_AL_ADV_MIN, reason: "Needs " + IH_AL_ADV_MIN + " settled games with a special-teams projection (has " + rows.length + ")." };
+    const c1 = Math.floor(rows.length * 0.6), c2 = Math.floor(rows.length * 0.8);
+    const train = rows.slice(0, c1), val = rows.slice(c1, c2), fwd = rows.slice(c2);
+    const scored = IH_AL_ADV_GRID.filter((w) => w !== cur).map((w) => ({ w, gain: ihALMean(ihALAdvGain(train, w, cur)) })).filter((x) => x.gain > 0).sort((a, b) => b.gain - a.gain || a.w - b.w);
+    const base = { marketKey, n: rows.length, trainN: train.length, valN: val.length, fwdN: fwd.length, currentW: cur };
+    if (!scored.length) return Object.assign(base, { status: "HOLDOUT_FAILED", reason: "Blending in the special-teams projection did not cut the goal error on the training games." });
+    const best = scored[0], ci = ihALBootCi(ihALAdvGain(val, best.w, cur), 500), fg = ihALMean(ihALAdvGain(fwd, best.w, cur));
+    Object.assign(base, { w: best.w, trainGain: best.gain, valGain: ci.mean, ciLow: ci.low, ciHigh: ci.high, fwdGain: fg });
+    if (!(ci.low > 0)) return Object.assign(base, { status: "HOLDOUT_FAILED", reason: "Weight " + best.w + " helped on training games but not clearly on the later validation games (95% interval " + ci.low.toFixed(3) + " to " + ci.high.toFixed(3) + " goals)." });
+    if (!(fg > 0)) return Object.assign(base, { status: "HOLDOUT_FAILED", reason: "Weight " + best.w + " passed validation but did not help on the newest games." });
+    return Object.assign(base, { status: "PROVEN", reason: "Weight " + best.w + " cut the goal error by " + ci.mean.toFixed(3) + " per game on " + val.length + " unseen games (95% interval " + ci.low.toFixed(3) + " to " + ci.high.toFixed(3) + ") and by " + fg.toFixed(3) + " on the " + fwd.length + " newest." });
+  }
+  function ihALAdvTrainAll(tests) {
+    g_ihAL.advModels = g_ihAL.advModels && typeof g_ihAL.advModels === "object" ? g_ihAL.advModels : {};
+    const now = Date.now();
+    IH_AL_ADV_MARKETS.forEach((mk) => {
+      const m = g_ihAL.advModels[mk] || null, cur = m && m.enabled ? Number(m.w) || 0 : 0;
+      /* a live weight is checked first on the games settled after it went live */
+      if (m && m.enabled) {
+        const fresh = ihALAdvRows(mk).filter((r) => r.t > Number(m.sinceMs || 0));
+        if (fresh.length >= 40) {
+          const ci = ihALBootCi(ihALAdvGain(fresh, m.w, 0), 500);
+          m.monitor = { n: fresh.length, gain: ci.mean, ciLow: ci.low, ciHigh: ci.high, at: ihALNowIso() };
+          if (ci.high < 0) {
+            g_ihAL.advModels[mk] = { enabled: false, w: 0, rolledBackAt: now, cooldownUntil: now + IH_AL_ADV_COOLDOWN_MS, previous: m.w, monitor: m.monitor };
+            g_ihAL.changes.push({ id: "ADV-RB-" + now.toString(36) + "-" + mk, at: ihALNowIso(), type: "ADVANCED_STATS_ROLLBACK", scope: mk, oldValue: { w: m.w }, newValue: { w: 0 }, evidence: m.monitor, reason: "The special-teams blend made " + mk + " projections worse on " + fresh.length + " games settled since it went live; switched off for 7 days." });
+            tests["advanced:" + mk] = { status: "ROLLED_BACK", marketKey: mk, monitor: m.monitor };
+            return;
+          }
+        }
+      }
+      const r = ihALAdvValidate(mk, cur);
+      tests["advanced:" + mk] = r;
+      if (r.status !== "PROVEN") return;
+      if (m && !m.enabled && Number(m.cooldownUntil) > now) { r.note = "proven again but still in its 7-day cool-down after a rollback"; return; }
+      if (m && m.enabled && Number(m.w) === Number(r.w)) return;
+      g_ihAL.advModels[mk] = { enabled: true, w: Number(r.w), sinceMs: now, validatedAt: ihALNowIso(), evidence: { n: r.n, valN: r.valN, valGain: r.valGain, ciLow: r.ciLow, ciHigh: r.ciHigh, fwdN: r.fwdN, fwdGain: r.fwdGain } };
+      g_ihAL.changes.push({ id: "ADV-" + now.toString(36) + "-" + mk, at: ihALNowIso(), type: "ADVANCED_STATS_VALIDATED", scope: mk, oldValue: { w: cur }, newValue: { w: Number(r.w) }, evidence: g_ihAL.advModels[mk].evidence, reason: "Special-teams stats (power plays, power-play goals, penalties) now blended into " + mk + " projections. " + r.reason, rollbackAvailable: true });
+    });
+  }
   function ihALBuildSampleFromPick(p, league, meta) {
     const mk = String(p && p.marketKey || "").toLowerCase();
     return {
@@ -26195,6 +26263,7 @@ function ihLearnOdds(o) { var x = Number(o); return o != null && o !== "" && Num
           }
         }
       }
+      try { ihALAdvTrainAll(tests); } catch (_advErr) { tests.advancedError = String(_advErr && _advErr.message || _advErr).slice(0, 160); } /* IH-ADV-V1 */
       let thresholdAnalyses = [];
       const thresholdBuckets = ["ft", "p1", "team_a", "team_b", "winner", "handicap"];
       for (let i = 0; i < thresholdBuckets.length; i++) {
@@ -26802,6 +26871,13 @@ function ihLearnOdds(o) { var x = Number(o); return o != null && o !== "" && Num
       const v = m.validation || {};
       return '<tr><td>' + ihALEscape(mk) + '</td><td>' + (m.enabled ? '<span class="ihal-result win">ACTIVE</span>' : '<span class="ihal-result pending">OFF</span>') + '</td><td>' + (Number(m.n) || 0) + '</td><td>' + (v.holdoutN || "—") + '</td><td>' + (v.baselineMae == null ? "—" : Number(v.baselineMae).toFixed(2)) + '</td><td>' + (v.correctedMae == null ? "—" : Number(v.correctedMae).toFixed(2)) + '</td><td>' + (v.meanMaeImprovement == null ? "—" : Number(v.meanMaeImprovement).toFixed(2)) + '</td></tr>';
     }).join("") || '<tr><td colspan="7" class="ihal-empty">Projection corrections remain inactive until chronological holdout tests prove they reduce forecast error.</td></tr>';
+    /* IH-ADV-V1: special-teams (advanced stats) blend per market */
+    const advTests = (g_ihAL.lastTrainingSummary && g_ihAL.lastTrainingSummary.projectionTests) || {};
+    const advRows = ["ft", "p1", "team_a", "team_b"].map((mk) => {
+      const m = (g_ihAL.advModels || {})[mk] || {}, t = advTests["advanced:" + mk] || {};
+      const state = m.enabled ? '<span class="ihal-result win">LIVE w=' + Number(m.w) + '</span>' : (m.cooldownUntil > Date.now() ? '<span class="ihal-result loss">ROLLED BACK</span>' : '<span class="ihal-result pending">TESTING</span>');
+      return '<tr><td>' + ihALEscape(mk) + '</td><td>' + state + '</td><td>' + (t.n != null ? Number(t.n) : "—") + '</td><td>' + ihALEscape(String(t.reason || t.status || "Waiting for the first training run.")) + '</td></tr>';
+    }).join("");
     const marginLab = g_ihAL.marginGateLab || {};
     const marginRules = Object.values(marginLab.activeRules || {}).filter((r) => r && r.active && r.status === "PROVEN");
     const marginRows = (marginLab.groups || []).map((r) => '<tr><td>' + ihALEscape(r.key) + '</td><td>' + r.events + '</td><td>' + (r.train ? (r.train.wins + '/' + r.train.decided + ' · ' + (r.train.winRate * 100).toFixed(1) + '%') : '—') + '</td><td>' + (r.holdout ? (r.holdout.wins + '/' + r.holdout.decided + ' · ' + (r.holdout.winRate * 100).toFixed(1) + '%') : '—') + '</td><td>' + (r.holdout ? ((Number(r.holdout.roiLower95 || 0) * 100).toFixed(1) + '%') : '—') + '</td><td>' + (r.holdout ? (r.holdout.roi * 100).toFixed(1) + '%' : '—') + '</td><td>' + (r.holdoutP == null ? '—' : Number(r.holdoutP).toFixed(4)) + ' / ' + (r.qValue == null ? '—' : Number(r.qValue).toFixed(4)) + '</td><td><span class="ihal-result ' + (r.active ? 'win' : 'pending') + '">' + ihALEscape(r.status) + '</span></td></tr>').join('') || '<tr><td colspan="8" class="ihal-empty">No settled paired margin-check candidates are available yet. The learner will re-run as eligible results arrive.</td></tr>';
@@ -26839,6 +26915,7 @@ function ihLearnOdds(o) { var x = Number(o); return o != null && o !== "" && Num
       <div class="ihal-section-grid"><section class="ihal-card"><div class="ihal-card-head"><div><div class="ihal-card-title">Auto-change audit trail</div><div class="ihal-card-sub">Every promotion, tested effect, canary, and rollback stays visible here.</div></div></div><div class="ihal-card-body">${changeRows}</div></section><section class="ihal-card"><div class="ihal-card-head"><div><div class="ihal-card-title">Safeguards & data quality</div><div class="ihal-card-sub">What Guard is allowed to do, and when it must refuse to learn.</div></div></div><div class="ihal-card-body"><div class="ihal-keyline"><span>Guard auto-apply</span><b>${g_ihAL.mode === "GUARD" ? "ON" : "PAUSED"}</b></div><div class="ihal-keyline"><span>Prediction capture</span><b>ALL final market rows</b></div><div class="ihal-keyline"><span>NO PLAY capture</span><b>ON · shadow-side retained when known</b></div><div class="ihal-keyline"><span>Event settlement</span><b>Final scoreboard feed; unresolved outcomes remain ungraded until verified</b></div><div class="ihal-keyline"><span>Promotion test</span><b>Chronological holdout + paired bootstrap</b></div><div class="ihal-keyline"><span>Threshold rollback</span><b>Forward canary monitored</b></div><div class="ihal-keyline"><span>Tracker wipe</span><b>Does not delete this IndexedDB ledger</b></div><div class="ihal-keyline"><span>Predictions with no verified ID</span><b>${stats.noIdCount} runs · stored, not silently guessed</b></div><div class="ihal-notice ihal-warning" style="margin-top:10px">The engine does not promise a team will “always” go over. It looks for conditional edges by market, line, league, side, team context, and sample size; small samples are shrunk toward zero or left inactive.</div></div></section></div>
       ${ihoReadinessHtml()}${marginLabHtml}${formWindowAuditHtml}<section class="ihal-card"><div class="ihal-card-head"><div><div class="ihal-card-title">Market-level results coverage</div><div class="ihal-card-sub">All logged decision types, with NO PLAY records counted separately.</div></div></div><div class="ihal-tablewrap"><table><thead><tr><th>Market</th><th>Logged</th><th>Settled / observed</th><th>NO PLAY</th><th>Graded hit rate</th></tr></thead><tbody>${marketStatsRows}</tbody></table></div></section>
       <section class="ihal-card"><div class="ihal-card-head"><div><div class="ihal-card-title">Projection correction validation</div><div class="ihal-card-sub">A correction is enabled only when it improves absolute error on chronologically later games with a positive paired-bootstrap lower bound.</div></div></div><div class="ihal-tablewrap"><table><thead><tr><th>Market</th><th>Serving</th><th>Rows</th><th>Holdout</th><th>Baseline MAE</th><th>Corrected MAE</th><th>Mean improvement</th></tr></thead><tbody>${modelRows}</tbody></table></div></section>
+      <section class="ihal-card"><div class="ihal-card-head"><div><div class="ihal-card-title">Advanced stats: special teams</div><div class="ihal-card-sub">Power plays, power-play goals and penalties from Sportradar (free, every league). Recorded on every prediction; used live only after it cuts the goal error on later unseen games, and switched off again if it starts doing harm.</div></div></div><div class="ihal-tablewrap"><table><thead><tr><th>Market</th><th>State</th><th>Games</th><th>Latest test</th></tr></thead><tbody>${advRows}</tbody></table></div></section>
       <section class="ihal-card"><div class="ihal-card-head"><div><div class="ihal-card-title">Threshold experiments</div><div class="ihal-card-sub">Uses PLAY and threshold-blocked NO PLAY records; hard safety/data blocks are excluded from threshold promotion.</div></div></div><div class="ihal-tablewrap"><table><thead><tr><th>Family</th><th>Test state</th><th>Events</th><th>Current ×</th><th>Candidate ×</th><th>Holdout lift</th><th>Decision</th></tr></thead><tbody>${thresholdRows}</tbody></table></div></section>
       <section class="ihal-card"><div class="ihal-card-head"><div><div class="ihal-card-title">Recent prediction ledger</div><div class="ihal-card-sub">Results are reconciled automatically. Unresolved outcomes remain ungraded and are excluded from training until verified.</div></div></div><div class="ihal-tablewrap"><table><thead><tr><th>Game / league</th><th>Market / line</th><th>Captured prediction</th><th>Result / gate detail</th><th>Actual</th><th>Settlement</th></tr></thead><tbody>${recentHtml}</tbody></table></div></section>
       <details class="ihal-card"><summary class="ihal-card-head" style="cursor:pointer;list-style:none"><div><div class="ihal-card-title">Complete runtime tunable inventory (${tunables.length} registered values)</div><div class="ihal-card-sub">Baseline and currently resolved registry values. The runtime Guard multipliers and learned corrections are displayed above and below separately.</div></div><span>＋</span></summary><div class="ihal-tablewrap"><table><thead><tr><th>Parameter</th><th>Registered value</th><th>Resolved default</th><th>Scope</th><th>Min / max</th></tr></thead><tbody>${configRows}</tbody></table></div></details>
@@ -27216,6 +27293,27 @@ function ihLearnOdds(o) { var x = Number(o); return o != null && o !== "" && Num
       if (!model || model.enabled !== true) return 0;
       const c = ihALEstimateCorrection(model, { marketKey: mk, league: String(league || "unknown"), teamAName: String(teamAName || ""), teamBName: String(teamBName || ""), roleA: "home" });
       return Number.isFinite(c) ? Math.max(-1, Math.min(1, c)) : 0; /* at most one goal either way */
+    } catch (_e) { return 0; }
+  };
+  /* IH-ADV-V1: what the main learner has live right now, for the learning page's "At a glance" */
+  window.ihALLiveSummary = function () {
+    try {
+      const off = localStorage.getItem("IH_LEARNER_OWNER_OFF") === "1" || g_ihAL.mode === "OFF";
+      const proj = Object.keys(g_ihAL.models || {}).filter((k) => g_ihAL.models[k] && g_ihAL.models[k].enabled === true);
+      const thr = ["ft", "p1", "team_a", "team_b", "winner", "handicap"].filter((b) => Math.abs(ihALActiveMultiplier(b) - 1) > 1e-9);
+      const adv = {}; Object.keys(g_ihAL.advModels || {}).forEach((k) => { const m = g_ihAL.advModels[k]; if (m && m.enabled === true) adv[k] = Number(m.w); });
+      const tests = (g_ihAL.lastTrainingSummary && g_ihAL.lastTrainingSummary.projectionTests) || {};
+      const advN = Math.max(0, ...["ft", "p1", "team_a", "team_b"].map((k) => Number(tests["advanced:" + k] && tests["advanced:" + k].n) || 0));
+      return { off, mode: g_ihAL.mode, projections: proj, thresholds: thr, adv, advGames: advN, lastTrainingAt: g_ihAL.lastTrainingAt || null, status: (g_ihAL.lastTrainingSummary && g_ihAL.lastTrainingSummary.status) || null };
+    } catch (_e) { return null; }
+  };
+  /* IH-ADV-V1: the special-teams blend weight the learner proved for this market (0 = not used) */
+  window.ihALAdvWeight = function (marketKey) {
+    try {
+      if (localStorage.getItem("IH_LEARNER_OWNER_OFF") === "1" || g_ihAL.mode === "OFF") return 0;
+      const m = g_ihAL.advModels && g_ihAL.advModels[String(marketKey || "").toLowerCase()];
+      const w = m && m.enabled === true ? Number(m.w) : 0;
+      return Number.isFinite(w) && w > 0 && w <= 1 ? w : 0;
     } catch (_e) { return 0; }
   };
   window.ihALCapturePredictionBatch = ihALCapturePredictionBatch;
@@ -31563,6 +31661,87 @@ reason: ""
       isLock:false, fullModel:true, modelId:MODEL_ID };
   }
 
+  /* IH-ADV-V1: special-teams stats for both teams' last games (worker /ih/adv, one request, kept on the phone). */
+  const IH_ADV_LS = "IH_ADV_CACHE_V1", IH_ADV_LS_MAX = 2500, IH_ADV_NONE_RETRY_MS = 12 * 3600 * 1000;
+  let ihAdvMem = null;
+  function ihAdvStore() {
+    if (ihAdvMem) return ihAdvMem;
+    try { ihAdvMem = JSON.parse(localStorage.getItem(IH_ADV_LS) || "{}") || {}; } catch (_e) { ihAdvMem = {}; }
+    if (!ihAdvMem || typeof ihAdvMem !== "object" || Array.isArray(ihAdvMem)) ihAdvMem = {};
+    return ihAdvMem;
+  }
+  function ihAdvSave() {
+    try {
+      const m = ihAdvStore(), ks = Object.keys(m);
+      if (ks.length > IH_ADV_LS_MAX) ks.sort(function (a, b) { return (Number(m[a] && m[a].at) || 0) - (Number(m[b] && m[b].at) || 0); }).slice(0, ks.length - IH_ADV_LS_MAX).forEach(function (k) { delete m[k]; });
+      localStorage.setItem(IH_ADV_LS, JSON.stringify(m));
+    } catch (_e) {}
+  }
+  function ihAdvRowsFor(side) {
+    try { const d = AppState && AppState.context && AppState.context.data && AppState.context.data[side]; const r = d && d.overall && d.overall.gameRows10; return Array.isArray(r) ? r.slice(0, 10) : []; } catch (_e) { return []; }
+  }
+  async function ihAdvLoad() {
+    const rowsA = ihAdvRowsFor("A"), rowsB = ihAdvRowsFor("B");
+    const ids = Array.from(new Set(rowsA.concat(rowsB).map(function (r) { return String(r && r.eventId || ""); }).filter(function (x) { return /^\d{1,12}$/.test(x); })));
+    if (!ids.length) return { ok: false, why: "no finished games with Sportradar ids in the team history" };
+    const m = ihAdvStore(), now = Date.now();
+    const need = ids.filter(function (id) { const e = m[id]; return !e || (e.s == null && now - (Number(e.at) || 0) > IH_ADV_NONE_RETRY_MS); });
+    let why = "";
+    if (need.length) {
+      const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null, tm = ctrl ? setTimeout(function () { ctrl.abort(); }, 9000) : null;
+      try {
+        const r = await fetch(String(IH_WORKER_BASE_URL).replace(/\/+$/, "") + "/ih/adv?ids=" + need.slice(0, 20).join(","), { cache: "no-store", credentials: "omit", signal: ctrl ? ctrl.signal : undefined });
+        const j = r.ok ? await r.json() : null;
+        if (j && j.ok && j.stats && typeof j.stats === "object") {
+          need.slice(0, 20).forEach(function (id) { if (Object.prototype.hasOwnProperty.call(j.stats, id)) m[id] = { at: now, s: j.stats[id] || null }; });
+          ihAdvSave();
+        } else why = "the worker's special-teams route answered HTTP " + r.status;
+      } catch (e) { why = "the special-teams request failed (" + String(e && e.name === "AbortError" ? "timed out" : (e && e.message || e)).slice(0, 60) + ")"; }
+      finally { if (tm) clearTimeout(tm); }
+    }
+    const stats = {};
+    ids.forEach(function (id) { if (m[id] && m[id].s) stats[id] = m[id].s; });
+    return { ok: true, rowsA: rowsA, rowsB: rowsB, stats: stats, why: why };
+  }
+  function ihAdvTeamGames(rows, stats) {
+    const out = [];
+    (rows || []).forEach(function (r) {
+      const s = r && stats[String(r.eventId)];
+      if (!s || !s.h || !s.a) return;
+      const me = r.isHome ? s.h : s.a, op = r.isHome ? s.a : s.h, gf = Number(r.myFT), ga = Number(r.oppFT);
+      if (![gf, ga, me.ppg, me.pp, op.ppg, op.pp].every(function (v) { return Number.isFinite(Number(v)) && Number(v) >= 0; })) return;
+      if (me.ppg > me.pp || op.ppg > op.pp || me.pp > 15 || op.pp > 15) return; /* inconsistent provider numbers are left out */
+      out.push({ gf: gf, ga: ga, ppgF: Number(me.ppg), ppF: Number(me.pp), ppgA: Number(op.ppg), ppA: Number(op.pp) });
+    });
+    return out;
+  }
+  /* The special-teams projection: each side's even-strength goals (goals minus power-play goals, its own for and the
+     opponent's against), plus the power plays it can expect (its own drawn and the opponent's conceded) times a
+     power-play conversion shrunk toward both teams' pooled rate. It is used as a ratio on the model's own expected
+     goals (home ice, league level and the rest stay as they are), so only what special teams add is tested. */
+  function ihAdvProjection(model, adv) {
+    if (!adv || !adv.ok) return { ok: false, why: String(adv && adv.why || "special-teams stats not loaded") };
+    const A = ihAdvTeamGames(adv.rowsA, adv.stats), B = ihAdvTeamGames(adv.rowsB, adv.stats);
+    if (A.length < 5 || B.length < 5) return { ok: false, why: "special-teams numbers for " + A.length + " and " + B.length + " of the last games (needs 5 each)" + (adv.why ? "; " + adv.why : "") };
+    const sum = function (a, f) { let t = 0; a.forEach(function (x) { t += f(x); }); return t; }, avg = function (a, f) { return sum(a, f) / a.length; };
+    const all = A.concat(B), oppAll = sum(all, function (x) { return x.ppF + x.ppA; });
+    const c0 = oppAll > 0 ? sum(all, function (x) { return x.ppgF + x.ppgA; }) / oppAll : 0.2, K = 15;
+    function side(X, Y, lam) {
+      const simple = 0.5 * (avg(X, function (x) { return x.gf; }) + avg(Y, function (y) { return y.ga; }));
+      const es = 0.5 * (avg(X, function (x) { return Math.max(0, x.gf - x.ppgF); }) + avg(Y, function (y) { return Math.max(0, y.ga - y.ppgA); }));
+      const opp = 0.5 * (avg(X, function (x) { return x.ppF; }) + avg(Y, function (y) { return y.ppA; }));
+      const conv = (sum(X, function (x) { return x.ppgF; }) + sum(Y, function (y) { return y.ppgA; }) + 2 * K * c0) / (sum(X, function (x) { return x.ppF; }) + sum(Y, function (y) { return y.ppA; }) + 2 * K);
+      if (!(simple > 0.2) || !(lam > 0)) return null;
+      const ratio = Math.max(0.75, Math.min(1.33, (es + opp * conv) / simple));
+      return { lam: lam * ratio, ratio: ratio, es: es, ppExpected: opp, conv: conv };
+    }
+    const a = side(A, B, model.lamH), b = side(B, A, model.lamA);
+    if (!a || !b) return { ok: false, why: "too few goals in the last games to compare" };
+    const r4 = function (x) { return Math.round(x * 10000) / 10000; };
+    return { ok: true, ft: a.lam + b.lam, p1: (a.lam + b.lam) * model.share[0], team_a: a.lam, team_b: b.lam,
+      detail: { games: [A.length, B.length], poolConv: r4(c0), a: { ratio: r4(a.ratio), es: r4(a.es), pp: r4(a.ppExpected), conv: r4(a.conv) }, b: { ratio: r4(b.ratio), es: r4(b.es), pp: r4(b.ppExpected), conv: r4(b.conv) } } };
+  }
+
   function runModel(inp, base, fixture) {
     const model = buildModel(inp, base), lines = inp.lines || {}, picks = [];
     const A = fixture.home, B = fixture.away, totalMean = model.lamH + model.lamA;
@@ -31588,24 +31767,41 @@ reason: ""
        (at most one goal); the raw projection is kept on the pick so the learner keeps fitting on raw values. */
     const lgKey = String(byId("leagueSelect") && byId("leagueSelect").value || "");
     const corrFor = (key) => { try { const c = typeof window.ihALProjectionCorrection === "function" ? Number(window.ihALProjectionCorrection(key, lgKey, A, B)) : 0; return Number.isFinite(c) ? c : 0; } catch (_c) { return 0; } };
-    const markCorr = (raw, c) => { const p = picks[picks.length - 1]; if (p && c) { p.ihALRawProjection = raw; p.ihALAppliedCorrection = c; } };
+    /* IH-ADV-V1: the special-teams projection is recorded on every market; once the learner proved a weight for the
+       market it moves the projection by w x (special teams - model), at most 0.6 goals. The learner's own bias
+       correction keeps fitting on the projection with that blend included (ihALRawProjection). */
+    const adv = ihAdvProjection(model, inp.adv);
+    const advCorrFor = (key, raw) => {
+      if (!adv.ok) return { c: 0, w: 0 };
+      let w = 0; try { w = typeof window.ihALAdvWeight === "function" ? Number(window.ihALAdvWeight(key)) : 0; } catch (_w) { w = 0; }
+      if (!(w > 0)) return { c: 0, w: 0 };
+      const c = Math.max(-0.6, Math.min(0.6, w * (Number(adv[key]) - raw)));
+      return { c: Number.isFinite(c) ? c : 0, w: w };
+    };
+    const markCorr = (raw, c, key, rawModel, ac) => {
+      const p = picks[picks.length - 1];
+      if (!p) return;
+      if (c || (ac && ac.c)) { p.ihALRawProjection = raw; p.ihALAppliedCorrection = c; }
+      if (adv.ok) { p.ihAdvProjection = Math.round(Number(adv[key]) * 10000) / 10000; p.ihAdvBase = Math.round(rawModel * 10000) / 10000; p.ihAdvCorrection = ac ? ac.c : 0; p.ihAdvW = ac ? ac.w : 0; p.ihAdvDetail = adv.detail; }
+      else p.ihAdvWhy = String(adv.why || "").slice(0, 160);
+    };
     const M2 = model.M || CFG.MAX_GOALS;
 
     // The only four editable/home-page markets.
-    const cFt = corrFor("ft"), fFt = totalMean > 0 ? Math.max(0.05, totalMean + cFt) / totalMean : 1;
-    pushTotal("ft", "Total Goals", cFt ? convolve(pmf(model.lamH * fFt, model.size, M2), pmf(model.lamA * fFt, model.size, M2), 2 * M2) : model.totalDist, lines.ftLine, totalMean * fFt);
-    markCorr(totalMean, cFt);
-    const p1Mean = totalMean * model.share[0], cP1 = corrFor("p1"), p1Used = Math.max(0.05, p1Mean + cP1), f1p = p1Used / Math.max(1e-9, p1Mean);
+    const aFt = advCorrFor("ft", totalMean), cFt = corrFor("ft"), cFtAll = cFt + aFt.c, fFt = totalMean > 0 ? Math.max(0.05, totalMean + cFtAll) / totalMean : 1;
+    pushTotal("ft", "Total Goals", cFtAll ? convolve(pmf(model.lamH * fFt, model.size, M2), pmf(model.lamA * fFt, model.size, M2), 2 * M2) : model.totalDist, lines.ftLine, totalMean * fFt);
+    markCorr(totalMean + aFt.c, cFt, "ft", totalMean, aFt);
+    const p1Mean = totalMean * model.share[0], aP1 = advCorrFor("p1", p1Mean), cP1 = corrFor("p1"), p1Used = Math.max(0.05, p1Mean + aP1.c + cP1), f1p = p1Used / Math.max(1e-9, p1Mean);
     /* CALC-7: the same per-team goal model as the full game, thinned to the period's share (was one NB on the period total) */
     const p1Dist = convolve(pmf(model.lamH * model.share[0] * f1p, model.size, 14), pmf(model.lamA * model.share[0] * f1p, model.size, 14), 14);
     pushTotal("p1", "1st Period Goals", p1Dist, lines.p1Line, p1Used);
-    markCorr(p1Mean, cP1);
-    const cA = corrFor("team_a"), lamAUsed = Math.max(0.05, model.lamH + cA);
-    pushTotal("team_a", "Team A Total Goals", cA ? pmf(lamAUsed, model.size, M2) : model.pH, lines.aLine, lamAUsed);
-    markCorr(model.lamH, cA);
-    const cB = corrFor("team_b"), lamBUsed = Math.max(0.05, model.lamA + cB);
-    pushTotal("team_b", "Team B Total Goals", cB ? pmf(lamBUsed, model.size, M2) : model.pA, lines.bLine, lamBUsed);
-    markCorr(model.lamA, cB);
+    markCorr(p1Mean + aP1.c, cP1, "p1", p1Mean, aP1);
+    const aA = advCorrFor("team_a", model.lamH), cA = corrFor("team_a"), lamAUsed = Math.max(0.05, model.lamH + aA.c + cA);
+    pushTotal("team_a", "Team A Total Goals", cA || aA.c ? pmf(lamAUsed, model.size, M2) : model.pH, lines.aLine, lamAUsed);
+    markCorr(model.lamH + aA.c, cA, "team_a", model.lamH, aA);
+    const aB = advCorrFor("team_b", model.lamA), cB = corrFor("team_b"), lamBUsed = Math.max(0.05, model.lamA + aB.c + cB);
+    pushTotal("team_b", "Team B Total Goals", cB || aB.c ? pmf(lamBUsed, model.size, M2) : model.pA, lines.bLine, lamBUsed);
+    markCorr(model.lamA + aB.c, cB, "team_b", model.lamA, aB);
 
     // Background-only markets; they are always represented in the output table.
     const handicapLine = lines.handicapLine != null && lines.handicapLine !== "" && Number.isFinite(Number(lines.handicapLine)) ? Number(lines.handicapLine) : NaN;
@@ -31968,6 +32164,7 @@ reason: ""
       const meta = window.getSelectedIceHockeyLeagueMeta();
       const base = await leagueBase(meta);
       const fixture = { home: home, away: away };
+      try { inp.adv = await ihAdvLoad(); } catch (_advErr) { inp.adv = { ok: false, why: "special-teams stats: " + String(_advErr && _advErr.message || _advErr).slice(0, 80) }; } /* IH-ADV-V1 */
       const out = runModel(inp, base, fixture);
       try { if (typeof window.applyIHMarketGate === "function") window.applyIHMarketGate(out.picks, inp, league, typeof inp !== "undefined" ? inp : null); } catch (_gateErr) { try { engineDebug && engineDebug("IH market gate failed", { error: _gateErr && _gateErr.message || String(_gateErr) }); } catch (_gdErr) {} }
       (out.picks || []).forEach(function (p) { try { if (typeof window.ihApplyAutoPauseGate === "function") window.ihApplyAutoPauseGate(p, league); } catch (_apErr) {} });
@@ -32019,7 +32216,7 @@ reason: ""
     }
   }
   window.runEngine = runEngine;
-  window.iceHockeyModel = { id: MODEL_ID, config: CFG, buildModel: buildModel, runModel: runModel, overUnder: overUnder, pmf: pmf, leagueStatsFromRows: leagueStatsFromRows };
+  window.iceHockeyModel = { id: MODEL_ID, config: CFG, buildModel: buildModel, runModel: runModel, overUnder: overUnder, pmf: pmf, leagueStatsFromRows: leagueStatsFromRows, advProjection: ihAdvProjection, advLoad: ihAdvLoad };
 })();
 /* >> IH-FAST-PREDICT (tennis TN-FAST-PREDICT / basketball BB-FAST-REPREDICT parity) ----------------
    The whole-slate run (tools/shadow-run.js, about hourly) fetches each upcoming match's stats, runs it, then
@@ -35110,6 +35307,11 @@ if (window.__ihShadowRun !== true) {
     var api = window.ihEvPromotions, entries = [];
     try { entries = api && typeof api.liveEntries === "function" ? api.liveEntries() || [] : []; } catch (_e) { entries = []; }
     var live = entries.filter(function (e) { return e && (e.state === "CANARY" || e.state === "CHAMPION"); }).length;
+    /* IH-ADV-V1: the main learner's live changes count too (proven projection corrections, play-minimum multipliers,
+       special-teams weights); before, only the GOD supervisor's were counted, so the box read 0 while it was working */
+    var al = null; try { al = typeof window.ihALLiveSummary === "function" ? window.ihALLiveSummary() : null; } catch (_a) { al = null; }
+    var advKeys = al ? Object.keys(al.adv || {}) : [];
+    if (al && !al.off) live += al.projections.length + al.thresholds.length + advKeys.length;
     var off = false; try { off = !!(api && typeof api.killed === "function" && api.killed()); } catch (_e) {}
     var hit = Number.isFinite(rec.winPct) ? rec.winPct.toFixed(1) + "% hit rate" : "no decided picks yet";
     return '<div id="ihLearnGlance"><div class="bbg-h">At a glance</div><div class="bbg-g">' +
@@ -35117,6 +35319,7 @@ if (window.__ihShadowRun !== true) {
       '<div class="bbg-t"><span>Settled</span><b>' + rec.settled + "</b><i>" + rec.wins + "W-" + rec.losses + "L-" + rec.pushes + "P · " + hit + " · " + voided + " void kept apart</i></div>" +
       '<div class="bbg-t"><span>Waiting for results</span><b>' + nW + " match" + (nW === 1 ? "" : "es") + "</b><i>started; settled from the Sportradar final</i></div>" +
       '<div class="bbg-t"><span>Upcoming</span><b>' + nU + "</b><i>matches not started yet</i></div>" +
+      '<div class="bbg-t"><span>Advanced stats</span><b>' + (advKeys.length ? "LIVE" : "TESTING") + "</b><i>special teams (power plays, penalties): " + (advKeys.length ? advKeys.map(function (k) { return esc(k) + " w=" + al.adv[k]; }).join(", ") : (al ? al.advGames + " settled games tested, used once it beats the model on unseen games" : "waiting for the learner")) + "</i></div>" +
       '<div class="bbg-t"><span>Live learned changes</span><b>' + live + "</b><i>" + (off ? "learner changes switched OFF" : "only through the promotion registry, after beating the current setting on unseen games") + "</i></div>" +
       "</div>" + '<div class="bbg-n">Everything here runs automatically: recording, settlement and the learner. Nothing needs your permission. Tap any box below to open it.</div></div>';
   }

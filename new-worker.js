@@ -2765,6 +2765,72 @@ function getAllowedProxyConfig(targetUrl) {
   return null;
 }
 
+/* IH-ADV-V1 (21 Dec 2026, owner: "Then are we using advanced stats for all the engines? ... it has to be 100% free").
+   Ice hockey's free advanced stats are the special-teams numbers Sportradar publishes for every hockey league it covers
+   (match_detailsextended, the same free feed as the scores): power-play goals, power plays, penalties, penalty minutes
+   and puck possession. GET /ih/adv?ids=1,2,3 (at most 20 finished match ids) returns them slimmed, one request per
+   prediction instead of twenty. A finished match's numbers never change, so each is read from Sportradar once and kept
+   in R2 (ihadv/v1/<id>.json, retired with the 120-day data limit); a match Sportradar has no numbers for is asked
+   again after 12 hours. Never SportyBet. */
+var IH_ADV_PREFIX = "ihadv/v1/";
+var IH_ADV_NONE_RETRY_MS = 12 * 3600 * 1000;
+function ihAdvNum(v) { const n = Number(v); return Number.isFinite(n) && n >= 0 ? n : null; }
+function ihAdvSlim(doc) {
+  const d = doc && doc.doc && doc.doc[0] && doc.doc[0].data, v = d && d.values;
+  if (!v) return null;
+  const side = (k) => { const x = v[k] && v[k].value; return x && typeof x === "object" ? x : null; };
+  const ppg = side("1072"), pp = side("1075"), pen = side("1070"), pim = side("suspensionminutes"), pos = side("110"), shg = side("1073");
+  if (!ppg || !pp) return null;
+  const one = (w) => ({ ppg: ihAdvNum(ppg[w]), pp: ihAdvNum(pp[w]), pen: pen ? ihAdvNum(pen[w]) : null, pim: pim ? ihAdvNum(pim[w]) : null, pos: pos ? ihAdvNum(pos[w]) : null, shg: shg ? ihAdvNum(shg[w]) : null });
+  const h = one("home"), a = one("away");
+  if (h.ppg == null || h.pp == null || a.ppg == null || a.pp == null) return null;
+  return { h: h, a: a };
+}
+/* once an hour: walks the stored special-teams numbers 1000 at a time (cursor kept in R2) and deletes any older than 120 days */
+async function ihAdvRetireTick(env) {
+  const bucket = env && env.BRAIN_BUCKET;
+  if (!bucket) return { ok: false };
+  let cursor = null;
+  try { const c = await bucket.get(IH_ADV_PREFIX + "_cursor"); if (c) cursor = (await c.text()) || null; } catch (_c) {}
+  const page = await bucket.list(cursor ? { prefix: IH_ADV_PREFIX, cursor: cursor, limit: 1000 } : { prefix: IH_ADV_PREFIX, limit: 1000 });
+  const cut = Date.now() - 120 * 86400000;
+  const old = (page.objects || []).filter((o) => o.key !== IH_ADV_PREFIX + "_cursor" && o.uploaded && new Date(o.uploaded).getTime() < cut).map((o) => o.key);
+  for (let i = 0; i < old.length; i += 100) await Promise.all(old.slice(i, i + 100).map((k) => bucket.delete(k).catch(() => null)));
+  if (page.truncated && page.cursor) await bucket.put(IH_ADV_PREFIX + "_cursor", page.cursor); else await bucket.delete(IH_ADV_PREFIX + "_cursor").catch(() => null);
+  return { ok: true, deleted: old.length };
+}
+async function ihAdvRoute(request, url, env) {
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });
+  if (request.method !== "GET") return jsonResponse({ ok: false, error: "method_not_allowed" }, 405);
+  const ids = String(url.searchParams.get("ids") || "").split(",").map((x) => x.trim()).filter((x) => /^\d{1,12}$/.test(x));
+  const uniq = Array.from(new Set(ids)).slice(0, 20);
+  if (!uniq.length) return jsonResponse({ ok: false, error: "no_ids" }, 400);
+  const bucket = env && env.BRAIN_BUCKET, now = Date.now(), out = {};
+  let fetched = 0, cached = 0;
+  await Promise.all(uniq.map(async (id) => {
+    if (bucket) {
+      try {
+        const o = await bucket.get(IH_ADV_PREFIX + id + ".json");
+        if (o) {
+          const j = JSON.parse(await o.text());
+          if (j && j.s) { out[id] = j.s; cached++; return; }
+          if (j && now - (Number(j.at) || 0) < IH_ADV_NONE_RETRY_MS) { out[id] = null; cached++; return; }
+        }
+      } catch (_e) {}
+    }
+    let slim = null;
+    try {
+      const r = await fetch(SB_SR_GISMO_BASE + "match_detailsextended/" + id, { signal: AbortSignal.timeout(9000), headers: { Accept: "application/json, text/plain, */*" } });
+      fetched++;
+      if (r.status !== 200) { out[id] = null; return; }
+      slim = ihAdvSlim(await r.json());
+    } catch (_f) { out[id] = null; return; }
+    out[id] = slim;
+    if (bucket) { try { await bucket.put(IH_ADV_PREFIX + id + ".json", JSON.stringify({ v: 1, at: now, s: slim })); } catch (_p) {} }
+  }));
+  return jsonResponse({ ok: true, v: 1, stats: out, cached: cached, fetched: fetched }, 200, TRACKER_NO_STORE_HEADERS);
+}
+
 var LEARN_V1_PREFIX = "learn/";
 var LEARN_BATCH_ID_RE = /^[A-Za-z0-9][A-Za-z0-9|_.:-]{0,127}$/;
 var LEARN_POST_MAX_BYTES = 1536 * 1024;
@@ -4062,6 +4128,7 @@ var worker_v3_default = {
     try { await sbGateCall(env, { op: "ensurealarm" }); } catch (_e) {}
     try { ctx.waitUntil(ihsRefresh(env).catch(function () { return null; })); } catch (_e) {} /* IH-SB-SNAPSHOT-V1 */
     try { ctx.waitUntil(pushWatchTick(env, IH_PUSH_CFG).catch(function () { return null; })); } catch (_e) {} /* PUSH-V1 */
+    try { if (new Date(controller && controller.scheduledTime || Date.now()).getUTCMinutes() < 5) ctx.waitUntil(ihAdvRetireTick(env).catch(function () { return null; })); } catch (_e) {} /* IH-ADV-V1 */
   },
   /* [AUDIT-LOCKED #14] an exception in any route returns JSON with CORS headers, so the app
      sees the real error instead of a browser "network error". */
@@ -4088,6 +4155,7 @@ var worker_v3_default = {
       return jsonResponse(await sbSharedGateStatus(env), 200);
     }
     if (url.pathname === "/ih/fast") return ihFastRoute(request, url, env);
+    if (url.pathname === "/ih/adv") return ihAdvRoute(request, url, env); /* IH-ADV-V1 */
     if (url.pathname === "/sporty/snapshot-status") return ihsStatusRoute(env, url); /* IH-SB-SNAPSHOT-V1 */
     /* [IH-HEALTH-V1] 18 Dec 2026: the page asks /ih/health which features this worker has. The route was missing (400),
        so the page asked again every minute. It now answers honestly: no server-side learner (the learner runs in the
