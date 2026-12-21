@@ -1,5 +1,5 @@
 /* Ice hockey whole-slate run (tennis tools/shadow-run.js parity): opens the real page headless and, for every match
-   starting within the next SHADOW_HORIZON_H hours (today's and tomorrow's lists), does exactly what you do:
+   starting within the next SHADOW_HORIZON_H hours (48 by default), does exactly what you do:
    pick the match -> Sportradar stats + current lines -> Run. Any pick the page makes is tracked as an AUTO pick
    (auto: true, its own "auto|" signature, so it never overwrites a pick you made) and synced to the worker, which
    settles it. Nothing is invented: a match with too little history or no lines gets no pick, by the page's own rules.
@@ -16,8 +16,8 @@
 "use strict";
 const http = require("http"), fs = require("fs"), path = require("path"), zlib = require("zlib");
 const { chromium } = require("playwright");
-const ROOT = path.join(__dirname, ".."), MAX = Number(process.env.SHADOW_MAX) || 30, DRY = !!process.env.SHADOW_DRY;
-const HORIZON_H = Number(process.env.SHADOW_HORIZON_H) || 12, RESAVE_MS = (Number(process.env.SHADOW_RESAVE_MIN) || 120) * 60e3;
+const ROOT = path.join(__dirname, ".."), MAX = Number(process.env.SHADOW_MAX) || 120, DRY = !!process.env.SHADOW_DRY;
+const HORIZON_H = Number(process.env.SHADOW_HORIZON_H) || 48, RESAVE_MS = (Number(process.env.SHADOW_RESAVE_MIN) || 200) * 60e3;
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".json": "application/json", ".webmanifest": "application/manifest+json", ".png": "image/png", ".svg": "image/svg+xml" };
 
 function serve() {
@@ -142,7 +142,7 @@ function serve() {
   console.log("Learner before the slate: " + JSON.stringify(learner));
 
   const out = [], snaps = [], slates = []; let left = MAX; const doneIds = new Set();
-  for (const day of [0, 1]) {
+  for (const day of [0, 1, 2]) {
     if (left <= 0 || sr.refused) break;
     const slate = await page.evaluate(async ({ day, horizonH }) => {
       const ls = document.getElementById("leagueSelect"); if (ls) ls.value = "";
@@ -155,7 +155,7 @@ function serve() {
     const fresh = due.filter((f) => !(saved[f.id] && now - Number(saved[f.id].at) < RESAVE_MS)).sort((a, b) => a.start - b.start).slice(0, left);
     slates.push({ day, listed: slate.listed, due: due.length, alreadySaved: due.length - due.filter((f) => !(saved[f.id] && now - Number(saved[f.id].at) < RESAVE_MS)).length, ran: fresh.length });
     left -= fresh.length;
-    console.log(`${day ? "tomorrow" : "today"}: matches listed ${slate.listed}; starting within ${HORIZON_H} h ${due.length}; stats saved < ${RESAVE_MS / 60e3} min ago ${slates[slates.length - 1].alreadySaved}; running ${fresh.length}`);
+    console.log(`${["today", "tomorrow", "the day after"][day]}: matches listed ${slate.listed}; starting within ${HORIZON_H} h ${due.length}; stats saved < ${RESAVE_MS / 60e3} min ago ${slates[slates.length - 1].alreadySaved}; running ${fresh.length}`);
     for (const f of fresh) {
       if (sr.refused) { console.log("Sportradar refused the runner: the remaining matches were not run"); break; }
       doneIds.add(f.id);
@@ -173,11 +173,12 @@ function serve() {
         if (!Array.from(ls.options).some((o) => o.value === f.league)) { try { await window.ihRenderDayLeagues(day); } catch (_e) {} }
         if (ls.value !== f.league || !Array.from(fsel().options).some((o) => o.value === f.id)) { ls.value = f.league; onLeagueChange(); }
         if (!(await waitFor(() => Array.from(fsel().options).some((o) => o.value === f.id) && !window.__ihFixtureLoading, 30000))) return { skipped: "match not in its league's list" };
-        await sleep(300);
         const first = await pickAndFetch();
         if (!first || first.ok !== true) return { skipped: "stats: " + String(first && (first.error || first.reason) || "fetch failed").slice(0, 160) };
         const snap = window.ihFastRepredict.capture();
         const run1 = await runEngine(); const sig1 = window.ihFastRepredict.signature(window.__lastRunFinalPicks);
+        /* Design: every output row of the first run is saved with the stats, NO PLAY rows included, so a page shows the prediction without running it */
+        if (snap) { snap.picks = window.ihFastRepredict.savedPicks(window.__lastRunFinalPicks); snap.mode = ihPredMode(); }
         const plays = (window.__lastRunFinalPicks || []).filter((p) => !!p.confidence && p.trackable !== false && p.marketKey !== "winner_total").map((p) => (p.name || p.marketKey) + ": " + p.pick + (p.line != null && String(p.pick).indexOf(String(p.line)) < 0 ? " " + p.line : "") + (p.confidenceGrade || p.confidence ? " (" + (p.confidenceGrade || p.confidence) + ")" : ""));
         const lines = ["ftMarket", "teamAMarket", "teamBMarket", "handicapMarket"].filter((id) => String((document.getElementById(id) || {}).value || "").trim() !== "").length;
         let verified = false, why = "";

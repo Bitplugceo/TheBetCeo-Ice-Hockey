@@ -26,10 +26,10 @@ function parseGames() { return null } function parseMarketLine(v) { return Numbe
 ${topFn("normalizeDashes")}
 ${topFn("ihStrictFinite")}
 ${topFn("forcePickNoPlayWithNote")}
-var ihApplyBufferLine = undefined, IH_BUFFER_MIN_PRICE = 1.5, ihBufferLadderFor = function () { return null; };
+var ihApplyBufferLine = undefined, ihBufferLadderFor = function () { return null; };
 `;
 const M = new Function(modelStub + modelBody + `
-return { pmf, handicapPick, totalPick, ihBuildUnifiedFullMarketSimulation, ihApplyUnifiedSimulationToPick, handicapLineOf, ihPriceCheck, buildModel, win: window };`)();
+return { pmf, handicapPick, totalPick, ihBuildUnifiedFullMarketSimulation, ihApplyUnifiedSimulationToPick, handicapLineOf, buildModel, win: window };`)();
 /* the same model with a neutral-site fixture (CALC-8) */
 const MN = new Function(modelStub + "function ihIsNeutralFixture() { return true; }\n" + modelBody + `
 return { buildModel };`)();
@@ -50,22 +50,22 @@ ok("handicap pick side is TEAM_A/TEAM_B", hpA && (hpA.side === "TEAM_A" || hpA.s
 /* ---- GFX-33: the learner's multiplier moves only the play minimum ---- */
 {
   const dist = [0.5, 0.2, 0.3]; /* P(<=1.5) = 0.70 -> Under 1.5 at 70%; synthetic */
-  const near53 = [0, 0.47, 0.53]; /* Over 1.5 at 53.0% */
-  const base = M.totalPick("ft", "Total Goals", near53, 1.5, 1.6, model);
-  ok("default minimum plays a 53.0% total", !!base.confidence && base.effectiveThreshold === 0.53, base.pick + " " + base.effectiveThreshold);
+  const near55 = [0, 0.445, 0.555]; /* Over 1.5 at 55.5% */
+  const base = M.totalPick("ft", "Total Goals", near55, 1.5, 1.6, model);
+  ok("the 55% minimum plays a 55.5% total", !!base.confidence && base.effectiveThreshold === 0.55, base.pick + " " + base.effectiveThreshold);
   /* IH-LM-120-V1: the all-leagues market multiplier is report-only; it no longer moves the minimum */
   M.win.ihALActiveMultiplier = () => 1.2;
-  const pooled = M.totalPick("ft", "Total Goals", near53, 1.5, 1.6, model);
-  ok("pooled all-leagues multiplier does not move the minimum", !!pooled.confidence && pooled.effectiveThreshold === 0.53, pooled.pick + " " + pooled.effectiveThreshold);
+  const pooled = M.totalPick("ft", "Total Goals", near55, 1.5, 1.6, model);
+  ok("pooled all-leagues multiplier does not move the minimum", !!pooled.confidence && pooled.effectiveThreshold === 0.55, pooled.pick + " " + pooled.effectiveThreshold);
   delete M.win.ihALActiveMultiplier;
   /* the per league + market multiplier does */
   M.win.ihGodScopedMultiplier = () => 1.2;
-  const tight = M.totalPick("ft", "Total Goals", near53, 1.5, 1.6, model);
-  ok("league + market multiplier 1.2 raises the minimum to 53.6% and blocks it", !tight.confidence && Math.abs(tight.effectiveThreshold - 0.536) < 1e-9 && tight.thresholdKind === "probability" && tight.thresholdMultiplierUsed === 1.2, tight.pick + " " + tight.effectiveThreshold);
+  const tight = M.totalPick("ft", "Total Goals", near55, 1.5, 1.6, model);
+  ok("league + market multiplier 1.2 raises the minimum to 56% and blocks it", !tight.confidence && Math.abs(tight.effectiveThreshold - 0.56) < 1e-9 && tight.thresholdKind === "probability" && tight.thresholdMultiplierUsed === 1.2, tight.pick + " " + tight.effectiveThreshold);
   const strong = M.totalPick("ft", "Total Goals", dist, 1.5, 1.2, model);
   ok("grade A is unchanged by the multiplier", strong.confidence === "A", strong.confidence);
   M.win.ihGodScopedMultiplier = () => 9;
-  const wild = M.totalPick("ft", "Total Goals", near53, 1.5, 1.6, model);
+  const wild = M.totalPick("ft", "Total Goals", near55, 1.5, 1.6, model);
   ok("a stored multiplier is clamped to 1.35", Math.abs(wild.thresholdMultiplierUsed - 1.35) < 1e-9, wild.thresholdMultiplierUsed);
   delete M.win.ihGodScopedMultiplier;
 }
@@ -123,17 +123,13 @@ ok("handicap reader keeps 0", M.handicapLineOf("0") === 0);
 ok("handicap reader reads a minus sign (U+2212)", M.handicapLineOf("\u22122.5") === -2.5);
 ok("handicap reader refuses text and empty", M.handicapLineOf("abc") === null && M.handicapLineOf("") === null && M.handicapLineOf(null) === null);
 
-/* ---- CALC-2: a play must beat the price it is booked at ---- */
+/* ---- the lowest win chance worth playing is 55%, whatever the bookmaker pays ---- */
 {
-  const mk = () => M.totalPick("p1", "1st Period Goals", M.pmf(1.47, 0, 14), 1.5, 1.47, { lamH: 0.77, lamA: 0.70 });
-  const base = mk();
-  ok("synthetic P1 Under 1.5 plays at 56.8% (grade C)", base.confidence === "C" && /^Under/.test(base.pick), base.pick + " " + base.winProbability);
-  const fair = Object.assign(mk(), { priceDecimal: 1.95 }); M.ihPriceCheck(fair);
-  ok("price 1.95 (needs 51.3%) keeps the play", fair.confidence === "C");
-  const short = Object.assign(mk(), { priceDecimal: 1.68 }); M.ihPriceCheck(short);
-  ok("price 1.68 (needs 59.5%) makes it NO PLAY", short.pick === "NO PLAY" && !short.confidence && /needs 59\.5%/.test(short.noPlayReason), short.noPlayReason);
-  const unpriced = mk(); M.ihPriceCheck(unpriced);
-  ok("a pick without a price is unchanged", unpriced.confidence === "C");
+  const at = (lam, line) => M.totalPick("p1", "1st Period Goals", M.pmf(lam, 0, 14), line, lam, { lamH: lam / 2, lamA: lam / 2 });
+  let below = 0, plays = 0, wrong = 0;
+  for (let lam = 0.8; lam <= 3; lam += 0.05) { const p = at(lam, 1.5), w = p.winProbability / (1 - (p.pushProbability || 0)); if (p.confidence) { plays++; if (w < 0.55 || (p.confidence === "A") !== (w >= 0.65) || (p.confidence === "C") !== (w < 0.58)) wrong++; } else if (p.pick === "NO PLAY") below++; }
+  ok("plays need 55%; grade A from 65%, B from 58%, C below", plays > 5 && wrong === 0, plays + " plays, " + wrong + " wrong");
+  ok("some totals are NO PLAY", below > 0, String(below));
 }
 
 /* ---- CALC-8: a neutral site gives no home edge ---- */
@@ -187,7 +183,7 @@ return { srMatchToHockeyEvent, hockeyPeriodGoals };`)();
   ok("a missing period falls back to the feed's regulation score", S.hockeyPeriodGoals(noP3.homeScore).regulation === 3, String(S.hockeyPeriodGoals(noP3.homeScore).regulation));
 }
 
-/* ---- AUDIT3: overtime is sudden death (every OT/shootout game is a one-goal margin); price floor on every priced pick ---- */
+/* ---- AUDIT3: overtime is sudden death (every OT/shootout game is a one-goal margin) ---- */
 {
   const sim = M.ihBuildUnifiedFullMarketSimulation({ league: "T", teamAFT: 3.0, teamBFT: 2.6, seedKey: "audit3", teamAName: "A", teamBName: "B" });
   const reg = sim.samples.margin, fin = sim.samples.winner_margin; let ot = 0, bad = 0, aOt = 0;
@@ -195,10 +191,6 @@ return { srMatchToHockeyEvent, hockeyPeriodGoals };`)();
   ok("OT/shootout games all end with a one-goal margin", ot > 500 && bad === 0, ot + " OT games, " + bad + " with another margin");
   ok("the stronger side wins a little more often in OT", aOt / ot > 0.5 && aOt / ot < 0.56, (aOt / ot).toFixed(3));
   ok("OT goals sample is 0 or 1 only", sim.samples.q4.every((v) => v === 0 || v === 1));
-  const low = M.ihPriceCheck({ confidence: "A", pick: "Over 5.5", winProbability: 0.9, pushProbability: 0, marketPrice: 1.40 });
-  ok("a main-line pick priced 1.40 is NO PLAY (floor 1.50)", low.pick === "NO PLAY", low.pick);
-  const fine = M.ihPriceCheck({ confidence: "A", pick: "Over 5.5", winProbability: 0.7, pushProbability: 0, marketPrice: 1.60 });
-  ok("a pick priced 1.60 the model beats stays a play", fine.pick === "Over 5.5", fine.pick);
 }
 
 console.log("ice hockey model tests: " + pass + " passed, " + fail + " failed");

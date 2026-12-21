@@ -21,9 +21,12 @@ globalThis.fetch = async (u) => { u = String(u);
     const m = /events\/(\d+)/.exec(u), g = m && games.find((x) => String(x.id) === m[1]);
     return g ? new Response(JSON.stringify(g), { status: 200 }) : new Response("{}", { status: 404 }); }
   throw new Error("unexpected fetch " + u); };
-const ctx = { waitUntil: () => {} };
+const ctx = { ps: [], waitUntil(p) { ctx.ps.push(p); } }; const settle = async () => { while (ctx.ps.length) await ctx.ps.shift(); };
 const get = async (p) => { const r = await W.fetch(new Request("https://ih.local" + p), env, ctx); return { status: r.status, h: r.headers, js: await r.json() }; };
-const l1 = await get("/sporty/list?page=1"), evs = l1.js.events || [];
+const l0 = await get("/sporty/list?page=1&fresh=1");
+ok(l0.status === 200 && l0.js.events.length === 2 && !l0.js.events.some((e) => e.sbEventId) && ctx.ps.length > 0, "a list is answered before any SportyBet id is matched");
+await settle();
+const l1 = await get("/sporty/list?page=1"), evs = l1.js.events || []; await settle();
 const man = evs.find((e) => /37749293/.test(e.eventId)), nob = evs.find((e) => /37700001/.test(e.eventId));
 ok(l1.status === 200 && evs.length === 2 && l1.h.get("X-List-Store") === "built", "mixed list built (" + l1.status + " " + evs.length + " " + l1.h.get("X-List-Store") + ")");
 ok(man && man.sbEventId === "sr:match:72734420" && nob && !nob.sbEventId, "Cloudbet game carries its SportyBet id; unknown game none");
@@ -35,4 +38,19 @@ const e1 = await get("/sporty/event?id=sr:match:72734420");
 ok(e1.status === 200 && e1.js.data && /37749293/.test(e1.js.data.eventId) && e1.js.data.sbEventId === "sr:match:72734420", "SportyBet id reads back the Cloudbet game: " + JSON.stringify(e1.js).slice(0, 140));
 const e2 = await get("/sporty/events?ids=sr:match:72734420");
 ok(e2.js.events && e2.js.events["sr:match:72734420"] && (e2.js.missing || []).length === 0, "batch read by SportyBet id: " + JSON.stringify(e2.js).slice(0, 140));
+/* a page older than its lifetime is answered at once and rebuilt after the answer */
+{ const real = Date.now; Date.now = () => real() + 10 * 60e3; const c1 = cb.length, l3 = await get("/sporty/list?page=1");
+  ok(l3.h.get("X-List-Store") === "memory" && cb.length === c1 + (ctx.ps.length ? cb.length - c1 : 0) && ctx.ps.length > 0, "an old page is answered at once, the rebuild runs behind it"); await settle();
+  const l4 = await get("/sporty/list?page=1"); ok(Number(l4.h.get("X-List-Built-Age")) < 60, "the next request gets the rebuilt page (" + l4.h.get("X-List-Built-Age") + " s)"); await settle(); Date.now = real; }
+/* SportyBet's copy: used while fresh, dropped for Cloudbet's once older than 45 minutes */
+{ const own = { eventId: "sr:match:72734420", homeTeamName: "Manitoba Moose", awayTeamName: "Rockford IceHogs", estimateStartTime: start, pg: 1, sport: { category: { id: "c", name: "USA" } }, __tn: "AHL", __tid: "t1", __tcat: "USA", markets: [{ id: "18", name: "O/U", desc: "O/U", specifier: "total=6.5", status: 0, cbMain: true, outcomes: [{ id: "12", odds: "1.9", isActive: 1 }, { id: "13", odds: "1.9", isActive: 1 }] }] };
+  const put = (ageMin) => { const at = Date.now() - ageMin * 60e3; store.set("ih-sb-snapshot/v1/index.json", JSON.stringify({ at, n: 1, pages: 1, nPages: 1, partial: false, pageAt: { 1: at } })); store.set("ih-sb-snapshot/v1/ev-" + (72734420 % 1000000 % 16) + ".json", JSON.stringify({ "sr:match:72734420": own })); };
+  put(5); const a = await get("/sporty/event?id=sr:match:72734420"); ok(a.js.provider === "sportybet-snapshot" && /6\.5/.test(JSON.stringify(a.js.markets)), "fresh SportyBet copy used: " + a.js.provider);
+  put(60); const b = await get("/sporty/event?id=sr:match:72734420"); ok(/37749293/.test(b.js.data.eventId) && /5\.5/.test(JSON.stringify(b.js.markets)), "60 min old SportyBet copy: Cloudbet's line at once");
+  ok(!/"odds"|"price"/.test(JSON.stringify([a.js, b.js, l1.js])), "no price in any answer"); }
+/* the main line is the most balanced open pair, not simply the first */
+{ const P = (o, t, p) => ({ outcome: o, params: "total=" + t, price: p, status: "SELECTION_ENABLED" });
+  games[0].markets["ice_hockey.totals"].submarkets["period=ft"].selections = [P("over", 4.5, 1.3), P("under", 4.5, 3.4), P("over", 6, 1.95), P("under", 6, 1.88)];
+  const real = Date.now; Date.now = () => real() + 3600e3; const e3 = await get("/sporty/event?id=37749293&fresh=1"); Date.now = real;
+  const mains = (e3.js.markets || []).filter((m) => m.id === "225" && m.cbMain).map((m) => m.specifier); ok(mains.join() === "total=6", "main line = most balanced: " + mains.join()); }
 console.log("ice hockey list-light tests: " + pass + " passed, " + fail + " failed"); if (fail) process.exit(1);

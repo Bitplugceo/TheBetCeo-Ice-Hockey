@@ -42,7 +42,8 @@ const ctx = { waitUntil: (p) => ctx.ps.push(p), ps: [] };
   ok(!byId["16"] && !byId["412"] && !byId["18"], "16 (regulation handicap) and 412 (total incl. OT) are not served; 18 is only served as 225: " + Object.keys(byId).join(","));
   ok(ev.b.quoteFetchedAt > 0 && Number.isFinite(ev.b.quoteAgeMs), "quote time is the snapshot time");
   const miss = await get("/sporty/event?id=sr:match:999");
-  ok(miss.status === 404 && miss.b.error === "event_not_in_snapshot", "complete snapshot: a game it does not list is no line, no play (" + miss.status + ")");
+  ok(miss.b.provider === "cloudbet" && miss.b.error !== "event_not_in_snapshot", "a game SportyBet does not list is asked from Cloudbet, never refused (" + miss.status + " " + miss.b.error + ")");
+  ok(!/"odds"/.test(JSON.stringify(ev.b)) && !/"odds"/.test([...B.m.values()].join("")), "no price is served or stored");
   const list = await get("/sporty/list?page=1");
   ok(list.status === 200 && list.b.provider === "sportybet-snapshot" && list.b.events.length === 1 && list.b.events[0].eventId === "sr:match:111", "list served from the complete snapshot");
   ok(list.b.events[0].markets.some((m) => m.id === "225" && m._rid === "18") && !list.b.events[0].markets.some((m) => m.id === "18"), "list games carry the page ids with SportyBet's id in _rid");
@@ -54,7 +55,7 @@ const ctx = { waitUntil: (p) => ctx.ps.push(p), ps: [] };
   const miss2 = await get("/sporty/event?id=sr:match:999");
   ok(miss2.b.provider !== "sportybet-snapshot", "partial snapshot: an unlisted game falls back to the old route (" + miss2.status + " " + miss2.b.provider + ")");
   const list2 = await get("/sporty/list?page=1");
-  ok(list2.b.provider !== "sportybet-snapshot", "partial snapshot: the list keeps the old full slate");
+  ok(list2.b.events.length === 1 && list2.b.events[0].eventId === "sr:match:111", "Cloudbet silent: the fresh SportyBet copies are still listed");
   const ev2 = await get("/sporty/event?id=sr:match:111");
   ok(ev2.status === 200 && ev2.b.provider === "sportybet-snapshot", "partial snapshot: a stored game is still served from it");
 }

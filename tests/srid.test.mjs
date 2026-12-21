@@ -33,6 +33,23 @@ const uts = Math.floor(start / 1000);
   ok(sent.length === 1 && sent[0].kind === "book", "one SportyBet request, on the booking lane");
   ok(sr.length === expectSr, label + ": " + expectSr + " Sportradar fixture-list read(s) (" + sr.length + ")");
 }
+/* legs that already carry the game's own id are booked at once; handicap and winner sides get SportyBet's outcome ids */
+{
+  let sent = null, asked = 0;
+  const real = globalThis.fetch;
+  globalThis.fetch = async () => { asked++; return new Response("{}", { status: 404 }); };
+  const gate = { fetch: async (u, init) => { sent = JSON.parse(JSON.parse(init.body).body); return new Response(JSON.stringify({ bizCode: 10000, data: { shareCode: "IHTEST" } }), { headers: { "X-Gate": JSON.stringify({ gate: "ok", status: 200, at: Date.now() }) } }); } };
+  const env = { BRAIN_BUCKET: { get: async () => null, put: async () => {}, delete: async () => {} }, CLOUDBET_API_KEY: "test", SB_SHARED_GATE: { idFromName: (n) => n, get: () => gate } };
+  await W.fetch(new Request("https://ih.local/sporty/book", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ selections: [
+    { eventId: "sr:match:72734499", marketId: "223", specifier: "hcp=-1.5", outcomeId: "1", sr: true },
+    { eventId: "sr:match:72734498", marketId: "219", specifier: "", outcomeId: "2", sr: true },
+    { eventId: "sr:match:72734497", marketId: "18", specifier: "total=5.5", outcomeId: "12", sr: true }] }) }), env, { waitUntil: () => {} });
+  globalThis.fetch = real;
+  const s = sent && sent.selections || [];
+  ok(s.length === 3 && asked === 0, "three marked legs booked without looking anything up: " + asked + " " + JSON.stringify(s));
+  ok(s[0] && s[0].marketId === "410" && s[0].outcomeId === "1714" && s[1].marketId === "406" && s[1].outcomeId === "5" && s[2].outcomeId === "12", "SportyBet market and outcome ids: " + JSON.stringify(s));
+  ok(s.every((x) => !("sr" in x)), "the mark itself is not sent on");
+}
 const day = (n, h) => { const d = new Date(Date.now() + n * 86400e3); d.setUTCHours(h, 0, 0, 0); return d.getTime(); };
 await runCase(day(1, 12), 1, "game tomorrow 12:00 UTC", "37749293", "37700001");
 await runCase(day(2, 22), 2, "game at 22:00 UTC", "37749294", "37700002");

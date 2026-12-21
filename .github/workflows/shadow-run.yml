@@ -1,8 +1,8 @@
 name: Ice hockey whole-slate run
 
-# Opens the page headless about every hour and runs every match starting within the next 12 h the way you would
+# Opens the page headless about every hour and runs every match starting within the next 48 h the way you would
 # (tennis engine parity): AUTO picks go to the tracker (the worker settles them), and each match's stats are saved
-# for fast predict (/ih/fast) once a replay of the saved stats gives exactly the same output. Matches saved < 2 h ago
+# for fast predict (/ih/fast) once a replay of the saved stats gives exactly the same output. Matches saved < 3 h 20 min ago
 # are skipped. GitHub does not reliably start hourly schedules on its own, so each run starts the next one about an
 # hour after it began (only when no other run of this workflow is queued or running); the schedule restarts the
 # chain if it ever breaks.
@@ -13,10 +13,10 @@ on:
     inputs:
       max:
         description: "Most matches to run"
-        default: "30"
+        default: "120"
       horizon_h:
         description: "Run matches starting within this many hours"
-        default: "12"
+        default: "48"
 
 permissions:
   contents: read
@@ -58,8 +58,8 @@ jobs:
       - name: Run the slate
         if: steps.cf.outputs.over != '1'
         env:
-          SHADOW_MAX: ${{ github.event.inputs.max || '30' }}
-          SHADOW_HORIZON_H: ${{ github.event.inputs.horizon_h || '12' }}
+          SHADOW_MAX: ${{ github.event.inputs.max || '120' }}
+          SHADOW_HORIZON_H: ${{ github.event.inputs.horizon_h || '48' }}
           IH_ENGINE_PIN: ${{ secrets.IH_ENGINE_PIN || secrets.BB_ENGINE_PIN || secrets.ENGINE_PIN || secrets.PIN || secrets.ENGINE_LOCK_PIN || secrets.LOCK_PIN || secrets.APP_PIN }}
         run: node tools/shadow-run.js
       - name: Start the next run in about an hour

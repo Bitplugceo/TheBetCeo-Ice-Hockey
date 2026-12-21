@@ -59,3 +59,5 @@ jobs:
         run: node tests/adv-learner-page.test.mjs
       - name: Play-minimum learner per league + market (120 each)
         run: node tests/league-market-learner-page.test.mjs
+      - name: Nothing waits (instant lines, queued Run, saved predictions, no prices)
+        run: node tests/instant-page.test.mjs

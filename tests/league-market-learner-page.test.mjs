@@ -18,7 +18,7 @@ const R = await page.evaluate(() => {
   /* kind "probability", base minimum 53%: a row is played when prob >= 0.5 + 0.03 x multiplier */
   const mkRows = (n, outcome) => Array.from({ length: n }, (_, i) => {
     const prob = 0.515 + rnd() * 0.08;
-    return { scope: "nhl|COMP:234|p1", event: "e" + i, t: i, edge: 0, kind: "probability", prob, threshold: 0.53, result: outcome(prob, i), odds: 1.8 };
+    return { scope: "nhl|COMP:234|p1", event: "e" + i, t: i, edge: 0, kind: "probability", prob, threshold: 0.53, result: outcome(prob, i) };
   });
   const genuine = (p) => p < 0.538 ? "LOSS" : (rnd() < 0.85 ? "WIN" : "LOSS");
   const noise = () => rnd() < 0.5 ? "WIN" : "LOSS";
@@ -28,7 +28,7 @@ const R = await page.evaluate(() => {
   seed = 5; out.big = T.candidateForScope(mkRows(400, genuine), 1);
   seed = 9; out.noise = [1, 2, 3, 4, 5, 6, 7, 8].map((s) => { seed = s * 101; return T.candidateForScope(mkRows(300, noise), 1).status; });
   seed = 5; out.keep = T.candidateForScope(mkRows(400, genuine), out.big.candidate);
-  out.util = [T.eventUtility({ kind: "probability", prob: 0.535, threshold: 0.53, result: "WIN", odds: null }, 1), T.eventUtility({ kind: "probability", prob: 0.535, threshold: 0.53, result: "WIN", odds: 1.8 }, 1.2)];
+  out.util = [T.eventUtility({ kind: "probability", prob: 0.535, threshold: 0.53, result: "WIN" }, 1), T.eventUtility({ kind: "probability", prob: 0.535, threshold: 0.53, result: "WIN" }, 1.2)];
   out.summary = typeof window.ihGodScopeSummary === "function" ? window.ihGodScopeSummary() : null;
   return out;
 });
@@ -41,7 +41,7 @@ ok("a real pattern is found and proven", R.big.status === "PROVEN", JSON.stringi
 ok("the proven setting cuts the losing band below 53.8% (x1.24 to x1.27; ties go nearest to current)", R.big.candidate >= 1.24 - 1e-9 && R.big.candidate <= 1.27 + 1e-9, R.big.candidate);
 ok("pure noise is never proven (8 seeds)", R.noise.every((s) => s !== "PROVEN"), R.noise.join(","));
 ok("when the current setting is already best it is kept", R.keep.status === "KEEP", R.keep.status);
-ok("a row with no price is not scored here (price comes from the row builder)", R.util[0].selected === false, JSON.stringify(R.util[0]));
+ok("a win scores (1 - 0.55) / 0.55 from the line alone", R.util[0].selected === true && Math.abs(R.util[0].u - 0.45 / 0.55) < 1e-9, JSON.stringify(R.util[0]));
 ok("x1.20 lifts the minimum to 53.6%", R.util[1].selected === false, JSON.stringify(R.util[1]));
 ok("learning page summary is exposed", R.summary && R.summary.required === 120 && R.summary.gridSize === 66 && Array.isArray(R.summary.live), JSON.stringify(R.summary));
 ok("no page errors", errors.length === 0, errors.slice(0, 3).join(" | "));

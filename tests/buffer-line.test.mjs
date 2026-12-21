@@ -1,5 +1,5 @@
-/* IH-BUFFER-LINE-V1: a total pick moves one listed ladder line to its safe side when that line's price is >= 1.50 and
-   the model still plays that side there; the AP books the ladder line. Synthetic ladders only, never stored. */
+/* Browser regression: a total pick moves one listed ladder line to its safe side when the model still plays that side
+   there; Auto Parlay books the ladder line. Synthetic ladders only, never stored. */
 import { createRequire } from "module"; const require = createRequire(import.meta.url); const { chromium } = require("playwright");
 import path from "path"; import { fileURLToPath } from "url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -11,21 +11,19 @@ await page.goto("file://" + path.join(__dirname, "..", "index.html"));
 await page.waitForTimeout(3000);
 const R = await page.evaluate(() => {
   const out = {};
-  const L = (ln, o, u) => ({ line: ln, over: o, under: u, specifier: "total=" + ln });
-  const lad = [L(4.5, 1.45, 2.6), L(5.5, 1.9, 1.9), L(6.5, 2.6, 1.48)];
-  out.cO = ihBufferCandidates(lad, 5.5, "OVER", 1, 1.5).length;
-  out.cU = ihBufferCandidates(lad, 5.5, "UNDER", 1, 1.5).length;
-  const lad2 = [L(4.5, 1.55, 2.4), L(5.5, 1.9, 1.9), L(6.5, 2.6, 1.52)];
-  out.cO2 = ihBufferCandidates(lad2, 5.5, "OVER", 1, 1.5).map((x) => x.line);
-  const mkt = (ln, o, u) => ({ id: "18", specifier: "total=" + ln, status: 0, outcomes: [{ id: "12", desc: "Over " + ln, odds: String(o), isActive: 1 }, { id: "13", desc: "Under " + ln, odds: String(u), isActive: 1 }] });
-  out.ladder = ihBufferLadderOf([mkt(4.5, 1.55, 2.4), mkt(5.5, 1.9, 1.9), Object.assign(mkt(1.5, 1.8, 2), { id: "19" })], { mid: "18", specifier: "total=5.5" }).map((x) => x.line);
+  const L = (ln) => ({ line: ln, specifier: "total=" + ln }), lad = [L(4.5), L(5.5), L(6.5)];
+  out.cO = ihBufferCandidates(lad, 5.5, "OVER", 1).map((x) => x.line);
+  out.cU = ihBufferCandidates(lad, 5.5, "UNDER", 1).map((x) => x.line);
+  out.end = ihBufferCandidates(lad, 4.5, "OVER", 1).length;
+  const mkt = (ln) => ({ id: "18", specifier: "total=" + ln, status: 0, outcomes: [{ id: "12", desc: "Over " + ln, isActive: 1 }, { id: "13", desc: "Under " + ln, isActive: 1 }] });
+  out.ladder = ihBufferLadderOf([mkt(4.5), mkt(5.5), Object.assign(mkt(1.5), { id: "19" })], { mid: "18", specifier: "total=5.5" }).map((x) => x.line);
   const fs = document.getElementById("fixtureSelect");
   const o = document.createElement("option"); o.value = "fx1"; o.textContent = "fx1"; fs.appendChild(o); fs.value = "fx1";
   window.__ihSportyVerifiedEvent = { eventId: "555", fixture: "fx1", league: "nhl", at: Date.now() };
-  window.__ihSportyPriceStash = { k: { at: Date.now(), eventId: "555", prices: { ftMarket: { line: 5.5, over: 1.9, under: 1.9, marketId: "18", specifier: "total=5.5", ladder: lad2 } } } };
+  window.__ihLineStash = { k: { at: Date.now(), eventId: "555", lines: { ftMarket: { line: 5.5, marketId: "18", specifier: "total=5.5", ladder: lad } } } };
   const pickAt = (l, g) => ({ marketKey: "ft", line: l, side: "Over", confidence: g, pick: g ? "Over " + l : "NO PLAY", edge: 6.2 - l, winProbability: l < 5 ? 0.74 : 0.6, fullModel: true });
   const a = ihApplyBufferLine(pickAt(5.5, "C"), (l) => pickAt(l, "B"), "nhl");
-  out.a = { line: a.line, pick: a.pick, mid: a.midLine, steps: a.bufferSteps, price: a.bufferPrice };
+  out.a = { line: a.line, pick: a.pick, mid: a.midLine, steps: a.bufferSteps, spec: a.bufferSpecifier };
   const b = ihApplyBufferLine(pickAt(5.5, "C"), (l) => pickAt(l, ""), "nhl");
   out.b = b.line;
   const c = ihApplyBufferLine(pickAt(5.5, "C"), (l) => Object.assign(pickAt(l, "B"), { side: "Under" }), "nhl");
@@ -36,11 +34,11 @@ const R = await page.evaluate(() => {
   out.e = ihApplyBufferLine(pickAt(5.5, "C"), (l) => pickAt(l, "B"), "nhl").line;
   return out;
 });
-ok("Over: 4.5 at 1.45 is below the 1.50 floor", R.cO === 0);
-ok("Under: 6.5 at 1.48 is below the floor", R.cU === 0);
-ok("one step only", JSON.stringify(R.cO2) === "[4.5]", JSON.stringify(R.cO2));
+ok("one step to the safe side of an Over", JSON.stringify(R.cO) === "[4.5]", JSON.stringify(R.cO));
+ok("one step to the safe side of an Under", JSON.stringify(R.cU) === "[6.5]", JSON.stringify(R.cU));
+ok("no step past the last listed line", R.end === 0);
 ok("ladder from the same market only", JSON.stringify(R.ladder) === "[4.5,5.5]", JSON.stringify(R.ladder));
-ok("Over 5.5 buffered to Over 4.5", R.a.line === 4.5 && R.a.pick === "Over 4.5" && R.a.mid === 5.5 && R.a.steps === 1 && R.a.price === 1.55, JSON.stringify(R.a));
+ok("Over 5.5 buffered to Over 4.5", R.a.line === 4.5 && R.a.pick === "Over 4.5" && R.a.mid === 5.5 && R.a.steps === 1 && R.a.spec === "total=4.5", JSON.stringify(R.a));
 ok("not a play on the alt line: main stays", R.b === 5.5);
 ok("side flips on the alt line: main stays", R.c === 5.5);
 ok("non-total market untouched", R.d === 5.5);

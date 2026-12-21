@@ -27,7 +27,7 @@ var SB_SETTLE_GAP_MS = 20000; // pacing between settle ticks; upstream is the pu
 var SB_SETTLE_HEARTBEAT_MS = 300000;
 var SB_SETTLE_MAX_EVENTS_PER_TICK = 3;
 var SB_SETTLE_ATTEMPT_MAX = 8;
-var SB_SETTLE_GRACE_MS = 16200000; // 4.5h, mirrors the browser SETTLE_GRACE_MS so the Worker scans exactly what the app's catch-up settler would
+var SB_SETTLE_GRACE_MS = 7200000; // Design: 2h after face-off, the same moment the app starts looking for a result
 var SB_SETTLE_PAYLOAD_MAX_BYTES = 524288;
 var SB_SETTLE_QUEUE_CAP = 600;
 var SB_SETTLE_RESCAN_MS = 3600000;
@@ -35,7 +35,14 @@ var SB_ALARM_MIN_GAP_MS = 10000; // BB-DO-BUDGET-V1: hard floor between DO alarm
 var SB_SETTLE_SCAN_MAX_BATCHES = 16;
 var SB_SETTLE_SCAN_BYTES_PER_TICK = 786432;
 var SB_SETTLE_SCAN_CPU_BUDGET_MS = 8;
-var SB_SETTLE_DEAD_COOLDOWN_MS = 24 * 3600000;
+var SB_SETTLE_DEAD_COOLDOWN_MS = 6 * 3600000;
+/* Design: a pass reads only records written since the last pass plus the ones still open, so every finished game is
+   reached within minutes; the first pass takes the newest records. The id lists stay under one storage value (128 KB). */
+var SB_SETTLE_SCAN_MAX_IDS = 2000;
+var SB_SETTLE_OPEN_MAX_IDS = 1500;
+var SB_SETTLE_NOT_FINAL_WAIT_MS = 15 * 60000;
+var SB_SETTLE_RETRY_BASE_MS = 5 * 60000;
+var SB_SETTLE_RETRY_MAX_MS = 2 * 3600000;
 var SB_SETTLE_USER_RE = SB_REPAIR_USER_RE;
 var SB_SETTLE_DEFAULT = { enabled: false, userKey: null, gapMs: SB_SETTLE_GAP_MS };
 var SB_SR_GISMO_BASE = "https://stats.fn.sportradar.com/sportradar/en/Etc:UTC/gismo/";
@@ -55,6 +62,39 @@ function sbSettleNewState() {
     lastError: null,
     nextAlarmAt: 0
   };
+}
+/* a record the next pass must read again: a kickoff, no result yet for some market, and not older than 10 days */
+function sbSettleStillOpen(batch, now) {
+  const ko = Number(batch && batch.eventDateMs);
+  if (!(ko > 0) || ko < now - 10 * 86400000) return false;
+  return (Array.isArray(batch.markets) ? batch.markets : []).some(function (m) { return m && typeof m === "object" && !m.result; });
+}
+async function sbSettleListRecent(bucket, prefix) {
+  const out = [];
+  let cursor;
+  for (let page = 0; page < 50; page++) {
+    const cur = await bucket.list(cursor ? { prefix: prefix, cursor: cursor, limit: 1000 } : { prefix: prefix, limit: 1000 });
+    for (const o of cur && cur.objects || []) {
+      const id = String(o.key || "").slice(prefix.length);
+      if (id && LEARN_BATCH_ID_RE.test(id)) out.push({ id: id, at: o.uploaded && o.uploaded.getTime ? o.uploaded.getTime() : 0 });
+    }
+    if (!cur || !cur.truncated) break;
+    cursor = cur.cursor;
+  }
+  return out;
+}
+function sbSettlePickScanIds(listed, openIds, scannedThrough) {
+  const open = new Set((Array.isArray(openIds) ? openIds : []).map(String));
+  const since = scannedThrough > 0 ? scannedThrough - 10 * 60000 : 0;
+  return listed.filter(function (x) { return open.has(x.id) || !x.at || x.at >= since; })
+    .sort(function (a, b) { return (open.has(b.id) ? 1 : 0) - (open.has(a.id) ? 1 : 0) || b.at - a.at; })
+    .slice(0, SB_SETTLE_SCAN_MAX_IDS).map(function (x) { return x.id; });
+}
+/* a game that is simply not over yet waits and keeps its attempts (for 12 h after face-off); a real failure backs off */
+function sbSettleRetryLater(q, reason, now) {
+  if (/not_final/.test(String(reason || "")) && now - (Number(q.k) || 0) < 12 * 3600000) { q.n = now + SB_SETTLE_NOT_FINAL_WAIT_MS; return; }
+  q.a = (Number(q.a) || 0) + 1;
+  q.n = now + Math.min(SB_SETTLE_RETRY_MAX_MS, SB_SETTLE_RETRY_BASE_MS * Math.pow(2, q.a - 1));
 }
 function sbSettleBatchCandidate(batch, now) {
   try {
@@ -545,9 +585,12 @@ export class IceHockeyGate {
   async settleScanStart(now0) {
     const cfg = this.settleCfg && typeof this.settleCfg === "object" ? this.settleCfg : SB_SETTLE_DEFAULT;
     const prefixB = LEARN_V1_PREFIX + cfg.userKey + "/b/";
-    const ids = await sbRepListIds(this.env.BRAIN_BUCKET, prefixB);
+    const listed = await sbSettleListRecent(this.env.BRAIN_BUCKET, prefixB);
     const st = this.settleSt && typeof this.settleSt === "object" ? this.settleSt : sbSettleNewState();
+    const ids = sbSettlePickScanIds(listed, st.openIds, Number(st.scannedThrough) || 0);
     st.scanIds = ids;
+    st.openNext = [];
+    st.scanStartedAt = now0;
     st.scanCursor = 0;
     if (!Array.isArray(st.queue)) st.queue = [];
     if (!st.dead || typeof st.dead !== "object") st.dead = {};
@@ -582,6 +625,7 @@ export class IceHockeyGate {
       try { batch = JSON.parse(text); } catch (_eParse) { batch = null; }
       cpuUsed += Date.now() - tp0;
       if (!batch || typeof batch !== "object") { st.counts.readErrors = (Number(st.counts.readErrors) || 0) + 1; continue; }
+      if (sbSettleStillOpen(batch, now0) && Array.isArray(st.openNext) && st.openNext.length < SB_SETTLE_OPEN_MAX_IDS) st.openNext.push(id);
       const c = sbSettleBatchCandidate(batch, now0);
       if (!c) continue;
       if (st.dead && Number(st.dead[c.i]) > now0) { st.counts.skippedDead = (Number(st.counts.skippedDead) || 0) + 1; continue; }
@@ -596,7 +640,12 @@ export class IceHockeyGate {
       st.counts.droppedOverCap = (Number(st.counts.droppedOverCap) || 0) + (st.queue.length - SB_SETTLE_QUEUE_CAP);
       st.queue.length = SB_SETTLE_QUEUE_CAP;
     }
-    if (st.scanCursor >= ids.length) { st.phase = "fetch"; st.scanIds = []; }
+    if (st.scanCursor >= ids.length) {
+      st.phase = "fetch"; st.scanIds = [];
+      st.openIds = Array.isArray(st.openNext) ? st.openNext : [];
+      st.openNext = [];
+      st.scannedThrough = Number(st.scanStartedAt) || now0;
+    }
     return "scanned";
   }
   async settleFetchStep(st, now0, cfg) {
@@ -605,6 +654,9 @@ export class IceHockeyGate {
     let fetched = 0;
     const seenThisTick = new Set();
     while (fetched < SB_SETTLE_MAX_EVENTS_PER_TICK && Array.isArray(st.queue) && st.queue.length) {
+      const ready = st.queue.findIndex(function (x) { return !x || !x.i || !(Number(x.n) > now0); });
+      if (ready < 0) break;
+      if (ready > 0) st.queue.unshift(st.queue.splice(ready, 1)[0]);
       const q = st.queue[0];
       if (!q || !q.i) { st.queue.shift(); continue; }
       if (seenThisTick.has(String(q.i))) break;
@@ -627,14 +679,14 @@ export class IceHockeyGate {
         try { text = JSON.stringify(body); } catch (_eStr) { text = null; }
         if (!text || text.length > SB_SETTLE_PAYLOAD_MAX_BYTES) {
           st.counts.tooLarge = (Number(st.counts.tooLarge) || 0) + 1;
-          q.a = (Number(q.a) || 0) + 1;
+          sbSettleRetryLater(q, "too_large", now0);
         } else {
           try { await bucket.put(prefixS + q.i, text); st.counts.staged = (Number(st.counts.staged) || 0) + 1; st.queue.shift(); }
-          catch (_ePut) { st.counts.writeErrors = (Number(st.counts.writeErrors) || 0) + 1; st.lastError = "put_failed:" + q.i; q.a = (Number(q.a) || 0) + 1; }
+          catch (_ePut) { st.counts.writeErrors = (Number(st.counts.writeErrors) || 0) + 1; st.lastError = "put_failed:" + q.i; sbSettleRetryLater(q, "put_failed", now0); }
         }
       } else {
         st.counts.fetchErrors = (Number(st.counts.fetchErrors) || 0) + 1;
-        q.a = (Number(q.a) || 0) + 1;
+        sbSettleRetryLater(q, r && r.reason, now0);
         st.queue.push(st.queue.shift());
         if (r && r.reason) st.lastError = String(r.reason).slice(0, 200);
       }
@@ -722,6 +774,10 @@ export class IceHockeyGate {
         /* BB-DO-BUDGET-V1: settle "done" means waiting for the hourly rescan; waking every
            10 s for that cost 8,640 DO requests a day. */
         if (outcome === "done") nextAt = Math.max(nextAt, (Number(st.lastScanAt) || 0) + SB_SETTLE_RESCAN_MS);
+        if (st.phase === "fetch" && Array.isArray(st.queue) && st.queue.length) {
+          const soonest = st.queue.reduce(function (m, x) { return Math.min(m, Number(x && x.n) || 0); }, Infinity);
+          nextAt = Math.max(nextAt, Math.min(soonest, (Number(st.lastScanAt) || 0) + SB_SETTLE_RESCAN_MS));
+        }
         st.nextAlarmAt = nextAt;
         try { await this.settlePersist(); } catch (_ePersist) {}
       }
@@ -1108,7 +1164,7 @@ function bbBookReason(bizCode, message) {
   if (/suspend|closed|not open|inactive/.test(m))
     return "market_suspended";
   if (/odds|price|change/.test(m))
-    return "odds_changed";
+    return "selection_changed";
   if (/stake|amount|limit|maximum|minimum/.test(m))
     return "stake_limit";
   if (/not exist|invalid|not found|unknown/.test(m))
@@ -1481,22 +1537,20 @@ function cbMapMarkets(ev) {
         const o = cbOutcome(s.outcome, cfg.group, homeName, awayName);
         if (!o) return;
         if (!lines[key]) lines[key] = { params: p, isHome: isHome, outcomes: [] };
-        lines[key].outcomes.push({ id: o.id, desc: o.desc, odds: useSuspended ? null : price, status: 0, isActive: 1 });
+        lines[key].outcomes.push({ id: o.id, desc: o.desc, status: 0, isActive: useSuspended ? 0 : 1 });
+        if (!useSuspended) (lines[key].even = lines[key].even || {})[o.id] = 1 / price;
       });
-      /* BB-CB-MAIN-LINE-V1 (2026-12-14): Cloudbet lists each submarket's MAIN line first, then
-         the alternates (verified against cloudbet.com: Maccabi total 177 / spread +1.5, CHA v
-         TOR total 211, 2H 87.5 before 85.5…89.5). The first listed line (per team for team
-         totals) is flagged cbMain so the app can pick Cloudbet's own main line when the market
-         is suspended and no prices exist to balance. */
-      const mainSeen = {};
+      /* Design: the main line of a market is the most balanced pair while Cloudbet has it open, otherwise the line it
+         lists first. Prices are read only here, to find that line, and are never served or stored. */
+      const mainOf = {};
       Object.keys(lines).forEach(function (lk) {
-        const side = lk.indexOf("|") === 1 ? lk.slice(0, 2) : "";
-        const L = lines[lk];
-        const ids = {};
+        const side = lk.indexOf("|") === 1 ? lk.slice(0, 2) : "", L = lines[lk], ids = {};
         L.outcomes.forEach(function (oc) { ids[oc.id] = 1; });
         if (L.outcomes.length < 2 || Object.keys(ids).length < 2) return;
-        if (!mainSeen[side]) { mainSeen[side] = 1; L.cbMain = true; }
+        const q = Object.values(L.even || {}), gap = q.length === 2 ? Math.abs(q[0] - q[1]) : Infinity;
+        if (!mainOf[side] || gap < mainOf[side].gap - 1e-9) mainOf[side] = { L: L, gap: gap };
       });
+      Object.values(mainOf).forEach(function (x) { x.L.cbMain = true; });
       Object.keys(lines).forEach(function (lk) {
         const L = lines[lk];
         const distinctOutcomeIds = {};
@@ -3433,7 +3487,16 @@ async function ihLockGate(request, env) {
    snapshot here. A page that opens that match before kickoff (and within IH_FAST_MAX_AGE of the save) reuses it:
    no Sportradar fetch, only the current lines. One file per match (ih-fast/<id>.json) plus a small index; files go
    at kickoff. Saving needs the PIN lock token (X-IH-Lock) when the PIN is set, so nobody else can plant stats. */
-var IH_FAST_MAX_AGE = 6 * 3600e3, IH_FAST_MAX_BYTES = 400000, IH_FAST_MAX_ROWS = 400, IH_FAST_INDEX = "ih-fast/index.json";
+/* Design: a snapshot also carries the match's predictions. All of them are kept together in one small file
+   (ih-fast/picks.json), so the page and Auto Parlay read every upcoming prediction in one request. */
+var IH_FAST_PICKS = "ih-fast/picks.json", IH_FAST_PICKS_PER_GAME = 12;
+function ihFastPicks(s) {
+  const text = function (v, n) { return v == null ? null : String(v).slice(0, n); }, num = function (v) { const n = v == null || v === "" ? NaN : Number(v); return Number.isFinite(n) ? n : null; };
+  return (Array.isArray(s.picks) ? s.picks : []).slice(0, IH_FAST_PICKS_PER_GAME).map(function (p) {
+    return p && p.k && p.pick ? { k: text(p.k, 40), pick: text(p.pick, 80), line: num(p.line), g: /^[ABC]$/.test(String(p.g)) ? p.g : null, prob: num(p.prob), edge: num(p.edge), proj: num(p.proj), play: p.play === true, ml: num(p.ml), n: text(p.n, 60), s: text(p.s, 12), pu: num(p.pu), lk: p.lk === true, h: text(p.h, 12), why: text(p.why, 160) } : null;
+  }).filter(Boolean);
+}
+var IH_FAST_MAX_AGE = 12 * 3600e3, IH_FAST_MAX_BYTES = 400000, IH_FAST_MAX_ROWS = 400, IH_FAST_INDEX = "ih-fast/index.json";
 function ihFastValid(s) {
   return !!(s && typeof s === "object" && /^\d{1,15}$/.test(String(s.id || "")) && Number(s.at) > 0 && Number(s.start) > 0 && s.verified === true &&
     typeof s.A === "string" && typeof s.B === "string" && typeof s.league === "string" && s.fields && typeof s.fields === "object");
@@ -3484,6 +3547,10 @@ async function ihFastRoute(request, url, env) {
       if (one && ihFastValid(one)) { rows1[id] = one; ihFastPrune(rows1, now); }
       return jsonResponse({ ok: true, at: now, n: Object.keys(rows1).length, rows: rows1 }, 200, noStore);
     }
+    if (url.searchParams.get("picks") === "1") {
+      var pk = (await ihFastGet(env, IH_FAST_PICKS)) || { rows: {} }, rowsP = ihFastPrune(Object.assign({}, pk.rows || {}), now);
+      return jsonResponse({ ok: true, at: now, n: Object.keys(rowsP).length, picks: true, rows: rowsP }, 200, noStore);
+    }
     var ix = (await ihFastGet(env, IH_FAST_INDEX)) || { rows: {} }, rowsI = ihFastPrune(Object.assign({}, ix.rows || {}), now);
     return jsonResponse({ ok: true, at: now, n: Object.keys(rowsI).length, index: true, rows: rowsI }, 200, noStore);
   }
@@ -3506,6 +3573,12 @@ async function ihFastRoute(request, url, env) {
   fresh.forEach(function (sn) { ix1.rows[sn.id] = { at: Number(sn.at), start: Number(sn.start) }; });
   var before = Object.keys(ix1.rows); ihFastPrune(ix1.rows, now); var dropped = before.filter(function (k) { return !ix1.rows[k]; });
   await env.BRAIN_BUCKET.put(IH_FAST_INDEX, JSON.stringify(ix1));
+  if (fresh.length) {
+    var pk1 = (await ihFastGet(env, IH_FAST_PICKS)) || { rows: {} }; pk1.rows = pk1.rows || {};
+    fresh.forEach(function (sn) { pk1.rows[sn.id] = { at: Number(sn.at), start: Number(sn.start), league: String(sn.league).slice(0, 60), A: String(sn.A).slice(0, 80), B: String(sn.B).slice(0, 80), mode: sn.mode ? String(sn.mode).slice(0, 12) : null, picks: ihFastPicks(sn) }; });
+    ihFastPrune(pk1.rows, now);
+    await env.BRAIN_BUCKET.put(IH_FAST_PICKS, JSON.stringify(pk1));
+  }
   if (dropped.length) { try { await env.BRAIN_BUCKET.delete(dropped.map(ihFastKey)); } catch (_e) {} }
   return jsonResponse({ ok: true, saved: saved, refused: refused, dropped: dropped.length }, 200, noStore);
 }
@@ -3628,10 +3701,21 @@ function ihsBlocked(cat, tn) { return /simulated|\bsrl\b|virtual|e-?ice|esport|c
 function ihsNum(x) { const n = Number(x); return Number.isFinite(n) ? n : null; }
 function ihsMarket(m) {
   if (!m || m.id == null) return null;
-  const outs = (Array.isArray(m.outcomes) ? m.outcomes : []).map(function (o) { return { id: String(o.id), desc: String(o.desc || ""), odds: ihsNum(o.odds) != null ? String(o.odds) : null, isActive: Number(o.isActive) === 1 ? 1 : 0 }; });
-  const open = Number(m.status) === 0, live = outs.filter(function (o) { return o.isActive === 1 && Number(o.odds) > 1; }).length;
+  const outs = (Array.isArray(m.outcomes) ? m.outcomes : []).map(function (o) { return { id: String(o.id), desc: String(o.desc || ""), isActive: Number(o.isActive) === 1 && ihsNum(o.odds) > 1 ? 1 : 0 }; });
+  const open = Number(m.status) === 0, live = outs.filter(function (o) { return o.isActive === 1; }).length;
   return { id: String(m.id), name: String(m.name || m.desc || ""), desc: String(m.desc || m.name || ""), title: m.title != null ? String(m.title) : undefined, group: m.group != null ? String(m.group) : undefined,
     specifier: String(m.specifier || ""), status: Number(m.status) || 0, favourite: Number(m.favourite) === 1 ? 1 : 0, cbMain: Number(m.favourite) === 1, suspended: !(open && live >= 2), outcomes: outs, provider: "sportybet" };
+}
+/* Design: SportyBet's own favourite line is the main line; without one, the most balanced pair is */
+function ihsFlagMain(raw, markets) {
+  const groups = {};
+  markets.forEach(function (m, i) { const k = m.id + "|" + m.specifier.replace(/(?:total|hcp)=[^|&]*/g, ""); (groups[k] = groups[k] || []).push(i); });
+  Object.values(groups).forEach(function (ix) {
+    if (ix.some(function (i) { return markets[i].cbMain; })) return;
+    let best = ix[0], gap = Infinity;
+    ix.forEach(function (i) { const q = (raw[i].outcomes || []).map(function (o) { return Number(o && o.odds); }), d = q.length === 2 && q[0] > 1 && q[1] > 1 ? Math.abs(1 / q[0] - 1 / q[1]) : Infinity; if (d < gap - 1e-9) { gap = d; best = i; } });
+    markets[best].cbMain = true;
+  });
 }
 function ihsEvent(e, t) {
   if (!e || !e.eventId) return { skip: "no id" };
@@ -3639,7 +3723,8 @@ function ihsEvent(e, t) {
   const cat = String(c.name || (t && t.categoryName) || ""), tn = String(tour.name || (t && t.name) || ""), tid = String(tour.id || (t && t.id) || "");
   if (ihsBlocked(cat, tn)) return { skip: "simulated" };
   if (Number(e.status) !== 0) return { skip: "not pre-match" };
-  const markets = (Array.isArray(e.markets) ? e.markets : []).map(ihsMarket).filter(Boolean);
+  const raw = (Array.isArray(e.markets) ? e.markets : []).filter(function (m) { return m && m.id != null; }), markets = raw.map(ihsMarket);
+  ihsFlagMain(raw, markets);
   return { ev: { eventId: String(e.eventId), homeTeamName: String(e.homeTeamName || ""), awayTeamName: String(e.awayTeamName || ""), estimateStartTime: Number(e.estimateStartTime) || 0, status: 0,
     sport: { id: IHS_SPORT, name: "Ice Hockey", category: { id: String(c.id || ""), name: cat, tournament: { id: tid, name: tn } } }, __tn: tn, __tid: tid, __tcat: cat, __tsport: "Ice Hockey", markets: markets } };
 }
@@ -3678,7 +3763,7 @@ function ihsFiles(snap, now) {
   ev.forEach(function (e) { buckets[ihsBucket(e.eventId)][e.eventId] = e; });
   for (let b = 0; b < IHS_BUCKETS; b++) files["ev-" + b + ".json"] = buckets[b];
   const ids = {}; ev.forEach(function (e) { (e.markets || []).forEach(function (m) { const k = m.id; const x = ids[k] || (ids[k] = { id: k, desc: m.desc, n: 0, specifier: m.specifier, outcomes: m.outcomes.map(function (o) { return o.id + ":" + o.desc; }) }); x.n++; }); });
-  files["index.json"] = { at: snap.at, newestAt: snap.newestAt, n: ev.length, pages: pages, nPages: snap.nPages, partial: snap.partial, totalNum: snap.totalNum, marketIds: Object.values(ids) };
+  files["index.json"] = { at: snap.at, newestAt: snap.newestAt, n: ev.length, pages: pages, nPages: snap.nPages, pageAt: snap.pageAt, partial: snap.partial, totalNum: snap.totalNum, marketIds: Object.values(ids) };
   return files;
 }
 async function ihsRefresh(env, now) {
@@ -3894,14 +3979,17 @@ async function sridCloudbetIdFor(env, sbId) {
    SportyBet's regulation total (18) at the same line: the same bet the engine judged. Team totals are regulation on
    both. Winner and handicap include overtime on both. */
 var IH_CB_TO_SB_MARKET = { "225": "18", "227": "19", "228": "20", "219": "406", "223": "410" };
-async function ihSridTagBody(js, env) {
+async function ihSridTagBody(js, env, later) {
   try {
     const d = js && js.data;
     if (!d) return js;
     (d.markets || js.markets || []).forEach(function (m) { if (m && m._rid == null && IH_CB_TO_SB_MARKET[String(m.id)]) m._rid = IH_CB_TO_SB_MARKET[String(m.id)]; });
     if (Array.isArray(js.markets) && js.markets !== d.markets) js.markets.forEach(function (m) { if (m && m._rid == null && IH_CB_TO_SB_MARKET[String(m.id)]) m._rid = IH_CB_TO_SB_MARKET[String(m.id)]; });
     if (!d.sbEventId) {
-      const id = await sridResolveCached(env, d.eventId, d.homeTeamName, d.awayTeamName, d.estimateStartTime); /* LIST-LIGHT-V1 */
+      /* Design: an id not matched yet is matched after the answer; the booking route matches it itself when needed */
+      const known = sridMapGet(await sridMapLoad(env), d.eventId), match = function () { return sridResolveCached(env, d.eventId, d.homeTeamName, d.awayTeamName, d.estimateStartTime); };
+      if (known === undefined && later) later(match());
+      const id = known !== undefined ? known : later ? null : await match();
       if (id) { d.sbEventId = id; js.sbEventId = id; }
       js.sbEventIdFrom = id ? "sportradar" : "none";
     }
@@ -3909,13 +3997,13 @@ async function ihSridTagBody(js, env) {
   return js;
 }
 /* wraps the Cloudbet answers of /sporty/event and /sporty/events */
-async function ihSridTagResponse(resp, path, env) {
+async function ihSridTagResponse(resp, path, env, later) {
   try {
     if (!resp || resp.status !== 200) return resp;
     const js = await resp.clone().json();
     if (!js || /sportybet/.test(String(js.provider || "")) && path === "/sporty/event") return resp;
-    if (path === "/sporty/event") await ihSridTagBody(js, env);
-    else if (js.events) for (const k of Object.keys(js.events)) { const e = js.events[k]; if (e && !/sportybet/.test(String(e.provider || ""))) await ihSridTagBody(e, env); }
+    if (path === "/sporty/event") await ihSridTagBody(js, env, later);
+    else if (js.events) for (const k of Object.keys(js.events)) { const e = js.events[k]; if (e && !/sportybet/.test(String(e.provider || ""))) await ihSridTagBody(e, env, later); }
     else return resp;
     const h = new Headers(resp.headers); h.delete("Content-Length");
     return new Response(JSON.stringify(js), { status: 200, headers: h });
@@ -3923,6 +4011,8 @@ async function ihSridTagResponse(resp, path, env) {
 }
 /* /sporty/book: Cloudbet event ids become SportyBet ids and Cloudbet-labelled market ids become SportyBet's, whichever
    button built the slip; a Cloudbet game with no SportyBet id found is left out and listed in "dropped". */
+/* Design: a leg marked sr carries the game's Sportradar id, which is SportyBet's own id, so nothing has to be looked up */
+const IH_BOOK_OUTCOME = { "410": { "1": "1714", "2": "1715" }, "406": { "1": "4", "2": "5" } };
 async function ihBookTranslated(request, env) {
   if (request.method !== "POST") return bbSportyBookRoute(request, env);
   let body = null; try { body = await request.clone().json(); } catch (_e) { return bbSportyBookRoute(request, env); }
@@ -3931,6 +4021,8 @@ async function ihBookTranslated(request, env) {
   for (const sel0 of body.selections) {
     const sel = Object.assign({}, sel0);
     if (IH_CB_TO_SB_MARKET[String(sel.marketId)]) { sel.marketId = IH_CB_TO_SB_MARKET[String(sel.marketId)]; changed++; }
+    const oc = (IH_BOOK_OUTCOME[String(sel.marketId)] || {})[String(sel.outcomeId)]; if (oc) { sel.outcomeId = oc; changed++; }
+    if ("sr" in sel) { const own = sel.sr === true; delete sel.sr; changed++; if (own) { keep.push(sel); continue; } }
     const m = /(\d{1,12})$/.exec(String(sel.eventId || ""));
     if (!m) { keep.push(sel); continue; }
     const id = m[1];
@@ -3970,7 +4062,9 @@ async function ihBookTranslated(request, env) {
      410 Handicap incl. OT and pens     -> kept as "410" (the engine's handicap settles on the final result incl. OT)
    16 (regulation Asian handicap) and 412 (total incl. OT) are not served: they settle differently from the engine's
    handicap and total, and serving them would let the page read or book the wrong market.
-   A game missing from the snapshot falls back to the old route only while the snapshot is still partial or not built. */
+   Design: Cloudbet is the source of fixtures and lines and is never made to wait. SportyBet's copy of a game is used
+   only while it is fresh (SB_FRESH_MS); a game is never hidden because SportyBet does not list it. */
+var SB_FRESH_MS = 45 * 60e3, LIST_PAGE_STALE_MS = 2 * 3600e3;
 var IHS_SERVE_MAP = { "18": "225", "19": "227", "20": "228" };
 var IHS_SERVE_DROP = { "1": 1, "16": 1, "412": 1, "219": 1, "223": 1, "225": 1, "227": 1, "228": 1 }; /* GFX-14: a native id never collides with a served one */
 function ihsServeMarkets(markets) {
@@ -3981,149 +4075,149 @@ function ihsServeMarkets(markets) {
     if (IHS_SERVE_DROP[id]) return;
     let sid = IHS_SERVE_MAP[id] || id;
     if (id === "446") { const pm = /(?:^|[|&])periodnr=([1-3])(?:$|[|&])/.exec(String(m.specifier || "")); if (!pm) return; sid = "__qx_p" + pm[1]; }
-    const o = Object.assign({}, m, { id: sid, provider: "sportybet-snapshot" });
+    const o = Object.assign({}, m, { id: sid, provider: "sportybet-snapshot", outcomes: (m.outcomes || []).map(function (x) { const y = Object.assign({}, x); delete y.odds; return y; }) });
     if (sid !== id) o._rid = id;
     if (id === "410") { o.fullDesc = o.desc; o.desc = o.name = "Handicap"; } /* the page's handicap reader skips names with "overtime"; the engine's handicap includes OT */
     out.push(o);
   });
   return out;
 }
-async function ihsSnapEvent(env, rawId, now) {
+/* when the page a snapshot game came from was read */
+function ihsReadAt(idx, e) { return Number(idx && idx.pageAt && e && idx.pageAt[e.pg]) || Number(idx && idx.at) || 0; }
+async function ihsSnapEvent(env, rawId, now, memo) {
   const m = /^(?:sr:match:)?(\d{1,12})$/.exec(String(rawId || ""));
   if (!m) return { status: 400, miss: true };
-  const id = "sr:match:" + m[1], idx = await ihsRead(env, "index.json");
+  const read = function (k) { if (!memo) return ihsRead(env, k); return memo[k] || (memo[k] = ihsRead(env, k)); };
+  const id = "sr:match:" + m[1], idx = await read("index.json");
   if (!idx) return { status: 503, miss: true, ready: false };
-  const all = await ihsRead(env, "ev-" + ihsBucket(m[1]) + ".json"), e = all && all[id];
+  const all = await read("ev-" + ihsBucket(m[1]) + ".json"), e = all && all[id];
   now = now || Date.now();
   if (!e || !(Number(e.estimateStartTime) > now)) return { status: 404, miss: true, ready: true, partial: !!idx.partial, at: idx.at };
-  const ageMs = Math.max(0, now - Number(idx.at || 0)), markets = ihsServeMarkets(e.markets);
+  const readAt = ihsReadAt(idx, e), ageMs = Math.max(0, now - readAt), markets = ihsServeMarkets(e.markets);
   const data = Object.assign({}, e, { markets: markets, tournament: { id: e.__tid, name: e.__tn }, category: { id: e.sport.category.id, name: e.__tcat }, sportId: IHS_SPORT, startTime: new Date(e.estimateStartTime).toISOString() });
-  return { status: 200, ageMs: ageMs, body: { bizCode: 10000, ok: true, route: "/sporty/event", provider: "sportybet-snapshot", data: data, markets: markets, marketsUnavailable: !markets.length,
-    stale: ageMs > 15 * 60e3, staleAgeMs: ageMs > 15 * 60e3 ? ageMs : 0, quoteAgeMs: ageMs, quoteFetchedAt: Number(idx.at) || now, snapshotAt: idx.at, partial: !!idx.partial, at: Date.now() } };
+  return { status: 200, ageMs: ageMs, fresh: ageMs <= SB_FRESH_MS && markets.length > 0, body: { bizCode: 10000, ok: true, route: "/sporty/event", provider: "sportybet-snapshot", data: data, markets: markets, marketsUnavailable: !markets.length,
+    stale: ageMs > 15 * 60e3, staleAgeMs: ageMs > 15 * 60e3 ? ageMs : 0, quoteAgeMs: ageMs, quoteFetchedAt: readAt || now, snapshotAt: readAt, partial: !!idx.partial, at: Date.now() } };
 }
 function ihsNameKey(h, a) { const n = function (x) { return String(x || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, ""); }; return n(h) + "|" + n(a); }
 async function ihsSnapByName(env, now) {
   const idx = await ihsRead(env, "index.json"), ver = idx ? String(idx.at || "") + ":" + String(idx.n || "") : "none";
   if (SNAPNAME_MEM && SNAPNAME_MEM.ver === ver && now - SNAPNAME_MEM.loadedAt < 10 * 60e3) return SNAPNAME_MEM.byName;
   const snap = idx ? await ihsRead(env, "snap.json") : null, byName = {};
-  (snap && snap.events || []).forEach(function (e) { if (e.estimateStartTime > now) (byName[ihsNameKey(e.homeTeamName, e.awayTeamName)] = byName[ihsNameKey(e.homeTeamName, e.awayTeamName)] || []).push(e); });
+  (snap && snap.events || []).forEach(function (e) { if (e.estimateStartTime > now && now - ihsReadAt(snap, e) <= SB_FRESH_MS && (e.markets || []).length) (byName[ihsNameKey(e.homeTeamName, e.awayTeamName)] = byName[ihsNameKey(e.homeTeamName, e.awayTeamName)] || []).push(e); });
   SNAPNAME_MEM = { ver: ver, loadedAt: now, byName: byName };
   return byName;
 }
-async function ihsMixedList(request, url, env, now) {
-  /* LIST-LIGHT-V1: the saved page first */
+/* Design: a saved list page is answered at once; when it is older than LIST_PAGE_TTL_MS the next one is built after the
+   answer. SportyBet ids of new games are matched after the answer too, so a list never waits for them. */
+async function ihsMixedList(request, url, env, now, ctx) {
   const page = Math.min(40, Math.max(1, parseInt(url.searchParams.get("page") || "1", 10) || 1));
-  const cacheable = !url.searchParams.get("comp") && url.searchParams.get("fresh") !== "1";
-  const idx0 = await ihsRead(env, "index.json"), snapVer = idx0 ? String(idx0.at || "") + ":" + String(idx0.n || "") : "none", key = LIST_PAGE_PREFIX + "p-" + page + ".json";
+  const cacheable = !url.searchParams.get("comp") && url.searchParams.get("fresh") !== "1", key = LIST_PAGE_PREFIX + "p-" + page + ".json";
   const serve = function (text, builtAt, store) { const h = new Headers(BB_SPORTY_CORS); h.set("Content-Type", "application/json; charset=utf-8"); h.set("Cache-Control", "no-store"); h.set("X-List-Store", store); h.set("X-List-Built-Age", String(Math.max(0, Math.round((now - builtAt) / 1000)))); return new Response(text, { status: 200, headers: h }); };
+  const later = function (p) { p = p.catch(function () { return null; }); if (ctx && ctx.waitUntil) ctx.waitUntil(p); };
   if (cacheable) {
-    const m = LIST_MEM[page];
-    if (m && m.snapVer === snapVer && now - m.builtAt < LIST_PAGE_TTL_MS) return serve(m.text, m.builtAt, "memory");
-    try { const o = await env.BRAIN_BUCKET.get(key), md = o && o.customMetadata || {}; if (o && md.snapVer === snapVer && now - Number(md.builtAt || 0) < LIST_PAGE_TTL_MS) { const text = await o.text(); LIST_MEM[page] = { snapVer: snapVer, builtAt: Number(md.builtAt), text: text }; return serve(text, Number(md.builtAt), "r2"); } } catch (_r) {}
+    let m = LIST_MEM[page];
+    if (!m || now - m.builtAt >= LIST_PAGE_TTL_MS) {
+      try { const o = await env.BRAIN_BUCKET.get(key), md = o && o.customMetadata || {}; if (o && Number(md.v) === 2 && Number(md.builtAt) > (m ? m.builtAt : 0)) m = LIST_MEM[page] = { builtAt: Number(md.builtAt), text: await o.text(), r2: 1 }; } catch (_r) {}
+    }
+    if (m && now - m.builtAt < LIST_PAGE_STALE_MS) {
+      const store = m.r2 ? "r2" : "memory"; m.r2 = 0;
+      if (now - m.builtAt >= LIST_PAGE_TTL_MS && !(now - Number(m.askedAt || 0) < 30e3)) { m.askedAt = now; later(ihsBuildList(request, url, env, now, page, key, true, later)); }
+      return serve(m.text, m.builtAt, store);
+    }
   }
-  const res = await cbListRoute(request, url, env);
-  if (!res || res.status !== 200) return res;
-  const js = await res.json(), byName = await ihsSnapByName(env, now);
-  let matched = 0;
+  const built = await ihsBuildList(request, url, env, now, page, key, cacheable, later);
+  return built.text ? serve(built.text, now, "built") : built.res;
+}
+async function ihsBuildList(request, url, env, now, page, key, cacheable, later) {
+  const got = await Promise.all([cbListRoute(request, url, env), ihsSnapByName(env, now).catch(function () { return {}; }), sridMapLoad(env)]);
+  const res = got[0], byName = got[1], M = got[2];
+  let js = null;
+  if (res && res.status === 200) js = await res.json();
+  else { /* Cloudbet did not answer: the fresh SportyBet copies are still listed */
+    if (!Object.keys(byName).length) return { res: res };
+    js = { bizCode: 10000, ok: true, route: "/sporty/list", provider: "sportybet-snapshot", page: page, pageSize: IHS_PAGE, totalNum: 0, eventCount: 0, hasMore: false, endOfData: true, partial: true, errors: [{ error: "cloudbet_unavailable" }], data: { tournaments: [] }, events: [], at: now };
+  }
+  const used = {}, extra = [];
+  const shape = function (s, e) { return Object.assign({}, s, { markets: ihsServeMarkets(s.markets), __tn: e && e.__tn || s.__tn, __tid: e && e.__tid || s.__tid, __tcat: e && e.__tcat || s.__tcat, __tsport: "Ice Hockey", cloudbetEventId: e ? e.eventId : undefined, provider: "sportybet-snapshot" }); };
   const swap = function (e) {
-    const c = byName[ihsNameKey(e && e.homeTeamName, e && e.awayTeamName)];
-    const t = Number(e && e.estimateStartTime) || 0;
+    const c = byName[ihsNameKey(e && e.homeTeamName, e && e.awayTeamName)], t = Number(e && e.estimateStartTime) || 0;
     const hit = c && c.filter(function (x) { return Math.abs(x.estimateStartTime - t) <= 3 * 3600e3; });
-    if (!hit || hit.length !== 1) return e;
-    matched++;
-    return Object.assign({}, hit[0], { markets: ihsServeMarkets(hit[0].markets), __tn: e.__tn || hit[0].__tn, __tid: e.__tid || hit[0].__tid, __tcat: e.__tcat || hit[0].__tcat, __tsport: "Ice Hockey", cloudbetEventId: e.eventId, provider: "sportybet-snapshot" });
+    if (!hit || hit.length !== 1) { const sb = sridMapGet(M, e && e.eventId); if (sb) { e.sbEventId = sb; used[sb] = 1; } return e; }
+    used[hit[0].eventId] = 1;
+    return shape(hit[0], e);
   };
   if (Array.isArray(js.events)) js.events = js.events.map(swap);
-  matched = 0;
   ((js.data && js.data.tournaments) || []).forEach(function (t) { if (Array.isArray(t.events)) t.events = t.events.map(swap); });
-  js.provider = matched ? "sportybet-snapshot+cloudbet" : js.provider;
-  js.snapshotMatched = matched; js.snapshotPartial = true;
-  /* SR-ID-V1 + LIST-LIGHT-V1: SportyBet ids from the remembered map; a few new games matched per request */
-  const M = await sridMapLoad(env), sbIds = {}; let resolved = 0, fresh = 0, waiting = 0;
-  for (const e of (js.events || [])) {
-    if (!e || e.provider === "sportybet-snapshot" || sbIds[e.eventId] !== undefined) continue;
-    let sb = sridMapGet(M, e.eventId);
-    if (sb === undefined) {
-      if (fresh >= SRID_NEW_PER_BUILD) { waiting++; continue; }
-      fresh++;
-      sb = await sridResolve(env, SRID_SPORT, e.homeTeamName, e.awayTeamName, e.estimateStartTime).catch(function () { return null; }) || null;
-      M.map[srIdNum(e.eventId)] = { sb: sb, at: now }; M.rev = null;
-    }
-    sbIds[e.eventId] = sb; if (sb) resolved++;
+  /* games only SportyBet lists go on the last page */
+  if (!js.hasMore) Object.values(byName).forEach(function (list) { list.forEach(function (s) { if (!used[s.eventId]) { used[s.eventId] = 1; extra.push(shape(s, null)); } }); });
+  if (extra.length) {
+    const byT = {};
+    extra.sort(function (a, b) { return a.estimateStartTime - b.estimateStartTime; }).forEach(function (e) { js.events.push(e); (byT[e.__tid || e.__tn] = byT[e.__tid || e.__tn] || { id: e.__tid, name: e.__tn, category: { id: e.sport.category.id, name: e.__tcat }, sport: { id: IHS_SPORT, name: "Ice Hockey" }, events: [] }).events.push(e); });
+    js.data.tournaments = (js.data.tournaments || []).concat(Object.values(byT));
+    js.totalNum = (Number(js.totalNum) || 0) + extra.length; js.eventCount = js.events.length;
   }
-  if (fresh) await sridMapSave(env, M);
-  const tagId = function (e) { if (e && e.provider !== "sportybet-snapshot" && sbIds[e.eventId]) e.sbEventId = sbIds[e.eventId]; };
-  (js.events || []).forEach(tagId);
-  ((js.data && js.data.tournaments) || []).forEach(function (t) { (t.events || []).forEach(tagId); });
-  js.sportyIdsFromSportradar = resolved; js.sportyIdsNewlyMatched = fresh; js.sportyIdsWaiting = waiting;
-  const text = JSON.stringify(js);
-  if (cacheable) { LIST_MEM[page] = { snapVer: snapVer, builtAt: now, text: text }; try { await env.BRAIN_BUCKET.put(key, text, { httpMetadata: { contentType: "application/json" }, customMetadata: { snapVer: snapVer, builtAt: String(now) } }); } catch (_p) {} }
-  return serve(text, now, "built");
+  js.snapshotMatched = js.events.filter(function (e) { return e.provider === "sportybet-snapshot"; }).length;
+  if (js.snapshotMatched && js.provider === "cloudbet") js.provider = "sportybet-snapshot+cloudbet";
+  js.builtAt = now;
+  const text = JSON.stringify(js), waiting = js.events.filter(function (e) { return e.provider !== "sportybet-snapshot" && sridMapGet(M, e.eventId) === undefined; }).slice(0, SRID_NEW_PER_BUILD);
+  if (waiting.length) later((async function () {
+    for (const e of waiting) { const sb = await sridResolve(env, SRID_SPORT, e.homeTeamName, e.awayTeamName, e.estimateStartTime).catch(function () { return null; }) || null; M.map[srIdNum(e.eventId)] = { sb: sb, at: Date.now() }; M.rev = null; }
+    await sridMapSave(env, M);
+  })());
+  if (cacheable) { LIST_MEM[page] = { builtAt: now, text: text }; later(Promise.resolve(env.BRAIN_BUCKET.put(key, text, { httpMetadata: { contentType: "application/json" }, customMetadata: { v: "2", builtAt: String(now) } }))); }
+  return { text: text };
 }
 /* LIST-LIGHT-V1: a SportyBet id the snapshot does not hold may be the SportyBet id of a Cloudbet game */
-async function ihsCbBySportyId(request, url, env, rawId) {
+async function ihsCbBySportyId(request, url, env, rawId, later) {
   const cbFor = await sridCloudbetIdFor(env, rawId).catch(function () { return ""; });
   if (!cbFor) return null;
   const u = new URL(url.toString()); u.searchParams.set("id", cbFor);
   const r = await cbEventRoute(request, u, env).catch(function () { return null; });
   let js = null; try { js = r && r.status === 200 ? await r.json() : null; } catch (_j) { js = null; }
   if (!js || js.ok === false || !js.data) return null;
-  await ihSridTagBody(js, env);
-  js.data.sbEventId = "sr:match:" + srIdNum(rawId); js.sbEventId = js.data.sbEventId; js.sbEventIdFrom = "map"; js.requestedId = String(rawId);
+  js.data.sbEventId = "sr:match:" + srIdNum(rawId);
+  await ihSridTagBody(js, env, later); js.sbEventId = js.data.sbEventId; js.sbEventIdFrom = "map"; js.requestedId = String(rawId);
   return js;
 }
-/* the snapshot is "complete" when every list page is stored and the oldest page is under 90 min old: then a game it
-   does not list is not offered by SportyBet (no line = no play) and the old route is not asked. */
-function ihsComplete(r) { return r && r.ready && !r.partial && Date.now() - Number(r.at || 0) < IHS_PAGE_KEEP_MS; }
 function ihsSnapHeaders(ageMs) { return sbCacheHeaders("hit", ageMs, { "X-Sporty-Upstream": "sportybet-snapshot", "X-Sporty-Store": "snapshot" }); }
-async function ihsSportyRoute(request, url, env) {
+async function ihsSportyRoute(request, url, env, ctx) {
   const p = url.pathname;
   if (p !== "/sporty/list" && p !== "/sporty/event" && p !== "/sporty/events") return null;
   if (request.method !== "GET") return null;
   if (url.searchParams.get("src") === "cloudbet") return null;
+  const later = function (q) { q = q.catch(function () { return null; }); if (ctx && ctx.waitUntil) ctx.waitUntil(q); };
   if (p === "/sporty/event") {
-    const r = await ihsSnapEvent(env, url.searchParams.get("id"));
-    if (r.status === 200) return bbSportyJson(r.body, 200, ihsSnapHeaders(r.ageMs));
-    if (!ihsComplete(r)) { const viaCb = await ihsCbBySportyId(request, url, env, url.searchParams.get("id")); if (viaCb) return bbSportyJson(viaCb, 200, BB_SPORTY_CORS); } /* LIST-LIGHT-V1 */
-    if (r.status === 404 && ihsComplete(r)) return bbSportyJson({ ok: false, error: "event_not_in_snapshot", provider: "sportybet-snapshot", detail: "SportyBet does not list this match (or it has started): no line, no play.", eventId: String(url.searchParams.get("id") || ""), snapshotAt: r.at }, 404, BB_SPORTY_CORS);
-    return null;
+    const id = url.searchParams.get("id"), r = await ihsSnapEvent(env, id).catch(function () { return { status: 0 }; });
+    if (r.fresh) return bbSportyJson(r.body, 200, ihsSnapHeaders(r.ageMs));
+    const viaCb = await ihsCbBySportyId(request, url, env, id, later); if (viaCb) return bbSportyJson(viaCb, 200, BB_SPORTY_CORS);
+    if (r.status === 200) return bbSportyJson(r.body, 200, ihsSnapHeaders(r.ageMs)); /* a SportyBet id Cloudbet does not know: the last copy, with its real age */
+    return ihSridTagResponse(await cbEventRoute(request, url, env), p, env, later);
   }
   if (p === "/sporty/events") {
-    const seen = {}, ids = [], t0 = Date.now();
+    const seen = {}, ids = [], t0 = Date.now(), memo = {};
     String(url.searchParams.get("ids") || "").split(",").forEach(function (x) { const m = /^(?:sr:match:)?(\d{1,12})$/.exec(String(x || "").trim()); if (m && !seen[m[1]] && ids.length < CB_BATCH_MAX_IDS) { seen[m[1]] = 1; ids.push(m[1]); } });
     if (!ids.length) return null;
     const events = {}, missing = [], rest = [];
-    let complete = false;
-    for (const id of ids) {
-      const r = await ihsSnapEvent(env, id);
-      if (r.status === 200) events["sr:match:" + id] = r.body;
-      else if (ihsComplete(r)) { complete = true; missing.push("sr:match:" + id); }
-      else { const viaCb = await ihsCbBySportyId(request, url, env, id); if (viaCb) events["sr:match:" + id] = viaCb; else rest.push(id); } /* LIST-LIGHT-V1 */
-    }
+    await Promise.all(ids.map(async function (id) {
+      const r = await ihsSnapEvent(env, id, 0, memo).catch(function () { return { status: 0 }; });
+      if (r.fresh) { events["sr:match:" + id] = r.body; return; }
+      const viaCb = await ihsCbBySportyId(request, url, env, id, later);
+      if (viaCb) events["sr:match:" + id] = viaCb;
+      else if (r.status === 200) events["sr:match:" + id] = r.body;
+      else rest.push(id);
+    }));
     let provider = "sportybet-snapshot";
     if (rest.length) {
       const u = new URL(url.toString()); u.searchParams.set("ids", rest.join(","));
       try {
         const res = await cbEventsBatchRoute(request, u, env), js = res && res.status === 200 ? await res.json() : null;
-        if (js && js.events) { for (const k of Object.keys(js.events)) { events[k] = js.events[k]; await ihSridTagBody(events[k], env); } provider = "sportybet-snapshot+cloudbet"; }
+        if (js && js.events) { for (const k of Object.keys(js.events)) { events[k] = js.events[k]; await ihSridTagBody(events[k], env, later); } provider = "sportybet-snapshot+cloudbet"; }
         (js && js.missing || rest.map(function (id) { return "sr:match:" + id; })).forEach(function (k) { if (!events[k]) missing.push(k); });
       } catch (_e) { rest.forEach(function (id) { missing.push("sr:match:" + id); }); }
     }
-    return bbSportyJson({ ok: true, route: "/sporty/events", provider: provider, snapshotComplete: complete, events: events, missing: missing, count: Object.keys(events).length, durationMs: Date.now() - t0, at: Date.now() }, 200, BB_SPORTY_CORS);
+    return bbSportyJson({ ok: true, route: "/sporty/events", provider: provider, events: events, missing: missing, count: Object.keys(events).length, durationMs: Date.now() - t0, at: Date.now() }, 200, BB_SPORTY_CORS);
   }
-  /* /sporty/list: the snapshot once every page is stored. While it is partial the old list keeps the slate complete,
-     but every game the snapshot already has is swapped in with its SportyBet id and lines (Cloudbet's match ids are
-     not SportyBet's: Manitoba v Rockford is 37749293 on Cloudbet and 72734420 on SportyBet, live check 18 Dec 2026). */
-  const idx = await ihsRead(env, "index.json"), now = Date.now();
-  if (!idx) return null;
-  if (idx.partial || now - Number(idx.at || 0) >= IHS_PAGE_KEEP_MS) return ihsMixedList(request, url, env, now);
-  const page = Math.min(40, Math.max(1, parseInt(url.searchParams.get("page") || "1", 10) || 1));
-  const L = (await ihsRead(env, "list-" + page + ".json")) || { page: page, pageSize: IHS_PAGE, totalNum: idx.n, eventCount: 0, hasMore: false, endOfData: true, events: [], data: { tournaments: [] } };
-  const serve = function (e) { return Object.assign({}, e, { markets: ihsServeMarkets(e.markets) }); };
-  if (Array.isArray(L.events)) L.events = L.events.map(serve);
-  ((L.data && L.data.tournaments) || []).forEach(function (t) { if (Array.isArray(t.events)) t.events = t.events.map(serve); });
-  const ageMs = Math.max(0, now - Number(idx.at || 0));
-  return bbSportyJson(Object.assign({ bizCode: 10000, ok: true, route: "/sporty/list", provider: "sportybet-snapshot", partial: false, errors: [], cached: true, stale: ageMs > 15 * 60e3, staleAgeMs: ageMs > 15 * 60e3 ? ageMs : 0, snapshotAt: idx.at, snapshotAgeMs: ageMs, at: Date.now() }, L), 200, ihsSnapHeaders(ageMs));
+  return ihsMixedList(request, url, env, Date.now(), ctx);
 }
 
 var worker_v3_default = {
@@ -4172,7 +4266,7 @@ var worker_v3_default = {
       return ihUsageRoute(env);
     }
     if (url.pathname === "/sporty/list" || url.pathname === "/sporty/event" || url.pathname === "/sporty/events" || url.pathname === "/sporty/find" || url.pathname === "/sporty/health" || url.pathname === "/sporty/book" || url.pathname === "/sporty/booking" || url.pathname === "/sporty/cache-status") {
-      const _snapLines = await ihsSportyRoute(request, url, env); /* IH-SB-SNAPSHOT-V2: SportyBet snapshot lines first */
+      const _snapLines = await ihsSportyRoute(request, url, env, ctx);
       if (_snapLines) return _snapLines;
       const _sporty = await bbSportyRoute(request, url, env, ctx);
       if (_sporty)
