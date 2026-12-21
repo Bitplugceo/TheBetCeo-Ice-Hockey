@@ -39,6 +39,8 @@ jobs:
         run: node tests/evidence-pooled.test.mjs
       - name: Worker learner-record store (learn-sync)
         run: node tests/learn-sync.test.mjs
+      - name: Lock choice (LOCK-RANK-V1)
+        run: node tests/lock-rank.test.mjs && node tests/lock-rank-page.test.mjs
       # GFX-50: the worker tests also run on every pull request, not only at deploy time on main
       - name: Worker tests
         run: node tests/shared-gate.test.mjs && node tests/fast.test.mjs && node tests/usage.test.mjs && node tests/snapshot.test.mjs && node tests/srid.test.mjs && node tests/list-light.test.mjs && node tests/lock.test.mjs
