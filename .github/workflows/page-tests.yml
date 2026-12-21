@@ -12,6 +12,8 @@ on:
       - "tests/buffer-line.test.mjs"
       - "tests/learn-sync.test.mjs"
       - "tests/learn-sync-page.test.mjs"
+      - "tests/learn-base-page.test.mjs"
+      - "tools/shadow-run.js"
       - "tests/evidence-pooled.test.mjs"
       - "new-worker.js"
       - "tests/**"
@@ -46,3 +48,5 @@ jobs:
         run: node tests/buffer-line.test.mjs
       - name: App learner-record sync
         run: node tests/learn-sync-page.test.mjs
+      - name: Whole-slate run learner base, imported picks, replay check
+        run: node tests/learn-base-page.test.mjs

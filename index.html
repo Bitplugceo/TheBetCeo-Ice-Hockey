@@ -24693,7 +24693,21 @@ function ihLearnOdds(o) { var x = Number(o); return o != null && o !== "" && Num
   }
   function ihALConfigInventory() { return []; } /* GFX-24: the tuner registry was removed */
   function ihALSaveMeta() {
-    const meta = {
+    const meta = ihALMetaObject();
+    try { if (window.ihDurable) window.ihDurable.mirrorMeta(meta); } catch (_dm) {}
+    if (ihALDB) {
+      try {
+        const tx = ihALDB.transaction(["meta"], "readwrite");
+        tx.objectStore("meta").put(meta);
+        tx.onerror = function () { g_ihAL.dbStatus = "write warning"; g_ihAL.fallbackWarning = "IndexedDB meta write failed; export a backup."; };
+      } catch (e) { g_ihAL.fallbackWarning = "Could not persist learner state: " + String(e && e.message || e); }
+    } else {
+      try { localStorage.setItem("IH_AUTONOMOUS_LEARNER_FALLBACK_META", JSON.stringify(meta)); }
+      catch (_e) { g_ihAL.fallbackWarning = "Fallback storage is full. Export a backup and clear old site data only after preserving it."; }
+    }
+  }
+  function ihALMetaObject() {
+    return {
       key: "main",
       schemaVersion: IH_AL_SCHEMA_VERSION,
       mode: g_ihAL.mode,
@@ -24714,17 +24728,6 @@ function ihLearnOdds(o) { var x = Number(o); return o != null && o !== "" && Num
       legacyShadowScanned: g_ihAL.legacyShadowScanned,
       marginGateLab: g_ihAL.marginGateLab
     };
-    try { if (window.ihDurable) window.ihDurable.mirrorMeta(meta); } catch (_dm) {}
-    if (ihALDB) {
-      try {
-        const tx = ihALDB.transaction(["meta"], "readwrite");
-        tx.objectStore("meta").put(meta);
-        tx.onerror = function () { g_ihAL.dbStatus = "write warning"; g_ihAL.fallbackWarning = "IndexedDB meta write failed; export a backup."; };
-      } catch (e) { g_ihAL.fallbackWarning = "Could not persist learner state: " + String(e && e.message || e); }
-    } else {
-      try { localStorage.setItem("IH_AUTONOMOUS_LEARNER_FALLBACK_META", JSON.stringify(meta)); }
-      catch (_e) { g_ihAL.fallbackWarning = "Fallback storage is full. Export a backup and clear old site data only after preserving it."; }
-    }
   }
   function ihALFlushFallbackBatchWrites() {
     if (ihALFallbackBatchWriteTimer != null) {
@@ -25082,6 +25085,39 @@ function ihLearnOdds(o) { var x = Number(o); return o != null && o !== "" && Num
     if (p && (p.teamAIsHome === false || p.snapshot && p.snapshot.teamAIsHome === false)) return "away";
     return "unknown";
   }
+  /* IH-LEARN-LEGACY-V2 (21 Dec 2026, owner: "all games should count towards the learner even the one that doesn't have
+     prices"). The 326 tracker picks imported into the learner were all left out of training: a tracked pick keeps
+     homeTeam/awayTeam but no "team A" name, so roleA came out "unknown" (team totals and handicap need it), and it
+     keeps no competition id (every record needs one). Both are known without guessing: the tracker settles team_a on
+     the home score and team_b on the away score (team A is the home side of the fixture), and the league key is
+     "ih_<Sportradar tournament id>". */
+  function ihALLegacyTeamARole(p, teamAName, teamBName, homeTeam, awayTeam) {
+    const r = ihALLegacyRoleA(p, teamAName, homeTeam, awayTeam);
+    if (r !== "unknown") return r;
+    return !teamAName && !teamBName && homeTeam && awayTeam && ihALNormalizeName(homeTeam) !== ihALNormalizeName(awayTeam) ? "home" : "unknown";
+  }
+  function ihALLeagueTournament(league) { const m = /^ih_(\d{1,9})$/.exec(String(league || "").trim()); return m ? m[1] : ""; }
+  function ihALRepairLegacyIdentity() {
+    let fixed = 0;
+    (g_ihAL.batches || []).forEach((b) => {
+      if (!b || b.source !== "legacy-tracker-import" || !Array.isArray(b.markets) || !b.markets[0]) return;
+      const p = b.sourceSnapshots && b.sourceSnapshots.legacyTrackedPick; let changed = false;
+      if (b.roleA !== "home" && b.roleA !== "away" && p) {
+        const tA = String(p.teamAName || p.teamA || "").trim(), tB = String(p.teamBName || p.teamB || "").trim();
+        const r = ihALLegacyTeamARole(p, tA, tB, String(b.homeTeam || "").trim(), String(b.awayTeam || "").trim());
+        if (r !== "unknown") { b.roleA = r; changed = true; }
+      }
+      if (!ihALBatchCompetitionId(b) && ihALLeagueTournament(b.league)) { b.fixtureMeta = Object.assign({}, b.fixtureMeta || {}, { tournamentId: ihALLeagueTournament(b.league) }); changed = true; }
+      if (!changed) return;
+      const m = b.markets[0];
+      if (m.actualValue == null && m.result && p) { try { const v = ihALLegacyActualValue(p, String(m.marketKey || "").toLowerCase(), b.roleA); if (v != null) m.actualValue = v; } catch (_v) {} }
+      b.trainingEligibleCount = ihALRecordPregameEligible(b, m) && m.actualValue != null ? 1 : 0;
+      try { ihALRecomputeBatch(b); } catch (_rc) {}
+      ihALSaveBatch(b); fixed++;
+    });
+    if (fixed) { ihALInvalidateCaches(true); g_ihAL.lastNotice = "Learner: " + fixed + " imported tracker picks now count for training (home side and league filled in)."; ihALSaveMeta(); }
+    return fixed;
+  }
   function ihALLegacyActualValue(p, mk, roleA) {
     const direct = [p && p.actualValue, p && p.marketActual, p && p.settledActualValue, p && p.numericActual, p && p.actualMarketValue];
     for (const v of direct) { const n = ihALNum(v); if (n != null) return n; }
@@ -25147,7 +25183,7 @@ function ihLearnOdds(o) { var x = Number(o); return o != null && o !== "" && Num
     const awayTeam = String(p && (p.awayTeam || p.awayName) || snapshot.awayTeam || "").trim();
     const teamAName = String(p && (p.teamAName || p.teamA) || snapshot.teamAName || "").trim();
     const teamBName = String(p && (p.teamBName || p.teamB) || snapshot.teamBName || "").trim();
-    const roleA = ihALLegacyRoleA(p, teamAName, homeTeam, awayTeam);
+    const roleA = ihALLegacyTeamARole(p, teamAName, teamBName, homeTeam, awayTeam);
     const eventId = String(p && (p.eventId || p.competitionId || p.gameId) || "").trim();
     const eventDateRaw = p && (p.eventDate || p.startTimestamp || p.eventTimestamp || p.kickoff || p.gameDate || p.scheduledAt) || snapshot.eventDate || snapshot.startTimestamp || snapshot.kickoff || null;
     const eventDateMs = ihALDateMs(eventDateRaw);
@@ -25184,7 +25220,7 @@ function ihLearnOdds(o) { var x = Number(o); return o != null && o !== "" && Num
       eventIdVerified, eventIdentityVerified: identityVerified, homeAwayReversedWarning: !!(p && (p.homeAwayReversedWarning || p.identityWarning)),
       homeTeam, awayTeam, teamAName: teamAName || homeTeam, teamBName: teamBName || awayTeam, roleA,
       capturedAt: capturedAtMs ? new Date(capturedAtMs).toISOString() : null, capturedAtMs,
-      league, fixtureMeta: { importedLegacy: true, identitySource: "tracked-pick fields/snapshot", originalPickId: stableKey },
+      league, fixtureMeta: Object.assign({ importedLegacy: true, identitySource: "tracked-pick fields/snapshot", originalPickId: stableKey }, ihALLeagueTournament(league) ? { tournamentId: ihALLeagueTournament(league) } : {}),
       sourceSnapshots: { legacyTrackedPick: ihALSafeClone(p, 0, { nodes: 0, maxNodes: 1800 }) },
       modelInputs: { legacySnapshot: ihALSafeClone(snapshot, 0, { nodes: 0, maxNodes: 1400 }) },
       configSnapshot: { legacyModelVersion: p && p.modelVersion || null, note: "Imported historical tracker record; missing fields are not invented." },
@@ -25252,6 +25288,7 @@ function ihLearnOdds(o) { var x = Number(o); return o != null && o !== "" && Num
       }
     } catch (_pz) {}
     let importedTracker = 0, importedShadow = 0, foundTrackerState = false;
+    try { ihALRepairLegacyIdentity(); } catch (_lr) {}
     const tracker = ihALGetLegacyTrackerState();
     /* GFX-25 one-time repair: imported tracker rows took the final score (OT/shootout included) as the actual total.
        Re-read regulation where the tracked pick now carries it; where it doesn't and the stored value contradicts the
@@ -25283,7 +25320,10 @@ function ihLearnOdds(o) { var x = Number(o); return o != null && o !== "" && Num
         localStorage.setItem("IH_AL_REG_REPAIR_V1", "1");
       }
     } catch (_rr) {}
-    if (!g_ihAL.legacyTrackerScanned && tracker && Array.isArray(tracker.activePicks) && Array.isArray(tracker.archivedPicks)) {
+    /* IH-LEARN-BASE-V1: the whole-slate run starts from a fresh browser, so it imported every tracked pick again each
+       hour and uploaded ~330 unchanged records; its own runs are captured in full, and the imported picks are already
+       on the worker */
+    if (!window.IH_SHADOW && !g_ihAL.legacyTrackerScanned && tracker && Array.isArray(tracker.activePicks) && Array.isArray(tracker.archivedPicks)) {
       const active = tracker.activePicks, archived = tracker.archivedPicks;
       if (active.length + archived.length > 0 || finalAttempt) {
         foundTrackerState = true;
@@ -25424,6 +25464,7 @@ function ihLearnOdds(o) { var x = Number(o); return o != null && o !== "" && Num
     return out.slice(0, 140);
   }
   function ihALCapturePredictionBatch(args) {
+    if (window.__ihVerifyReplay) return; /* IH-LEARN-BASE-V1: the whole-slate run's replay check re-runs the same match; one record per run */
     try {
       args = args || {};
       const finalPicks = Array.isArray(args.finalPicks) ? args.finalPicks : [];
@@ -25770,13 +25811,18 @@ function ihLearnOdds(o) { var x = Number(o); return o != null && o !== "" && Num
     if (["team_a", "team_b", "h1_team_a", "h1_team_b", "winner", "handicap"].includes(String(market.marketKey).toLowerCase()) && !["home", "away"].includes(batch.roleA)) return false;
     return true;
   }
+  function ihALHasLine(m) { const v = m && m.line; return v !== null && v !== undefined && v !== "" && Number.isFinite(Number(v)); }
+  window.ihALHasLine = ihALHasLine;
   function ihALLatestByEventMarket(markets, predicate) {
     const by = new Map();
     markets.forEach((row) => {
       if (!row || !predicate(row.batch, row.market)) return;
       const k = row.batch.eventKey + "|" + row.market.marketKey;
       const prior = by.get(k);
-      if (!prior || row.batch.capturedAtMs > prior.batch.capturedAtMs) by.set(k, row);
+      /* IH-LEARN-LINES-V1: market lines are what the learner learns from; a later run that found no line does not
+         replace an earlier one that had it */
+      const hl = ihALHasLine(row.market), hp = prior ? ihALHasLine(prior.market) : false;
+      if (!prior || (hl && !hp) || (hl === hp && row.batch.capturedAtMs > prior.batch.capturedAtMs)) by.set(k, row);
     });
     return Array.from(by.values()).sort((a, b) => a.batch.eventDateMs - b.batch.eventDateMs);
   }
@@ -26336,6 +26382,7 @@ function ihLearnOdds(o) { var x = Number(o); return o != null && o !== "" && Num
   }
   function ihALAfterMerge(stats, label) {
     ihALInvalidateCaches(true); ihALMarkSizeEstimateDirty();
+    try { ihALRepairLegacyIdentity(); } catch (_lr) {}
     const msg = label + ": " + stats.added + " new runs, " + stats.merged + " runs updated, " + stats.markets + " markets added, " + stats.results + " results filled in" + (stats.bad ? ", " + stats.bad + " unreadable" : "") + ".";
     g_ihAL.lastNotice = msg; ihALSaveMeta(); ihALNotify();
     try { if (window.ihOmega && typeof window.ihOmega.catchUpSettle === "function") window.ihOmega.catchUpSettle(true); } catch (_e) {}
@@ -26560,6 +26607,7 @@ function ihLearnOdds(o) { var x = Number(o); return o != null && o !== "" && Num
     try {
       const j = await ihRLReq("POST", "batches", "", '{"rows":[' + parts.join(",") + "]}");
       sent.forEach(function (p) { const cur = ihRL.q.get(p[0]); if (cur && cur.n === p[1]) ihRL.q.delete(p[0]); });
+      try { const sm = ihRLSeen(), t = Date.now() + 5000; sent.forEach(function (p) { sm[p[0]] = t; }); ihRLSeenSave(sm); } catch (_sm) {} /* our own upload is not downloaded back */
       ihRL.uploaded += Number(j.stored) || 0;
       ihRL.backoff = 0;
       ihRL.st = "synced " + new Date().toLocaleTimeString() + " · " + ihRL.uploaded + " uploaded, " + ihRL.downloaded + " downloaded this session";
@@ -26596,7 +26644,8 @@ function ihLearnOdds(o) { var x = Number(o); return o != null && o !== "" && Num
       /* records deleted on another device go here too */
       const tombs = (Array.isArray(list.tombs) ? list.tombs : []).filter((id) => have.has(id));
       if (tombs.length) { try { await ihALDeleteBatches(tombs, true); } catch (_t) {} }
-      const want = ids.filter((id) => (!since || Number(up[id]) > since) && (!have.has(id) || !(Number(seen[id]) > 0) || Number(up[id]) > Number(seen[id])));
+      const skip = ihRL.skip || {}; /* IH-LEARN-BASE-V1: duplicate runs of a match the base left out */
+      const want = ids.filter((id) => (!since || Number(up[id]) > since) && !(skip[id] && !(Number(up[id]) > Number(skip[id]))) && (!have.has(id) || !(Number(seen[id]) > 0) || Number(up[id]) > Number(seen[id])));
       const stats = { added: 0, merged: 0, markets: 0, results: 0, bad: 0, cloud: true }, intern = new Map();
       for (let i = 0; i < want.length; i += 40) {
         ihRL.st = "downloading " + Math.min(want.length, i + 40) + "/" + want.length + "…";
@@ -26633,6 +26682,75 @@ function ihLearnOdds(o) { var x = Number(o); return o != null && o !== "" && Num
     setTimeout(function () { ihRLPull(true); }, 6000);
   }
   setTimeout(ihRLStart, 12000);
+  /* IH-LEARN-BASE-V1 (21 Dec 2026, owner: "make sure all the learners for all engine is working 100% correctly ... I feel
+     like the hockey own is not even working yet"). The whole-slate run starts every hour from an empty browser: it read
+     only the last 4 days of records, trained on them, threw the result away, and predicted with the learner's starting
+     settings, so nothing it learnt reached a pick unless the app was open on the phone. Now the run keeps a base on
+     the worker (R2 evidence/v1/<user>/base.json.gz, through /evidence/v1/base): every learner record within 120 days
+     (one run per match: a pre-game run with market lines first, then the latest), the learnt settings and change log,
+     the Omega / Edge Lab / GOD learner states, and which records it has read. Each run restores the base, downloads
+     only what is new or settled since, settles, trains, predicts with what was learnt, and saves the base again. */
+  var IH_LB_LS = /^(IH_OMEGA_STATE_V1|IH_GOD_AUTONOMY_V1|IH_BRAIN_V2|IH_VERIFIED_TUNINGS|IH_OOS_VALIDATION_RESULTS|IH_CALIBRATION_METRICS|IH_EDGELAB_RELEASE_ALL_V1|IH_EDGELAB_RELEASE_SCOPES_V1|IH_EL_SETTINGS_V1|IH_EL_ALERTED)$/;
+  var IH_LB_RETIRE_MS = 120 * 86400000, ihLBOut = null;
+  function ihLBRank(b) {
+    const ms = Array.isArray(b.markets) ? b.markets : [];
+    return [b.eventDateMs && b.capturedAtMs && b.capturedAtMs < b.eventDateMs ? 1 : 0, ms.some(ihALHasLine) ? 1 : 0, ms.filter((m) => m && m.result).length, Number(b.capturedAtMs) || 0];
+  }
+  function ihLBBetter(a, b) { const x = ihLBRank(a), y = ihLBRank(b); for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return x[i] > y[i]; return String(a.id) > String(b.id); }
+  function ihLBSelect(batches, now) {
+    const best = new Map(), keep = [], left = [];
+    batches.forEach((b) => {
+      if (!b || !b.id || !Array.isArray(b.markets)) return;
+      const t = Number(b.eventDateMs || b.capturedAtMs || 0);
+      if (t > 0 && now - t > IH_LB_RETIRE_MS) return; /* the worker retires these too */
+      if (b.source || !b.eventKey) { keep.push(b); return; } /* imported tracker picks: one market each, kept as they are */
+      const k = String(b.league || "") + "|" + String(b.eventKey), cur = best.get(k);
+      if (!cur) best.set(k, b); else if (ihLBBetter(b, cur)) { left.push(cur); best.set(k, b); } else left.push(b);
+    });
+    return { keep: keep.concat(Array.from(best.values())), left: left };
+  }
+  window.ihLearnerBase = {
+    lsPattern: IH_LB_LS.source,
+    restore: async function (base) {
+      await ihALInit();
+      if (base && base.meta && typeof base.meta === "object") { ihALMergeMeta(base.meta); ihALSaveMeta(); }
+      if (base && base.seen && typeof base.seen === "object") ihRLSeenSave(Object.assign({}, base.seen, ihRLSeen()));
+      ihRL.skip = base && base.skip && typeof base.skip === "object" ? base.skip : {};
+      return { meta: !!(base && base.meta), seen: Object.keys(ihRLSeen()).length, skip: Object.keys(ihRL.skip).length };
+    },
+    addBatches: async function (rows) {
+      await ihALInit();
+      const have = new Map(g_ihAL.batches.map((b) => [b && b.id, b])), intern = new Map(), stats = { added: 0, merged: 0, markets: 0, results: 0, bad: 0, cloud: true };
+      (Array.isArray(rows) ? rows : []).forEach((r) => { try { ihALMergeIncoming(r, have, intern, null, stats); } catch (_m) { stats.bad++; } });
+      return stats;
+    },
+    finishLoad: function () {
+      ihALInvalidateCaches(true); ihALMarkSizeEstimateDirty();
+      let repaired = 0; try { repaired = ihALRepairLegacyIdentity(); } catch (_lr) {}
+      return { batches: g_ihAL.batches.length, repaired: repaired };
+    },
+    /* train now, waiting while another heavy job (Omega's backtest) or a training pass already running holds it */
+    train: async function () {
+      const before = g_ihAL.lastTrainingAt, t0 = Date.now();
+      while (Date.now() - t0 < 300000) {
+        await ihALTrainAll(true);
+        if (g_ihAL.lastTrainingAt && g_ihAL.lastTrainingAt !== before && !ihALTrainingBusy) break;
+        await new Promise((r) => setTimeout(r, 4000));
+      }
+      const sm = g_ihAL.lastTrainingSummary || {};
+      return { trainedAt: g_ihAL.lastTrainingAt || null, status: sm.status || null, eligibleRows: sm.eligibleRows != null ? sm.eligibleRows : null, ms: Date.now() - t0 };
+    },
+    prepareExport: function () {
+      const sel = ihLBSelect(g_ihAL.batches, Date.now()), up = {}, seen = ihRLSeen(), skip = Object.assign({}, ihRL.skip || {});
+      sel.left.forEach((b) => { skip[b.id] = Number(seen[b.id]) || Date.now(); });
+      sel.keep.forEach((b) => { delete skip[b.id]; });
+      const ls = {};
+      try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (IH_LB_LS.test(k)) { const v = localStorage.getItem(k); if (v && v.length < 3000000) ls[k] = v; } } } catch (_l) {}
+      ihLBOut = sel.keep;
+      return { v: 1, kind: "ih-learner-base", at: Date.now(), n: sel.keep.length, left: sel.left.length, meta: ihALMetaObject(), seen: seen, skip: skip, ls: ls };
+    },
+    exportChunk: function (i, n) { return JSON.stringify((ihLBOut || []).slice(i, i + n)); }
+  };
   window.ihRemoteLearner = {
     on: ihRLOn,
     pull: function (opts) { return ihRLPull(true, opts); },
@@ -27651,7 +27769,7 @@ function ihLearnOdds(o) { var x = Number(o); return o != null && o !== "" && Num
 
    
   function allRowsRaw() { const st = AL(); const out = []; if (!st) return out; st.batches.forEach((b) => { if (!b || !Array.isArray(b.markets)) return; b.markets.forEach((m) => { if (m) out.push({ b, m }); }); }); return out; }
-  function latestPerEventMarket(rows) { const by = new Map(); rows.forEach((r) => { const k = String(r.b.eventKey) + "|" + r.m.marketKey; const prev = by.get(k); const cap = r.b.capturedAtMs || 0; if (!prev || cap > (prev.b.capturedAtMs || 0)) by.set(k, r); }); return Array.from(by.values()); }
+  function latestPerEventMarket(rows) { const hasL = (m) => (window.ihALHasLine ? window.ihALHasLine(m) : m && m.line != null); const by = new Map(); rows.forEach((r) => { const k = String(r.b.eventKey) + "|" + r.m.marketKey; const prev = by.get(k); const cap = r.b.capturedAtMs || 0; const hl = hasL(r.m), hp = prev ? hasL(prev.m) : false; if (!prev || (hl && !hp) || (hl === hp && cap > (prev.b.capturedAtMs || 0))) by.set(k, r); }); return Array.from(by.values()); } /* IH-LEARN-LINES-V1 */
   function settledPlayCount(sinceMs) { let n = 0; allRowsRaw().forEach((r) => { if (String(r.m.decision || "PLAY").toUpperCase() === "NO PLAY") return; if (!/^(WIN|LOSS)$/i.test(String(r.m.result || ""))) return; if (sinceMs && !((r.b.capturedAtMs || 0) >= sinceMs)) return; n++; }); return n; }
   function settledAnyCount() { let n = 0; allRowsRaw().forEach((r) => { if (r.m.result && r.m.actualValue != null) n++; }); return n; }
    
