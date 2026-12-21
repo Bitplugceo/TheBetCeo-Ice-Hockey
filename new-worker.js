@@ -1701,8 +1701,11 @@ async function cbCatalogRoute(request, url, env) {
   if (request.method !== "GET") return bbSportyJson({ ok: false, error: "method_not_allowed", provider: "cloudbet" }, 405, BB_SPORTY_CORS);
   const sport = String(url.searchParams.get("sport") || "").trim();
   const evId = String(url.searchParams.get("ev") || "").trim();
-  const path = evId ? "/events/" + encodeURIComponent(evId) : sport ? "/competitions/" + encodeURIComponent(sport) : "/sports";
-  const r = await cbFetch(env, path, cbCacheKey("cat", evId || sport || "sports"), 0, 0);
+  /* CB-CATALOG-V1: ?fx=<sport key>&date=YYYY-MM-DD lists Cloudbet's fixtures of one sport and day (to find event ids) */
+  const fx = String(url.searchParams.get("fx") || "").trim(), date = String(url.searchParams.get("date") || "").trim();
+  if (fx && (!/^[a-z0-9-]{2,40}$/.test(fx) || !/^\d{4}-\d{2}-\d{2}$/.test(date))) return bbSportyJson({ ok: false, error: "fx_and_date_required", provider: "cloudbet" }, 400, BB_SPORTY_CORS);
+  const path = fx ? "/fixtures?sport=" + fx + "&date=" + date : evId ? "/events/" + encodeURIComponent(evId) : sport ? "/competitions/" + encodeURIComponent(sport) : "/sports";
+  const r = await cbFetch(env, path, cbCacheKey("cat", fx ? "fx-" + fx + "-" + date : evId || sport || "sports"), 0, 0);
   if (r.error) return bbSportyJson({ ok: false, error: r.error, detail: r.detail || null, status: r.status || null, provider: "cloudbet" }, 502, BB_SPORTY_CORS);
   return bbSportyJson({ ok: true, provider: "cloudbet", path: path, cached: !!r.cached, data: r.body }, 200, BB_SPORTY_CORS);
 }
