@@ -53,12 +53,21 @@ ok("handicap pick side is TEAM_A/TEAM_B", hpA && (hpA.side === "TEAM_A" || hpA.s
   const near53 = [0, 0.47, 0.53]; /* Over 1.5 at 53.0% */
   const base = M.totalPick("ft", "Total Goals", near53, 1.5, 1.6, model);
   ok("default minimum plays a 53.0% total", !!base.confidence && base.effectiveThreshold === 0.53, base.pick + " " + base.effectiveThreshold);
+  /* IH-LM-120-V1: the all-leagues market multiplier is report-only; it no longer moves the minimum */
   M.win.ihALActiveMultiplier = () => 1.2;
+  const pooled = M.totalPick("ft", "Total Goals", near53, 1.5, 1.6, model);
+  ok("pooled all-leagues multiplier does not move the minimum", !!pooled.confidence && pooled.effectiveThreshold === 0.53, pooled.pick + " " + pooled.effectiveThreshold);
+  delete M.win.ihALActiveMultiplier;
+  /* the per league + market multiplier does */
+  M.win.ihGodScopedMultiplier = () => 1.2;
   const tight = M.totalPick("ft", "Total Goals", near53, 1.5, 1.6, model);
-  ok("multiplier 1.2 raises the minimum to 53.6% and blocks it", !tight.confidence && Math.abs(tight.effectiveThreshold - 0.536) < 1e-9 && tight.thresholdKind === "probability", tight.pick + " " + tight.effectiveThreshold);
+  ok("league + market multiplier 1.2 raises the minimum to 53.6% and blocks it", !tight.confidence && Math.abs(tight.effectiveThreshold - 0.536) < 1e-9 && tight.thresholdKind === "probability" && tight.thresholdMultiplierUsed === 1.2, tight.pick + " " + tight.effectiveThreshold);
   const strong = M.totalPick("ft", "Total Goals", dist, 1.5, 1.2, model);
   ok("grade A is unchanged by the multiplier", strong.confidence === "A", strong.confidence);
-  delete M.win.ihALActiveMultiplier;
+  M.win.ihGodScopedMultiplier = () => 9;
+  const wild = M.totalPick("ft", "Total Goals", near53, 1.5, 1.6, model);
+  ok("a stored multiplier is clamped to 1.35", Math.abs(wild.thresholdMultiplierUsed - 1.35) < 1e-9, wild.thresholdMultiplierUsed);
+  delete M.win.ihGodScopedMultiplier;
 }
 
 /* ---- unified simulation: cover within 0.03 of the analytic number, analytic winProbability left alone ---- */

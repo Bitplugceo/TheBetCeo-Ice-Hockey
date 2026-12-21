@@ -26272,7 +26272,9 @@ function ihLearnOdds(o) { var x = Number(o); return o != null && o !== "" && Num
       }
       tests.thresholdBuckets = thresholdAnalyses.map((x) => Object.assign({}, x));
       if (g_ihAL.mode === "GUARD") {
-        const proposals = thresholdAnalyses.filter((x) => x.status === "PROVEN" && Math.abs(Number(x.candidateMultiplier) - Number(x.currentMultiplier)) >= 0.049);
+        /* IH-LM-120-V1: these buckets pool one market across every league, so they are a report only; the per league + market
+           learner (supervisor, IH_GOD_AUTONOMY_V1) is the one that changes picks. */
+        const proposals = [];
         proposals.sort((a, b) => Number(b.testDelta || 0) - Number(a.testDelta || 0));
         if (proposals.length) {
           const p = proposals[0];
@@ -26295,7 +26297,7 @@ function ihLearnOdds(o) { var x = Number(o); return o != null && o !== "" && Num
           g_ihAL.lastNotice = "GUARD auto-applied proven " + p.bucket + " threshold multiplier " + p.currentMultiplier.toFixed(2) + " → " + p.candidateMultiplier.toFixed(2) + ". Forward canary started.";
         } else {
           const provenProjection = Object.keys(g_ihAL.models).filter((k) => g_ihAL.models[k] && g_ihAL.models[k].enabled).length;
-          g_ihAL.lastNotice = "Guard pass complete. No threshold change passed every holdout test. Active validated projection corrections: " + provenProjection + ".";
+          g_ihAL.lastNotice = "Guard pass complete. Threshold minimums are learned per league + market (120 games each) by the supervisor; the all-leagues market view is a report only. Active validated projection corrections: " + provenProjection + ".";
         }
       } else {
         g_ihAL.lastNotice = "LEARN mode: test reports updated; no runtime changes applied.";
@@ -26889,7 +26891,7 @@ function ihLearnOdds(o) { var x = Number(o); return o != null && o !== "" && Num
     const tunables = ihALConfigInventory();
     const configRows = tunables.map((p) => '<tr><td><b>' + ihALEscape(p.key) + '</b><small>' + ihALEscape(p.description) + '</small></td><td><code>' + ihALEscape(JSON.stringify(p.value)) + '</code></td><td><code>' + ihALEscape(JSON.stringify(p.runtime)) + '</code></td><td>' + ihALEscape(p.scope) + '</td><td>' + ihALEscape(p.min == null ? "—" : p.min) + ' / ' + ihALEscape(p.max == null ? "—" : p.max) + '</td></tr>').join("");
     const recentPct = stats.wins + stats.losses ? (stats.wins / (stats.wins + stats.losses) * 100).toFixed(1) + "%" : "—";
-    const modeNotice = g_ihAL.mode === "GUARD" ? "Records continuously · validated projection corrections can change a projection or side · only statistically proven threshold changes auto-apply · forward canaries can roll them back." : g_ihAL.mode === "LEARN" ? "Records and evaluates everything, but does not alter live projections or promote thresholds." : "The ledger keeps recording and settling, but live learning effects and training are paused.";
+    const modeNotice = g_ihAL.mode === "GUARD" ? "Records continuously · validated projection corrections can change a projection or side · play-minimum changes are learned per league + market (120 games each) and auto-apply only when proven on later games · forward canaries can roll them back." : g_ihAL.mode === "LEARN" ? "Records and evaluates everything, but does not alter live projections or promote thresholds." : "The ledger keeps recording and settling, but live learning effects and training are paused.";
     const bytes = g_ihAL.storageBytesEstimate > 1024 * 1024 ? (g_ihAL.storageBytesEstimate / 1024 / 1024).toFixed(1) + " MB" : (g_ihAL.storageBytesEstimate / 1024).toFixed(0) + " KB";
     return `<style>
 /* IH-ENGINE-SECTION:CSS:CSS-007 START | RANGE=26819-26831| CODE_LINES=9 | SHARE=0.38% | NAME=autonomous-learner-dashboard-styles | CLASS=LEARNING-DASHBOARD-STYLES */
@@ -26916,7 +26918,7 @@ function ihLearnOdds(o) { var x = Number(o); return o != null && o !== "" && Num
       ${ihoReadinessHtml()}${marginLabHtml}${formWindowAuditHtml}<section class="ihal-card"><div class="ihal-card-head"><div><div class="ihal-card-title">Market-level results coverage</div><div class="ihal-card-sub">All logged decision types, with NO PLAY records counted separately.</div></div></div><div class="ihal-tablewrap"><table><thead><tr><th>Market</th><th>Logged</th><th>Settled / observed</th><th>NO PLAY</th><th>Graded hit rate</th></tr></thead><tbody>${marketStatsRows}</tbody></table></div></section>
       <section class="ihal-card"><div class="ihal-card-head"><div><div class="ihal-card-title">Projection correction validation</div><div class="ihal-card-sub">A correction is enabled only when it improves absolute error on chronologically later games with a positive paired-bootstrap lower bound.</div></div></div><div class="ihal-tablewrap"><table><thead><tr><th>Market</th><th>Serving</th><th>Rows</th><th>Holdout</th><th>Baseline MAE</th><th>Corrected MAE</th><th>Mean improvement</th></tr></thead><tbody>${modelRows}</tbody></table></div></section>
       <section class="ihal-card"><div class="ihal-card-head"><div><div class="ihal-card-title">Advanced stats: special teams</div><div class="ihal-card-sub">Power plays, power-play goals and penalties from Sportradar (free, every league). Recorded on every prediction; used live only after it cuts the goal error on later unseen games, and switched off again if it starts doing harm.</div></div></div><div class="ihal-tablewrap"><table><thead><tr><th>Market</th><th>State</th><th>Games</th><th>Latest test</th></tr></thead><tbody>${advRows}</tbody></table></div></section>
-      <section class="ihal-card"><div class="ihal-card-head"><div><div class="ihal-card-title">Threshold experiments</div><div class="ihal-card-sub">Uses PLAY and threshold-blocked NO PLAY records; hard safety/data blocks are excluded from threshold promotion.</div></div></div><div class="ihal-tablewrap"><table><thead><tr><th>Family</th><th>Test state</th><th>Events</th><th>Current ×</th><th>Candidate ×</th><th>Holdout lift</th><th>Decision</th></tr></thead><tbody>${thresholdRows}</tbody></table></div></section>
+      <section class="ihal-card"><div class="ihal-card-head"><div><div class="ihal-card-title">Threshold experiments · all leagues pooled (report only)</div><div class="ihal-card-sub">One market across every league, shown for reference only: it never changes a pick. Play minimums are learned per league + market (120 games each) by the supervisor.</div></div></div><div class="ihal-tablewrap"><table><thead><tr><th>Family</th><th>Test state</th><th>Events</th><th>Current ×</th><th>Candidate ×</th><th>Holdout lift</th><th>Decision</th></tr></thead><tbody>${thresholdRows}</tbody></table></div></section>
       <section class="ihal-card"><div class="ihal-card-head"><div><div class="ihal-card-title">Recent prediction ledger</div><div class="ihal-card-sub">Results are reconciled automatically. Unresolved outcomes remain ungraded and are excluded from training until verified.</div></div></div><div class="ihal-tablewrap"><table><thead><tr><th>Game / league</th><th>Market / line</th><th>Captured prediction</th><th>Result / gate detail</th><th>Actual</th><th>Settlement</th></tr></thead><tbody>${recentHtml}</tbody></table></div></section>
       <details class="ihal-card"><summary class="ihal-card-head" style="cursor:pointer;list-style:none"><div><div class="ihal-card-title">Complete runtime tunable inventory (${tunables.length} registered values)</div><div class="ihal-card-sub">Baseline and currently resolved registry values. The runtime Guard multipliers and learned corrections are displayed above and below separately.</div></div><span>＋</span></summary><div class="ihal-tablewrap"><table><thead><tr><th>Parameter</th><th>Registered value</th><th>Resolved default</th><th>Scope</th><th>Min / max</th></tr></thead><tbody>${configRows}</tbody></table></div></details>
       <section class="ihal-card"><div class="ihal-card-head"><div><div class="ihal-card-title">Hard-code export / current Guard state</div><div class="ihal-card-sub">Copies the runtime multipliers and validated market correction maps. Keep using the learner; hard-coding is a durable snapshot, not a substitute for ongoing settlement.</div></div></div><div class="ihal-card-body"><textarea id="ihALCodeOutput" class="ihal-textarea" spellcheck="false">${ihALEscape(ihALBuildCodeSnippet())}</textarea><div class="ihal-small" style="margin-top:8px">For safety, the snippet is not injected into the main HTML automatically. Review the audit evidence and paste the values into the single IH_AL_HARDCODED_DEFAULTS object in this file when ready.</div></div></section>
@@ -27300,7 +27302,8 @@ function ihLearnOdds(o) { var x = Number(o); return o != null && o !== "" && Num
     try {
       const off = localStorage.getItem("IH_LEARNER_OWNER_OFF") === "1" || g_ihAL.mode === "OFF";
       const proj = Object.keys(g_ihAL.models || {}).filter((k) => g_ihAL.models[k] && g_ihAL.models[k].enabled === true);
-      const thr = ["ft", "p1", "team_a", "team_b", "winner", "handicap"].filter((b) => Math.abs(ihALActiveMultiplier(b) - 1) > 1e-9);
+      /* IH-LM-120-V1: live play-minimum changes are the per league + market ones */
+      let thr = []; try { const gs = typeof window.ihGodScopeSummary === "function" ? window.ihGodScopeSummary() : null; thr = gs ? gs.live.map((x) => x.scope) : []; } catch (_g) { thr = []; }
       const adv = {}; Object.keys(g_ihAL.advModels || {}).forEach((k) => { const m = g_ihAL.advModels[k]; if (m && m.enabled === true) adv[k] = Number(m.w); });
       const tests = (g_ihAL.lastTrainingSummary && g_ihAL.lastTrainingSummary.projectionTests) || {};
       const advN = Math.max(0, ...["ft", "p1", "team_a", "team_b"].map((k) => Number(tests["advanced:" + k] && tests["advanced:" + k].n) || 0));
@@ -29443,18 +29446,20 @@ return L.join("\n");
     body += bar(brain && brain.running ? 0.5 : (brain && brain.completedAt ? 1 : 0), "Self-driving trap/pocket backtest · " + (brain && brain.running ? "RUNNING" : "idle") + " · last full run " + esc(when(brain && brain.completedAt)));
     body += row("Settled rows in the lab", Number(S.lab.last ? S.lab.last.rows : 0)) + row("Learning-suite state", esc((S.log[0] || "—").replace(/^.*? · /, "").slice(0, 120)));
      
-    const ta = (g.lastTrainingSummary && g.lastTrainingSummary.thresholdAnalyses) || [];
-    body += '<div class="muted" style="margin:10px 0 4px"><b>2 · 120-game rule (the learner may change nothing in a market family before this)</b></div>';
-    if (ta.length) ta.forEach((t) => { body += bar(Math.min(1, (t.eventCount || 0) / 120), esc(String(t.bucket)) + " · " + (t.eventCount || 0) + " / 120 games · " + esc(t.status || "") + (t.candidateMultiplier != null && t.status !== "NO_CHANGE" ? " · tested ×" + Number(t.candidateMultiplier).toFixed(2) : "")); });
-    else body += row("Threshold families", "no analysis yet");
+    /* IH-LM-120-V1: the 120 games are counted per league + market, never pooled across leagues */
+    let gs = null; try { gs = typeof window.ihGodScopeSummary === "function" ? window.ihGodScopeSummary() : null; } catch (_g) { gs = null; }
+    body += '<div class="muted" style="margin:10px 0 4px"><b>2 · 120-game rule (each league + market on its own; nothing changes in it before this)</b></div>';
+    const gsc = gs && gs.scopes ? gs.scopes.slice().sort((a, b) => b.n - a.n) : [];
+    if (gsc.length) gsc.slice(0, 24).forEach((t) => { const sc = String(t.scope).split("|"); body += bar(Math.min(1, t.n / gs.required), esc(sc[0] + " · " + (sc[2] || "")) + " · " + t.n + " / " + gs.required + " games · " + esc(t.status || "") + (t.candidate != null && t.status !== "KEEP" && t.status !== "GATHERING" ? " · best of " + (t.tried || gs.gridSize) + " settings ×" + Number(t.candidate).toFixed(2) : "")); });
+    else body += row("League + market progress", "no settled league + market games yet");
     const lp = S.core.last && S.core.last.leagueProgress || {};
     ["ft", "q1"].forEach((m) => { const c = S.core.last && S.core.last[m]; if (c) body += bar(Math.min(1, (c.n || 0) / 120), "Blend lab " + (m === "q1" ? "P1" : m.toUpperCase()) + " (all leagues) · " + (c.n || 0) + " / 120 games with score series · " + esc(c.status)); (lp[m] || []).slice(0, 4).forEach((x) => { body += bar(Math.min(1, x.n / 120), "&nbsp;&nbsp;" + m.toUpperCase() + " · " + esc(x.league) + " · " + x.n + " / 120 games (own blend unlocks at 120)"); }); });
      
     body += '<div class="muted" style="margin:10px 0 4px"><b>3 · What it has learned and is applying right now</b></div>';
     const models = Object.keys(g.models || {}).map((k) => g.models[k]).filter((x) => x && x.enabled);
     body += row("Projection corrections live", models.length ? models.map((x) => esc(x.marketKey) + " " + (x.globalBias >= 0 ? "+" : "") + Number(x.globalBias).toFixed(2) + " goals (n " + x.n + ", gain " + (x.validation ? Number(x.validation.meanMaeImprovement).toFixed(2) : "–") + " MAE)").join("<br>") : "none");
-    const tm = Object.keys(g.thresholdMultipliers || {}).filter((k) => Math.abs(Number(g.thresholdMultipliers[k]) - 1) > 1e-9);
-    body += row("Edge-threshold changes live", tm.length ? tm.map((k) => esc(k) + " ×" + Number(g.thresholdMultipliers[k]).toFixed(2)).join(", ") : "none · all multipliers 1.00 (no candidate has passed holdout yet)");
+    const tm = gs && gs.live ? gs.live : [];
+    body += row("Play-minimum changes live (per league + market)", tm.length ? tm.map((x) => { const sc = String(x.scope).split("|"); return esc(sc[0] + " " + (sc[2] || "")) + " ×" + x.value.toFixed(2); }).join(", ") : "none · all 1.00 (no league + market has passed its holdout yet)");
     const ap = S.core.applied || {}, apk = Object.keys(ap);
     body += row("Blend changes live (offense/defense · recent/H2H)", apk.length ? apk.map((k) => esc(k.toUpperCase()) + ": " + Math.round(ap[k].offense * 100) + "/" + Math.round((1 - ap[k].offense) * 100) + " · H2H " + Math.round(ap[k].h2h * 100) + "%").join("<br>") : "none · defaults 50/50 and 65/35 stay");
     const mrules = Object.values((g.marginGateLab && g.marginGateLab.activeRules) || {}).filter((r) => r && r.active);
@@ -29849,8 +29854,12 @@ return L.join("\n");
   if (window.__ihGODSupervisorInstalled) return;
   window.__ihGODSupervisorInstalled = true;
   const KEY = "IH_GOD_AUTONOMY_V1";
-  const MIN_EVENTS = 240, MIN_HOLDOUT = 72, MIN_SELECTED_HOLD = 40;
-  const MULTIPLIERS = [0.75,0.85,0.92,1,1.08,1.18,1.30];
+  /* IH-LM-120-V1 (owner order #111): this is the one threshold learner and it learns each league + market on its own:
+     120 settled games in that league and market (e.g. 120 NHL P1 games, never 120 P1 games from all leagues), then every
+     multiplier from 0.70 to 1.35 in 0.01 steps is tried on the first 70% and the winner must beat the current setting on the
+     newest 30%. Ties go to the value nearest the current one. */
+  const MIN_EVENTS = 120, MIN_HOLDOUT = 36, MIN_SELECTED_HOLD = 15, MIN_SELECTED_TRAIN = 25, MIN_BASE_HOLD = 12;
+  const MULTIPLIERS = Array.from({length:66},(_,i)=>Math.round((0.70+i*0.01)*100)/100);
   const now = () => Date.now();
   const safe = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const num = v => v == null || v === "" || !Number.isFinite(Number(v)) ? null : Number(v);
@@ -29910,12 +29919,12 @@ return L.join("\n");
     const cut=Math.floor(N*.7),train=rows.slice(0,cut),hold=rows.slice(cut);if(hold.length<MIN_HOLDOUT)return {status:"GATHERING",n:N,holdout:hold.length,requiredHoldout:MIN_HOLDOUT};
     const baseMult=Number.isFinite(Number(currentMult))?Number(currentMult):1,baseTrain=score(train,baseMult);let best={mult:baseMult,score:baseTrain};
     const candidates=Array.from(new Set(MULTIPLIERS.concat([baseMult])));
-    candidates.forEach(mult=>{const z=score(train,mult);if(z.selected>=40&&(z.units>best.score.units+1e-9||(Math.abs(z.units-best.score.units)<1e-9&&Math.abs(mult-baseMult)<Math.abs(best.mult-baseMult))))best={mult,score:z};});
+    candidates.forEach(mult=>{const z=score(train,mult);if(z.selected>=MIN_SELECTED_TRAIN&&(z.units>best.score.units+1e-9||(Math.abs(z.units-best.score.units)<1e-9&&Math.abs(mult-baseMult)<Math.abs(best.mult-baseMult))))best={mult,score:z};});
     if(Math.abs(best.mult-baseMult)<1e-9)return {status:"KEEP",n:N,trainN:train.length,holdoutN:hold.length,current:baseMult,candidate:baseMult,note:"No training-period candidate beat the currently active scoped setting."};
     const b=score(hold,baseMult),c=score(hold,best.mult),diff=c.eventUtility.map((v,i)=>v-b.eventUtility[i]),ci=deterministicCI(diff,2000),holdoutWinLow=wilsonLow(c.wins,c.wins+c.losses);
-    const enough=c.selected>=MIN_SELECTED_HOLD&&b.selected>=20;
+    const enough=c.selected>=MIN_SELECTED_HOLD&&b.selected>=MIN_BASE_HOLD;
     const proven=enough&&ci.low>0.02&&ci.mean>0.03&&(!c.winRate||c.winRate>0.53)&&holdoutWinLow>0.49;
-    return {status:proven?"PROVEN":ci.mean>0?"PROMISING":"REJECTED",n:N,trainN:train.length,holdoutN:hold.length,current:baseMult,candidate:best.mult,train:best.score,baselineHoldout:{units:b.units,selected:b.selected,wins:b.wins,losses:b.losses,winRate:b.winRate},candidateHoldout:{units:c.units,selected:c.selected,wins:c.wins,losses:c.losses,winRate:c.winRate,wilsonLow:holdoutWinLow},ci,note:proven?"Candidate beat the currently active setting on chronological unseen events with actual captured odds; the 95% paired-bootstrap lower bound is positive.":"Insufficient or negative unseen-event evidence against the current setting; no runtime change."};
+    return {status:proven?"PROVEN":ci.mean>0?"PROMISING":"REJECTED",n:N,trainN:train.length,holdoutN:hold.length,current:baseMult,candidate:best.mult,tried:candidates.length,train:best.score,baselineHoldout:{units:b.units,selected:b.selected,wins:b.wins,losses:b.losses,winRate:b.winRate},candidateHoldout:{units:c.units,selected:c.selected,wins:c.wins,losses:c.losses,winRate:c.winRate,wilsonLow:holdoutWinLow},ci,note:proven?"Candidate beat the currently active setting on chronological unseen events with actual captured odds; the 95% paired-bootstrap lower bound is positive.":"Insufficient or negative unseen-event evidence against the current setting; no runtime change."};
   }
   function benjaminiHochberg(items){const xs=items.slice().sort((a,b)=>a.p-b.p),m=xs.length;let q=1;for(let i=m-1;i>=0;i--){q=Math.min(q,xs[i].p*m/(i+1));xs[i].q=Math.min(1,q);}return items;}
   function pApprox(ci){if(!ci||!ci.n||ci.low<=0)return 1;const z=ci.mean/(Math.max(1e-9,(ci.high-ci.low)/3.92));return Math.max(0.0001,Math.min(1,Math.exp(-0.717*z-0.416*z*z)));}
@@ -30014,7 +30023,7 @@ return L.join("\n");
       '<div class="grid">'+stat("Historical completed games",inv.facts&&inv.facts.games!=null?inv.facts.games:"—","from team results + period facts")+stat("Teams in fact store",inv.facts&&inv.facts.teams!=null?inv.facts.teams:"—","identity-resolved teams")+stat("Prediction batches",inv.batches||0,"includes PLAY and NO PLAY records")+stat("Market prediction rows",inv.marketRows||0,"all captured markets")+stat("Verified settled pregame events",inv.uniqueSettledPregameMarketEvents||0,"deduplicated event × market records")+stat("Live PLAY / NO PLAY",plays+" / "+noPlays,"all ledger decisions")+stat("Competition identities",Object.keys(inv.byCompetition||{}).filter(k=>k!=="UNVERIFIED").length,"unverified rows are excluded from exact competition scopes")+stat("Active scoped thresholds",Object.keys(S.scopedThresholdMultipliers||{}).length,"validated per-league/competition/market overlays")+'</div>'+
       '<div class="sec"><h3>Data quality and exclusion accounting</h3>'+rows(ex)+'<p class="gm">Fact-store competition identity gaps: '+safe(inv.facts&&inv.facts.missingCompetitionIdentity&&inv.facts.missingCompetitionIdentity.count||0)+'. These records remain visible in the inventory but cannot qualify for exact competition-scoped threshold learning.</p></div>'+
       '<div class="sec"><h3>Records by market</h3>'+rows(inv.byMarket)+'</div><div class="sec"><h3>Records by league</h3>'+rows(inv.byLeague)+'</div><div class="sec"><h3>Decisions and rejection categories</h3>'+rejected+'</div>'+      '<div class="sec"><h3>Settled NO PLAY post-mortem</h3><p class="gm">'+rr.total+' rejected rows · '+rr.settled+' verified settled · '+rr.wins+' wins / '+rr.losses+' losses / '+rr.pushes+' pushes · '+rr.priced+' have recorded pre-game prices · '+(rr.roi==null?'ROI unavailable':(rr.roi*100).toFixed(1)+'% descriptive ROI')+'. This is retrospective diagnosis only; it is never fed into pre-game promotion as hindsight.</p><h3>By rejection gate</h3>'+rejectedRows(rr.byGate)+'<h3>By market</h3>'+rejectedRows(rr.byMarket)+'<h3>By exact competition and market</h3>'+rejectedRows(rr.byScope)+'<h3>Repeated matchups</h3>'+rejectedRows(rr.byPair)+'</div>'+
-      '<div class="sec"><h3>Autonomous scope research</h3><p class="gm">Per-league × exact-competition-when-known × market threshold experiments. Minimum 240 distinct settled events, at least 72 chronological holdout events, paired event-level bootstrap, Wilson bound and Benjamini–Hochberg multiple-testing correction. Only scope-specific threshold changes are applied by this supervisor; all original safety, injury, line-integrity, probability and grade gates still run.</p>'+sc+'</div>'+
+      '<div class="sec"><h3>Autonomous scope research</h3><p class="gm">Per-league × exact-competition-when-known × market threshold experiments (never pooled across leagues). Minimum 120 distinct settled events in that league + market, every play-minimum multiplier from 0.70 to 1.35 in 0.01 steps tried on the first 70%, at least 36 chronological holdout events, paired event-level bootstrap, Wilson bound and Benjamini–Hochberg multiple-testing correction. Only scope-specific threshold changes are applied by this supervisor; all original safety, injury, line-integrity, probability and grade gates still run.</p>'+sc+'</div>'+
       '<div class="sec"><h3>Configuration change ledger</h3><p class="gm">Each change stores old/new values, sample counts, chronological holdout results, confidence interval, multiple-testing q-value, reason and hard-code hint. The ledger is retained independently from the Learning page.</p>'+changes+'</div>'+
       '<div class="sec"><h3>Current hard-code pack</h3><p class="gm">Reproducible output for transferring validated scope thresholds into the original source file. A runtime change is not silently written into the source code.</p><pre>'+safe(hard)+'</pre></div>'+
       '<div class="sec"><h3>Runtime and autonomy constraints</h3><p class="gm">The legacy league-only Overseer live overlay is retired. Only exact competition-scoped, captured-price-validated GOD threshold overlays can affect live edge thresholds. OMEGA and IHAL projection/core learning remain subject to their own validation and canaries.</p><p class="gm">IHAL mode: '+safe(al.mode||"unknown")+' · OMEGA level: '+safe(om.level||"unknown")+' · IHAL training: '+safe(al.lastTrainingAt||"pending")+' · OMEGA job: '+safe(om.job&&om.job.phase||"scheduled")+'. The browser can continue while this engine document remains open/in the background; JavaScript cannot run after the browser fully closes. Always-on closed-browser learning requires a server-side scheduler and shared database.</p><p class="gm warn">Only evidence-backed soft threshold and margin decisions may be reconsidered. Missing-data, uncertain-identity, bad-line, injury, settlement-integrity and other hard safety blocks are never bypassed. Settled NO PLAY records are diagnosed retrospectively; their outcomes are not reused as pregame knowledge. Automatic changes require verified exact-competition identity, chronological unseen-event validation and rollback monitoring.</p></div></div>';
@@ -30038,6 +30047,9 @@ return L.join("\n");
   setInterval(()=>runCycle(false),15*60000); /* GFX-36: every 15 minutes, not every minute */
   /* GFX-36: the model reads the proven scoped multiplier for its league and market (scope = league|COMP:id|market) */
   window.ihGodScopedMultiplier=function(league,mk){try{if(localStorage.getItem("IH_LEARNER_OWNER_OFF")==="1")return 1;const x=S.scopedThresholdMultipliers||{},pre=norm(league)+"|COMP:",suf="|"+String(mk||"").toLowerCase();const v=Object.keys(x).filter(k=>k.indexOf(pre)===0&&k.slice(-suf.length)===suf).map(k=>Number(x[k])).filter(n=>n>=0.7&&n<=1.35);return v.length?v.reduce((a,b)=>a+b,0)/v.length:1;}catch(_e){return 1;}};
+  /* IH-LM-120-V1: progress and live values of the per league + market threshold learner, for the learning page */
+  window.ihGodScopeSummary=function(){try{const x=S.scopedThresholdMultipliers||{};const scopes=Object.keys(S.scopes||{}).map(k=>{const r=S.scopes[k]||{};return {scope:k,n:Number(r.n)||0,status:r.status||"",current:r.current,candidate:r.candidate,tried:r.tried||null};});return {required:MIN_EVENTS,gridSize:MULTIPLIERS.length,scopes,live:Object.keys(x).filter(k=>Math.abs(Number(x[k])-1)>1e-9).map(k=>({scope:k,value:Number(x[k])}))};}catch(_e){return null;}};
+  window.__ihGodTest={candidateForScope,eventUtility,MULTIPLIERS,MIN_EVENTS,MIN_HOLDOUT};
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)runCycle(false);});
 })();
 /* IH-ENGINE-SECTION:JS:JS-027 END */
@@ -31555,14 +31567,13 @@ reason: ""
      minimum = 50% + (C - 50%) x multiplier; with the supervisor multiplier the product is clamped to 0.70-1.35, and the minimum never exceeds grade B. Grades A and B are unchanged. */
   function ihLearnerPlayMin(key, bands) {
     let mult = 1;
-    try { if (typeof window !== "undefined" && typeof window.ihALActiveMultiplier === "function") mult = Number(window.ihALActiveMultiplier(key)); } catch (_m) { mult = 1; }
-    if (!Number.isFinite(mult) || mult <= 0) mult = 1;
-    /* GFX-36: the GOD supervisor's proven multiplier for this league + market applies on top */
+    /* IH-LM-120-V1: only the multiplier proven for this league + market moves the minimum. The old all-leagues market
+       multiplier (ihALActiveMultiplier) is report-only now, so two learners never stack an untested product. */
     try {
       if (typeof window !== "undefined" && typeof window.ihGodScopedMultiplier === "function") {
         const lg = typeof document !== "undefined" && document.getElementById("leagueSelect") ? document.getElementById("leagueSelect").value : "";
         const g = Number(window.ihGodScopedMultiplier(lg, key));
-        if (Number.isFinite(g) && g > 0) mult = Math.max(0.7, Math.min(1.35, mult * g));
+        if (Number.isFinite(g) && g > 0) mult = Math.max(0.7, Math.min(1.35, g));
       }
     } catch (_g) {}
     return { base: bands.C, min: Math.min(bands.B, 0.5 + (bands.C - 0.5) * mult), mult: mult };
@@ -33699,7 +33710,8 @@ window.ihEvPromotions = {
   var SPLIT = { train: 0.6, validation: 0.2, forward: 0.2 };
 
   /* Evidence tiers per scope (unique settled VERIFIED events). Aligned with the existing
-     BBAL (60) and GOD (240) minimums so nothing becomes looser than today. */
+     BBAL (60) and the old GOD (240) minimums. The GOD supervisor now learns at 120 per league + market
+     (owner order, IH-LM-120-V1); this research engine keeps its own tiers. */
   var TIERS = { research: 60, validation: 150, promotion: 240 };
 
   var PRIOR_STRENGTH_EVENTS = 40;   /* partial-pooling strength for scope shrinkage */

@@ -57,3 +57,5 @@ jobs:
         run: node tests/learn-base-page.test.mjs
       - name: Advanced stats (special teams) learner
         run: node tests/adv-learner-page.test.mjs
+      - name: Play-minimum learner per league + market (120 each)
+        run: node tests/league-market-learner-page.test.mjs
