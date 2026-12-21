@@ -4157,6 +4157,9 @@ var worker_v3_default = {
     if (url.pathname === "/ih/fast") return ihFastRoute(request, url, env);
     if (url.pathname === "/ih/adv") return ihAdvRoute(request, url, env); /* IH-ADV-V1 */
     if (url.pathname === "/sporty/snapshot-status") return ihsStatusRoute(env, url); /* IH-SB-SNAPSHOT-V1 */
+    /* CB-CATALOG-V1 (21 Dec 2026): Cloudbet's read-only catalog (sports, a competition, one event) behind the PIN lock, so
+       market keys are checked against a real Cloudbet answer before any engine maps them. Cloudbet only, never SportyBet. */
+    if (url.pathname === "/sporty/catalog") return cbCatalogRoute(request, url, env);
     /* [IH-HEALTH-V1] 18 Dec 2026: the page asks /ih/health which features this worker has. The route was missing (400),
        so the page asked again every minute. It now answers honestly: no server-side learner (the learner runs in the
        app and syncs through /learn-sync), and the page then asks only every 5 minutes. */
