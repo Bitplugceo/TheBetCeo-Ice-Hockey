@@ -1,11 +1,5 @@
 name: Ice hockey whole-slate run
 
-# Opens the page headless about every hour and runs every match starting within the next 48 h the way you would
-# (tennis engine parity): AUTO picks go to the tracker (the worker settles them), and each match's stats are saved
-# for fast predict (/ih/fast) once a replay of the saved stats gives exactly the same output. Matches saved < 3 h 20 min ago
-# are skipped. GitHub does not reliably start hourly schedules on its own, so each run starts the next one about an
-# hour after it began (only when no other run of this workflow is queued or running); the schedule restarts the
-# chain if it ever breaks.
 on:
   schedule:
     - cron: "41 * * * *"
@@ -40,9 +34,6 @@ jobs:
           npm init -y >/dev/null
           npm i --no-save playwright@1
           npx playwright install --with-deps chromium
-      # Cloudflare's free plan allows 100,000 worker requests a day per account. The run is skipped once the account
-      # the worker runs on has used 90,000 today (owner order 18 Dec 2026: 90k for background work, 10k kept for
-      # using the app). A run costs about 6 worker requests per match.
       - name: Check today's Cloudflare usage
         id: cf
         env:
@@ -51,7 +42,6 @@ jobs:
         run: |
           T="$(printf '%s' "$TT" | tr -d '[:space:]')"; A="$(printf '%s' "$ACC" | tr -d '[:space:]')"
           V="$(curl -s -H "Authorization: Bearer $T" https://api.cloudflare.com/client/v4/user/tokens/verify | python3 -c 'import json,sys; print("ok" if json.load(sys.stdin).get("success") else "")' 2>/dev/null || true)"
-          # GFX-41: only the table tennis account (where this worker runs) is measured; if it can't be read, the run is skipped
           if [ -z "$T" ] || [ "$V" != "ok" ]; then echo "over=1" >> "$GITHUB_OUTPUT"; echo "::warning::table tennis account token missing or refused: run skipped"; exit 0; fi
           echo "::add-mask::$T"
           CF_TOKEN="$T" CF_ACC="$A" python3 tools/cf-guard.py 90000 || echo "over=1" >> "$GITHUB_OUTPUT"

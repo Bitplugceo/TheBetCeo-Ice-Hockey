@@ -1,8 +1,5 @@
 name: Move ice hockey data to the new worker
 
-# One-off. Copies the ice hockey records (tracker, learning, history, evidence) from the old worker's storage
-# on the basketball Cloudflare account to the new worker's storage on the table tennis account. Only records
-# filed under the ice hockey tracker key are touched; basketball's records in the shared bucket are not.
 on:
   workflow_dispatch:
     inputs:

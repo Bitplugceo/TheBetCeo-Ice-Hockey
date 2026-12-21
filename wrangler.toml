@@ -1,6 +1,3 @@
-# Ice hockey worker. Runs on the TABLE TENNIS Cloudflare account (owner order 18 Dec 2026: the basketball account
-# carries the basketball engine alone). Deployed by .github/workflows/deploy-worker.yml with the table tennis
-# account's token (repo secret TT_CLOUDFLARE_API_TOKEN).
 name = "thebetceo-icehockey"
 main = "new-worker.js"
 compatibility_date = "2026-12-05"
@@ -9,19 +6,15 @@ workers_dev = true
 [triggers]
 crons = ["*/5 * * * *"]
 
-# This worker's own object: storage repair, settle config, diagnostics. It sends nothing to SportyBet.
 [[durable_objects.bindings]]
 name = "IH_GATE"
 class_name = "IceHockeyGate"
 
-# THE SportyBet door, shared with the table tennis engine: the table tennis worker's gate object (class TtGate of
-# script thebetceo-tabletennis on this same account). One queue for both engines; they take turns.
 [[durable_objects.bindings]]
 name = "SB_SHARED_GATE"
 class_name = "TtGate"
 script_name = "thebetceo-tabletennis"
 
-# The ice hockey engine's own bucket on this account (the deploy creates it if missing).
 [[r2_buckets]]
 binding = "BRAIN_BUCKET"
 bucket_name = "thebetceo-icehockey"

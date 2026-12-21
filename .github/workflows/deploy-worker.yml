@@ -1,13 +1,5 @@
 name: Deploy ice hockey worker
 
-# The ice hockey worker runs on the TABLE TENNIS Cloudflare account (owner order 18 Dec 2026), never on the
-# basketball account. It needs one repo secret for that account:
-#   TT_CLOUDFLARE_API_TOKEN  an API token made in the table tennis Cloudflare account with the
-#                            "Edit Cloudflare Workers" template
-# The account ID is read from the token (optional override: repo secret TT_CLOUDFLARE_ACCOUNT_ID).
-# Without the token nothing is deployed (the old CLOUDFLARE_API_TOKEN secret belongs to the basketball account
-# and is no longer used).
-
 on:
   push:
     branches: [main]
@@ -23,7 +15,6 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     env:
-      # GFX-4: one reviewed wrangler version for every step; change it only in a commit that says so.
       WRANGLER: wrangler@4.176.0
     steps:
       - uses: actions/checkout@v4
@@ -33,7 +24,7 @@ jobs:
           node-version: 22
 
       - name: Test the worker before deploying
-        run: node tests/shared-gate.test.mjs && node tests/fast.test.mjs && node tests/usage.test.mjs && node tests/snapshot.test.mjs && node tests/srid.test.mjs && node tests/adv.test.mjs && node tests/list-light.test.mjs && node tests/lock.test.mjs
+        run: node tests/locked-inputs.test.mjs && node tests/shared-gate.test.mjs && node tests/fast.test.mjs && node tests/usage.test.mjs && node tests/snapshot.test.mjs && node tests/srid.test.mjs && node tests/adv.test.mjs && node tests/list-light.test.mjs && node tests/lock.test.mjs
 
       - name: Which Cloudflare secrets this repo has (names only, never values)
         env:
@@ -122,9 +113,6 @@ jobs:
           if [ -z "$BB_PIN" ]; then echo "::warning::no PIN secret found (IH_ENGINE_PIN, BB_ENGINE_PIN, ENGINE_PIN, PIN, ENGINE_LOCK_PIN, LOCK_PIN or APP_PIN): the ice hockey worker has NO lock"; fi
           if [ -n "$BB_PIN" ] && ! printf '%s' "$BB_PIN" | grep -Eq '^[0-9]{4,8}$'; then echo "::error::BB_ENGINE_PIN must be 4-8 digits"; exit 1; fi
           put BB_ENGINE_PIN "$BB_PIN"
-          # GFX-40: the debug page's "N/100k" badge reads today's requests with a READ-ONLY token
-          # (repo secret TT_CF_ANALYTICS_TOKEN: table tennis account, "Account Analytics: Read" only).
-          # The deploy token never goes into the worker; without the read-only token the badge says usage_token_not_set.
           ANALYTICS="$(printf '%s' "$ANALYTICS" | tr -d '[:space:]')"
           if [ -n "$ANALYTICS" ]; then put CF_USAGE_TOKEN "$ANALYTICS"
           else npx --yes "$WRANGLER" secret delete CF_USAGE_TOKEN --config wrangler.toml >/dev/null 2>&1 <<< "y" && echo "CF_USAGE_TOKEN removed (no TT_CF_ANALYTICS_TOKEN)" || echo "::notice::CF_USAGE_TOKEN not set (add TT_CF_ANALYTICS_TOKEN for the usage badge)"; fi

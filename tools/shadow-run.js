@@ -1,18 +1,3 @@
-/* Ice hockey whole-slate run (tennis tools/shadow-run.js parity): opens the real page headless and, for every match
-   starting within the next SHADOW_HORIZON_H hours (48 by default), does exactly what you do:
-   pick the match -> Sportradar stats + current lines -> Run. Any pick the page makes is tracked as an AUTO pick
-   (auto: true, its own "auto|" signature, so it never overwrites a pick you made) and synced to the worker, which
-   settles it. Nothing is invented: a match with too little history or no lines gets no pick, by the page's own rules.
-
-   Saved stats (fast predict): after each run the match's fetched stats are captured, the page is wiped, the
-   capture is replayed and Run again; the capture is saved to the worker (/ih/fast) only when both runs give exactly
-   the same output rows. A match whose stats were saved less than SHADOW_RESAVE_MIN minutes ago is skipped.
-
-     node tools/shadow-run.js                 run against the live worker
-     SHADOW_MAX=5 node tools/shadow-run.js    limit the number of matches
-     SHADOW_DRY=1 node tools/shadow-run.js    run, but write nothing to the worker (tracker and saved stats)
-   Env: IH_ENGINE_PIN (the page PIN; needed to save stats when the worker has a PIN). Used by
-   .github/workflows/shadow-run.yml. */
 "use strict";
 const http = require("http"), fs = require("fs"), path = require("path"), zlib = require("zlib");
 const { chromium } = require("playwright");
@@ -34,13 +19,10 @@ function serve() {
   const srv = await serve(); const port = srv.address().port;
   const browser = await chromium.launch(); const page = await browser.newPage();
   const errors = []; page.on("pageerror", (e) => errors.push(String(e && e.message || e).slice(0, 300)));
-  /* every request this run makes to the worker, by route: its cost against Cloudflare's 100k/day */
   const wk = { n: 0, by: {} }, count = (u) => { wk.n++; const k = new URL(u).pathname + (/[?&]url=/.test(u) ? " (Sportradar proxy)" : ""); wk.by[k] = (wk.by[k] || 0) + 1; };
   page.on("request", (q) => { const u = q.url(); if (/workers\.dev/.test(u)) count(u); });
   const workerBase = await (async () => { const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8"); const m = /var IH_WORKER_BASE_URL = "([^"]+)"/.exec(html); return m ? m[1].replace(/\/+$/, "") : null; })();
   if (!workerBase) throw new Error("IH_WORKER_BASE_URL not found in index.html");
-  /* ENGINE-LOCK-V3: the worker refuses every request without the PIN token. Unlock once (IH_ENGINE_PIN, or a token in
-     ENGINE_LOCK_TOKEN), give the page the token before it loads, and add it as lk= to this script's own worker requests. */
   let lockTok = String(process.env.ENGINE_LOCK_TOKEN || "").trim(), lockExp = Date.now() + 11 * 3600e3;
   if (!lockTok && process.env.IH_ENGINE_PIN) {
     try { const u = await fetch(workerBase + "/lock/v1/unlock", { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ pin: String(process.env.IH_ENGINE_PIN).trim() }) }); count(workerBase + "/lock/v1/unlock"); const j = await u.json(); if (j && j.token) { lockTok = String(j.token); lockExp = Number(j.exp) || lockExp; } else console.log("unlock refused: " + JSON.stringify(j).slice(0, 120)); } catch (e) { console.log("unlock failed: " + String(e && e.message || e)); }
@@ -50,8 +32,6 @@ function serve() {
     const nodeFetch = globalThis.fetch;
     globalThis.fetch = (input, init) => { let u = String(input && input.url ? input.url : input); if (u.indexOf(workerBase + "/") === 0 && u.indexOf("/lock/v1/") < 0) u += (u.includes("?") ? "&" : "?") + "lk=" + encodeURIComponent(lockTok); return nodeFetch(u, init); };
   }
-  /* IH-LEARN-BASE-V1: the learner's base (records within 120 days, learnt settings, learner states) saved by the last
-     run. Without it this browser would learn from the last 4 days only and predict with the starting settings. */
   const USER = (() => { const m = /const TRACKER_FIXED_USER_KEY = "([^"]+)"/.exec(fs.readFileSync(path.join(ROOT, "index.html"), "utf8")); return m ? m[1] : ""; })();
   const baseUrl = workerBase + "/evidence/v1/base?user=" + encodeURIComponent(USER);
   let base = null; const learnBase = { found: false };
@@ -65,8 +45,6 @@ function serve() {
     const ls = {}; Object.keys(base.ls).forEach((k) => { if (lsRe.test(k) && typeof base.ls[k] === "string") ls[k] = base.ls[k]; });
     await page.addInitScript((m) => { try { Object.keys(m).forEach((k) => localStorage.setItem(k, m[k])); } catch (_e) {} }, ls);
   }
-  /* Sportradar: from Node (a browser page on 127.0.0.1 is refused). GFX-42: when Sportradar refuses this machine
-     (403 / Access Denied), that refusal is respected: no detour through the worker's proxy; the run stops early. */
   const sr = { direct: 0, proxy: 0, failed: 0, refused: false };
   await page.route(/^https:\/\/stats\.fn\.sportradar\.com\//, async (r) => {
     const u = r.request().url();
@@ -79,20 +57,17 @@ function serve() {
       await r.fulfill({ status: out.status, body: out.body, headers: { "content-type": out.type, "access-control-allow-origin": "*" } });
     } catch (e) { sr.failed++; await r.abort(); }
   });
-  await page.route(/sportybet\.com/, (r) => r.abort()); /* SportyBet only ever through the worker's shared queue */
+  await page.route(/sportybet\.com/, (r) => r.abort());
   const blocked = {};
   if (DRY) await page.route(/workers\.dev\//, (r) => { const m = r.request().method(); if (m === "GET" || m === "OPTIONS") return r.continue(); const k = m + " " + new URL(r.request().url()).pathname; blocked[k] = (blocked[k] || 0) + 1;
     if (/\/delta/.test(k)) { try { const j = JSON.parse(r.request().postData() || "{}"); blocked.deltaContent = { picks: (j.picks || []).map((p) => (p.auto ? "AUTO " : "OWN ") + (p.signature || "").slice(0, 60)), deletes: (j.deletes || []).length, lineMemory: !!j.lineMemory }; } catch (_e) {} }
-    return r.abort(); }); /* dry: the page writes nothing either */
-  await page.addInitScript(() => { window.IH_SHADOW = true; /* picks made here are AUTO picks */ });
+    return r.abort(); });
+  await page.addInitScript(() => { window.IH_SHADOW = true; });
   await page.goto(`http://127.0.0.1:${port}/index.html`, { waitUntil: "domcontentloaded" }); await page.waitForTimeout(8000);
-  /* APP-SETTINGS-V1: predict in the mode the app saved on the worker (normal / hard / strong; Hard when none is saved) */
   { const ms = await page.evaluate(() => (window.appSettings ? window.appSettings.loadForShadow() : { ok: false, mode: "hard", error: "no appSettings" })).catch((e) => ({ ok: false, mode: "hard", error: String(e && e.message || e) }));
     console.log("Prediction mode saved by the app: " + ms.mode + (ms.ok ? "" : " (default; " + ms.error + ")")); }
   await page.evaluate(() => { const o = document.getElementById("engineLockOverlay"); if (o) o.remove(); });
   let saved = {}; try { const j = await (await fetch(workerBase + "/ih/fast")).json(); count(workerBase + "/ih/fast"); saved = (j && j.rows) || {}; } catch (_e) {}
-  /* IH-LEARN-SYNC-V1 + IH-LEARN-BASE-V1: the learner base from the last run plus every record written since, so this run can settle the finished ones
-     (results from Sportradar, as the app does) and upload them again with their results */
   let learner = { skipped: DRY ? "dry run" : null, base: learnBase };
   if (base) {
     try {
@@ -108,16 +83,14 @@ function serve() {
       }
       learnBase.loaded = Object.assign(st, await page.evaluate(() => window.ihLearnerBase.finishLoad()));
     } catch (e) { learnBase.error = String(e && e.message || e).slice(0, 160); }
-    base = null; /* free the memory */
+    base = null;
   }
-  /* every record written since the base was saved (new runs, and ones settled elsewhere) */
   if (!DRY) learner.pull = await page.evaluate(async () => {
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     for (let i = 0; i < 30 && !(window.ihRemoteLearner && window.ihRemoteLearner.on()); i++) await sleep(500);
     if (!window.ihRemoteLearner || !window.ihRemoteLearner.on()) return { error: "worker learner sync unavailable" };
     return await window.ihRemoteLearner.pull();
   }).catch((e) => ({ error: String(e && e.message || e).slice(0, 160) }));
-  /* settle what has finished, then train, so the picks below use what the learner has learnt */
   learner.prep = await page.evaluate(async (dry) => {
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms)), out = {};
     try {
@@ -183,11 +156,10 @@ function serve() {
         const lines = ["ftMarket", "teamAMarket", "teamBMarket", "handicapMarket"].filter((id) => String((document.getElementById(id) || {}).value || "").trim() !== "").length;
         let verified = false, why = "";
         if (snap && run1 && run1.ok) {
-          /* wipe everything the capture should carry, then replay it the way a phone would */
           try { selectedTeamIds.A = null; selectedTeamIds.B = null; g_fetchMeta = defaultFetchMeta(); AppState.context.data = defaultMassacreFetchContext(); } catch (_e) {}
           window.__lastEventsA = null; window.__lastEventsB = null; window.__h2hEntryCache = []; window.__h2hGateRows = [];
           Object.keys(snap.fields).forEach((id) => { const el = document.getElementById(id); if (el) el.value = ""; });
-          window.__ihFastVerifySnap = snap; window.__ihVerifyReplay = true; /* IH-LEARN-BASE-V1: the replay is a check, not a second learner record */
+          window.__ihFastVerifySnap = snap; window.__ihVerifyReplay = true;
           try {
             const second = await pickAndFetch();
             if (!second || !second.fast) why = "replay not applied";
@@ -202,15 +174,12 @@ function serve() {
     }
   }
 
-  /* AUTO picks: push the tracker to the worker now (the page would otherwise wait for its save timer) */
   let tracker = { skipped: true };
   if (DRY) { await page.evaluate(async () => { try { await flushTrackerSave(); } catch (_e) {} }); await page.waitForTimeout(3000); }
   if (!DRY) tracker = await page.evaluate(async () => {
     try { if (typeof g_trackerSaveTimer !== "undefined" && g_trackerSaveTimer) clearTimeout(g_trackerSaveTimer); await flushTrackerSave(); } catch (e) { return { error: String(e && e.message || e) }; }
     const all = [...(g_trackerState.activePicks || [])]; return { autoPicks: all.filter((p) => p && p.auto === true).length, syncError: g_ihTrackerSyncError ? g_ihTrackerSyncError.msg : null };
   });
-  /* IH-LEARN-SYNC-V1: settle the finished games among the learner records, then upload every new or settled record
-     before this browser closes (it is thrown away after the run) */
   if (!DRY) {
     learner.settle = await page.evaluate(async () => {
       const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -219,7 +188,6 @@ function serve() {
       return { error: "settle pass busy" };
     }).catch((e) => ({ error: String(e && e.message || e).slice(0, 160) }));
     learner.upload = await page.evaluate(async () => (window.ihRemoteLearner ? await window.ihRemoteLearner.drain(120000) : { error: "no sync" })).catch((e) => ({ error: String(e && e.message || e).slice(0, 160) }));
-    /* IH-LEARN-BASE-V1: save the base for the next run */
     learner.saveBase = await (async () => {
       const head = await page.evaluate(() => (window.ihLearnerBase ? window.ihLearnerBase.prepareExport() : null));
       if (!head) return { error: "no learner base support" };
@@ -233,7 +201,6 @@ function serve() {
     })().catch((e) => ({ error: String(e && e.message || e).slice(0, 160) }));
     console.log("Learner records: " + JSON.stringify(learner));
   }
-  /* saved stats: verified captures only, sent from here with the PIN lock token */
   const fast = { verified: snaps.length, saved: 0, refused: 0, error: null };
   if (!DRY && snaps.length) {
     let token = lockTok;
