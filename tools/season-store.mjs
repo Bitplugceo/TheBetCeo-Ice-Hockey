@@ -1,0 +1,88 @@
+/* Design: Past seasons for the backtest. Every finished game of every competition the app can offer, from the summer of 2022 on, with the goals of each
+   period: one file per competition. A finished season is read once and never again; a running one is read again each day. A season list names its own
+   season only, so the older ones are found through the last games of its teams and their earlier meetings.
+     ih-seasons/v1/index.json        what is stored, per competition and season
+     ih-seasons/v1/ut/<id>.json.gz   { v, ut, name, country, games: [row, ...] in order of time, next: [coming game, ...] }
+   A row: [game, start (s), home, away, home's goals in regular time, away's, home's final, away's final, 1 neutral + 2 overtime + 4 shoot-out, season,
+           home's goals per period or 0, away's or 0]
+   A coming game, up to eight days ahead: [game, start (s), home, away, home's name, away's name, 1 neutral, season] */
+export const SS_PREFIX = "ih-seasons/v1/", SINCE = Date.UTC(2022, 6, 1) / 1000;
+const SR = process.env.SR_BASE || "https://stats.fn.sportradar.com/sportradar/en/Etc:UTC/gismo/", HOUR = 3600;
+const whole = (x) => x != null && String(x).trim() !== "" && Number.isInteger(Number(x)) && Number(x) >= 0, pair = (x) => (x && whole(x.home) && whole(x.away) ? [Number(x.home), Number(x.away)] : null);
+
+/* a finished game, or null: a walkover, an abandoned game or a score that does not add up is left out. The app counts goals of regular time only, and
+   leaves out a game with overtime whose regular time is not known; so does this. */
+export function packGame(m, sid) {
+  if (!m || !m.teams || !m.teams.home || !m.teams.away || m.postponed || m.canceled || m.cancelled || m.walkover || m.retired || m.disqualified || m.abandoned) return null;
+  const p = m.periods || {}, r = m.result || {}, t = Number(m.time && m.time.uts), hi = Number(m.teams.home.uid), ai = Number(m.teams.away.uid), end = pair(r), three = [pair(p.p1), pair(p.p2), pair(p.p3)], all = three.every(Boolean), ft = pair(p.ft), how = String(r.period || "").toLowerCase();
+  if (!end || !(t > 0) || !(hi > 0) || !(ai > 0) || hi === ai) return null;
+  const sum = all ? [0, 1].map((k) => three[0][k] + three[1][k] + three[2][k]) : null, over = !!pair(p.ot) || !!pair(p.ap) || /^(ot|ap|aet|p)$/.test(how), reg = sum || ft || (over ? null : end); if (!reg) return null;
+  const level = reg[0] === reg[1], more = end[0] !== reg[0] || end[1] !== reg[1]; if (end[0] < reg[0] || end[1] < reg[1] || end[0] > 30 || end[1] > 30 || (more && (!level || Math.abs(end[0] - end[1]) > 1)) || (all && ft && (ft[0] !== sum[0] || ft[1] !== sum[1]))) return null;
+  return [Number(m._id), t, hi, ai, reg[0], reg[1], end[0], end[1], (m.neutralground === true ? 1 : 0) | (more || over ? 2 : 0) | (pair(p.ap) || how === "ap" ? 4 : 0), Number(sid), all ? three.map((x) => x[0]) : 0, all ? three.map((x) => x[1]) : 0];
+}
+
+/* a game still to come, or null */
+export function packNext(m, sid, now) {
+  if (!m || !m.teams || !m.teams.home || !m.teams.away || m.postponed || m.canceled || m.cancelled || m.walkover) return null;
+  const t = Number(m.time && m.time.uts), h = Number(m.teams.home.uid), a = Number(m.teams.away.uid); if (!(t > now / 1000 - 6 * HOUR && t < now / 1000 + 8 * 24 * HOUR) || !(h > 0) || !(a > 0) || h === a) return null;
+  return [Number(m._id), t, h, a, String(m.teams.home.name || ""), String(m.teams.away.name || ""), m.neutralground === true ? 1 : 0, Number(sid)];
+}
+
+/* the source, asked politely: a few at the same time, two more tries after an error, and an end when it refuses */
+export function source(opt = {}) {
+  const get = opt.fetch || fetch, wait = opt.wait || ((ms) => new Promise((f) => setTimeout(f, ms))), count = { asked: 0, failed: 0, bytes: 0, refused: 0 };
+  const ask = async (path) => {
+    for (let i = 0; i < 3; i++) {
+      if (count.refused >= 5) throw new Error("the source refuses this machine");
+      if (i) await wait(1500 * i);
+      count.asked++;
+      try {
+        const r = await get(SR + path, { signal: AbortSignal.timeout(30000) }); if (r.status === 403 || r.status === 429) { count.refused++; continue; }
+        if (!r.ok) continue; const t = await r.text(); count.bytes += t.length; const d = JSON.parse(t).doc[0]; if (d.event === "exception") break; return d;
+      } catch (_e) { /* asked again */ }
+    }
+    count.failed++; return null;
+  };
+  return { ask, count };
+}
+
+export async function readSeason(ask, sid, now = Date.now()) {
+  const first = await ask("stats_season_fixtures2/" + sid); if (!first || !first.data) return null;
+  const d = first.data, list = (x) => (Array.isArray(x) ? x : Object.values(x || {})), matches = list(d.matches), pages = Math.min(12, Number(first._pages) || 1); let all = true;
+  for (let p = 2; p <= pages; p++) { const more = await ask("stats_season_fixtures2/" + sid + "/" + p); if (!more || !more.data) { all = false; break; } matches.push(...list(more.data.matches)); }
+  const ids = new Set(), games = [], next = []; let last = 0;
+  for (const m of matches) { if (!m || ids.has(m._id)) continue; ids.add(m._id); const g = packGame(m, sid); last = Math.max(last, Number(m.time && m.time.uts) || 0); if (g) games.push(g); else { const n = packNext(m, sid, now); if (n) next.push(n); } }
+  return { sid: String(sid), ut: Number(d._utid) || 0, name: String(d.name || ""), end: Math.max(last, Number(d.end && d.end.uts) || 0), listed: ids.size, all, next, games: games.sort((x, y) => x[1] - y[1] || x[0] - y[0]) };
+}
+
+/* the pairs of teams that met most often, and the teams with most games */
+export function rivals(games) {
+  const pairs = new Map(), teams = new Map(); for (const g of games) { const k = Math.min(g[2], g[3]) + "/" + Math.max(g[2], g[3]); pairs.set(k, (pairs.get(k) || 0) + 1); teams.set(g[2], (teams.get(g[2]) || 0) + 1); teams.set(g[3], (teams.get(g[3]) || 0) + 1); }
+  const top = (m) => [...m].sort((x, y) => y[1] - x[1] || (String(x[0]) < String(y[0]) ? -1 : 1)).map((x) => x[0]); return { pairs: top(pairs), teams: top(teams) };
+}
+export async function olderSeasons(ask, s) {
+  const r = rivals(s.games), found = new Map(), look = [...r.teams.slice(0, 2).map((t) => "stats_team_lastx/" + t + "/200"), ...r.pairs.slice(0, 2).map((p) => "stats_team_versus/" + p)];
+  for (const path of look) { const d = await ask(path), m = d && d.data && d.data.matches; for (const g of Array.isArray(m) ? m : Object.values(m || {})) { const t = Number(g && g.time && g.time.uts) || 0; if (g && Number(g._utid) === s.ut && g._seasonid && t >= SINCE) found.set(String(g._seasonid), Math.max(found.get(String(g._seasonid)) || 0, t)); } }
+  return found;
+}
+
+/* One competition: its known seasons are read, then the older ones they lead to (only the first time). Gives the new file and what to note down. */
+export async function fill(ask, ut, known, note, file, now) {
+  const have = (note && note.seasons) || {}, seasons = new Map(), tried = new Set();
+  const read = async (ids) => { for (const sid of ids.map(String)) { if (tried.has(sid) || (have[sid] && have[sid].done)) continue; tried.add(sid); const s = await readSeason(ask, sid, now); if (s && s.ut === Number(ut) && s.end >= SINCE) seasons.set(sid, s); } };
+  await read([...known, ...Object.keys(have)]);
+  if (!(note && note.older)) for (let round = 0, asked = new Set(); round < 4; round++) {
+    const from = [...seasons.values()].filter((s) => s.games.length >= 10 && !asked.has(s.sid)).sort((x, y) => x.end - y.end)[0]; if (!from) break;
+    asked.add(from.sid); const before = seasons.size; await read([...(await olderSeasons(ask, from)).keys()]); if (seasons.size === before) break;
+  }
+  if (!seasons.size) return null;
+  const old = new Map(((file && file.games) || []).filter((g) => !seasons.has(String(g[9]))).map((g) => [g[0], g])), out = { name: (file && file.name) || "", older: true, at: now, games: 0, seasons: Object.assign({}, have) };
+  for (const s of [...seasons.values()].sort((x, y) => x.end - y.end)) {
+    for (const g of s.games) if (g[1] >= SINCE) old.set(g[0], g);
+    out.name = s.name.replace(/\s*\d\d(\d\d)?([/-]\d\d(\d\d)?)?\s*$/, "") || out.name;
+    out.seasons[s.sid] = { name: s.name, games: s.games.length, listed: s.listed, done: s.all && now / 1000 > s.end + 14 * 24 * HOUR, at: now };
+  }
+  const games = [...old.values()].sort((x, y) => x[1] - y[1] || x[0] - y[0]); out.games = games.length;
+  const next = [...seasons.values()].flatMap((s) => s.next).sort((x, y) => x[1] - y[1] || x[0] - y[0]);
+  return { file: { v: 1, ut: Number(ut), name: out.name, games, next }, note: out };
+}
