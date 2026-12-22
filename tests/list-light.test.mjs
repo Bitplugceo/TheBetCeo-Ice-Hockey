@@ -65,4 +65,15 @@ ok(e2.js.events && e2.js.events["sr:match:72734420"] && (e2.js.missing || []).le
   const fl = js.events.filter((e) => /Panthers/.test(e.homeTeamName));
   ok(fl.length === 1 && fl[0].eventId === "sr:match:900001" && fl[0].markets.length > 0 && /37800001/.test(fl[0].cloudbetEventId), "an NHL game with another spelling gets its lines, once: " + JSON.stringify(js.events.map((e) => [e.eventId, e.homeTeamName, e.cloudbetEventId])));
 }
+/* SportyBet slowed down: lines read 100 minutes ago stay in the list, lines from four hours ago do not */
+for (const [min, want] of [[100, true], [240, false]]) {
+  const at = Date.now() - min * 60e3, s = JSON.parse(store.get("ih-sb-snapshot/v1/snap.json")); s.at = at; delete s.pageAt; store.set("ih-sb-snapshot/v1/snap.json", JSON.stringify(s));
+  store.set("ih-sb-snapshot/v1/index.json", JSON.stringify({ at, n: 1, pages: 1, nPages: 1, partial: false, totalNum: 1 }));
+  const W3 = (await import("../new-worker.js?age=" + min)).default, r = await W3.fetch(new Request("https://ih.local/sporty/list?page=1&fresh=1"), env, ctx), js = await r.json(); await settle();
+  ok(js.events.some((e) => /Panthers/.test(e.homeTeamName) && e.provider === "sportybet-snapshot" && Math.abs(e.linesAt - at) < 5) === want, "lines read " + min + " minutes ago: " + (want ? "kept" : "gone"));
+}
+{ const h = (await import("node:fs")).readFileSync(new URL("../index.html", import.meta.url), "utf8"), i = h.indexOf("const fromList = (list, hit, maxAgeMs) => {"), src = h.slice(i, h.indexOf("};", i) + 2), now = Date.now();
+  const f = new Function("now", "verify", "ihSportyPageEvent", "IH_SP_LIST_TTL", src + "\nreturn fromList;")(now, (r) => ({ q: r.quoteAgeMs, stale: r.stale }), (x) => x, 6e5);
+  const hit = (min) => ({ event: { markets: [1], linesAt: now - min * 6e4 } }), L = { at: now };
+  ok(f(L, hit(10), 6e5) && f(L, hit(100), 6e5) === null, "a prediction does not take old list lines first"); ok(f(L, hit(100), 6e6).stale === true && f(L, hit(100), 6e6).q === 6e6, "as a last resort they carry their true age"); }
 console.log("ice hockey list-light tests: " + pass + " passed, " + fail + " failed"); if (fail) process.exit(1);

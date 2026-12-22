@@ -3949,7 +3949,8 @@ async function ihBookTranslated(request, env) {
 
 /* Design: Cloudbet is the source of fixtures and lines and is never made to wait. SportyBet's copy of a game is used
    only while it is fresh (SB_FRESH_MS); a game is never hidden because SportyBet does not list it. */
-var SB_FRESH_MS = 45 * 60e3, LIST_PAGE_STALE_MS = 2 * 3600e3;
+/* Design: SportyBet may slow its answers down for an hour or two; the list keeps the last lines it read, and opening a game reads fresh ones. */
+var SB_FRESH_MS = 45 * 60e3, SB_LIST_KEEP_MS = 3 * 3600e3, LIST_PAGE_STALE_MS = 2 * 3600e3;
 var IHS_SERVE_MAP = { "18": "225", "19": "227", "20": "228" };
 var IHS_SERVE_DROP = { "1": 1, "16": 1, "412": 1, "219": 1, "223": 1, "225": 1, "227": 1, "228": 1 };
 /* LOCKED INPUT ihsServeMarkets: owner order, do not change. */
@@ -3996,7 +3997,7 @@ async function ihsSnapByName(env, now) {
   const idx = await ihsRead(env, "index.json"), ver = idx ? String(idx.at || "") + ":" + String(idx.n || "") : "none";
   if (SNAPNAME_MEM && SNAPNAME_MEM.ver === ver && now - SNAPNAME_MEM.loadedAt < 10 * 60e3) return SNAPNAME_MEM.byName;
   const snap = idx ? await ihsRead(env, "snap.json") : null, byName = {};
-  (snap && snap.events || []).forEach(function (e) { if (e.estimateStartTime > now && now - ihsReadAt(snap, e) <= SB_FRESH_MS && (e.markets || []).length) (byName[ihsNameKey(e.homeTeamName, e.awayTeamName)] = byName[ihsNameKey(e.homeTeamName, e.awayTeamName)] || []).push(e); });
+  (snap && snap.events || []).forEach(function (e) { e.linesAt = ihsReadAt(snap, e); if (e.estimateStartTime > now && now - ihsReadAt(snap, e) <= SB_LIST_KEEP_MS && (e.markets || []).length) (byName[ihsNameKey(e.homeTeamName, e.awayTeamName)] = byName[ihsNameKey(e.homeTeamName, e.awayTeamName)] || []).push(e); });
   SNAPNAME_MEM = { ver: ver, loadedAt: now, byName: byName };
   return byName;
 }

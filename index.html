@@ -6770,7 +6770,10 @@ return { ok: true, data: d, stale: res.stale === true, quoteAgeMs: res.quoteAgeM
 const fromList = (list, hit, maxAgeMs) => {
 const ev = hit.event, at = Number(ev.__at) || Number(list.at) || 0;
 if (!Array.isArray(ev.markets) || !ev.markets.length || !(now - at <= maxAgeMs)) return null;
-const v = verify(ihSportyPageEvent({ data: ev, provider: ev.provider, quoteAgeMs: 0, stale: false }, ev, at), hit);
+/* Design: List lines older than 45 minutes are shown, but a prediction reads fresh ones first. */
+const age = Number(ev.linesAt) > 0 ? Math.max(0, now - Number(ev.linesAt)) : 0;
+if (age > 45 * 6e4 && maxAgeMs <= IH_SP_LIST_TTL) return null;
+const v = verify(ihSportyPageEvent({ data: ev, provider: ev.provider, quoteAgeMs: age, stale: age > 45 * 6e4 }, ev, at), hit);
 return v ? Object.assign(v, { how: "list" }) : null;
 };
 let list = _ihSpListCache, hit = list ? ihListedEvent(list.events, o) : null;
