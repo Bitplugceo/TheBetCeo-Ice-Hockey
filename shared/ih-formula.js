@@ -73,6 +73,33 @@
     var t = 0.5 + tilt * (lamH / (lamH + lamA) - 0.5);
     return { lamH: lamH, lamA: lamA, pH: pH, pA: pA, totalDist: convolve(pH, pA, 2 * M), size: size, M: M, pHomeReg: home, pDraw: draw, pAwayReg: away, pHomeWin: home + draw * t, pAwayWin: away + draw * (1 - t), tieHomeWinProbability: t, share: share };
   }
+  /* Design: Ice hockey is not plain luck around two averages. Of 98,661 past games 20% were level after regular time (plain luck says 15%), 20% were
+     decided by one goal (28%) and 20% by three (15%): a level game is played safe at the end, and a side that is one or two behind takes its goalkeeper off.
+     by: how much more or less often a difference of 0, 1, 2 ... goals happens; sure: how firm the split of the goals between both sides is. The other
+     numbers turn ratings into expected goals: level and slope of the total and of the margin, big: more goals the more one-sided a game is (times the
+     margin squared), rest: goals for the side that rested when only the other one played the day before, late: goals after day 150 of a season; tilt and
+     ot: who wins after a draw; first: the first period's part. All were fitted on the 60,786 games before July 2025 and held on the 37,875 since. */
+  var SHAPE = Object.freeze({ level: 0.9843, big: 0.0421, slope: 0.9625, rest: 0.315, late: -0.095, sure: 80, by: Object.freeze([1.32, 0.707, 0.918, 1.33, 1.088, 0.95]), tilt: 0.7625, ot: -0.0106, first: 1.016 });
+  /* the chances of every score of regular time around an expected total t and margin d (home less away). lv: how often this league's games are level, against the usual */
+  function scores(t, d, share, lv) {
+    var K = SHAPE, M = MAX_GOALS, N = 2 * M, tt = Math.max(0.6, t), p = Math.max(0.04, Math.min(0.96, 0.5 + d / (2 * tt))), k = K.sure, pk = p * k, qk = (1 - p) * k, pH = [], pA = [], tot = [], reg = [], all = 0, i, n, h, mh = 0, ma = 0;
+    for (i = 0; i <= N; i++) { tot[i] = 0; reg[i] = 0; if (i <= M) { pH[i] = 0; pA[i] = 0; } }
+    var pn = Math.exp(-tt), first = 1;
+    for (n = 0; n <= N; n++) {
+      if (n) { pn *= tt / n; first *= (qk + n - 1) / (k + n - 1); }
+      for (h = 0, i = first; h <= n; h++) {
+        var a = n - h, m = Math.abs(h - a), x = pn * i * (m < K.by.length ? K.by[m] : 1) * (m ? 1 : lv > 0 ? lv : 1);
+        if (h <= M && a <= M) { all += x; pH[h] += x; pA[a] += x; tot[n] += x; reg[M + h - a] += x; mh += x * h; ma += x * a; }
+        i *= (n - h) / (h + 1) * (pk + h) / (qk + n - h - 1);
+      }
+    }
+    function part(v) { return v.map(function (y) { return y / all; }); }
+    var home = 0, away = 0, w = Math.max(0.02, Math.min(0.98, 0.5 + K.ot + K.tilt * d / (2 * tt))); reg = part(reg); for (i = 1; i <= M; i++) { home += reg[M + i]; away += reg[M - i]; }
+    return { lamH: mh / all, lamA: ma / all, pH: part(pH), pA: part(pA), totalDist: part(tot), reg: reg, size: 0, M: M, pHomeReg: home, pDraw: reg[M], pAwayReg: away, pHomeWin: home + reg[M] * w, pAwayWin: away + reg[M] * (1 - w), tieHomeWinProbability: w, share: share, p1: K.first * tt / K.level * share[0] };
+  }
+  /* a game from the ratings of the day (tools/ratings-job.mjs). x: { t: goals of both teams, d: home less away, p: share of each period, r: 1 when only the
+     away side played the day before, -1 when only the home side did, e: 1 after day 150 of the season, lv } */
+  function rated(x) { if (!x || !(x.t > 0) || !isFinite(x.d) || !x.p) return null; var K = SHAPE; return scores(K.level * x.t + K.big * x.d * x.d + K.late * (x.e ? 1 : 0), K.slope * x.d + K.rest * (x.r || 0), x.p, x.lv); }
   /* inp: the app's lists, newest game first: goals for and against of both teams, the home team's at home, the away team's away, the games against each
      other, and the goals of each period. base: league() or null. opt: { cfg, neutral } */
   function build(inp, base, opt) {
@@ -99,10 +126,11 @@
     return out;
   }
   /* the first period's goals; f: a factor on its expected goals */
-  function firstPeriod(m, f) { f = f || 1; return convolve(pmf(m.lamH * m.share[0] * f, m.size, 14), pmf(m.lamA * m.share[0] * f, m.size, 14), 14); }
+  function firstPeriod(m, f) { f = f || 1; if (m.p1) return pmf(m.p1 * f, 0, 14); return convolve(pmf(m.lamH * m.share[0] * f, m.size, 14), pmf(m.lamA * m.share[0] * f, m.size, 14), 14); }
   /* the chances of every final margin, home less away, with overtime and shoot-out: a draw becomes a win by one goal. [chance of -16, ..., of 16] */
   function margins(m) {
     var M = m.M, out = new Array(2 * M + 1), h, a, t = isFinite(m.tieHomeWinProbability) ? m.tieHomeWinProbability : 0.5;
+    if (m.reg) { out = m.reg.slice(); out[M + 1] += out[M] * t; out[M - 1] += out[M] * (1 - t); out[M] = 0; return out; }
     for (h = 0; h <= 2 * M; h++) out[h] = 0;
     for (h = 0; h <= M; h++) for (a = 0; a <= M; a++) { var p = m.pH[h] * m.pA[a]; if (h !== a) out[M + h - a] += p; else { out[M + 1] += p * t; out[M - 1] += p * (1 - t); } }
     return out;
@@ -121,6 +149,6 @@
     return h.toString(36);
   }
   var NO = 1, ID = NO + "." + codeId([LIVE, pmf, convolve, league, pulled, results, build, firstPeriod, margins, handicap]);
-  return { LIVE: LIVE, NO: NO, ID: ID, MAX_GOALS: MAX_GOALS, LEAGUE_GAMES: LEAGUE_GAMES, MIN_GAMES: MIN_GAMES, mean: mean, pmf: pmf, convolve: convolve, overUnder: overUnder, league: league, results: results, build: build, firstPeriod: firstPeriod, margins: margins, handicap: handicap, codeId: codeId };
+  return { SHAPE: SHAPE, scores: scores, rated: rated, LIVE: LIVE, NO: NO, ID: ID, MAX_GOALS: MAX_GOALS, LEAGUE_GAMES: LEAGUE_GAMES, MIN_GAMES: MIN_GAMES, mean: mean, pmf: pmf, convolve: convolve, overUnder: overUnder, league: league, results: results, build: build, firstPeriod: firstPeriod, margins: margins, handicap: handicap, codeId: codeId };
 });
 /* === IH-FORMULA END === */

@@ -3,9 +3,9 @@
 import { createRequire } from "module"; const require = createRequire(import.meta.url), F = require("../shared/ih-formula.js");
 import { scoreboard, newCalls, call } from "./scoreboard.mjs"; import { prepare, follow, DAY } from "./ratings-core.mjs";
 export const MARKETS = ["ft", "p1", "team_a", "team_b", "winner", "handicap"], LATER_FROM = Date.UTC(2025, 6, 1) / 1000; /* a setting is chosen on the seasons before this day and proved on the seasons after it */
-const LONG = 40, LIVE = F.LIVE, set = (x) => Object.assign({}, LIVE, x);
+const LONG = 40, LIVE = F.LIVE, set = (x) => Object.assign({}, LIVE, x), FALL = set({ window: 30, decay: 0.96 });
 /* the first way is the live formula; then what much simpler and better numbers say; then the settings */
-export const WAYS = [["live formula"], ["league average"], ["ratings"], ["half formula, half ratings"], ["quarter formula, rest ratings"],
+export const WAYS = [["live formula"], ["league average"], ["ratings"], ["half formula, half ratings"], ["quarter formula, rest ratings"], ["ratings, plain luck"], ["live formula, real spread"], ["window 30, decay 0.96, real spread"],
   ["window 5", { window: 5 }], ["window 15", { window: 15 }], ["window 20", { window: 20 }], ["window 30", { window: 30 }], ["window 40", { window: 40 }],
   ["decay 0.85", { decay: 0.85 }], ["decay 0.96", { decay: 0.96 }], ["decay 1", { decay: 1 }], ["window 20, decay 0.96", { window: 20, decay: 0.96 }], ["window 30, decay 0.96", { window: 30, decay: 0.96 }], ["window 40, decay 0.97", { window: 40, decay: 0.97 }], ["window 40, decay 0.99", { window: 40, decay: 0.99 }],
   ["venue 0", { venue: 0 }], ["venue 0.25", { venue: 0.25 }], ["venue 1", { venue: 1 }], ["prior x0.5", { priorScale: 0.5 }], ["prior x1.5", { priorScale: 1.5 }], ["prior x2", { priorScale: 2 }],
@@ -17,8 +17,10 @@ const K = MARKETS.length, S = WAYS.length, low = (p) => -Math.log(Math.max(1e-9,
 /* how a way did on one game: a loss and a miss for every market */
 export function judge(m, real, loss, miss, s, n = S) {
   const put = (k, p, x) => { loss[k * n + s] = low(p); miss[k * n + s] = x; }, { h, a, fh, fa, p1 } = real, d = F.margins(m);
+  /* the first period's own average, where the shape gives one */
+  const f1 = m.p1 || (m.lamH + m.lamA) * m.share[0];
   put(0, m.totalDist[Math.min(2 * m.M, h + a)], Math.abs(h + a - m.lamH - m.lamA));
-  if (p1 === null) { loss[n + s] = NaN; miss[n + s] = NaN; } else put(1, F.firstPeriod(m)[Math.min(14, p1)], Math.abs(p1 - (m.lamH + m.lamA) * m.share[0]));
+  if (p1 === null) { loss[n + s] = NaN; miss[n + s] = NaN; } else put(1, F.firstPeriod(m)[Math.min(14, p1)], Math.abs(p1 - f1));
   put(2, m.pH[Math.min(m.M, h)], Math.abs(h - m.lamH)); put(3, m.pA[Math.min(m.M, a)], Math.abs(a - m.lamA));
   /* some leagues end level games as a draw; then there is no winner to judge */
   if (fh === fa) { loss[4 * n + s] = loss[5 * n + s] = miss[4 * n + s] = miss[5 * n + s] = NaN; return; }
@@ -58,8 +60,8 @@ export function replay(file, each, ways = WAYS) {
     const s = season.get(g[9]); if (s && s.at !== s.rows.length) { s.base = F.league(s.rows); s.at = s.rows.length; } const base = s ? s.base : null;
     const met = (pairs.get(key(g)) || []).slice(0, 10).map((x) => (x[2] === g[2] ? { a: x[4], b: x[5] } : { a: x[5], b: x[4] })), inp = inputs(A, B, met), neutral = !!(g[8] & 1), rate = R.rate(P.rows[n]), live = F.build(inp, base, { neutral });
     const share = rate.p, lam = [Math.max(0.25, (rate.t + rate.d) / 2), Math.max(0.25, (rate.t - rate.d) / 2)], b0 = base || { home: (R.T.base + R.D.base) / 2, away: (R.T.base - R.D.base) / 2 }, mid = (b0.home + b0.away) / 2, plain = F.results(neutral ? mid : b0.home, neutral ? mid : b0.away, 0, LIVE.tilt, share);
-    const real = { h: g[4], a: g[5], fh: g[6], fa: g[7], p1: g[10] ? g[10][0] + g[11][0] : null }, mix = (w) => F.results(w * live.lamH + (1 - w) * lam[0], w * live.lamA + (1 - w) * lam[1], 0, LIVE.tilt, share), own = F.results(lam[0], lam[1], 0, LIVE.tilt, share), block = g[1] >= LATER_FROM ? 1 : 0;
-    for (let w = 0; w < W; w++) judge(w === 0 ? live : w === 1 ? plain : w === 2 ? own : w === 3 ? mix(0.5) : w === 4 ? mix(0.25) : F.build(inp, base, { neutral, cfg: ways[w].cfg }), real, loss, miss, w, W);
+    const real = { h: g[4], a: g[5], fh: g[6], fa: g[7], p1: g[10] ? g[10][0] + g[11][0] : null }, own = F.rated(rate), long = F.build(inp, base, { neutral, cfg: FALL }), mix = (w) => F.rated(Object.assign({}, rate, { t: (1 - w) * rate.t + w * (long.lamH + long.lamA), d: (1 - w) * rate.d + w * (long.lamH - long.lamA) })), plainOwn = F.results(lam[0], lam[1], 0, LIVE.tilt, share), wide = (m) => F.scores(m.lamH + m.lamA, m.lamH - m.lamA, share), block = g[1] >= LATER_FROM ? 1 : 0;
+    for (let w = 0; w < W; w++) judge(w === 0 ? live : w === 1 ? plain : w === 2 ? own : w === 3 ? mix(0.5) : w === 4 ? mix(0.25) : w === 5 ? plainOwn : w === 6 ? wide(live) : w === 7 ? wide(long) : F.build(inp, base, { neutral, cfg: ways[w].cfg }), real, loss, miss, w, W);
     board.add(Math.floor(g[1] / (7 * DAY)), block, loss, miss); out.judged++; if (A.all.length >= 10 && B.all.length >= 10) out.full++; if (neutral) out.neutral++; out.first = out.first || g[1]; out.last = g[1];
     const lines = [even(plain.totalDist), even(F.firstPeriod(plain)), even(plain.pH), even(plain.pA)]; calls(out.calls[block], 0, live, real, lines); calls(out.calls[block], 1, own, real, lines);
     if (each) each({ g, live, own, rate, base, inp, real, neutral, lines, block });
