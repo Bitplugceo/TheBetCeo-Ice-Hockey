@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       what:
-        description: "fill (read the past seasons) or daily (all of it)"
+        description: "fill (read the past seasons), replay (play them again with every setting), bench (compare ways of rating teams, only reads) or daily (fill and replay)"
         required: false
         default: "daily"
       mode:
@@ -43,3 +43,10 @@ jobs:
       - name: Read and store the past seasons (source and storage only, none of the Worker's daily requests)
         if: contains(fromJSON('["fill","daily"]'), env.WHAT)
         run: node tools/season-fill.mjs $W "--max=${{ github.event.inputs.max || '0' }}"
+      # a step also runs when the one before it failed: yesterday's seasons can still be played again
+      - name: Play every past game again as the app would have seen it that day
+        if: ${{ !cancelled() && contains(fromJSON('["replay","daily"]'), env.WHAT) }}
+        run: node tools/backtest-job.mjs $W
+      - name: Compare ways of rating teams (only reads)
+        if: ${{ !cancelled() && env.WHAT == 'bench' }}
+        run: node tools/ratings-bench.mjs
