@@ -3611,13 +3611,19 @@ function ihsMerge(prev, body, pageNum, at, size) {
 }
 /* END LOCKED INPUT */
 /* LOCKED INPUT ihsDue: owner order, do not change. */
+/* Design: The next page is the one whose last try is the longest ago. A page SportyBet refuses goes to the back and never keeps the others waiting. */
+function ihsNextPage(snap, meta) {
+  const tried = (meta && meta.tried) || {}, at = (snap && snap.pageAt) || {}, last = function (p) { return Math.max(tried[p] || 0, at[p] || 0); };
+  let best = 1; for (let p = 2; p <= ((snap && snap.nPages) || 1); p++) if (last(p) < last(best)) best = p;
+  return best;
+}
 function ihsDue(snap, meta, now) {
   meta = meta || {};
   if (Number(meta.pausedUntil) > now) return { due: false, why: "paused" };
   if (Number(meta.lastAt) && now - Number(meta.lastAt) < IHS_GAP_MS - 30e3) return { due: false, why: "gap" };
-  if (!snap || !snap.pageAt || snap.partial) return { due: true, page: snap && snap.next || 1 };
+  if (!snap || !snap.pageAt || snap.partial) return { due: true, page: ihsNextPage(snap, meta) };
   const oldest = Math.min.apply(null, Object.values(snap.pageAt));
-  return now - oldest >= (snap.nPages || 1) * IHS_GAP_MS - 30e3 ? { due: true, page: snap.next || 1 } : { due: false, why: "fresh" };
+  return now - oldest >= (snap.nPages || 1) * IHS_GAP_MS - 30e3 ? { due: true, page: ihsNextPage(snap, meta) } : { due: false, why: "fresh" };
 }
 /* END LOCKED INPUT */
 /* LOCKED INPUT ihsBucket: owner order, do not change. */
@@ -3655,7 +3661,7 @@ async function ihsRefresh(env, now) {
   if (out.gate === "busy" || out.gate === "cooldown" || out.gate === "unavailable") {
     meta.lastGateWait = { at: now, gate: out.gate, reason: out.gateReason || out.gateError || null }; await put("meta.json", meta); return { ok: true, job: null, why: "gate_" + out.gate };
   }
-  meta.lastAt = now; meta.lastPage = page; meta.dayCount = (meta.dayCount || 0) + 1;
+  meta.lastAt = now; meta.lastPage = page; meta.dayCount = (meta.dayCount || 0) + 1; meta.tried = Object.assign({}, meta.tried); meta.tried[page] = now;
   let body = null; try { body = out.text ? JSON.parse(out.text) : null; } catch (_e) { body = null; }
   const biz = body && body.bizCode != null ? Number(body.bizCode) : null;
   const limited = out.status === 429 || biz === 19411 || /rate limit exceeded/i.test(String(out.text || ""));

@@ -69,4 +69,10 @@ const ctx = { waitUntil: (p) => ctx.ps.push(p), ps: [] };
   const meta = JSON.parse(B.m.get("ih-sb-snapshot/v1/meta.json"));
   ok(!meta.lastAt && !meta.dayCount && meta.lastGateWait && meta.lastGateWait.gate === "busy", "gate busy (table tennis's turn): nothing counted, retried next cron");
 }
+/* the page read next is the one whose last try is the longest ago: a refused page never keeps the others waiting */
+{ const real = Date.now; let T = real(); Date.now = () => T; const B = bucket(), env = { BRAIN_BUCKET: B, IH_GATE: null }, asked = [], full = (p) => { const x = JSON.parse(JSON.stringify(page)); x.data.totalNum = 250; x.data.tournaments[0].events = Array.from({ length: p < 3 ? 100 : 50 }, (_, i) => Object.assign({}, page.data.tournaments[0].events[0], { eventId: "sr:match:" + (p * 1000 + i), estimateStartTime: T + 2 * 86400e3 })); return x; };
+  env.SB_SHARED_GATE = { idFromName: (n) => n, get: () => ({ fetch: async (_u, init) => { const p = Number(/pageNum=(\d+)/.exec(JSON.parse(init.body).path)[1]); asked.push(p); const text = p === 2 ? '{"bizCode":19411,"message":"rate limit exceeded"}' : JSON.stringify(full(p)); return new Response(text, { headers: { "X-Gate": JSON.stringify(p === 2 ? { gate: "limited", status: 200 } : { gate: "ok", status: 200, at: T }) } }); } }) };
+  for (let i = 0; i < 7; i++) { ctx.ps = []; await W.scheduled({}, env, ctx); await Promise.all(ctx.ps); T += 11 * 60e3; }
+  ok(asked.join() === "1,2,3,1,2,3,1", "page 2 is refused each time, pages 1 and 3 are still read in turn: " + asked.join());
+  Date.now = real; }
 console.log("ice hockey snapshot tests: " + pass + " passed, " + fail + " failed"); if (fail) process.exit(1);
