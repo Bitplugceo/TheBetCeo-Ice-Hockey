@@ -18,6 +18,15 @@ async function run() {
     for (const k of Object.keys(KINDS)) { const l = last.filter((b) => b.market === k); if (l.length) console.log("    " + k + ": " + tell(sum(l, (b) => b.mid, games))); }
     for (const [lo, hi] of [[0, 0.55], [0.55, 0.58], [0.58, 0.61], [0.61, 0.65], [0.65, 0.7], [0.7, 1.01]]) { const l = last.filter((b) => b.midChance !== null && b.midChance >= lo && b.midChance < hi); if (l.length) console.log("    called " + Math.round(lo * 100) + "-" + Math.min(100, Math.round(hi * 100)) + "%: " + tell(sum(l, (b) => b.mid, games))); }
   };
+  /* does a pick win when its chance is above what the odds need, and what would be left of the coming picks */
+  const value = (title, list) => {
+    const l = newest(list).map((b) => [b, oddsAt(games, b, b.mid)]).filter((x) => x[1] && x[0].midChance !== null), cut = [["below what the odds need", (c, o) => c * o < 1], ["above it", (c, o) => c * o >= 1], ["odds under 1.50", (c, o) => o < 1.5], ["58% or more", (c) => c >= 0.58], ["58% or more, above what the odds need, odds from 1.50", (c, o) => c >= 0.58 && c * o >= 1 && o >= 1.5], ["above what the odds need, odds from 1.50", (c, o) => c * o >= 1 && o >= 1.5]];
+    console.log("\n" + title + ", at the middle line with known odds: " + l.length + " of " + newest(list).length + " bets, average odds " + (l.reduce((t, x) => t + x[1], 0) / Math.max(1, l.length)).toFixed(2));
+    for (const [name, f] of cut) { const y = l.filter(([b, o]) => f(b.midChance, o)).map((x) => x[0]); console.log("  " + name + ": " + y.length + (y.some((b) => b.actual !== null) ? ", " + tell(sum(y, (b) => b.mid, games)) : "")); }
+    for (const k of Object.keys(KINDS)) { const y = l.filter((x) => x[0].market === k); if (y.length) console.log("  " + k + ": " + y.length + ", average odds " + (y.reduce((t, x) => t + x[1], 0) / y.length).toFixed(2) + ", average chance " + ((100 * y.reduce((t, x) => t + x[0].midChance, 0)) / y.length).toFixed(1) + "%, above what the odds need " + y.filter(([b, o]) => b.midChance * o >= 1).length); }
+  };
+  value("Finished", all); value("Finished, formula with the ratings", all.filter((b) => /^[12]\.1b5fta7$/.test(b.formula)));
+  const open = picks.map(betOf).filter((b) => b && !["win", "loss", "push"].includes(b.status) && b.start > Date.now()), soon = await readGames(store, [...new Set(open.map((b) => day(b.start)))].sort().slice(0, 8)); for (const k of Object.keys(soon)) if (!games[k]) games[k] = soon[k]; if (open.length) value("Coming", open);
   show("All", all); for (const f of [...new Set(all.map((b) => b.formula))]) show("Formula " + f, all.filter((b) => b.formula === f)); for (const d of [...new Set(all.map((b) => day(b.start || b.at)))].sort().slice(-3)) show("Games of " + d, all.filter((b) => day(b.start || b.at) === d));
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) run().catch((e) => { console.log("::error::Record: " + ((e && e.stack) || e)); process.exit(1); });
