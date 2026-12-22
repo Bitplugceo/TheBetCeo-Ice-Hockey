@@ -111,7 +111,7 @@
     }
     var venueHome = muHome, venueAway = muAway;
     if (opt && opt.neutral) muHome = muAway = (muHome + muAway) / 2;
-    var mid = (muHome + muAway) / 2, k = Math.min(C.priorMax, (base && base.k ? base.k : C.prior) * C.priorScale), hF = mid / venueHome, aF = mid / venueAway;
+    var mid = (muHome + muAway) / 2, k = Math.min(C.priorMax, (base && base.k ? base.k : C.prior) * C.priorScale), hF = mid / Math.max(0.05, venueHome), aF = mid / Math.max(0.05, venueAway);
     /* a team's games at home are brought to the level of an average game first */
     function at(l, x) { return Array.isArray(l) ? l.map(function (g) { return g * x; }) : null; }
     var attA = pulled(aFor, at(inp.aFTScoredHome, hF), mid, k, C), defA = pulled(aAg, at(inp.aFTAllowedHome, aF), mid, k, C), attB = pulled(bFor, at(inp.bFTScoredAway, aF), mid, k, C), defB = pulled(bAg, at(inp.bFTAllowedAway, hF), mid, k, C);

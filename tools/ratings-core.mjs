@@ -36,7 +36,7 @@ export function track(teams, stat, cfg = RATING[stat][0]) {
     S.base += known / all * e; if (known) S.baseV -= known * known / all;
     m[g.a] = x.A.m + kA * e; v[g.a] = x.A.v * (1 - kA); m[g.b] = x.B.m + sign * kB * e; v[g.b] = x.B.v * (1 - kB);
     for (const i of [g.a, g.b]) { at[i] = Math.max(at[i], g.t); sid[i] = g.season; played[i]++; }
-    S.luckN++; S.luck += (e * e / all - S.luck) / Math.min(S.luckN, 1500); S.games++;
+    S.luckN++; S.luck = Math.max(SPORT.luck[stat] / 10, S.luck + (e * e / all - S.luck) / Math.min(S.luckN, 1500)); S.games++;
     /* how far the teams of this league really lie apart */
     S.spreadN += 1; S.spread += ((m[g.a] ** 2 + m[g.b] ** 2) / 2 / S.luck + (v[g.a] + v[g.b]) / 2 - S.spread) / Math.min(S.spreadN, 1500);
   };
