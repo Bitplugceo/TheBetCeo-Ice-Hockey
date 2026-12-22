@@ -137,11 +137,11 @@ const C = await P3.evaluate(async ({ SR, key, KO }) => {
   const picks = window.ihFastRepredict.savedPicks(window.__lastRunFinalPicks), snap = window.ihFastRepredict.capture(), row = { at: Date.now(), start: KO * 1000, league: "ih_77", A: "Test Bears", B: "Mock Wolves", mode: "normal", f: IHFormula.ID, picks };
   const game = { key, league: "ih_77", value: SR, home: "Test Bears", away: "Mock Wolves", eventDate: new Date(KO * 1000).toISOString() }, use = (o) => { AP.saved.rows = { [SR]: Object.assign({}, row, o) }; AP.saved.at = Date.now(); return !!AP.savedResultFor(game); };
   const used = use({}), noVersion = use({ f: undefined }), older = use({ f: "1.1b5fta7" });
-  document.querySelector('#apGradeSeg button[data-g="B"]').click(); await ihRequestRun(); await window.phoneRoom.flush();
+  document.querySelector('#apGradeSeg button[data-g="C"]').click(); await ihRequestRun(); await window.phoneRoom.flush();
   return { before, filled, g, picks, id: IHFormula.ID, snapF: snap && snap.f, used, noVersion, older, tracked: g_trackerState.activePicks.map((p) => [p.marketKey, p.line, p.midLine, p.formula]), stored: JSON.parse(localStorage.getItem("IH_AUTOPARLAY_V1")).cfg.minGrade };
 }, { SR, key, KO });
 const onMid = (x) => x.line == null || x.ml == null || x.line === x.ml || Number.isInteger(x.ml) && Math.abs(x.line - x.ml) === 0.5;
-ok("a stored game goes back once, and the lowest grade starts at C", C.before.status === "pending" && !C.before.best && C.before.grade === "C", C.before);
+ok("a stored game goes back once, and the lowest grade stays B", C.before.status === "pending" && !C.before.best && C.before.grade === "B", C.before);
 ok("the window fills it again by itself", C.filled && C.g.status === "play" && C.g.best, C.g);
 ok("every leg is on the bookmaker's middle line, with its booking id", C.g.alts.length > 0 && C.g.alts.every((x) => ({ ft: 5.5, team_a: 3.5, team_b: 2.5, handicap: -1.5 })[x.marketKey] === x.line && (!x.book || /=-?\d+(\.\d+)?$/.test(x.book.specifier) && Number(x.book.specifier.split("=")[1]) === x.line)), C.g.alts);
 ok("a strong Over stays on the middle line", C.picks.some((x) => x.k === "ft" && x.play && x.pick === "Over 5.5" && x.line === 5.5) && C.picks.every(onMid), C.picks);
@@ -149,7 +149,7 @@ ok("the saved inputs carry the version of the formula, and only that version's p
 ok("the picks that go to the tracker are on the middle line too, with the new version", C.tracked.length > 0 && C.tracked.every((x) => ({ ft: 5.5, team_a: 3.5, team_b: 2.5, handicap: -1.5 })[x[0]] === x[1] && x[2] == null && String(x[3]).startsWith("2.")), C.tracked);
 await P3.reload(); await still(P3);
 const D = await P3.evaluate((key) => { const s = window.IHAutoParlay._state(); return { grade: s.cfg.minGrade, status: s.games[key] && s.games[key].status, refill: s.refill }; }, key);
-ok("a B chosen afterwards stays, and the game is not taken back a second time", C.stored === "B" && D.grade === "B" && D.status === "play", [C.stored, D]);
+ok("a C chosen afterwards stays, and the game is not taken back a second time", C.stored === "C" && D.grade === "C" && D.status === "play", [C.stored, D]);
 ok("no page errors", errors.length === 0, errors.slice(0, 3));
 await browser.close();
 console.log((fail ? "FAIL" : "PASS") + " ice hockey middle line: " + pass + " passed, " + fail + " failed"); process.exit(fail ? 1 : 0);

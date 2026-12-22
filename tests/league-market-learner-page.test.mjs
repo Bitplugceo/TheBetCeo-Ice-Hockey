@@ -49,8 +49,8 @@ ok("x1.20 lifts the minimum to 53.6%", R.util[1].selected === false, JSON.string
 ok("learning page summary is exposed", R.summary && R.summary.required === 120 && R.summary.gridSize === 66 && Array.isArray(R.summary.live), JSON.stringify(R.summary));
 ok("settings proven with an older formula start again, and the change list says so", R.old.formula && R.old.left === 0 && R.old.told.join() === "khl|COMP:268|ft 0.8>1,nhl|COMP:234|p1 1.24>1" && R.old.watched.join() === "NEW_FORMULA,PASSED", JSON.stringify(R.old));
 /* the same formula keeps what it learned */
-await page.evaluate(() => { const s = JSON.parse(localStorage.getItem("IH_GOD_AUTONOMY_V1")); s.scopedThresholdMultipliers = { "nhl|COMP:234|p1": 1.1 }; localStorage.setItem("IH_GOD_AUTONOMY_V1", JSON.stringify(s)); });
-const page2 = await page.context().newPage(); await page2.route("**/*", (r) => r.request().url().startsWith("file:") ? r.continue() : r.abort()); await page2.goto("file://" + path.join(__dirname, "..", "index.html")); await page2.waitForFunction(() => !!window.__ihGodTest, null, { timeout: 20000 });
+const ctx = page.context(); await page.close(); /* an open first page would write its own settings over these */
+const page2 = await ctx.newPage(); await page2.addInitScript(() => { if (sessionStorage.getItem("seeded")) return; sessionStorage.setItem("seeded", "1"); const s = JSON.parse(localStorage.getItem("IH_GOD_AUTONOMY_V1")); s.scopedThresholdMultipliers = { "nhl|COMP:234|p1": 1.1 }; localStorage.setItem("IH_GOD_AUTONOMY_V1", JSON.stringify(s)); }); await page2.route("**/*", (r) => r.request().url().startsWith("file:") ? r.continue() : r.abort()); await page2.goto("file://" + path.join(__dirname, "..", "index.html")); await page2.waitForFunction(() => !!window.__ihGodTest, null, { timeout: 20000 });
 ok("settings of the formula that plays now stay", (await page2.evaluate(() => JSON.parse(localStorage.getItem("IH_GOD_AUTONOMY_V1")).scopedThresholdMultipliers["nhl|COMP:234|p1"])) === 1.1);
 ok("no page errors", errors.length === 0, errors.slice(0, 3).join(" | "));
 await browser.close();

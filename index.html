@@ -21656,7 +21656,7 @@ const fixtureSelect = document.getElementById("fixtureSelect");
 
    
    
-  function freshCfg() { return { legs: 8, day: 0, allMode: true, leagues: [], minGrade: "C", rankBy: "WIN" }; }
+  function freshCfg() { return { legs: 8, day: 0, allMode: true, leagues: [], minGrade: "B", rankBy: "WIN" }; }
    
   function load(srcObj) {
     var s = null;
@@ -21668,7 +21668,7 @@ const fixtureSelect = document.getElementById("fixtureSelect");
     s.cfg.day = s.cfg.day === 1 ? 1 : 0;
     if (!Array.isArray(s.cfg.leagues)) s.cfg.leagues = [];
     s.cfg.allMode = true;  
-    s.cfg.minGrade = ["C", "B", "A"].indexOf(s.cfg.minGrade) >= 0 ? s.cfg.minGrade : "C";
+    s.cfg.minGrade = ["C", "B", "A"].indexOf(s.cfg.minGrade) >= 0 ? s.cfg.minGrade : "B";
      
     /* Design: saved predictions have no age limit here; a game is read again only when one of its lines moves */
     delete s.cfg.ttlH; delete s.cfg.diversify; delete s.cfg.skipNegEv; delete s.cfg.onlyPriced; delete s.odds;
@@ -21683,13 +21683,12 @@ const fixtureSelect = document.getElementById("fixtureSelect");
     var cutoff = dayKeyOf(-1);
     Object.keys(s.games).forEach(function (k) { var g = s.games[k]; if (!g || !g.dayKey || String(g.dayKey) < cutoff) delete s.games[k]; });
     /* Design: ice hockey plays the middle line only (the owner's order of 22 Dec 2026). Games filled before that and not started yet are filled again, once and by
-       themselves when the window opens. At the middle line few chances reach grade B, and every grade plays, so the lowest grade starts at C. */
-    if (s.lineRule !== "mid") {
+       themselves when the window opens. No pick is forced: the lowest grade stays B, and a "C" this step had set by itself goes back to it once. */
+    if (s.lineRule !== "mid" && s.lineRule !== "mid-b") {
       s.refill = {};
       Object.keys(s.games).forEach(function (k) { var g = s.games[k]; if (["play", "noplay", "projection"].indexOf(g.status) < 0 || hasStarted(g)) return; g.status = "pending"; g.err = ""; g.best = null; g.alts = []; g.projections = []; s.refill[g.dayKey] = 1; });
-      if (s.cfg.minGrade === "B") s.cfg.minGrade = "C";
-      s.lineRule = "mid";
-    }
+    } else if (s.lineRule === "mid" && s.cfg.minGrade === "C") s.cfg.minGrade = "B";
+    s.lineRule = "mid-b";
      
      
     return s;
@@ -22522,7 +22521,7 @@ const fixtureSelect = document.getElementById("fixtureSelect");
       var seen = {};
       var hardMode = ihApHardModeActive();
       src = src.filter(function (x) {
-        if (gradeRank(x.grade) < gradeRank(S.cfg.minGrade || "C")) return false;
+        if (gradeRank(x.grade) < gradeRank(S.cfg.minGrade || "B")) return false;
         if (hardMode && String(x.h2hStatus || "").toUpperCase() === "FAIL") return false;
         var k = String(x.marketKey || "") + "|" + String(x.pick || "") + "|" + String(x.line == null ? "" : x.line);
         if (seen[k]) return false; seen[k] = 1; return true;
