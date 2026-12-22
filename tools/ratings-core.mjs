@@ -11,7 +11,7 @@ export const SPORT = { home: 0.35, homeV: 0.03, levelV: 1, luck: [5.5, 6.5], gam
    keep: share kept over a new season; level/levelNew: how fast the league's level (or home side) moves per day and over a new season;
    known: games both teams must have played before the home side learns from them */
 const LEVEL = { level: 0, levelNew: 0.005, known: 0 }, COURT = { level: 0, levelNew: 0, known: 10 }, memories = (list, x) => list.map(([spread, fade, keep]) => Object.assign({ spread, fade, keep }, x));
-export const RATING = [memories([[0.03, 1600, 0.7], [0.03, 400, 0.85], [0.03, 800, 1]], LEVEL), memories([[0.15, 1600, 0.85], [0.15, 800, 1], [0.15, 4000, 0.7]], COURT)];
+export const RATING = [memories([[0.045, 800, 0.85], [0.045, 400, 1], [0.03, 1600, 0.7]], LEVEL), memories([[0.15, 1600, 0.85], [0.25, 4000, 0.85], [0.15, 800, 1]], COURT)];
 const add = (v) => v.reduce((x, y) => x + y, 0);
 
 /* the games of one competition as plain numbers, in order of time */
