@@ -1072,7 +1072,7 @@ if ("serviceWorker" in navigator) {
     });
      
     navigator.serviceWorker
-      .register("sw-app.js?v=20261219a")
+      .register("sw-app.js?v=20261221b")
       .then(function (reg) {
          
         if (reg && reg.waiting) {
@@ -8555,6 +8555,7 @@ async function loadTrackerStateFromLocal() {
 }
  
  
+let g_ihTrackerSavedBody = "";
 async function _saveTrackerStateToLocalUnsafe() {
    
   try {
@@ -8566,12 +8567,15 @@ async function _saveTrackerStateToLocalUnsafe() {
     AppState.tracker.state.activePicks = reconciled.activePicks;
     AppState.tracker.state.archivedPicks = reconciled.archivedPicks;
     rebuildTrackerStats();
-    const payload = JSON.stringify(AppState.tracker.state);
     const primaryKey = getTrackerLocalStateStableKey();
      
     if (!primaryKey) {
       throw new Error("Local storage write completely failed (no valid storage key).");
     }
+    /* Design: An unchanged tracker is not written again. */
+    const _body = JSON.stringify({ ...AppState.tracker.state, updatedAt: undefined });
+    if (g_ihTrackerSavedBody === primaryKey + _body) return true;
+    const payload = _body.slice(0, -1) + ',"updatedAt":' + JSON.stringify(AppState.tracker.state.updatedAt || null) + "}";
     const writeResult = await writeAsyncStorage(primaryKey, payload);
      
     if (writeResult === false) {
@@ -8583,6 +8587,7 @@ async function _saveTrackerStateToLocalUnsafe() {
     if (!storedPayload || storedPayload !== writeResult) {
       throw new Error("Tracker persistence verification failed: read-back differs from the representation committed by storage.");
     }
+    g_ihTrackerSavedBody = primaryKey + _body;
     try { ihPersistMark("local", true, "", { picks: (AppState.tracker.state.activePicks || []).length + (AppState.tracker.state.archivedPicks || []).length }); } catch (_pm) {}
      
      
@@ -13520,13 +13525,16 @@ function isCompetitionLive(status) {
 
  
  
+/* Design: The live clock follows only games that are on now, and only while Tracked Picks is open. */
 function pendingTrackedEventIdsByLeague() {
-  const byLeague = new Map();
+  const byLeague = new Map(), now = Date.now();
   const active = Array.isArray(g_trackerState?.activePicks) ? g_trackerState.activePicks : [];
    
   active.forEach((p) => {
     if (!p?.eventId) return;
     if (String(p.resultStatus || "pending").toLowerCase() !== "pending") return;
+    const ts = safeParseDate(p.eventDate);
+    if (!ts || now < ts - 5 * 60000 || now > ts + 5 * 3600000) return;
     const lg = p.league || "";
     if (!byLeague.has(lg)) byLeague.set(lg, new Set());
     byLeague.get(lg).add(String(p.eventId));
@@ -13539,7 +13547,7 @@ function pendingTrackedEventIdsByLeague() {
 function ihLivePollDelayMs() {
    
   try {
-    if (g_liveGameStatus && g_liveGameStatus.size > 0) return 28000;
+    if (g_liveGameStatus && g_liveGameStatus.size > 0) return 60000;
     const now = Date.now();
     const active = Array.isArray(g_trackerState && g_trackerState.activePicks) ? g_trackerState.activePicks : [];
     let earliest = Infinity, anyPending = false;
@@ -13549,7 +13557,7 @@ function ihLivePollDelayMs() {
       if (String(p.resultStatus || "pending").toLowerCase() !== "pending") continue;
       anyPending = true;
       const ts = safeParseDate(p.eventDate);
-      if (!ts) return 60000;  
+      if (!ts || now > ts + 5 * 3600000) continue;
       if (ts < earliest) earliest = ts;
     }
     if (!anyPending) return 300000;
@@ -13568,7 +13576,7 @@ function scheduleLiveClockPoll(delayMs) {
    
   _liveClockPollTimer = setTimeout(async () => {
     _liveClockPollTimer = null;
-    if (typeof document !== "undefined" && document.hidden) return;  
+    if (typeof document !== "undefined" && (document.hidden || !document.getElementById("trackerModal")?.classList.contains("open"))) return;
     await pollLiveGameClocks();
   }, wait);
 }
@@ -17942,6 +17950,13 @@ function _settleTrackedPickFromCompetitionCore(pick, competition, allowPartialSe
 
  
  
+/* Design: A result is asked for only when the game can be over, and not again within four minutes. */
+const IH_GAME_CAN_END_MS = 75 * 60000, IH_RESULT_ASK_GAP_MS = 4 * 60000;
+const g_ihResultAskedAt = new Map();
+function ihTrackerResultDue(p, now) {
+  const ts = safeParseDate(p && p.eventDate);
+  return !!ts && now - ts >= IH_GAME_CAN_END_MS && now - (g_ihResultAskedAt.get(String(p.eventId)) || 0) >= IH_RESULT_ASK_GAP_MS;
+}
 async function refreshTrackedPickResults() {
    
    
@@ -17965,13 +17980,16 @@ async function refreshTrackedPickResults() {
     let changed = false;
     const changedPicks = [];
      
+    const _askNow = Date.now();
     const pendingPicks = allBuckets.filter(
       (p) =>
         p &&
         p.eventId &&
         (!p.resultStatus || p.resultStatus === "pending") &&
-        isTrackerSupportedLeague(p.league),
+        isTrackerSupportedLeague(p.league) &&
+        ihTrackerResultDue(p, _askNow),
     );
+    pendingPicks.forEach((p) => g_ihResultAskedAt.set(String(p.eventId), _askNow));
      
     if (pendingPicks.length) {
        

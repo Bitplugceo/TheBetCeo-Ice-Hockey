@@ -4034,12 +4034,18 @@ async function ihsBuildList(request, url, env, now, page, key, cacheable, later)
     if (!Object.keys(byName).length) return { res: res };
     js = { bizCode: 10000, ok: true, route: "/sporty/list", provider: "sportybet-snapshot", page: page, pageSize: IHS_PAGE, totalNum: 0, eventCount: 0, hasMore: false, endOfData: true, partial: true, errors: [{ error: "cloudbet_unavailable" }], data: { tournaments: [] }, events: [], at: now };
   }
-  const used = {}, extra = [];
+  const used = {}, extra = [], byId = {};
+  Object.values(byName).forEach(function (list) { list.forEach(function (s) { byId[srIdNum(s.eventId)] = s; }); });
   const shape = function (s, e) { return Object.assign({}, s, { markets: ihsServeMarkets(s.markets), __tn: e && e.__tn || s.__tn, __tid: e && e.__tid || s.__tid, __tcat: e && e.__tcat || s.__tcat, __tsport: "Ice Hockey", cloudbetEventId: e ? e.eventId : undefined, provider: "sportybet-snapshot" }); };
   const swap = function (e) {
     const c = byName[ihsNameKey(e && e.homeTeamName, e && e.awayTeamName)], t = Number(e && e.estimateStartTime) || 0;
-    const hit = c && c.filter(function (x) { return Math.abs(x.estimateStartTime - t) <= 3 * 3600e3; });
-    if (!hit || hit.length !== 1) { const sb = sridMapGet(M, e && e.eventId); if (sb) { e.sbEventId = sb; used[sb] = 1; } return e; }
+    let hit = c && c.filter(function (x) { return Math.abs(x.estimateStartTime - t) <= 3 * 3600e3; });
+    if (!hit || hit.length !== 1) {
+      /* Design: Both bookmakers write some names differently (FLA Panthers, Florida Panthers); the matched game number then finds the lines. */
+      const sb = sridMapGet(M, e && e.eventId), own = sb && byId[srIdNum(sb)];
+      if (own && !used[own.eventId] && Math.abs(own.estimateStartTime - t) <= 3 * 3600e3) hit = [own];
+      else { if (sb) { e.sbEventId = sb; used[sb] = 1; } return e; }
+    }
     used[hit[0].eventId] = 1;
     return shape(hit[0], e);
   };
@@ -4318,6 +4324,9 @@ async function appMirrorRoute(request, url, repoPath) {
   try { r = await fetch(APP_MIRROR_ORIGIN + repoPath + file, { cf: { cacheTtl: 20, cacheEverything: true } }); }
   catch (_e) { return new Response("github unreachable", { status: 502, headers: H }); }
   if (!r.ok) return new Response("github " + r.status, { status: r.status === 404 ? 404 : 502, headers: H });
+  const tag = String(r.headers.get("ETag") || "").replace(/^W\//, "");
+  if (tag && url.searchParams.get("have") === tag) { try { await r.body.cancel(); } catch (_c) {} return new Response(null, { status: 204, headers: H }); }
+  H["X-App-Tag"] = tag; H["Access-Control-Expose-Headers"] = "X-App-Tag";
   return new Response(r.body, { status: 200, headers: Object.assign({ "Content-Type": APP_MIRROR_TYPES[ext.toLowerCase()] }, H) });
 }
 

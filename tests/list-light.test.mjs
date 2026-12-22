@@ -53,4 +53,16 @@ ok(e2.js.events && e2.js.events["sr:match:72734420"] && (e2.js.missing || []).le
   games[0].markets["ice_hockey.totals"].submarkets["period=ft"].selections = [P("over", 4.5, 1.3), P("under", 4.5, 3.4), P("over", 6, 1.95), P("under", 6, 1.88)];
   const real = Date.now; Date.now = () => real() + 3600e3; const e3 = await get("/sporty/event?id=37749293&fresh=1"); Date.now = real;
   const mains = (e3.js.markets || []).filter((m) => m.id === "225" && m.cbMain).map((m) => m.specifier); ok(mains.join() === "total=6", "main line = most balanced: " + mains.join()); }
+/* NHL: Cloudbet writes "FLA Panthers", SportyBet "Florida Panthers"; the matched game number must bring the lines into the list */
+{
+  const st2 = Date.now() + 5 * 3600e3, g2 = Object.assign(ev(37800001, "FLA Panthers", "CHI Blackhawks"), { startTime: new Date(st2).toISOString(), cutoffTime: new Date(st2).toISOString() });
+  games.push(g2);
+  store.set("ih-sb-snapshot/v1/snap.json", JSON.stringify({ at: Date.now() - 60e3, events: [{ eventId: "sr:match:900001", homeTeamName: "Florida Panthers", awayTeamName: "Chicago Blackhawks", estimateStartTime: st2, readAt: Date.now() - 60e3, sport: { category: { id: "sr:category:37", name: "USA" } }, __tid: "sr:tournament:234", __tn: "NHL", __tcat: "USA", markets: [{ id: "18", specifier: "total=5.5", status: 0, outcomes: [{ id: "12", desc: "Over 5.5", isActive: 1 }, { id: "13", desc: "Under 5.5", isActive: 1 }] }] }] }));
+  store.set("ih-sb-snapshot/v1/index.json", JSON.stringify({ at: Date.now() - 50e3, n: 1, pages: 1, nPages: 3, partial: true, totalNum: 200 }));
+  const mapKey = [...store.keys()].find((k) => /srid/i.test(k) && !/day-/.test(k)), m = JSON.parse(store.get(mapKey)); (m.map || m)["37800001"] = { sb: "sr:match:900001", at: Date.now() }; store.set(mapKey, JSON.stringify(m)); meta.set(mapKey, {});
+  [...store.keys()].filter((k) => k !== mapKey && !/^ih-sb-snapshot/.test(k)).forEach((k) => store.delete(k));
+  const W2 = (await import("../new-worker.js?names=1")).default, r = await W2.fetch(new Request("https://ih.local/sporty/list?page=1&fresh=1"), env, ctx), js = await r.json(); await settle();
+  const fl = js.events.filter((e) => /Panthers/.test(e.homeTeamName));
+  ok(fl.length === 1 && fl[0].eventId === "sr:match:900001" && fl[0].markets.length > 0 && /37800001/.test(fl[0].cloudbetEventId), "an NHL game with another spelling gets its lines, once: " + JSON.stringify(js.events.map((e) => [e.eventId, e.homeTeamName, e.cloudbetEventId])));
+}
 console.log("ice hockey list-light tests: " + pass + " passed, " + fail + " failed"); if (fail) process.exit(1);
