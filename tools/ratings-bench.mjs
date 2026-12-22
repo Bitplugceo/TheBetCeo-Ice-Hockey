@@ -4,11 +4,11 @@
 import { Worker, isMainThread, parentPort, workerData } from "worker_threads"; import { fileURLToPath } from "url"; import path from "path"; import { openStore } from "./r2-store.mjs"; import { SS_PREFIX } from "./season-store.mjs"; import { LATER_FROM } from "./backtest-core.mjs"; import { prepare, track, RATING, TOTAL, MARGIN } from "./ratings-core.mjs";
 const all = (...lists) => lists.reduce((a, l) => a.flatMap((x) => l.map((y) => [...x, y])), [[]]);
 export const TRY = [
-  all([0.01, 0.03, 0.08], [100, 200, 400, 800, 1600, 4000], [0.3, 0.5, 0.7, 0.85, 1], [0]).concat(all([0.03], [400, 1600], [0.7], [1, 2, 3, 4])),
-  all([0.02, 0.06, 0.15], [100, 200, 400, 800, 1600, 4000], [0.3, 0.5, 0.7, 0.85, 1], [0]).concat(all([0.06], [400, 1600], [0.7], [1, 2, 3, 4])),
+  all([0.015, 0.02, 0.03, 0.045], [400, 800, 1600, 4000], [0.6, 0.7, 0.85, 1], [1]).concat(all([0.03], [1600], [0.7], [0, 5, 6])),
+  all([0.1, 0.15, 0.25, 0.4], [800, 1600, 4000], [0.7, 0.85, 1], [0]).concat(all([0.15], [1600], [0.85], [1, 2, 3, 4])),
 ];
 /* the league's level: 0 as in use, then slower and faster ones */
-const HOW = [[{}, { level: 0, levelNew: 0.005 }, { level: 2e-4, levelNew: 0.02 }, { level: 5e-5, levelNew: 0.1 }, { level: 5e-4, levelNew: 0.1 }], [{}, { known: 0 }, { level: 1e-5, levelNew: 0 }, { level: 0, levelNew: 0.002 }, { level: 5e-5, levelNew: 0.002 }]];
+const HOW = [[{}, { level: 0, levelNew: 0.005 }, { level: 2e-4, levelNew: 0.02 }, { level: 5e-5, levelNew: 0.1 }, { level: 5e-4, levelNew: 0.1 }, { level: 0, levelNew: 0.001 }, { level: 2e-5, levelNew: 0.005 }], [{}, { known: 0 }, { level: 1e-5, levelNew: 0 }, { level: 0, levelNew: 0.002 }, { level: 5e-5, levelNew: 0.002 }]];
 const cfg = (stat, x) => Object.assign({}, RATING[stat][0], { spread: x[0], fade: x[1], keep: x[2] }, HOW[stat][x[3]]);
 export function bench(file, sets) {
   const P = prepare(file), n = P.team.size, count = new Int32Array(n), T = sets.map((l, s) => l.map((c) => track(n, s, c))), out = [TOTAL, MARGIN].map((s) => [0, 1].map(() => ({ n: 0, e: new Float64Array(sets[s].length), plain: 0, x: null }))); let known = 0;

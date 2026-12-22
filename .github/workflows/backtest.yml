@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       what:
-        description: "fill (read the past seasons), replay (play them again with every setting), bench (compare ways of rating teams, only reads) or daily (fill and replay)"
+        description: "fill (read the past seasons), replay (play them again with every setting), bench (compare ways of rating teams, only reads), facts (what the ratings do not see yet, only reads) or daily (fill and replay)"
         required: false
         default: "daily"
       mode:
@@ -50,3 +50,6 @@ jobs:
       - name: Compare ways of rating teams (only reads)
         if: ${{ !cancelled() && env.WHAT == 'bench' }}
         run: node tools/ratings-bench.mjs
+      - name: What the ratings do not see yet (only reads)
+        if: ${{ !cancelled() && env.WHAT == 'facts' }}
+        run: node tools/ratings-facts.mjs
