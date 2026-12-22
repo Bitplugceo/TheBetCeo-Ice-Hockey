@@ -28,8 +28,19 @@ const R = await page.evaluate(() => {
   out.b = b.line;
   const c = ihApplyBufferLine(pickAt(5.5, "C"), (l) => Object.assign(pickAt(l, "B"), { side: "Under" }), "nhl");
   out.c = c.line;
-  const d = ihApplyBufferLine(Object.assign(pickAt(5.5, "C"), { marketKey: "handicap" }), (l) => pickAt(l, "B"), "nhl");
+  const d = ihApplyBufferLine(Object.assign(pickAt(5.5, "C"), { marketKey: "handicap", side: "TEAM_A" }), (l) => pickAt(l, "B"), "nhl");
   out.d = d.line;
+  /* whole-number lines: the pick gets the half goal in its own favour, a safer line never stops on a whole number */
+  const stash = window.__ihLineStash.k.lines, set = (key, rows, main, pre) => { stash[key] = { line: main, marketId: pre === "hcp=" ? "16" : "18", specifier: pre + main, ladder: rows.map((x) => ({ line: x, specifier: pre + x })) }; };
+  const side = (s, g) => (l) => ({ marketKey: "ft", line: l, side: s, confidence: g === undefined ? "B" : g(l), pick: s + " " + l, edge: 1, winProbability: 0.6, fullModel: true }), sum = (x) => [x.pick, x.line, x.bufferSpecifier, x.midLine, x.bufferSteps].join("|");
+  set("ftMarket", [5, 5.5, 6, 6.5, 7], 6, "total=");
+  out.wU = sum(ihApplyBufferLine(side("Under")(6), side("Under"), "nhl")); out.wO = sum(ihApplyBufferLine(side("Over")(6), side("Over"), "nhl"));
+  set("ftMarket", [6], 6, "total="); out.one = sum(ihApplyBufferLine(side("Under")(6), side("Under"), "nhl"));
+  set("ftMarket", [5.5, 6, 7], 5.5, "total="); out.next = sum(ihApplyBufferLine(side("Under")(5.5), side("Under"), "nhl"));
+  set("ftMarket", [6], 6, "total="); out.none = sum(ihApplyBufferLine(side("Under")(6), side("Under", (l) => l === 6 ? "B" : ""), "nhl"));
+  out.typed = sum(ihApplyBufferLine(Object.assign(side("Over")(6), { marketKey: "p1" }), side("Over"), "nhl"));
+  const h = (s) => (l) => ({ marketKey: "handicap", line: l, side: s, confidence: "B", pick: s + " " + (s === "TEAM_A" ? l : -l), edge: 1, winProbability: 0.6 });
+  set("handicapMarket", [-2, -1, 0, 1], -1, "hcp="); out.hA = sum(ihApplyBufferLine(h("TEAM_A")(-1), h("TEAM_A"), "nhl")); out.hB = sum(ihApplyBufferLine(h("TEAM_B")(-1), h("TEAM_B"), "nhl"));
   window.__ihSportyVerifiedEvent.fixture = "other";
   out.e = ihApplyBufferLine(pickAt(5.5, "C"), (l) => pickAt(l, "B"), "nhl").line;
   return out;
@@ -42,6 +53,12 @@ ok("Over 5.5 buffered to Over 4.5", R.a.line === 4.5 && R.a.pick === "Over 4.5" 
 ok("not a play on the alt line: main stays", R.b === 5.5);
 ok("side flips on the alt line: main stays", R.c === 5.5);
 ok("non-total market untouched", R.d === 5.5);
+ok("UNDER 6 becomes UNDER 6.5 and OVER 6 becomes OVER 5.5, with the listed lines", R.wU === "Under 6.5|6.5|total=6.5|6|0" && R.wO === "Over 5.5|5.5|total=5.5|6|0", R.wU + " " + R.wO);
+ok("a single whole-number line still becomes the .5 line", R.one === "Under 6.5|6.5|total=6.5|6|0", R.one);
+ok("the step to a safer line never stops on a whole number", R.next === "Under 6.5|6.5|total=6.5|5.5|1", R.next);
+ok("when nothing plays at the .5 line the answer at that line counts, never the whole number", R.none === "Under 6.5|6.5|total=6.5|6|0", R.none);
+ok("a typed whole number follows the same rule", R.typed === "Over 5.5|5.5||6|0", R.typed);
+ok("a -1 handicap: Team A -0.5, Team B +1.5", R.hA === "TEAM_A -0.5|-0.5|hcp=-0.5|-1|0" && R.hB === "TEAM_B 1.5|-1.5|hcp=-1.5|-1|0", R.hA + " " + R.hB);
 ok("other fixture untouched", R.e === 5.5);
 ok("no page errors", errors.length === 0, errors.join(" | "));
 await browser.close();

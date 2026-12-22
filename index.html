@@ -1479,6 +1479,8 @@ function ih710ApplyGate(p, rawMarketInputs) {
   const directionMatch = /\b(OVER|UNDER)\b/i.exec(pickText);
   const direction = directionMatch ? directionMatch[1].toUpperCase() : "";
   const marginMarket = ["winner", "handicap"].indexOf(mk) >= 0;
+  /* Design: a market the bookmaker does not offer keeps its own words ("line has not been supplied"); there is no pick to check. */
+  if (pickText === "LINE UNAVAILABLE") return false;
   const fail = (code, detail, info) => {
     p.sevenTen = Object.assign({ ok: false, status: "FAIL", rule: "OPTIONAL_SAME_MARKET_H2H_ONLY", code: code, detail: String(detail || "") }, info || {});
     forcePickNoPlayWithNote(p, "H2H QUALIFICATION: " + code + (detail ? " \u2014 " + detail : ""));
@@ -2706,6 +2708,7 @@ td.pred-noplay {
   font-weight: 700 !important;
 }
 
+td.pred-over small.muted-note, td.pred-under small.muted-note, td.pred-home small.muted-note, td.pred-away small.muted-note { color: rgba(255, 255, 255, .92) !important; }
 small.muted-note {
   color: var(--muted) !important;
   font-size: 10px !important;
@@ -4376,14 +4379,14 @@ body.dark-mode .tracker-analytics-section-head {
 <div class="section" id="marketSection">
   <h3>Market Lines <span class="autofill-indicator" id="mAutoTag">✅ Auto-filled</span></h3>
   <div id="marketAutoStatus" style="font-size:10px;min-height:12px;margin:-4px 0 6px"></div>
-  <div id="marketCoreGrid" style="display:grid;grid-template-columns:1fr 1fr;grid-template-areas:&quot;ft p1&quot; &quot;teamA teamB&quot;;gap:8px;margin-top:0">
+  <div id="marketCoreGrid" style="display:grid;grid-template-columns:1fr 1fr;grid-template-areas:&quot;ft hcp&quot; &quot;teamA teamB&quot; &quot;p1 p1&quot;;gap:8px;margin-top:0">
     <div id="ftMarketCell" style="grid-area:ft;min-width:0"><label id="ftMarketLabel">FT Total Goals — O/U (regulation)</label><input id="ftMarket" placeholder="e.g. 6.5" aria-label="Total Goals Over/Under line" inputmode="decimal" /></div>
+    <div id="handicapMarketSection" style="grid-area:hcp;min-width:0"><label id="handicapMarketLabel">Handicap — Team A (incl. OT)</label><input id="handicapMarket" placeholder="e.g. -1.5" aria-label="Handicap line for Team A" inputmode="text" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" /></div>
     <div id="p1MarketSection" style="grid-area:p1;min-width:0"><label>P1 Total Goals — O/U</label><input id="p1Market" placeholder="e.g. 1.5" aria-label="1st Period Goals Over/Under line" inputmode="decimal" /></div>
     <div id="teamAMarketSection" style="grid-area:teamA;min-width:0"><label id="teamAMarketLabel">Team A Total Goals — O/U</label><input id="teamAMarket" placeholder="e.g. 3.5" aria-label="Team A Total Goals Over/Under line" inputmode="decimal" /></div>
     <div id="teamBMarketSection" style="grid-area:teamB;min-width:0"><label id="teamBMarketLabel">Team B Total Goals — O/U</label><input id="teamBMarket" placeholder="e.g. 2.5" aria-label="Team B Total Goals Over/Under line" inputmode="decimal" /></div>
   </div>
   <div id="backgroundMarketInputs" hidden aria-hidden="true" style="display:none">
-    <input id="handicapMarket" type="hidden" />
     <input id="teamAQ1Market" type="hidden" /><input id="teamBQ1Market" type="hidden" />
     <input id="q1Market" type="hidden" /><input id="q2Market" type="hidden" /><input id="q3Market" type="hidden" /><input id="q4Market" type="hidden" />
     <input id="hqMarket" type="hidden" /><input id="lqMarket" type="hidden" />
@@ -6585,7 +6588,7 @@ if (_ihSpEventInflight[eventKey] === task) delete _ihSpEventInflight[eventKey];
 const IH_AUTO_LINES_TIMEOUT_MS = 12000;
 function ihAutoLoadedText() {
   const L = [["ftMarket", "Total Goals"], ["p1Market", "1st Period Goals"], ["teamAMarket", "Team A Goals"], ["teamBMarket", "Team B Goals"], ["handicapMarket", "Handicap"]];
-  const got = L.map(function (x) { const el = document.getElementById(x[0]); const v = el ? String(el.value || "").trim() : ""; return v ? x[1] + " " + v : ""; }).filter(Boolean);
+  const got = L.map(function (x) { const el = document.getElementById(x[0]); const v = el ? String(el.value || "").trim() : ""; return v ? x[1] + " " + v + (x[0] === "handicapMarket" ? " (Team A)" : "") : ""; }).filter(Boolean);
   return got.length ? "Lines loaded: " + got.join(", ") + "." : "";
 }
 function ihAutoLinesStatus(msg, kind) {
@@ -6670,6 +6673,11 @@ function ihBookmakerLeagueBoost(e, league) {
    model still plays the same side there. Grade, booking and settlement use the moved line; midLine/midPick keep the main
    line for learning. A single listed line keeps the main line. */
 var IH_BUFFER_MAX_STEPS = 1;
+/* Design: The engine never plays a whole-number line. The side is decided on the bookmaker's line, then the pick gets the half goal in its own favour:
+   UNDER 6 -> UNDER 6.5, OVER 6 -> OVER 5.5, Team A -1 -> -0.5, Team B +1 -> +1.5 (a handicap line is Team A's). The step to a safer line and a typed line
+   follow the same rule. */
+function ihHalfLine(line, side) { var n = Number(line), s = String(side || "").toUpperCase(); return Number.isInteger(n) ? n + (s === "OVER" || s === "TEAM_B" ? -0.5 : 0.5) : n; }
+function ihHalfSpec(spec, line) { return String(spec || "").replace(/((?:total|hcp)=)[+-]?[\d.]+/, "$1" + line); }
 var IH_BUFFER_FIELDS = { ft: "ftMarket", p1: "p1Market", team_a: "teamAMarket", team_b: "teamBMarket" };
 function ihBufferLadderOf(markets, q) {
 if (!q || q.mid == null || !Array.isArray(markets)) return [];
@@ -6702,10 +6710,14 @@ var rows = ladder.filter(function(x) { return x && Number.isFinite(Number(x.line
 var i0 = -1;
 rows.forEach(function(x, i) { if (Math.abs(Number(x.line) - Number(mainLine)) < 1e-6) i0 = i; });
 if (i0 < 0) return out;
+var last = ihHalfLine(mainLine, up);
 for (var k = 1; k <= maxSteps; k++) {
 var r = rows[isOver ? i0 - k : i0 + k];
 if (!r) break;
-out.push({ line: Number(r.line), specifier: String(r.specifier || ""), steps: k });
+var ln = ihHalfLine(r.line, up);
+if (Math.abs(ln - last) < 1e-6) { if (out.length) out[out.length - 1].steps = k; continue; }
+out.push({ line: ln, specifier: ihHalfSpec(r.specifier, ln), steps: k });
+last = ln;
 }
 return out;
 }
@@ -6727,16 +6739,20 @@ function ihApplyBufferLine(mainPick, pickAt, league) {
 try {
 if (!mainPick || typeof pickAt !== "function" || mainPick.fullModel === false || !mainPick.confidence) return mainPick;
 var line = Number(mainPick.line), side = String(mainPick.side || "").toUpperCase();
-if (!Number.isFinite(line) || (side !== "OVER" && side !== "UNDER")) return mainPick;
-var rec = ihBufferLadderFor(mainPick.marketKey, league);
-if (!rec || Math.abs(Number(rec.line) - line) > 1e-6) return mainPick;
-var cands = ihBufferCandidates(rec.ladder, line, side, IH_BUFFER_MAX_STEPS);
+if (!Number.isFinite(line) || !side) return mainPick;
+var total = side === "OVER" || side === "UNDER", whole = Number.isInteger(line), rec = ihBufferLadderFor(mainPick.marketKey, league);
+if (rec && Math.abs(Number(rec.line) - line) > 1e-6) rec = null;
+var use = function(alt, c) { return Object.assign(alt, { midLine: line, midPick: mainPick.pick, midEdge: mainPick.edge, midWinProbability: mainPick.winProbability,
+bufferSteps: c.steps, bufferSpecifier: c.specifier, bufferVersion: "IH-BUFFER-LINE-V1" }); };
+var cands = rec && total ? ihBufferCandidates(rec.ladder, line, side, IH_BUFFER_MAX_STEPS) : [];
 for (var i = cands.length - 1; i >= 0; i--) {
 var c = cands[i], alt = pickAt(c.line);
 if (!alt || String(alt.side || "").toUpperCase() !== side || !alt.confidence) continue;
-return Object.assign(alt, { midLine: line, midPick: mainPick.pick, midEdge: mainPick.edge, midWinProbability: mainPick.winProbability,
-bufferSteps: c.steps, bufferSpecifier: c.specifier, bufferVersion: "IH-BUFFER-LINE-V1" });
+return use(alt, c);
 }
+/* the main line is a whole number and no safer line plays: its own .5 line, or nothing */
+if (whole) { var hl = ihHalfLine(line, side), own = rec && (rec.ladder || []).filter(function(x) { return Number(x.line) === line; })[0], at = pickAt(hl);
+if (at) return use(at, { steps: 0, specifier: own ? ihHalfSpec(own.specifier, hl) : undefined }); }
 } catch (_e) {}
 return mainPick;
 }
@@ -11686,6 +11702,11 @@ function displayLine(val) {
 
  
  
+/* Design: a settled handicap reads "3-1 · Test Bears covered", with the team's own name. */
+function ihScoreText(p) {
+  const raw = String(p && p.actualScore), m = /^Team ([AB]) covers \((\d+-\d+)/.exec(raw);
+  return m ? m[2] + " · " + String((m[1] === "A" ? p.homeTeam : p.awayTeam) || "Team " + m[1]) + " covered" : raw;
+}
 function formatPickLine(p) {
    
   if (String((p && p.marketKey) || "").toLowerCase() === "winner") {
@@ -11704,6 +11725,7 @@ function formatPickLine(p) {
     if (side === "away") return "AWAY";
     return "—";
   }
+  if (String((p && p.marketKey) || "").toLowerCase() === "handicap") return ihHandicapLineText(p);
   return ihStrictFinite(p && p.line) ? displayLine(p.line) : "—";
 }
 
@@ -15086,7 +15108,7 @@ function renderTrackedPicks() {
           statusHtml = `<div class="tracker-settled-edit-btn" data-sig="${encSig}" style="cursor:pointer;" title="Click to edit or revert">${status.toUpperCase()}</div>`;
            
           if (p.actualScore) {
-            statusHtml += `<div class="tracker-status-score" style="font-size:9px; font-weight:800; line-height:1.15; margin-top:2px; color:inherit; opacity:0.95;">${safeText(String(p.actualScore))}</div>`;
+            statusHtml += `<div class="tracker-status-score" style="font-size:9px; font-weight:800; line-height:1.15; margin-top:2px; color:inherit; opacity:0.95;">${safeText(ihScoreText(p))}</div>`;
           }
            
           if (p.engineResultStatus && p.engineResultStatus !== status) {
@@ -15105,7 +15127,7 @@ function renderTrackedPicks() {
             .trim(),
         )}</td>
         <td>${safeText(formatPickLine(p))}</td>
-        <td style="white-space: nowrap; font-size: 11px;"><span class="tracker-delete-pick-btn" data-sig="${encSig}" style="cursor:pointer;" title="Click to permanently delete this pick">${safeText(formatTotalsPickWithLine(p.predictionText || p.pick || "—", p.marketKey, p.lineAtPick != null ? p.lineAtPick : p.line))}</span>${p.isLock ? ' <span class="lock">🔒</span>' : ""}${ihIsAutoPick(p) ? ' <span class="bb-auto-badge" title="Predicted automatically by the whole-slate job" style="font-size:9px;font-weight:900;padding:1px 5px;border-radius:8px;border:1px solid currentColor;opacity:0.8;">AUTO</span>' : ""}</td>
+        <td style="white-space: nowrap; font-size: 11px;"><span class="tracker-delete-pick-btn" data-sig="${encSig}" style="cursor:pointer;" title="Click to permanently delete this pick">${safeText(formatMarginPickForDisplay(formatTotalsPickWithLine(p.predictionText || p.pick || "—", p.marketKey, p.lineAtPick != null ? p.lineAtPick : p.line), p.marketKey, p.homeTeam, p.awayTeam, p.line))}</span>${p.isLock ? ' <span class="lock">🔒</span>' : ""}${ihIsAutoPick(p) ? ' <span class="bb-auto-badge" title="Predicted automatically by the whole-slate job" style="font-size:9px;font-weight:900;padding:1px 5px;border-radius:8px;border:1px solid currentColor;opacity:0.8;">AUTO</span>' : ""}</td>
         <td class="conf-none">${safeText(grade)}</td>
         <td class="${statusClass}"><div class="tracker-status-stack">${statusHtml}</div></td>
       </tr>
@@ -16473,7 +16495,17 @@ function getPickSideFromText(text) {
   return "";
 }
  
+/* Design: a handicap is shown the way the bookmaker writes it, from the side that is picked: "+2.5", never "+2.50" and never the other team's "-2.5". */
+function ihHandicapLineText(pick) {
+  const ln = Number(pick && pick.line); if (!pick || pick.line == null || pick.line === "" || !Number.isFinite(ln)) return "—";
+  const s = String(pick.side || "").toUpperCase(), b = s === "TEAM_B" || s === "AWAY" || (s !== "TEAM_A" && s !== "HOME" && typeof ihPickSide === "function" && ihPickSide(pick) === "away"), v = Math.round((b ? -ln : ln) * 100) / 100 || 0;
+  return (v > 0 ? "+" : "") + v;
+}
+const ihTidyLine = (text) => String(text).replace(/([+-]\d+(?:\.\d*?[1-9])?)\.?0+(?=\s*$)/, (m, a) => m.indexOf(".") < 0 ? m : a);
 function formatMarginPickForDisplay(pickText, marketKey, homeTeamName, awayTeamName, marketLine) {
+  return String(marketKey || "").toLowerCase() === "handicap" ? ihTidyLine(ihMarginPickText(pickText, marketKey, homeTeamName, awayTeamName, marketLine)) : ihMarginPickText(pickText, marketKey, homeTeamName, awayTeamName, marketLine);
+}
+function ihMarginPickText(pickText, marketKey, homeTeamName, awayTeamName, marketLine) {
   const mk = String(marketKey || "").toLowerCase();
   if (mk !== "winner" && mk !== "handicap") return pickText;
   const text = String(pickText || "").trim();
@@ -17875,6 +17907,7 @@ function _settleTrackedPickFromCompetitionCore(pick, competition, allowPartialSe
     if (Math.abs(coverMargin) < 1e-9) { pick.actualScore = "Push (" + sHome + "-" + sAway + ")"; pick.engineResultStatus = "push"; return "push"; }
     const teamACovers = coverMargin > 0;
     const isWin = teamACovers === choseTeamA;
+    /* Design: the stored text keeps the score first in brackets, the readers need it; ihScoreText shows it with the teams' names */
     pick.actualScore = (teamACovers ? "Team A covers" : "Team B covers") + " (" + sHome + "-" + sAway + "; Team A margin " + teamAMargin + ", line " + marketLine + ")";
     pick.engineResultStatus = isWin ? "win" : "loss";
     return isWin ? "win" : "loss";
@@ -21840,7 +21873,7 @@ const fixtureSelect = document.getElementById("fixtureSelect");
       while ((m = re.exec(t)) !== null) if (Math.abs(Math.abs(Number(m[0])) - Math.abs(Number(ln))) < 1e-9) tokens.push({ index: m.index, token: m[0] });
       if (tokens.length) {
         var last = tokens[tokens.length - 1], signedToken = Number(last.token);
-        if (Math.abs(signedToken - ownedLine) < 1e-9 && (ownedLine <= 0 || last.token.charAt(0) === "+")) return t;
+        if (last.token === fmt) return t;
         return t.slice(0, last.index) + fmt + t.slice(last.index + last.token.length);
       }
       return (t + " " + fmt).trim();
@@ -25324,7 +25357,7 @@ function ihLineScore(result) { var x = String(result || "").toUpperCase(), m = w
     const recentHtml = visibleRows.map(({ batch: b, market: m }) => {
       const result = m.result || "PENDING";
       const resultClass = result === "WIN" ? "win" : result === "LOSS" ? "loss" : result === "PUSH" ? "push" : result === "PENDING" ? "pending" : "observed";
-      return '<tr><td><b>' + ihALEscape(b.teamAName || b.homeTeam || "Team A") + ' <i>vs</i> ' + ihALEscape(b.teamBName || b.awayTeam || "Team B") + '</b><small>' + ihALEscape(b.league || "unknown") + ' · ' + ihALEscape(b.eventDate ? new Date(b.eventDate).toLocaleString() : "event time unverified") + '</small></td><td>' + ihALEscape(m.marketKey) + '<small>line ' + ihALEscape(m.line == null ? "—" : m.line) + '</small></td><td><strong>' + ihALEscape(m.pick || "NO PLAY") + '</strong><small>edge ' + ihALEscape(m.edge == null ? "—" : Number(m.edge).toFixed(2)) + ' · proj ' + ihALEscape(m.projection == null ? "—" : Number(m.projection).toFixed(2)) + '</small></td><td><span class="ihal-result ' + resultClass + '">' + ihALEscape(result) + '</span><small>' + ihALEscape(m.reason || m.settlementNote || "Captured") + '</small></td><td>' + (m.actualValue == null ? '<span class="muted">—</span>' : ihALEscape(m.actualValue)) + '</td><td><span class="muted">Automatic only</span></td></tr>';
+      return '<tr><td><b>' + ihALEscape(b.teamAName || b.homeTeam || "Team A") + ' <i>vs</i> ' + ihALEscape(b.teamBName || b.awayTeam || "Team B") + '</b><small>' + ihALEscape(b.league || "unknown") + ' · ' + ihALEscape(b.eventDate ? new Date(b.eventDate).toLocaleString() : "event time unverified") + '</small></td><td>' + ihALEscape(m.marketKey) + '<small>line ' + ihALEscape(m.line == null ? "—" : String(m.marketKey) === "handicap" ? ihHandicapLineText(m) : m.line) + '</small></td><td><strong>' + ihALEscape(m.pick || "NO PLAY") + '</strong><small>edge ' + ihALEscape(m.edge == null ? "—" : Number(m.edge).toFixed(2)) + ' · proj ' + ihALEscape(m.projection == null ? "—" : Number(m.projection).toFixed(2)) + '</small></td><td><span class="ihal-result ' + resultClass + '">' + ihALEscape(result) + '</span><small>' + ihALEscape(m.reason || m.settlementNote || "Captured") + '</small></td><td>' + (m.actualValue == null ? '<span class="muted">—</span>' : ihALEscape(m.actualValue)) + '</td><td><span class="muted">Automatic only</span></td></tr>';
     }).join("") || '<tr><td colspan="6" class="ihal-empty">No prediction runs captured yet. Run a game once; all markets from that run will be archived here.</td></tr>';
     const formWindowRows = visibleRows.filter(({ market }) => market && market.features && market.features.formWindowDiagnostics).slice(0, 30);
     const formWindowCell = (w) => w ? (Number(w.used || 0) + " games · " + (w.support == null ? "—" : w.support + " support") + " · avg " + (w.average == null ? "—" : Number(w.average).toFixed(1))) : "—";
@@ -29979,6 +30012,9 @@ reason: ""
   function gradeWithMin(p, bands, min) { return p >= bands.A ? "A" : p >= bands.B ? "B" : p >= min ? "C" : ""; }
   const f1 = function (x) { return (Math.round(x * 100) / 100).toFixed(2); };
   const pct = function (x) { return (x * 100).toFixed(1) + "%"; };
+  /* Design: a handicap reads like the bookmaker writes it, from the side that is picked: "Mock Wolves +2.5". The projected margin names the team that is ahead. */
+  const hcpText = function (x) { const v = Math.round(Number(x) * 100) / 100 || 0; return (v > 0 ? "+" : "") + v; };
+  const marginText = function (x, a, b) { const v = Number(x); return Math.abs(v) < 0.05 ? "Level" : (v > 0 ? a || "Team A" : b || "Team B") + " by " + Math.abs(v).toFixed(1); };
 
   function totalPick(key, name, dist, line, proj, model, extra) {
     const r = overUnder(dist, line);
@@ -30030,7 +30066,7 @@ reason: ""
     const chooseA = aCover >= bCover, win = chooseA ? aCover : bCover, hcal = ihOmegaCalibrated(win, push), eff = hcal ? hcal.cond : win / Math.max(1e-9,1-push);
     const hthr = ihLearnerPlayMin("handicap", CFG.GRADE_WINNER);
     const grade = gradeWithMin(eff, CFG.GRADE_WINNER, hthr.min), shownLine = chooseA ? line : -line, name = chooseA ? teamA : teamB;
-    const text = name + " " + (shownLine > 0 ? "+" : "") + f1(shownLine);
+    const text = name + " " + hcpText(shownLine);
     return { name:"Handicap", marketKey:"handicap", line, displayLineUsed:line, proj:model.lamH-model.lamA, projection:model.lamH-model.lamA,
       edge:(eff-0.5)*100, edgePct:(eff-0.5)*100, edgePctUnit:"percentage_points", side:chooseA?"TEAM_A":"TEAM_B",
       /* Design: The edge is shown in goals, never as a percentage. */
@@ -30175,7 +30211,7 @@ reason: ""
 
     const handicapLine = lines.handicapLine != null && lines.handicapLine !== "" && Number.isFinite(Number(lines.handicapLine)) ? Number(lines.handicapLine) : NaN;
     const hp = handicapPick(model, handicapLine, A, B);
-    picks.push(hp);
+    picks.push(typeof ihApplyBufferLine === "function" && Number.isInteger(handicapLine) ? ihApplyBufferLine(hp, function (l) { return handicapPick(model, l, A, B); }, lgKey) : hp);
     return {model:model,picks:picks};
   }
 
@@ -30247,7 +30283,7 @@ reason: ""
     if (lr.idx >= 0) { elig[lr.idx].isLock = true; elig[lr.idx].lockWhy = window.LockRankV1 ? window.LockRankV1.describe(lr) : ""; }
     picks.forEach(function (p) {
       const play = !!p.confidence;
-      const projTxt = p.marketKey === "winner_total" ? (Number.isFinite(Number(p.projGoals)) ? f1(p.projGoals) : "—") : Number.isFinite(Number(p.proj)) ? (p.marketKey === "winner" || p.marketKey === "handicap" ? "Δ " + f1(p.proj) + " goals" : f1(p.proj)) : "—";
+      const projTxt = p.marketKey === "winner_total" ? (Number.isFinite(Number(p.projGoals)) ? f1(p.projGoals) : "—") : Number.isFinite(Number(p.proj)) ? (p.marketKey === "winner" || p.marketKey === "handicap" ? marginText(p.proj, fixture && fixture.home, fixture && fixture.away) : f1(p.proj)) : "—";
       const pctEdge = p.marketKey === "winner" || p.marketKey === "handicap" || p.marketKey === "winner_total";
       const edgeV = pctEdge ? Number(p.edgeGoals) : Number(p.edge);
       const edgeTxt = Number.isFinite(edgeV) ? ((edgeV >= 0 ? "+" : "") + edgeV.toFixed(1) + " goals") : "—";
@@ -30255,14 +30291,14 @@ reason: ""
       html += "<tr><td>" + esc(p.name) + "</td><td>" + projTxt + "</td><td>" + edgeTxt + "</td><td class=\"" + (play ? getConfidenceClass(p.confidence) : "conf-none") + "\">" + esc(p.confidence || "—") + "</td>" +
         "<td class=\"" + cls + "\" title=\"" + esc((p.isLock ? (p.lockWhy || "🔒 Lock pick: strongest qualifying pick of this match.") + " " : "") + (play ? p.whyPick : p.noPlayReason)) + "\"><span class=\"ih-why-toggle\" style=\"cursor:pointer\">" + esc(play ? p.pick : "NO PLAY ⓘ") + (p.isLock ? " <span class=\"lock\">🔒</span>" : "") + "</span>" + (play ? "<small class=\"muted-note\">" + pct(p.winProbability) + "</small>" : "") +
         "<details class=\"why-pick-details\"><summary style=\"display:none\"></summary><div class=\"why-pick-body\"><ul class=\"why-pick-list\">" +
-        (p.isLock && p.lockWhy ? [p.lockWhy] : []).concat(shortWhy(p, play)).map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul></div></details></td></tr>";
+        (p.isLock && p.lockWhy ? [p.lockWhy] : []).concat(shortWhy(p, play, fixture)).map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul></div></details></td></tr>";
     });
     t.innerHTML = html;
     t.style.display = "table";
     t.querySelectorAll(".ih-why-toggle").forEach(function (sp) { sp.addEventListener("click", function (ev) { ev.stopPropagation(); const d = sp.parentNode.querySelector("details"); if (d) d.open = !d.open; }); });
   }
   /* Design: "Why this pick" shows only the grade, the H2H check, projection vs edge, and Required. */
-  function shortWhy(p, play) {
+  function shortWhy(p, play, fixture) {
     const out = [], why1 = String(p.noPlayReason || p.whyPick || "").split(/(?<=[.])\s+(?=[A-Z])/)[0].trim().replace(/\.$/, "");
     out.push("Grade: " + (play ? String(p.confidence) : "NO PLAY" + (why1 ? " — " + why1 : "")));
     const st = p.sevenTen, h = st && st.h2h;
@@ -30270,8 +30306,9 @@ reason: ""
     const mk = String(p.marketKey || ""), margin = mk === "winner" || mk === "handicap" || mk === "winner_total";
     const pr = Number(mk === "winner_total" ? p.projGoals : p.proj), ln = Number(p.line), ed = Number(margin ? p.edgeGoals : p.edge);
     const bits = [];
-    if (Number.isFinite(pr)) bits.push((mk === "winner" || mk === "handicap" ? "Projected margin " : "Projection ") + f1(pr) + " goals");
-    if (Number.isFinite(ln)) bits.push("line " + ln);
+    const A = fixture && fixture.home || "Team A", B = fixture && fixture.away || "Team B", sideB = p.side === "TEAM_B";
+    if (Number.isFinite(pr)) bits.push(mk === "winner" || mk === "handicap" ? "Projected: " + marginText(pr, A, B) : "Projection " + f1(pr) + " goals");
+    if (p.line != null && p.line !== "" && Number.isFinite(ln)) bits.push(mk === "handicap" ? "line " + (p.side ? (sideB ? B : A) + " " + hcpText(sideB ? -ln : ln) : A + " " + hcpText(ln)) : "line " + ln);
     let t = bits.join(" vs "); if (Number.isFinite(ed)) t += (t ? " · " : "") + "edge " + (ed >= 0 ? "+" : "") + ed.toFixed(1) + " goals";
     if (t) out.push(t);
     const band = mk === "winner" || mk === "handicap" || mk === "winner_total" ? CFG.GRADE_WINNER : CFG.GRADE_TOTAL, wp = Number(p.winProbability), push = Number(p.pushProbability) || 0;

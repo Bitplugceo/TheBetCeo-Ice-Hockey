@@ -46,7 +46,7 @@ jobs:
       - name: Install a headless browser for the buffer-line test
         run: npm i --no-save --no-package-lock playwright@1 && npx playwright install --with-deps chromium
       - name: Buffer line
-        run: node tests/buffer-line.test.mjs
+        run: node tests/buffer-line.test.mjs && node tests/handicap-view.test.mjs
       - name: App learner-record sync
         run: node tests/learn-sync-page.test.mjs
       - name: Whole-slate run learner base, imported picks, replay check
