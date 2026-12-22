@@ -63,22 +63,15 @@ export function trackParts() {
   S.learn = (g) => { if (g.parts) S.p = S.p.map((x, i) => x * KEEP + g.parts[i]); };
   S.now = () => { const all = add(S.p); return S.p.map((x) => x / all); }; return S;
 }
-/* Design: Some leagues have more level games than their goals say (the NHL 22.5% where 20.7% were expected), some fewer (women's leagues 12% for 14%). Every
-   league learns its own share from its own games, starting at the usual one. now(): the factor for level games in the formula */
-export function trackLevel() {
-  const K = 200, S = { called: 0, level: 0 }; S.learn = (g, m) => { if (m) { S.called += m.pDraw; S.level += g.y[MARGIN] === 0 ? 1 : 0; } };
-  S.now = () => Math.round(Math.pow((S.level + K) / (S.called + K), 1.25) * 1000) / 1000; return S;
-}
 /* the ratings of one competition moved on through time. until(t): takes in every game that had ended by then, true when there is enough to go by;
    rate(g, flip): the numbers of a game before it began, as the formula wants them (rated() in shared/ih-formula.js): t: goals of both teams, d: home less
    away, p: the share of each period, r: 1 when only the away side played the day before and -1 when only the home side did, e: 1 after day 150 of the
-   season, lv: how often this league's games are level against the usual; flip: the first team is the away side */
+   season; flip: the first team is the away side */
 export function follow(P, lists = RATING) {
   const n = P.team.size, T = blend(n, TOTAL, lists[TOTAL]), D = blend(n, MARGIN, lists[MARGIN]), S = trackParts(), r = (x, d) => Math.round(x * d) / d, K = { known: 0, T, D }, last = new Float64Array(n).fill(-1e12), start = new Map(), played = new Int32Array(n);
-  K.level = trackLevel();
-  K.until = (t) => { for (; K.known < P.rows.length && P.rows[K.known].t + P.wait <= t; K.known++) { const g = P.rows[K.known]; if (T.games >= 30) K.level.learn(g, F.rated(Object.assign(K.rate(g), { lv: 1 }))); T.learn(g); D.learn(g); S.learn(g); for (const i of [g.a, g.b]) { last[i] = Math.max(last[i], g.t); played[i]++; } if (!start.has(g.season)) start.set(g.season, g.t); } return T.games >= 10; };
+  K.until = (t) => { for (; K.known < P.rows.length && P.rows[K.known].t + P.wait <= t; K.known++) { const g = P.rows[K.known]; T.learn(g); D.learn(g); S.learn(g); for (const i of [g.a, g.b]) { last[i] = Math.max(last[i], g.t); played[i]++; } if (!start.has(g.season)) start.set(g.season, g.t); } return T.games >= 10; };
   const tired = (i, t) => (i >= 0 && Math.round((t - last[i]) / DAY) <= 1 ? 1 : 0), count = (i) => (i < 0 ? 0 : played[i]);
-  K.rate = (g, flip) => { const side = flip ? -1 : 1, rest = side * (tired(g.b, g.t) - tired(g.a, g.t)), out = { t: r(T.before(g).y, 1000), d: r(side * D.before(g).y, 1000), p: S.now().map((x) => r(x, 1e4)) }; if (rest) out.r = rest; if (start.has(g.season) && (g.t - start.get(g.season)) / DAY > 150) out.e = 1; const lv = K.level.now(); if (lv !== 1) out.lv = lv; return out; };
+  K.rate = (g, flip) => { const side = flip ? -1 : 1, rest = side * (tired(g.b, g.t) - tired(g.a, g.t)), out = { t: r(T.before(g).y, 1000), d: r(side * D.before(g).y, 1000), p: S.now().map((x) => r(x, 1e4)) }; if (rest) out.r = rest; if (start.has(g.season) && (g.t - start.get(g.season)) / DAY > 150) out.e = 1; return out; };
   K.games = (g) => Math.min(count(g.a), count(g.b)); return K;
 }
-export const RATING_ID = F.codeId([RATING, SPORT, prepare, track, blend, trackParts, trackLevel, follow]);
+export const RATING_ID = F.codeId([RATING, SPORT, prepare, track, blend, trackParts, follow]);

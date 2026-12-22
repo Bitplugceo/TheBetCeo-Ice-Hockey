@@ -6,9 +6,11 @@ import { createRequire } from "module"; const require = createRequire(import.met
 import path from "path"; import { fileURLToPath } from "url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 let pass = 0, fail = 0; const ok = (name, c, extra) => { if (c) pass++; else { fail++; console.log("  FAIL " + name + (extra ? " — " + extra : "")); } };
-const browser = await chromium.launch(); const page = await browser.newPage();
+const browser = await chromium.launch(); const page = await (await browser.newContext()).newPage();
 const errors = []; page.on("pageerror", (e) => errors.push(String(e)));
 await page.route("**/*", (r) => r.request().url().startsWith("file:") ? r.continue() : r.abort());
+/* a phone with settings from before the formula had a version: two learned play minimums, one of them still being watched */
+await page.addInitScript(() => { if (localStorage.getItem("IH_GOD_AUTONOMY_V1")) return; localStorage.setItem("IH_GOD_AUTONOMY_V1", JSON.stringify({ v: 1, createdAt: 1, scopedThresholdMultipliers: { "nhl|COMP:234|p1": 1.24, "khl|COMP:268|ft": 0.8 }, canaries: [{ scope: "nhl|COMP:234|p1", status: "WATCHING" }, { scope: "khl|COMP:268|ft", status: "PASSED" }], changes: [] })); });
 await page.goto("file://" + path.join(__dirname, "..", "index.html"));
 await page.waitForFunction(() => !!window.__ihGodTest, null, { timeout: 20000 });
 
@@ -29,6 +31,7 @@ const R = await page.evaluate(() => {
   seed = 9; out.noise = [1, 2, 3, 4, 5, 6, 7, 8].map((s) => { seed = s * 101; return T.candidateForScope(mkRows(300, noise), 1).status; });
   seed = 5; out.keep = T.candidateForScope(mkRows(400, genuine), out.big.candidate);
   out.util = [T.eventUtility({ kind: "probability", prob: 0.535, threshold: 0.53, result: "WIN" }, 1), T.eventUtility({ kind: "probability", prob: 0.535, threshold: 0.53, result: "WIN" }, 1.2)];
+  const kept = JSON.parse(localStorage.getItem("IH_GOD_AUTONOMY_V1")); out.old = { formula: kept.formula === IHFormula.ID, left: Object.keys(kept.scopedThresholdMultipliers).length, told: kept.changes.filter((c) => c.type === "NEW_FORMULA").map((c) => c.scope + " " + c.oldValue + ">" + c.newValue).sort(), watched: kept.canaries.map((c) => c.status) };
   out.summary = typeof window.ihGodScopeSummary === "function" ? window.ihGodScopeSummary() : null;
   return out;
 });
@@ -44,6 +47,11 @@ ok("when the current setting is already best it is kept", R.keep.status === "KEE
 ok("a win scores (1 - 0.55) / 0.55 from the line alone", R.util[0].selected === true && Math.abs(R.util[0].u - 0.45 / 0.55) < 1e-9, JSON.stringify(R.util[0]));
 ok("x1.20 lifts the minimum to 53.6%", R.util[1].selected === false, JSON.stringify(R.util[1]));
 ok("learning page summary is exposed", R.summary && R.summary.required === 120 && R.summary.gridSize === 66 && Array.isArray(R.summary.live), JSON.stringify(R.summary));
+ok("settings proven with an older formula start again, and the change list says so", R.old.formula && R.old.left === 0 && R.old.told.join() === "khl|COMP:268|ft 0.8>1,nhl|COMP:234|p1 1.24>1" && R.old.watched.join() === "NEW_FORMULA,PASSED", JSON.stringify(R.old));
+/* the same formula keeps what it learned */
+await page.evaluate(() => { const s = JSON.parse(localStorage.getItem("IH_GOD_AUTONOMY_V1")); s.scopedThresholdMultipliers = { "nhl|COMP:234|p1": 1.1 }; localStorage.setItem("IH_GOD_AUTONOMY_V1", JSON.stringify(s)); });
+const page2 = await page.context().newPage(); await page2.route("**/*", (r) => r.request().url().startsWith("file:") ? r.continue() : r.abort()); await page2.goto("file://" + path.join(__dirname, "..", "index.html")); await page2.waitForFunction(() => !!window.__ihGodTest, null, { timeout: 20000 });
+ok("settings of the formula that plays now stay", (await page2.evaluate(() => JSON.parse(localStorage.getItem("IH_GOD_AUTONOMY_V1")).scopedThresholdMultipliers["nhl|COMP:234|p1"])) === 1.1);
 ok("no page errors", errors.length === 0, errors.slice(0, 3).join(" | "));
 await browser.close();
 console.log("ice hockey league + market learner page tests: " + pass + " passed, " + fail + " failed");

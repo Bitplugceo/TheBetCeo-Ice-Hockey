@@ -2,7 +2,7 @@
    conversion, used as a ratio on the model's own expected goals) and how a weight the learner proved moves each
    market. Cut straight out of index.html (no browser, no network); synthetic games only.
    Run: node tests/adv-model.test.mjs */
-import fs from "fs"; import path from "path"; import { fileURLToPath } from "url";
+import fs from "fs"; import path from "path"; import { fileURLToPath } from "url"; import { createRequire } from "module"; const F = createRequire(import.meta.url)("../shared/ih-formula.js");
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const L = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8").split("\n");
 let pass = 0, fail = 0;
@@ -12,7 +12,7 @@ const topFn = (name) => { const s = findLine(new RegExp("^(?:async )?function " 
 const exportAt = findLine(/window\.iceHockeyModel = \{ id: MODEL_ID/);
 let strictAt = exportAt; while (strictAt > 0 && L[strictAt] !== '  "use strict";') strictAt--;
 const modelBody = L.slice(strictAt, exportAt).join("\n");
-const M = new Function(`
+const M = new Function("IHFormula", `
 var window = { isIceHockeyLeague: () => true }; var document = { getElementById: () => null };
 var localStorage = { _m: {}, getItem(k) { return this._m[k] == null ? null : this._m[k]; }, setItem(k, v) { this._m[k] = String(v); } };
 var AppState = { context: { data: {} } }; var IH_WORKER_BASE_URL = "https://ih.invalid";
@@ -22,7 +22,7 @@ ${topFn("ihStrictFinite")}
 ${topFn("forcePickNoPlayWithNote")}
 var ihApplyBufferLine = undefined, IH_BUFFER_MIN_PRICE = 1.5, ihBufferLadderFor = function () { return null; };
 ` + modelBody + `
-return { ihAdvProjection, ihAdvTeamGames, runModel, buildModel, win: window, AppState: AppState };`)();
+return { ihAdvProjection, ihAdvTeamGames, runModel, buildModel, win: window, AppState: AppState };`)(F);
 
 /* ten games per team; team A's power play scored 2 goals a game from 2 chances (unsustainable), team B's penalty kill
    is average. Goals for and against are equal, so the plain average says nothing new. */

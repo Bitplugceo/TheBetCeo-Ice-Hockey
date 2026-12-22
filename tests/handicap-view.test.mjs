@@ -30,10 +30,10 @@ await page.route("**/*", async (r) => {
   if (/sportradar\.com$/.test(U.hostname)) {
     const q = p.split("/gismo/")[1] || "";
     if (/^sport_matches\//.test(q)) return json(r, doc({ sport: { _id: 4, realcategories: [{ name: "Test", tournaments: [{ name: "Test League", _utid: 77, seasonid: 900, matches: q.includes(fixtureDay) ? [match(Number(SR), KO, 11, 12)] : [] }] }] } }));
-    if (/^stats_team_lastx\/11\//.test(q)) { if (slow) await new Promise((s) => setTimeout(s, slow)); return json(r, doc({ matches: past(11, 13, 4, 2) })); }
+    if (/^stats_team_lastx\/11\//.test(q)) { if (slow) await new Promise((s) => setTimeout(s, slow)); return json(r, doc({ matches: past(11, 13, 3, 2) })); }
     if (/^stats_team_lastx\/12\//.test(q)) { if (slow) await new Promise((s) => setTimeout(s, slow)); return json(r, doc({ matches: past(12, 14, 2, 3) })); }
     if (/^stats_team_versus\//.test(q)) return json(r, doc({ matches: [] }));
-    if (/^stats_season_fixtures2\//.test(q)) return json(r, doc({ matches: past(11, 13, 4, 2).concat(past(12, 14, 2, 3)) }));
+    if (/^stats_season_fixtures2\//.test(q)) return json(r, doc({ matches: past(11, 13, 3, 2).concat(past(12, 14, 2, 3)) }));
     return json(r, doc({}), 404);
   }
   if (p.includes("/lock/v1/")) return json(r, { ok: true, locked: false });

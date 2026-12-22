@@ -35,7 +35,7 @@ jobs:
         with:
           node-version: 22
       - name: Model, gate and simulation
-        run: node tests/model.test.mjs
+        run: node tools/sync-formula.mjs --check && node tests/model.test.mjs && node tests/ratings-page.test.mjs
       - name: Pooled learner evidence test
         run: node tests/evidence-pooled.test.mjs
       - name: Worker learner-record store (learn-sync)

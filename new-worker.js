@@ -2813,6 +2813,15 @@ async function ihAdvRetireTick(env) {
   return { ok: true, deleted: old.length };
 }
 /* END LOCKED INPUT */
+/* Design: The numbers of the coming games (tools/ratings-job.mjs writes them every day). The stored file goes out as it is, so it costs no computing time. */
+async function ihRatingsRoute(request, url, env) {
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });
+  if (request.method !== "GET") return jsonResponse({ ok: false, error: "method_not_allowed" }, 405);
+  const o = env && env.BRAIN_BUCKET ? await env.BRAIN_BUCKET.get("ih-seasons/v1/next.json.gz") : null;
+  if (!o) return jsonResponse({ ok: false, error: "no_ratings_yet" }, 404);
+  const plain = url.searchParams.get("plain") === "1";
+  return new Response(plain ? o.body.pipeThrough(new DecompressionStream("gzip")) : o.body, { headers: { ...CORS_HEADERS, "Content-Type": plain ? "application/json" : "application/gzip", "Cache-Control": "private, max-age=10800" } });
+}
 /* LOCKED INPUT ihAdvRoute: owner order, do not change. */
 async function ihAdvRoute(request, url, env) {
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });
@@ -4167,6 +4176,7 @@ var worker_v3_default = {
     }
     if (url.pathname === "/ih/fast") return ihFastRoute(request, url, env);
     if (url.pathname === "/ih/adv") return ihAdvRoute(request, url, env);
+    if (url.pathname === "/ih/ratings") return ihRatingsRoute(request, url, env);
     if (url.pathname === "/sporty/snapshot-status") return ihsStatusRoute(env, url);
     if (url.pathname === "/sporty/catalog") return cbCatalogRoute(request, url, env);
     if (url.pathname === "/ih/health") return jsonResponse({ ok: true, worker: "ice-hockey", caps: { learner: false, learnSync: true, fast: true, book: true, usage: true } }, 200);

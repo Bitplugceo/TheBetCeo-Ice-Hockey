@@ -42,4 +42,13 @@ const at = Date.UTC(2026, 11, 20);
   ok(E.sideOutcome(Object.assign({}, row, { actual: 7 })) === "LOSS", "Under 5.5, final 7: LOSS");
   ok(E.sideOutcome({ line: 5.5, actual: 7, edge: 0.4, side: "OVER", market: "ft" }) === "WIN", "Over 5.5, final 7: WIN"); }
 { const s = E.slimBatch(make(1, 1, 1.2, 0.7)[0]); ok(s.slimV === E.SLIM_VERSION && s.markets[0].baseThreshold > 0, "slimBatch keeps baseThreshold"); }
+{ /* every ice hockey market is played by its chance: the distance above 50% is what the play minimum works on. Only picks of the formula that plays now are judged */
+  const half = make(4000, 7, 1.2, 0.82); half.forEach((b, i) => { const m = b.markets[0], rel = m.edge / m.baseThreshold; Object.assign(m, { thresholdKind: "probability", winProbabilityRaw: 0.5 + rel * 0.05, pushProbability: 0, baseThreshold: 0.55, edge: 9, formula: i % 2 ? "1.new/r1" : "0.old/last10" }); });
+  const rep = E.runAll(half.map((b) => E.slimBatch(b)), { formula: "1.new", promotions: null, nowMs: at }), ex = rep.experiments.find((e) => e.scope === "ALL|ft"), all = E.flatten(half, {}), own = E.flatten(half, { formula: "1.new" });
+  ok(all.every((r) => r.own) && own.filter((r) => r.own).length === 2000, "without a formula every row counts, with one only its own");
+  ok(own.every((r) => Math.abs(r.baseThreshold - 0.05) < 1e-9 && r.edge >= 0 && r.edge <= 0.15 + 1e-9), "the edge of a pick is its chance above 50%, not its goals");
+  ok(rep.formula === "1.new" && rep.ownRows === 2000 && rep.olderRows === 2000, "the report says how many rows are its own: " + JSON.stringify([rep.formula, rep.ownRows, rep.olderRows]));
+  ok(ex && ex.events === 2000 && ex.status === "VALIDATED", "the planted edge is found among the own picks: " + JSON.stringify(ex && { s: ex.status, n: ex.events, c: ex.chosenThreshold }));
+  const none = E.runAll(half, { formula: "2.next", promotions: null, nowMs: at }); ok(none.ownRows === 0 && none.experiments.length === 0 && none.olderRows === 4000, "a new formula starts with nothing learned");
+}
 console.log(pass + " passed, " + fail + " failed"); if (fail) process.exit(1);

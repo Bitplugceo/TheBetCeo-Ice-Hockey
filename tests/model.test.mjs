@@ -1,6 +1,6 @@
 /* GFX-11: the page's model, the same-market H2H gate and the unified simulation, tested straight from index.html.
    The blocks are cut out of the page by their own markers (no browser, no network) and run on synthetic inputs only. */
-import fs from "fs"; import path from "path"; import { fileURLToPath } from "url";
+import fs from "fs"; import path from "path"; import { fileURLToPath } from "url"; import { createRequire } from "module"; const F = createRequire(import.meta.url)("../shared/ih-formula.js");
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const L = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8").split("\n");
 let pass = 0, fail = 0;
@@ -28,11 +28,11 @@ ${topFn("ihStrictFinite")}
 ${topFn("forcePickNoPlayWithNote")}
 var ihApplyBufferLine = undefined, ihBufferLadderFor = function () { return null; };
 `;
-const M = new Function(modelStub + modelBody + `
-return { pmf, handicapPick, totalPick, ihBuildUnifiedFullMarketSimulation, ihApplyUnifiedSimulationToPick, handicapLineOf, buildModel, win: window };`)();
+const M = new Function("IHFormula", modelStub + modelBody + `
+return { pmf, handicapPick, totalPick, ihBuildUnifiedFullMarketSimulation, ihApplyUnifiedSimulationToPick, handicapLineOf, buildModel, runModel, win: window };`)(F);
 /* the same model with a neutral-site fixture (CALC-8) */
-const MN = new Function(modelStub + "function ihIsNeutralFixture() { return true; }\n" + modelBody + `
-return { buildModel };`)();
+const MN = new Function("IHFormula", modelStub + "function ihIsNeutralFixture() { return true; }\n" + modelBody + `
+return { buildModel };`)(F);
 
 /* ---- §9.6 hand checks: independent Poisson 3.1 / 2.7 ---- */
 const pH = M.pmf(3.1, 0, 16), pA = M.pmf(2.7, 0, 16);
@@ -71,9 +71,11 @@ ok("handicap pick side is TEAM_A/TEAM_B", hpA && (hpA.side === "TEAM_A" || hpA.s
 }
 
 /* ---- unified simulation: cover within 0.03 of the analytic number, analytic winProbability left alone ---- */
-const sim = M.ihBuildUnifiedFullMarketSimulation({ teamAFT: 3.1, teamBFT: 2.7, size: 0, share: [1 / 3, 1 / 3, 1 / 3], seedKey: "model-test", teamAName: "Home", teamBName: "Away" });
+const real = F.scores(5.8, 0.4, [1 / 3, 1 / 3, 1 / 3]);
+const sim = M.ihBuildUnifiedFullMarketSimulation({ teamAFT: real.lamH, teamBFT: real.lamA, size: 0, share: real.share, model: real, seedKey: "model-test", teamAName: "Home", teamBName: "Away" });
+ok("the simulation draws level games as often as the formula says", near(sim.samples.margin.filter((x) => x === 0).length / sim.samples.margin.length, real.pDraw, 0.02), real.pDraw);
 for (const line of [-1.5, 1.5]) {
-  const p = M.handicapPick(model, line, "Home", "Away");
+  const p = M.handicapPick(real, line, "Home", "Away");
   if (!p || !p.side) { ok("handicap pick at " + line, false, "no pick"); continue; }
   const analytic = p.winProbability;
   M.ihApplyUnifiedSimulationToPick(p, sim);
@@ -141,6 +143,16 @@ ok("handicap reader refuses text and empty", M.handicapLineOf("abc") === null &&
   const n = MN.buildModel(inp, base), h = M.buildModel(inp, base);
   ok("neutral site: equal teams get equal expected goals", Math.abs(n.lamH - n.lamA) < 1e-9, n.lamH + " vs " + n.lamA);
   ok("home rink still gives home ice", h.lamH > h.lamA + 0.1, h.lamH + " vs " + h.lamA);
+}
+
+/* ---- the ratings of the day come first, the last ten games without them; every pick carries the version of what made it ---- */
+{
+  const ten = (x) => Array(10).fill(x), inp = { aFTScored: ten(3), aFTAllowed: ten(3), bFTScored: ten(3), bFTAllowed: ten(3), lines: { ftLine: 5.5, p1Line: 1.5, aLine: 2.5, bLine: 2.5, handicapLine: -1.5 } }, base = { home: 3.2, away: 2.8, total: 6, size: 0, share: null, k: 20 }, teams = { home: "Home", away: "Away" };
+  const rate = { id: "r1", t: 7, d: 1.5, p: [0.3, 0.35, 0.35], r: 0, e: 0 }, a = M.runModel(inp, base, teams, rate), b = M.runModel(inp, base, teams, null), want = F.rated(rate), last = F.fromLast(inp, base, { neutral: false });
+  ok("with a rating the rating decides", near(a.model.lamH, want.lamH, 1e-12) && near(a.model.lamA, want.lamA, 1e-12) && a.model.lamH - a.model.lamA > 1, a.model.lamH + " " + a.model.lamA);
+  ok("without one the last ten games do", near(b.model.lamH, last.lamH, 1e-12) && near(b.model.lamA, last.lamA, 1e-12), b.model.lamH + " " + b.model.lamA);
+  ok("every pick carries formula and ratings", a.picks.length === 5 && a.picks.every((p) => p.formula === F.ID + "/r1") && b.picks.every((p) => p.formula === F.ID + "/last10"), a.picks.map((p) => p.formula).join());
+  ok("the chance of a pick is the formula's own", near(a.picks[0].winProbabilityRaw, Math.max(F.overUnder(want.totalDist, 5.5).over, F.overUnder(want.totalDist, 5.5).under), 1e-12));
 }
 
 /* ---- CALC-4: the handicap H2H uses the final incl. OT/SO ---- */

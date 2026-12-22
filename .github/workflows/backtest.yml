@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       what:
-        description: "fill (read the past seasons), replay (play them again with every setting), bench (compare ways of rating teams, only reads), facts (what the ratings do not see yet, only reads), shape (how results spread around them, only reads), fit (the numbers of the rated formula, only reads) or daily (fill and replay)"
+        description: "fill (read the past seasons), replay (play them again), rate (the ratings of the coming games, for the app), bench (compare ways of rating teams, only reads), facts (what the ratings do not see yet, only reads), shape (how results spread around them, only reads), fit (the numbers of the rated formula, only reads) or daily (fill, replay and rate)"
         required: false
         default: "daily"
       mode:
@@ -48,6 +48,9 @@ jobs:
       - name: Play every past game again as the app would have seen it that day
         if: ${{ !cancelled() && contains(fromJSON('["replay","daily"]'), env.WHAT) }}
         run: node tools/backtest-job.mjs $W
+      - name: Rate the teams and hand the numbers of the coming games to the app
+        if: ${{ !cancelled() && contains(fromJSON('["rate","daily"]'), env.WHAT) }}
+        run: node tools/ratings-job.mjs $W
       - name: Compare ways of rating teams (only reads)
         if: ${{ !cancelled() && env.WHAT == 'bench' }}
         run: node tools/ratings-bench.mjs
