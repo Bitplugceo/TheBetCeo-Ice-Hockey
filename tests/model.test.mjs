@@ -26,7 +26,7 @@ function parseGames() { return null } function parseMarketLine(v) { return Numbe
 ${topFn("normalizeDashes")}
 ${topFn("ihStrictFinite")}
 ${topFn("forcePickNoPlayWithNote")}
-var ihApplyBufferLine = undefined, ihBufferLadderFor = function () { return null; };
+${topFn("ihHalfLine")/* and ihWholeLinePick below it */}
 `;
 const M = new Function("IHFormula", modelStub + modelBody + `
 return { pmf, handicapPick, totalPick, ihBuildUnifiedFullMarketSimulation, ihApplyUnifiedSimulationToPick, handicapLineOf, buildModel, runModel, win: window };`)(F);

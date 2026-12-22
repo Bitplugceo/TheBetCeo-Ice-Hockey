@@ -6,7 +6,7 @@ on:
     paths:
       - "index.html"
       - "tests/model.test.mjs"
-      - "tests/buffer-line.test.mjs"
+      - "tests/mid-line-page.test.mjs"
       - "tests/learn-sync.test.mjs"
       - "tests/learn-sync-page.test.mjs"
       - "tests/learn-base-page.test.mjs"
@@ -46,10 +46,10 @@ jobs:
         run: node tests/shared-gate.test.mjs && node tests/fast.test.mjs && node tests/usage.test.mjs && node tests/snapshot.test.mjs && node tests/lines.test.mjs && node tests/season-store.test.mjs && node tests/backtest.test.mjs && node tests/srid.test.mjs && node tests/list-light.test.mjs && node tests/lock.test.mjs
       - name: Advanced stats (special teams) worker route and model
         run: node tests/adv.test.mjs && node tests/adv-model.test.mjs
-      - name: Install a headless browser for the buffer-line test
+      - name: Install a headless browser for the page tests
         run: npm i --no-save --no-package-lock playwright@1 && npx playwright install --with-deps chromium
-      - name: Buffer line
-        run: node tests/buffer-line.test.mjs && node tests/handicap-view.test.mjs
+      - name: The middle line only, and how a handicap reads
+        run: node tests/mid-line-page.test.mjs && node tests/handicap-view.test.mjs
       - name: App learner-record sync
         run: node tests/learn-sync-page.test.mjs
       - name: Whole-slate run learner base, imported picks, replay check

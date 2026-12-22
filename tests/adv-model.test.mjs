@@ -20,7 +20,7 @@ function parseGames() { return null } function parseMarketLine(v) { return Numbe
 ${topFn("normalizeDashes")}
 ${topFn("ihStrictFinite")}
 ${topFn("forcePickNoPlayWithNote")}
-var ihApplyBufferLine = undefined, IH_BUFFER_MIN_PRICE = 1.5, ihBufferLadderFor = function () { return null; };
+${topFn("ihHalfLine")/* and ihWholeLinePick below it */}
 ` + modelBody + `
 return { ihAdvProjection, ihAdvTeamGames, runModel, buildModel, win: window, AppState: AppState };`)(F);
 

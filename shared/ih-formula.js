@@ -154,7 +154,8 @@
     for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
     return h.toString(36);
   }
-  var NO = 1, ID = NO + "." + codeId([LIVE, SHAPE, SPLIT, pmf, convolve, overUnder, league, pulled, results, build, scores, moved, rated, fromLast, firstPeriod, margins, handicap]);
+  /* 1: 22 Dec 2026, one formula and the ratings; 2: the same evening, the middle line only (the owner's order), so the chances and results of picks one step beside it do not count for it */
+  var NO = 2, ID = NO + "." + codeId([LIVE, SHAPE, SPLIT, pmf, convolve, overUnder, league, pulled, results, build, scores, moved, rated, fromLast, firstPeriod, margins, handicap]);
   return { SHAPE: SHAPE, scores: scores, cells: cells, moved: moved, rated: rated, fromLast: fromLast, LIVE: LIVE, NO: NO, ID: ID, MAX_GOALS: MAX_GOALS, LEAGUE_GAMES: LEAGUE_GAMES, MIN_GAMES: MIN_GAMES, mean: mean, pmf: pmf, convolve: convolve, overUnder: overUnder, league: league, results: results, build: build, firstPeriod: firstPeriod, margins: margins, handicap: handicap, codeId: codeId };
 });
 /* === IH-FORMULA END === */

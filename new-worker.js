@@ -3378,6 +3378,8 @@ function ihFastPicks(s) {
     return p && p.k && p.pick ? { k: text(p.k, 40), pick: text(p.pick, 80), line: num(p.line), g: /^[ABC]$/.test(String(p.g)) ? p.g : null, prob: num(p.prob), edge: num(p.edge), proj: num(p.proj), play: p.play === true, ml: num(p.ml), n: text(p.n, 60), s: text(p.s, 12), pu: num(p.pu), lk: p.lk === true, h: text(p.h, 12), why: text(p.why, 160) } : null;
   }).filter(Boolean);
 }
+/* Design: the version of the formula that made a prediction stands beside it: another version makes it again. */
+function ihFastFormula(s) { return s && s.f ? String(s.f).slice(0, 24) : null; }
 var IH_FAST_MAX_AGE = 12 * 3600e3, IH_FAST_MAX_BYTES = 400000, IH_FAST_MAX_ROWS = 400, IH_FAST_INDEX = "ih-fast/index.json";
 function ihFastValid(s) {
   return !!(s && typeof s === "object" && /^\d{1,15}$/.test(String(s.id || "")) && Number(s.at) > 0 && Number(s.start) > 0 && s.verified === true &&
@@ -3449,12 +3451,12 @@ async function ihFastRoute(request, url, env) {
     await env.BRAIN_BUCKET.put(ihFastKey(sn.id), JSON.stringify(sn)); fresh.push(sn); saved++;
   }
   var ix1 = (await ihFastGet(env, IH_FAST_INDEX)) || { rows: {} }; ix1.rows = ix1.rows || {};
-  fresh.forEach(function (sn) { ix1.rows[sn.id] = { at: Number(sn.at), start: Number(sn.start) }; });
+  fresh.forEach(function (sn) { ix1.rows[sn.id] = { at: Number(sn.at), start: Number(sn.start), f: ihFastFormula(sn) }; });
   var before = Object.keys(ix1.rows); ihFastPrune(ix1.rows, now); var dropped = before.filter(function (k) { return !ix1.rows[k]; });
   await env.BRAIN_BUCKET.put(IH_FAST_INDEX, JSON.stringify(ix1));
   if (fresh.length) {
     var pk1 = (await ihFastGet(env, IH_FAST_PICKS)) || { rows: {} }; pk1.rows = pk1.rows || {};
-    fresh.forEach(function (sn) { pk1.rows[sn.id] = { at: Number(sn.at), start: Number(sn.start), league: String(sn.league).slice(0, 60), A: String(sn.A).slice(0, 80), B: String(sn.B).slice(0, 80), mode: sn.mode ? String(sn.mode).slice(0, 12) : null, picks: ihFastPicks(sn) }; });
+    fresh.forEach(function (sn) { pk1.rows[sn.id] = { at: Number(sn.at), start: Number(sn.start), league: String(sn.league).slice(0, 60), A: String(sn.A).slice(0, 80), B: String(sn.B).slice(0, 80), mode: sn.mode ? String(sn.mode).slice(0, 12) : null, f: ihFastFormula(sn), picks: ihFastPicks(sn) }; });
     ihFastPrune(pk1.rows, now);
     await env.BRAIN_BUCKET.put(IH_FAST_PICKS, JSON.stringify(pk1));
   }

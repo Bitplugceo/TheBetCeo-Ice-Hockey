@@ -6789,16 +6789,22 @@ function ihBookmakerLeagueBoost(e, league) {
 /* END LOCKED INPUT */
 
 
-/* Design: buffer line. A played total moves one listed line to its safe side (Over -> lower, Under -> higher) when the
-   model still plays the same side there. Grade, booking and settlement use the moved line; midLine/midPick keep the main
-   line for learning. A single listed line keeps the main line. */
-var IH_BUFFER_MAX_STEPS = 1;
-/* Design: The engine never plays a whole-number line. The side is decided on the bookmaker's line, then the pick gets the half goal in its own favour:
-   UNDER 6 -> UNDER 6.5, OVER 6 -> OVER 5.5, Team A -1 -> -0.5, Team B +1 -> +1.5 (a handicap line is Team A's). The step to a safer line and a typed line
-   follow the same rule. */
+/* Design: The owner's order of 22 Dec 2026: ice hockey plays the bookmaker's middle line and nothing else. One step to a safer line is a whole goal here, and
+   the odds on that line are too small.
+   The engine never plays a whole-number line. The side is decided on the bookmaker's line, then the pick gets the half goal in its own favour:
+   UNDER 6 -> UNDER 6.5, OVER 6 -> OVER 5.5, Team A -1 -> -0.5, Team B +1 -> +1.5 (a handicap line is Team A's). A typed line follows the same rule. */
 function ihHalfLine(line, side) { var n = Number(line), s = String(side || "").toUpperCase(); return Number.isInteger(n) ? n + (s === "OVER" || s === "TEAM_B" ? -0.5 : 0.5) : n; }
-function ihHalfSpec(spec, line) { return String(spec || "").replace(/((?:total|hcp)=)[+-]?[\d.]+/, "$1" + line); }
-var IH_BUFFER_FIELDS = { ft: "ftMarket", p1: "p1Market", team_a: "teamAMarket", team_b: "teamBMarket" };
+function ihWholeLinePick(mainPick, pickAt) {
+try {
+if (!mainPick || typeof pickAt !== "function" || mainPick.fullModel === false || !mainPick.confidence) return mainPick;
+var line = Number(mainPick.line), side = String(mainPick.side || "").toUpperCase(), at = Number.isInteger(line) && side ? pickAt(ihHalfLine(line, side)) : null;
+if (at) return Object.assign(at, { midLine: line, midPick: mainPick.pick, midEdge: mainPick.edge, midWinProbability: mainPick.winProbability });
+} catch (_e) {}
+return mainPick;
+}
+/* more than half a goal beside the middle line: made before the owner's order */
+function ihOffMidLine(line, mid) { return line != null && mid != null && line !== "" && mid !== "" && Math.abs(Number(line) - Number(mid)) > 0.5 + 1e-6; }
+/* every line the bookmaker lists in this market, for booking */
 function ihBufferLadderOf(markets, q) {
 if (!q || q.mid == null || !Array.isArray(markets)) return [];
 var mid = String(q.mid), base = String(q.specifier || "").replace(/total=-?[\d.]+/, "total=*");
@@ -6820,61 +6826,6 @@ out.push({ line: ln, specifier: sp });
 });
 out.sort(function(a, b) { return a.line - b.line; });
 return out;
-}
-function ihBufferCandidates(ladder, mainLine, side, maxSteps) {
-var out = [];
-if (!Array.isArray(ladder) || ladder.length < 2 || !Number.isFinite(Number(mainLine))) return out;
-var up = String(side || "").toUpperCase(), isOver = up === "OVER", isUnder = up === "UNDER";
-if (!isOver && !isUnder) return out;
-var rows = ladder.filter(function(x) { return x && Number.isFinite(Number(x.line)); }).slice().sort(function(a, b) { return a.line - b.line; });
-var i0 = -1;
-rows.forEach(function(x, i) { if (Math.abs(Number(x.line) - Number(mainLine)) < 1e-6) i0 = i; });
-if (i0 < 0) return out;
-var last = ihHalfLine(mainLine, up);
-for (var k = 1; k <= maxSteps; k++) {
-var r = rows[isOver ? i0 - k : i0 + k];
-if (!r) break;
-var ln = ihHalfLine(r.line, up);
-if (Math.abs(ln - last) < 1e-6) { if (out.length) out[out.length - 1].steps = k; continue; }
-out.push({ line: ln, specifier: ihHalfSpec(r.specifier, ln), steps: k });
-last = ln;
-}
-return out;
-}
-function ihBufferLadderFor(marketKey, league) {
-try {
-var _mk = String(marketKey || "").toLowerCase(), id = IH_BUFFER_FIELDS[_mk] || (_mk === "handicap" ? "handicapMarket" : ""), stash = window.__ihLineStash, v = window.__ihSportyVerifiedEvent;
-var fs = document.getElementById("fixtureSelect"), fv = String(fs && fs.value || "");
-if (!id || !stash || !v || !fv || String(v.fixture) !== fv || String(v.league) !== String(league || "")) return null;
-var best = null;
-Object.keys(stash).forEach(function(k) {
-var e = stash[k];
-if (!e || String(e.eventId) !== String(v.eventId) || !e.lines || !e.lines[id]) return;
-if (!best || Number(e.at) > Number(best.at)) best = e;
-});
-return best ? best.lines[id] : null;
-} catch (_e) { return null; }
-}
-function ihApplyBufferLine(mainPick, pickAt, league) {
-try {
-if (!mainPick || typeof pickAt !== "function" || mainPick.fullModel === false || !mainPick.confidence) return mainPick;
-var line = Number(mainPick.line), side = String(mainPick.side || "").toUpperCase();
-if (!Number.isFinite(line) || !side) return mainPick;
-var total = side === "OVER" || side === "UNDER", whole = Number.isInteger(line), rec = ihBufferLadderFor(mainPick.marketKey, league);
-if (rec && Math.abs(Number(rec.line) - line) > 1e-6) rec = null;
-var use = function(alt, c) { return Object.assign(alt, { midLine: line, midPick: mainPick.pick, midEdge: mainPick.edge, midWinProbability: mainPick.winProbability,
-bufferSteps: c.steps, bufferSpecifier: c.specifier, bufferVersion: "IH-BUFFER-LINE-V1" }); };
-var cands = rec && total ? ihBufferCandidates(rec.ladder, line, side, IH_BUFFER_MAX_STEPS) : [];
-for (var i = cands.length - 1; i >= 0; i--) {
-var c = cands[i], alt = pickAt(c.line);
-if (!alt || String(alt.side || "").toUpperCase() !== side || !alt.confidence) continue;
-return use(alt, c);
-}
-/* the main line is a whole number and no safer line plays: its own .5 line, or nothing */
-if (whole) { var hl = ihHalfLine(line, side), own = rec && (rec.ladder || []).filter(function(x) { return Number(x.line) === line; })[0], at = pickAt(hl);
-if (at) return use(at, { steps: 0, specifier: own ? ihHalfSpec(own.specifier, hl) : undefined }); }
-} catch (_e) {}
-return mainPick;
 }
 function ihALNormCbEventId(v) {
   const t = String(v == null ? "" : v).trim().replace(/^sr:match:/i, "");
@@ -12332,6 +12283,7 @@ function normalizeTrackerState(raw) {
   const reconciled = reconcileTrackerBucketConflicts(normalizedActive, normalizedArchived);
   try { ihRestoreWronglyRepairedPicks(reconciled.activePicks, reconciled.archivedPicks); } catch (_rs) {}
   try { ihRepairImplausibleSettledPicks(reconciled.activePicks, reconciled.archivedPicks); } catch (_rp) {}
+  try { reconciled.activePicks = ihMidLineOnly(reconciled.activePicks, reconciled.archivedPicks); } catch (_ml) { engineDebug("middle line correction failed", { error: String(_ml && _ml.message || _ml) }); }
    
   AppState.tracker.state = {
      
@@ -14143,6 +14095,52 @@ function ihSameBetDedupe(list) {
   const first = new Map(), t = (p) => Date.parse(p && p.createdAt) || Number(p && p.createdAt) || 0;
   (list || []).forEach((p) => { const k = ihSameBetSlot(p); if (!k) return; const o = first.get(k); if (!o || t(p) < t(o)) first.set(k, p); });
   return (list || []).filter((p) => { const k = ihSameBetSlot(p); return !k || first.get(k) === p; });
+}
+/* Design: Open picks stored before the owner's order of 22 Dec 2026 stand one step beside the middle line. They go back to it with the chance and the edge they had
+   there, and the strongest pick of that run gets the lock again. The old copy is taken out everywhere, so no phone brings it back. A pick whose game has started
+   stays as it was played: the record is never rewritten. */
+const g_ihMidFix = { auto: 0, own: 0, twice: 0, out: 0 };
+function ihMidLineCopy(p, now) {
+  if (!p || !ihOffMidLine(p.line, p.midLine) || isTrackedPickSettled(p) || !(ihScheduledFixtureStartMs(p) > now)) return null;
+  const up = String(p.side || "").toUpperCase(), over = up === "OVER"; if (!over && up !== "UNDER") return null;
+  const mid = Number(p.midLine), line = ihHalfLine(mid, up), text = (over ? "Over " : "Under ") + line, win = ihStrictFinite(p.midWinProbability) ? Number(p.midWinProbability) : null;
+  const G = (window.iceHockeyModel && window.iceHockeyModel.config && window.iceHockeyModel.config.GRADE_TOTAL) || { A: 0.65, B: 0.58 }, grade = win >= G.A ? "A" : win >= G.B ? "B" : "C";
+  const proj = ihStrictFinite(p.projection) ? Number(p.projection) : ihStrictFinite(p.proj) ? Number(p.proj) : null, edge = proj == null ? p.midEdge : over ? proj - line : line - proj;
+  const next = { ...p, line, lineAtPick: line, displayLineUsed: line, pick: text, displayPick: text, predictionText: text, winProbability: win, pushProbability: 0, edge, isLock: false,
+    confidence: grade, confidenceGrade: grade, confidenceDisplay: grade, originalConfidenceGrade: grade,
+    whyPick: text + (win == null ? "" : ": model " + (win * 100).toFixed(1) + "%") + (proj == null ? "" : ", expected " + proj.toFixed(2) + " goals") + ".",
+    lineCorrected: { from: Number(p.line), win: p.winProbability, grade: p.confidenceGrade } };
+  ["signature", "pickId", "edgePct", "winProbabilityRaw", "lossProbability", "simWinProbability", "fullMarketSimulation", "sevenTen", "formWindowDiagnostics", "sportyBook", "lockOld", "lockNew", "lockRule", "lockWhy",
+    "bufferSteps", "bufferSpecifier", "bufferVersion"].concat(line === mid ? ["midLine", "midPick", "midEdge", "midWinProbability"] : []).forEach((k) => delete next[k]);
+  return ensureTrackedPickKeys(next);
+}
+function ihMidLineOnly(active, archived) {
+  const now = Date.now(), list = Array.isArray(active) ? active : [], fixed = new Map();
+  list.forEach((p) => { const n = ihMidLineCopy(p, now); if (n) fixed.set(p, n); });
+  if (!fixed.size) return list;
+  const place = (p) => { const s = ihSameBetSlot(p); return s && (p.auto === true ? "auto|" : "") + s; };
+  const taken = new Set(list.filter((p) => !fixed.has(p)).concat(archived || []).map(place).filter(Boolean)), out = [], runs = new Map(), run = (p) => [p.auto === true, p.eventId, p.createdAt].join("|");
+  list.forEach((p) => {
+    const n = fixed.get(p); if (!n) { out.push(p); return; }
+    const keys = collectTrackedPickKeys(p), slot = place(n); lockDeletedPickKeys(keys); ihTk3QueueDelete(p, keys); runs.set(run(p), null);
+    if (slot && taken.has(slot)) { g_ihMidFix.twice++; return; }
+    taken.add(slot); g_ihMidFix[p.auto === true ? "auto" : "own"]++; out.push(n);
+  });
+  const rank = (p) => getConfidenceRank(p.confidence) * 100 + (Number(p.winProbability) || 0);
+  out.forEach((p) => { const r = run(p); if (runs.has(r) && !isTrackedPickSettled(p) && (!runs.get(r) || rank(p) > rank(runs.get(r)))) runs.set(r, p); });
+  out.forEach((p) => { const r = run(p); if (runs.has(r)) p.isLock = runs.get(r) === p; });
+  scheduleTrackerSave();
+  return out;
+}
+/* The background run has the game's inputs in hand: a corrected pick of its own that the rules would have stopped at the middle line goes out. */
+function ihMidLineCheck(eventId) {
+  const mode = typeof ihPredMode === "function" ? ihPredMode() : "hard"; let n = 0; if (mode === "normal") return n;
+  loadTrackedPicks().slice().forEach((p) => {
+    if (!p || p.auto !== true || !p.lineCorrected || String(p.eventId) !== String(eventId) || isTrackedPickSettled(p)) return;
+    const h = window.ih710.qualification(window.ih710.h2h(p.marketKey), Number(p.line), String(p.side || "").toUpperCase());
+    if ((h && h.status === "FAIL") || (mode === "strong" && p.confidence !== "A")) { applyTrackedPickDeletion(p.signature); g_ihMidFix.out++; n++; }
+  });
+  return n;
 }
 function getPickStateWeight(status) {
   const s = String(status || "pending").toLowerCase();
@@ -16960,7 +16958,7 @@ async function settleTrackedPickManualFull(signature) {
     pick.closingLine !== null && pick.closingLine !== undefined ? String(pick.closingLine) : "";
    
   const closingLineInput = prompt(
-    `Optional — Closing line for CLV tracking (leave blank to skip).\nPick line was: ${pick.lineAtPick ?? pick.line}${pick.midLine != null && pick.midLine !== (pick.lineAtPick ?? pick.line) ? ` (buffered; main line ${pick.midLine} is used for CLV)` : ""}`,
+    `Optional — Closing line for CLV tracking (leave blank to skip).\nPick line was: ${pick.lineAtPick ?? pick.line}${pick.midLine != null && pick.midLine !== (pick.lineAtPick ?? pick.line) ? ` (main line ${pick.midLine} is used for CLV)` : ""}`,
     _clvHint,
   );
    
@@ -21658,7 +21656,7 @@ const fixtureSelect = document.getElementById("fixtureSelect");
 
    
    
-  function freshCfg() { return { legs: 8, day: 0, allMode: true, leagues: [], minGrade: "B", rankBy: "WIN" }; }
+  function freshCfg() { return { legs: 8, day: 0, allMode: true, leagues: [], minGrade: "C", rankBy: "WIN" }; }
    
   function load(srcObj) {
     var s = null;
@@ -21670,7 +21668,7 @@ const fixtureSelect = document.getElementById("fixtureSelect");
     s.cfg.day = s.cfg.day === 1 ? 1 : 0;
     if (!Array.isArray(s.cfg.leagues)) s.cfg.leagues = [];
     s.cfg.allMode = true;  
-    s.cfg.minGrade = ["C", "B", "A"].indexOf(s.cfg.minGrade) >= 0 ? s.cfg.minGrade : "B";
+    s.cfg.minGrade = ["C", "B", "A"].indexOf(s.cfg.minGrade) >= 0 ? s.cfg.minGrade : "C";
      
     /* Design: saved predictions have no age limit here; a game is read again only when one of its lines moves */
     delete s.cfg.ttlH; delete s.cfg.diversify; delete s.cfg.skipNegEv; delete s.cfg.onlyPriced; delete s.odds;
@@ -21684,6 +21682,14 @@ const fixtureSelect = document.getElementById("fixtureSelect");
      
     var cutoff = dayKeyOf(-1);
     Object.keys(s.games).forEach(function (k) { var g = s.games[k]; if (!g || !g.dayKey || String(g.dayKey) < cutoff) delete s.games[k]; });
+    /* Design: ice hockey plays the middle line only (the owner's order of 22 Dec 2026). Games filled before that and not started yet are filled again, once and by
+       themselves when the window opens. At the middle line few chances reach grade B, and every grade plays, so the lowest grade starts at C. */
+    if (s.lineRule !== "mid") {
+      s.refill = {};
+      Object.keys(s.games).forEach(function (k) { var g = s.games[k]; if (["play", "noplay", "projection"].indexOf(g.status) < 0 || hasStarted(g)) return; g.status = "pending"; g.err = ""; g.best = null; g.alts = []; g.projections = []; s.refill[g.dayKey] = 1; });
+      if (s.cfg.minGrade === "B") s.cfg.minGrade = "C";
+      s.lineRule = "mid";
+    }
      
      
     return s;
@@ -22156,11 +22162,11 @@ const fixtureSelect = document.getElementById("fixtureSelect");
     SV.p = ihFetchT(bookBaseUrl() + "/ih/fast?picks=1", { cache: "no-store" }, 8000).then(function (x) { return x.json(); }).then(function (j) { if (j && j.ok && j.rows) { SV.rows = j.rows; SV.at = Date.now(); } }).catch(function () {}).then(function () { SV.p = null; });
     return SV.p;
   }
-  /* Design: a saved prediction is used as it is while it was made in the same mode and every line it was made on is still
+  /* Design: a saved prediction is used as it is while it was made by the formula that plays now, in the same mode, and every line it was made on is still
      the main line; otherwise the match is predicted again. League pauses are applied as they stand now. */
   function savedResultFor(g) {
     var x = SV.rows[g.value], L = linesOfGame(g), now = Date.now();
-    if (!x || !Array.isArray(x.picks) || !x.picks.length || !(Number(x.start) > now) || now - Number(x.at) > 12 * 3600e3 || Number(x.at) < S.savedMin || x.mode !== ihPredMode()) return null;
+    if (!x || !Array.isArray(x.picks) || !x.picks.length || !(Number(x.start) > now) || now - Number(x.at) > 12 * 3600e3 || Number(x.at) < S.savedMin || x.mode !== ihPredMode() || !root.ihFastRepredict.current(x)) return null;
     if (L) {
       var have = {}, moved = false;
       x.picks.forEach(function (p) { var f = AP_FIELD[p.k], q = L.lines[f], m = fin(p.ml) ? Number(p.ml) : fin(p.line) ? Number(p.line) : NaN; if (!f || !isFinite(m)) return; have[f] = 1; if (q && Number(q.line) !== m) moved = true; });
@@ -22274,17 +22280,18 @@ const fixtureSelect = document.getElementById("fixtureSelect");
     var rows = st && Array.isArray(st.activePicks) ? st.activePicks : []; if (!rows.length || !g) return null;
     var tn = function (v) { return String(v == null ? "" : v).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim(); };
     var ids = [g.value, g.eventId, g.srMatchId, g.sbId].map(function (v) { return String(v == null ? "" : v).replace(/^sr:match:/i, "").trim(); }).filter(Boolean);
-    var ko = startMs(g), h = tn(g.home), a = tn(g.away), byMk = {};
+    var ko = startMs(g), h = tn(g.home), a = tn(g.away), byMk = {}, corrected = false;
     rows.forEach(function (p) {
       if (!p || p.lean || p.isShadow === true || String(p.resultStatus || "pending").toLowerCase() !== "pending") return;
       var id = String(p.eventId == null ? "" : p.eventId).replace(/^sr:match:/i, "").trim(), same = !!id && ids.indexOf(id) >= 0;
       if ((Date.parse(String(p.createdAt || "")) || Number(p.autoCapturedAt) || 0) < S.savedMin) return;
       if (!same && h && a) { var t = Date.parse(String(p.eventDate || "")); same = tn(p.homeTeam) === h && tn(p.awayTeam) === a && isFinite(ko) && isFinite(t) && Math.abs(t - ko) < 6 * 3600e3; }
       if (!same) return;
+      if (p.lineCorrected) corrected = true;
       var at = Date.parse(String(p.createdAt || "")) || Number(p.autoCapturedAt) || 0, mk = String(p.marketKey || "");
       if (!byMk[mk] || at >= byMk[mk].at) byMk[mk] = { p: p, at: at };
     });
-    var keys = Object.keys(byMk); if (!keys.length) return null;
+    var keys = Object.keys(byMk); if (!keys.length || corrected) return null; /* a pick that went back to the middle line was not checked there: the whole game is predicted */
     var first = byMk[keys[0]].p, t0 = Date.parse(String(first.eventDate || ""));
     if (isFinite(t0) && t0 <= Date.now()) return null;
     var picks = keys.map(function (k) { var t = byMk[k].p, txt = String(t.predictionText || t.displayPick || t.pick || "").trim(); return Object.assign({}, t, { name: t.marketName || t.name || String(t.marketKey || "").toUpperCase(), pick: txt, displayPick: txt, confidenceDisplay: t.confidenceDisplay || t.confidenceGrade || t.confidence || "", fromTracked: true }); });
@@ -22515,7 +22522,7 @@ const fixtureSelect = document.getElementById("fixtureSelect");
       var seen = {};
       var hardMode = ihApHardModeActive();
       src = src.filter(function (x) {
-        if (gradeRank(x.grade) < gradeRank(S.cfg.minGrade || "B")) return false;
+        if (gradeRank(x.grade) < gradeRank(S.cfg.minGrade || "C")) return false;
         if (hardMode && String(x.h2hStatus || "").toUpperCase() === "FAIL") return false;
         var k = String(x.marketKey || "") + "|" + String(x.pick || "") + "|" + String(x.line == null ? "" : x.line);
         if (seen[k]) return false; seen[k] = 1; return true;
@@ -23055,7 +23062,16 @@ function bindMulti() {
    
   function setLeague(v, on) { var i = S.cfg.leagues.indexOf(v); if (on && i < 0) S.cfg.leagues.push(v); if (!on && i >= 0) S.cfg.leagues.splice(i, 1); }
    
-  function openPanel() { var m = $("apModal"); m.classList.add("open"); m.setAttribute("aria-hidden", "false"); render(); renderParlay(); try { allPrefetch(); } catch (e) {} }
+  function openPanel() {
+    var m = $("apModal"); m.classList.add("open"); m.setAttribute("aria-hidden", "false"); render(); renderParlay(); try { allPrefetch(); } catch (e) {}
+    apRefill();
+  }
+  /* the games of this day that the middle-line rule took back are filled again, once */
+  function apRefill() {
+    var dk = dayKeyOf(S.cfg.day); if (!S.refill || !S.refill[dk] || ctx.running) return;
+    delete S.refill[dk]; save(); if (!counts(dk).pending) return;
+    ctx.chkNote = "filled again: middle lines only"; runLoop(false).catch(function (e) { ctx.lastErr = String(e && e.message || e); render(); });
+  }
 
   function closePanel() {
     var m = $("apModal"); m.classList.remove("open"); m.setAttribute("aria-hidden", "true");
@@ -23108,6 +23124,7 @@ function bindMulti() {
       if (modal && modal.classList.contains("open")) {
         drawLeagues(($("apLeagueSearch") && $("apLeagueSearch").value) || "");
       }
+      apRefill();
     }
      
      
@@ -23380,7 +23397,8 @@ function bindMulti() {
     for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
     return h.toString(36);
   }
-  var NO = 1, ID = NO + "." + codeId([LIVE, SHAPE, SPLIT, pmf, convolve, overUnder, league, pulled, results, build, scores, moved, rated, fromLast, firstPeriod, margins, handicap]);
+  /* 1: 22 Dec 2026, one formula and the ratings; 2: the same evening, the middle line only (the owner's order), so the chances and results of picks one step beside it do not count for it */
+  var NO = 2, ID = NO + "." + codeId([LIVE, SHAPE, SPLIT, pmf, convolve, overUnder, league, pulled, results, build, scores, moved, rated, fromLast, firstPeriod, margins, handicap]);
   return { SHAPE: SHAPE, scores: scores, cells: cells, moved: moved, rated: rated, fromLast: fromLast, LIVE: LIVE, NO: NO, ID: ID, MAX_GOALS: MAX_GOALS, LEAGUE_GAMES: LEAGUE_GAMES, MIN_GAMES: MIN_GAMES, mean: mean, pmf: pmf, convolve: convolve, overUnder: overUnder, league: league, results: results, build: build, firstPeriod: firstPeriod, margins: margins, handicap: handicap, codeId: codeId };
 });
 /* === IH-FORMULA END === */
@@ -30233,7 +30251,7 @@ reason: ""
     const A = fixture.home, B = fixture.away, totalMean = model.lamH + model.lamA;
     const validLine = v => Number.isFinite(Number(v)) && Number(v) > 0;
     const pushTotal = (key, name, dist, line, projection) => picks.push(validLine(line)
-      ? (typeof ihApplyBufferLine === "function" ? ihApplyBufferLine(totalPick(key, name, dist, Number(line), projection, model), function (l) { return totalPick(key, name, dist, l, projection, model); }, String(byId("leagueSelect") && byId("leagueSelect").value || "")) : totalPick(key, name, dist, Number(line), projection, model))
+      ? ihWholeLinePick(totalPick(key, name, dist, Number(line), projection, model), function (l) { return totalPick(key, name, dist, l, projection, model); })
       : missingLinePick(key, name, projection, name + " line has not been supplied by a verified line feed."));
 
     const lgKey = String(byId("leagueSelect") && byId("leagueSelect").value || "");
@@ -30269,7 +30287,7 @@ reason: ""
 
     const handicapLine = lines.handicapLine != null && lines.handicapLine !== "" && Number.isFinite(Number(lines.handicapLine)) ? Number(lines.handicapLine) : NaN;
     const hp = handicapPick(model, handicapLine, A, B);
-    picks.push(typeof ihApplyBufferLine === "function" && Number.isInteger(handicapLine) ? ihApplyBufferLine(hp, function (l) { return handicapPick(model, l, A, B); }, lgKey) : hp);
+    picks.push(ihWholeLinePick(hp, function (l) { return handicapPick(model, l, A, B); }));
     picks.forEach(function (p) { p.formula = model.formula; });
     return {model:model,picks:picks};
   }
@@ -30722,7 +30740,7 @@ reason: ""
   function capture() {
     var o = typeof getSelectedFixtureOption === "function" ? getSelectedFixtureOption() : null;
     if (!o || !o.value) return null;
-    var snap = { v: VERSION, at: Date.now(), id: String(o.value), start: startMsOf(o), league: String((document.getElementById("leagueSelect") || {}).value || ""),
+    var snap = { v: VERSION, f: IHFormula.ID, at: Date.now(), id: String(o.value), start: startMsOf(o), league: String((document.getElementById("leagueSelect") || {}).value || ""),
       A: String((document.getElementById("teamAName") || {}).value || ""), B: String((document.getElementById("teamBName") || {}).value || ""),
       nA: Math.min(10, countList("aFTScored")), nB: Math.min(10, countList("bFTScored")), fields: {}, lex: {}, win: {}, ev: {}, verified: false };
     fieldEls().forEach(function (el) { var e = { v: el.value }; if (el.type === "checkbox" || el.type === "radio") e.c = !!el.checked; snap.fields[el.id] = e; });
@@ -30812,7 +30830,9 @@ reason: ""
       return { k: String(p.marketKey), n: String(p.name || ""), pick: String(play ? p.displayPick || p.pick : "NO PLAY"), line: Number(p.line), ml: Number(p.midLine != null ? p.midLine : p.line), s: String(p.side || ""), g: p.confidence || null, prob: p.winProbability, pu: p.pushProbability, edge: p.edge, proj: p.proj != null ? p.proj : p.projection, play: play, lk: p.isLock === true, h: h || null, why: play ? null : String(p.noPlayReason || "").slice(0, 160) || null };
     });
   }
-  window.ihFastRepredict = { savedPicks: savedPicks, VERSION: VERSION, MAX_AGE_MS: MAX_AGE_MS, capture: capture, apply: apply, usable: usable, signature: signature, fastNote: fastNote, tryApplyForSelectedFixture: tryApplyForSelectedFixture };
+  /* made by the formula that plays now? */
+  function current(s) { return !!s && s.f === IHFormula.ID; }
+  window.ihFastRepredict = { current: current, savedPicks: savedPicks, VERSION: VERSION, MAX_AGE_MS: MAX_AGE_MS, capture: capture, apply: apply, usable: usable, signature: signature, fastNote: fastNote, tryApplyForSelectedFixture: tryApplyForSelectedFixture };
 })();
 </script>
 
@@ -31123,7 +31143,7 @@ reason: ""
         var parsed = parseLines(ev.data, first.league), stamp = Date.now();
         g.picks.forEach(function (p) {
           var mk2 = lc(p.marketKey), lp = num(p.lineAtPick != null ? p.lineAtPick : p.line);
-          var closeLine = null, side = "", refLine = num(p.midLine) != null ? num(p.midLine) : lp; /* Design: a pick moved to a safer line is compared on the main line it was decided on */
+          var closeLine = null, side = "", refLine = num(p.midLine) != null ? num(p.midLine) : lp; /* Design: a pick that got the half goal of a whole-number line is compared on the main line it was decided on */
           if (refLine == null) return;
           if (mk2 === "handicap") {
             side = sideDir(p); if (!side) return;

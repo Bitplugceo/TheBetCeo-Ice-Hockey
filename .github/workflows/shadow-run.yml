@@ -11,12 +11,15 @@ on:
       horizon_h:
         description: "Run matches starting within this many hours"
         default: "48"
+      now:
+        description: "1 = run at once beside the run that is waiting for the next hour (after a new version)"
+        default: ""
 
 permissions:
   contents: read
   actions: write
 
-concurrency: { group: icehockey-shadow-run, cancel-in-progress: false }
+concurrency: { group: "${{ github.event.inputs.now == '1' && 'icehockey-shadow-now' || 'icehockey-shadow-run' }}", cancel-in-progress: false }
 
 jobs:
   run:
@@ -53,7 +56,7 @@ jobs:
           IH_ENGINE_PIN: ${{ secrets.IH_ENGINE_PIN || secrets.BB_ENGINE_PIN || secrets.ENGINE_PIN || secrets.PIN || secrets.ENGINE_LOCK_PIN || secrets.LOCK_PIN || secrets.APP_PIN }}
         run: node tools/shadow-run.js
       - name: Start the next run in about an hour
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && github.event.inputs.now != '1' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

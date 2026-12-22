@@ -25,7 +25,7 @@ function page(history) {
     ${topFn("normalizeDashes")} ${topFn("ihStrictFinite")} ${topFn("forcePickNoPlayWithNote")}
     function getConfidenceClass(g) { return "conf-" + String(g || "none").toLowerCase(); }
     function getCanonicalTrackedPicksPool() { return HISTORY; }
-    var ihApplyBufferLine = undefined, IH_BUFFER_MIN_PRICE = 1.5, ihBufferLadderFor = function () { return null; };`;
+    ${topFn("ihHalfLine")/* and ihWholeLinePick below it */}`;
   sandbox.HISTORY = history;
   vm.runInContext("var __M = (function(){" + stub + modelBody + "\n return { renderResults: renderResults }; })();", sandbox);
   return { M: sandbox.__M, els, W: sandbox };

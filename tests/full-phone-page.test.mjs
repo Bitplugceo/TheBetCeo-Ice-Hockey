@@ -4,7 +4,7 @@ import { createRequire } from "module"; import fs from "node:fs"; import path fr
 const { chromium } = createRequire(import.meta.url)("playwright"), dir = path.dirname(fileURLToPath(import.meta.url)), html = fs.readFileSync(path.join(dir, "..", "index.html"), "utf8");
 const cfg = /PHONE_ROOM_CFG = \{ name: "([A-Z]+)"/.exec(html), N = cfg && cfg[1], KEY = N + "_FULL_TEST_V1", BIG = N + "_FULL_TEST_BIG_V1";
 let pass = 0, fail = 0; const ok = (n, c, x) => { if (c) pass++; else { fail++; console.log("  FAIL " + n + (x === undefined ? "" : " — " + JSON.stringify(x).slice(0, 900))); } };
-const others = fs.readdirSync(dir).filter((f) => /page|view|buffer/.test(f) && /\.(mjs|js)$/.test(f) && f !== path.basename(fileURLToPath(import.meta.url)) && /playwright/.test(fs.readFileSync(path.join(dir, f), "utf8")));
+const others = fs.readdirSync(dir).filter((f) => /page|view/.test(f) && /\.(mjs|js)$/.test(f) && f !== path.basename(fileURLToPath(import.meta.url)) && /playwright/.test(fs.readFileSync(path.join(dir, f), "utf8")));
 const again = (f) => new Promise((res) => { const p = spawn(process.execPath, ["--require", path.join(dir, "full-phone.cjs"), path.join(dir, f)], { cwd: path.join(dir, "..") }); let out = ""; p.stdout.on("data", (d) => { out += d; }); p.stderr.on("data", (d) => { out += d; }); const t = setTimeout(() => p.kill(), 110000); p.on("close", (code) => { clearTimeout(t); res({ f, code, out }); }); });
 
 const browser = await chromium.launch(), context = await browser.newContext({ viewport: { width: 390, height: 844 } }), errors = [];

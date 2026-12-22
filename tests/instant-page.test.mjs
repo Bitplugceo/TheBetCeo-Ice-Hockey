@@ -57,7 +57,7 @@ const A = await page.evaluate(async ({ SR }) => {
   await wait(() => document.getElementById("ftMarket").value, 6000);
   const v = (id) => document.getElementById(id).value, lineMs = performance.now() - t0, stats = v("aFTScored");
   const p = [ihRequestRun(), ihRequestRun(), ihRequestRun()], early = window.__runs; await Promise.all(p);
-  return { off, listed, lines: ["ftMarket", "teamAMarket", "teamBMarket", "handicapMarket"].map(v), lineMs, stats, early, runs: window.__runs, hist: window.__hist, text: document.getElementById("results").textContent, picks: window.__lastRunFinalPicks && ihFastRepredict.savedPicks(window.__lastRunFinalPicks) };
+  return { off, listed, formula: IHFormula.ID, lines: ["ftMarket", "teamAMarket", "teamBMarket", "handicapMarket"].map(v), lineMs, stats, early, runs: window.__runs, hist: window.__hist, text: document.getElementById("results").textContent, picks: window.__lastRunFinalPicks && ihFastRepredict.savedPicks(window.__lastRunFinalPicks) };
 }, { SR });
 ok("the match is listed", A.listed, A);
 ok("the main lines are on screen while the stats still load", JSON.stringify(A.lines) === '["5.5","3.5","2.5","-1.5"]' && A.stats === "" && A.lineMs < 1500, A);
@@ -70,7 +70,7 @@ ok("a real prediction has its win chance and grade", A.picks && A.picks.length >
 ok("every play is at least 55% and graded by it", (A.picks || []).filter((x) => x.play).every((x) => { const w = x.prob / (1 - (x.pu || 0)); return w >= 0.55 - 1e-9 && x.g === (w >= 0.65 ? "A" : w >= 0.58 ? "B" : "C"); }), A.picks);
 
 /* 2. Auto Parlay fills from the saved prediction, NO PLAY included */
-slow = 0; const base = { at: Date.now(), start: KO * 1000, league: "ih_77", A: T[11], B: T[12], mode: "normal", picks: A.picks };
+slow = 0; const base = { at: Date.now(), start: KO * 1000, league: "ih_77", A: T[11], B: T[12], mode: "normal", f: A.formula, picks: A.picks };
 const use = (row, prep) => page.evaluate(({ row, prep, SR, KO }) => {
   const AP = window.IHAutoParlay; AP.saved.rows = { [SR]: row }; AP.saved.at = Date.now(); if (prep) (0, eval)(prep);
   const g = { key: "ih_77|" + SR, league: "ih_77", value: SR, home: "Test Bears", away: "Mock Wolves", eventDate: new Date(KO * 1000).toISOString() };
@@ -82,6 +82,7 @@ ok("the saved prediction is used, every row of it", S0.used && S0.picks.length =
 ok("the game's own SportyBet id is known without a request", S0.sbId === SR, S0.sbId);
 ok("handicap legs carry both sides' booking ids", S0.lines && S0.lines.handicapMarket && S0.lines.handicapMarket.outcomeA && S0.lines.handicapMarket.outcomeB, S0.lines);
 ok("no price in the lines", !/price|odds/i.test(JSON.stringify(S0.lines)), S0.lines);
+ok("made by an older formula: not used", !(await use(Object.assign({}, base, { f: "1.1b5fta7" }))).used && !(await use(Object.assign({}, base, { f: null }))).used);
 ok("other mode: not used", !(await use(Object.assign({}, base, { mode: "strong" }))).used);
 ok("main line moved: not used", !(await use(Object.assign({}, base, { picks: A.picks.map((p) => p.k === "ft" ? Object.assign({}, p, { line: 6.5, ml: 6.5 }) : p) }))).used);
 ok("a listed market without a saved row: not used", !(await use(Object.assign({}, base, { picks: A.picks.filter((p) => p.k !== "ft") }))).used);

@@ -68,6 +68,8 @@ function serve() {
     console.log("Prediction mode saved by the app: " + ms.mode + (ms.ok ? "" : " (default; " + ms.error + ")")); }
   await page.evaluate(() => { const o = document.getElementById("engineLockOverlay"); if (o) o.remove(); });
   let saved = {}; try { const j = await (await fetch(workerBase + "/ih/fast")).json(); count(workerBase + "/ih/fast"); saved = (j && j.rows) || {}; } catch (_e) {}
+  /* Design: a prediction saved less than RESAVE_MS ago is left alone while the formula that plays now made it; after a new version every game is due at once */
+  const formula = await page.evaluate(() => IHFormula.ID), isSaved = (f, now) => !!saved[f.id] && now - Number(saved[f.id].at) < RESAVE_MS && saved[f.id].f === formula;
   let learner = { skipped: DRY ? "dry run" : null, base: learnBase };
   if (base) {
     try {
@@ -125,8 +127,8 @@ function serve() {
       return { day, listed: all.length, due: all.filter((f) => f.start > now + 30 * 60e3 && f.start < now + horizonH * 3600e3) };
     }, { day, horizonH: HORIZON_H });
     const now = Date.now(), due = slate.due.filter((f) => !doneIds.has(f.id));
-    const fresh = due.filter((f) => !(saved[f.id] && now - Number(saved[f.id].at) < RESAVE_MS)).sort((a, b) => a.start - b.start).slice(0, left);
-    slates.push({ day, listed: slate.listed, due: due.length, alreadySaved: due.length - due.filter((f) => !(saved[f.id] && now - Number(saved[f.id].at) < RESAVE_MS)).length, ran: fresh.length });
+    const open = due.filter((f) => !isSaved(f, now)), fresh = open.slice().sort((a, b) => a.start - b.start).slice(0, left);
+    slates.push({ day, listed: slate.listed, due: due.length, alreadySaved: due.length - open.length, ran: fresh.length });
     left -= fresh.length;
     console.log(`${["today", "tomorrow", "the day after"][day]}: matches listed ${slate.listed}; starting within ${HORIZON_H} h ${due.length}; stats saved < ${RESAVE_MS / 60e3} min ago ${slates[slates.length - 1].alreadySaved}; running ${fresh.length}`);
     for (const f of fresh) {
@@ -149,7 +151,7 @@ function serve() {
         const first = await pickAndFetch();
         if (!first || first.ok !== true) return { skipped: "stats: " + String(first && (first.error || first.reason) || "fetch failed").slice(0, 160) };
         const snap = window.ihFastRepredict.capture();
-        const run1 = await runEngine(); const sig1 = window.ihFastRepredict.signature(window.__lastRunFinalPicks);
+        const run1 = await runEngine(); if (run1 && run1.ok) ihMidLineCheck(f.id); const sig1 = window.ihFastRepredict.signature(window.__lastRunFinalPicks);
         /* Design: every output row of the first run is saved with the stats, NO PLAY rows included, so a page shows the prediction without running it */
         if (snap) { snap.picks = window.ihFastRepredict.savedPicks(window.__lastRunFinalPicks); snap.mode = ihPredMode(); }
         const plays = (window.__lastRunFinalPicks || []).filter((p) => !!p.confidence && p.trackable !== false && p.marketKey !== "winner_total").map((p) => (p.name || p.marketKey) + ": " + p.pick + (p.line != null && String(p.pick).indexOf(String(p.line)) < 0 ? " " + p.line : "") + (p.confidenceGrade || p.confidence ? " (" + (p.confidenceGrade || p.confidence) + ")" : ""));
@@ -178,7 +180,7 @@ function serve() {
   if (DRY) { await page.evaluate(async () => { try { await flushTrackerSave(); } catch (_e) {} }); await page.waitForTimeout(3000); }
   if (!DRY) tracker = await page.evaluate(async () => {
     try { if (typeof g_trackerSaveTimer !== "undefined" && g_trackerSaveTimer) clearTimeout(g_trackerSaveTimer); await flushTrackerSave(); } catch (e) { return { error: String(e && e.message || e) }; }
-    const all = [...(g_trackerState.activePicks || [])]; return { autoPicks: all.filter((p) => p && p.auto === true).length, syncError: g_ihTrackerSyncError ? g_ihTrackerSyncError.msg : null };
+    const all = [...(g_trackerState.activePicks || [])]; return { autoPicks: all.filter((p) => p && p.auto === true).length, middleLine: Object.assign({ stillBeside: all.filter((p) => p && String(p.resultStatus || "pending").toLowerCase() === "pending" && ihScheduledFixtureStartMs(p) > Date.now() && ihOffMidLine(p.line, p.midLine)).length }, g_ihMidFix), syncError: g_ihTrackerSyncError ? g_ihTrackerSyncError.msg : null };
   });
   if (!DRY) {
     learner.settle = await page.evaluate(async () => {
@@ -211,7 +213,7 @@ function serve() {
     }
     if (fast.error === "locked") fast.error = "locked: set the repo secret BB_ENGINE_PIN (the page PIN) so the run can save stats";
   }
-  const summary = { at: new Date().toISOString(), dry: DRY, slates, ran: out.length, withLines: out.filter((x) => x.lines).length, plays: out.reduce((s, x) => s + (x.plays ? x.plays.length : 0), 0), verified: snaps.length, skipped: out.filter((x) => x.skipped).length, errors: out.filter((x) => x.error).length, tracker, fast, learner, sportradar: sr, blockedWrites: DRY ? blocked : undefined, workerRequests: wk.n, workerByRoute: wk.by, pageErrors: errors.slice(0, 10) };
+  const summary = { at: new Date().toISOString(), dry: DRY, slates, ran: out.length, withLines: out.filter((x) => x.lines).length, plays: out.reduce((s, x) => s + (x.plays ? x.plays.length : 0), 0), grades: out.reduce((m, x) => { (x.plays || []).forEach((t) => { const g = (/\(([ABC])\)$/.exec(t) || [])[1] || "?"; m[g] = (m[g] || 0) + 1; }); return m; }, {}), formula, verified: snaps.length, skipped: out.filter((x) => x.skipped).length, errors: out.filter((x) => x.error).length, tracker, fast, learner, sportradar: sr, blockedWrites: DRY ? blocked : undefined, workerRequests: wk.n, workerByRoute: wk.by, pageErrors: errors.slice(0, 10) };
   summary.sportradar = { direct: sr.direct, failed: sr.failed, refused: sr.refused };
   if (sr.refused) console.log("Sportradar refused the runner (403): the run stopped early instead of detouring through the worker.");
   console.log("SUMMARY " + JSON.stringify(summary));

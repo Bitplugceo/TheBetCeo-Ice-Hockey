@@ -19,9 +19,10 @@ const post = (env, snaps, headers) => call(env, "/ih/fast", { method: "POST", he
   ok(r.status === 200 && r.body.saved === 1 && r.body.refused === 5, "1 saved, 5 refused: " + JSON.stringify(r.body));
   const g = await call(env, "/ih/fast?id=1");
   ok(g.body.ok && g.body.rows["1"] && g.body.rows["1"].fields.aFTScored.v === "1,2,3", "GET ?id= returns the saved snapshot");
-  await post(env, [snap(20, { mode: "hard", picks: [{ k: "ft", pick: "Over 5.5", line: 5.5, g: "A", prob: 0.67, edge: 0.17, play: true, odds: 1.9, n: "Full Time", s: "Over", pu: 0, lk: true, h: "AGREE" }, { k: "p1", pick: "NO PLAY", line: 1.5, play: false, why: "Win chance below 55%" }, { pick: "no key" }] })]);
+  await post(env, [snap(20, { mode: "hard", f: "2.test", picks: [{ k: "ft", pick: "Over 5.5", line: 5.5, g: "A", prob: 0.67, edge: 0.17, play: true, odds: 1.9, n: "Full Time", s: "Over", pu: 0, lk: true, h: "AGREE" }, { k: "p1", pick: "NO PLAY", line: 1.5, play: false, why: "Win chance below 55%" }, { pick: "no key" }] })]);
   const gp = await call(env, "/ih/fast?picks=1"), p20 = gp.body.rows["20"]; ok(gp.body.n === 2 && p20 && p20.A === "Home" && p20.picks.length === 2 && p20.picks[0].n === "Full Time" && p20.picks[0].lk === true && p20.picks[0].h === "AGREE" && p20.picks[1].pick === "NO PLAY" && p20.picks[1].why === "Win chance below 55%" && p20.picks[0].prob === 0.67 && p20.picks[0].play === true && !("odds" in p20.picks[0]), "every saved prediction in one request, without a price: " + JSON.stringify(p20));
-  await call(env, "/ih/fast"); { const r0 = env.BRAIN_BUCKET.m; ["ih-fast/20.json"].forEach((k) => r0.delete(k)); const i0 = JSON.parse(r0.get("ih-fast/index.json")); delete i0.rows["20"]; r0.set("ih-fast/index.json", JSON.stringify(i0)); }
+  const g0 = await call(env, "/ih/fast"); ok(p20.f === "2.test" && g0.body.rows["20"].f === "2.test" && g0.body.rows["1"].f === null, "the version of the formula stands beside every saved prediction: " + JSON.stringify([p20.f, g0.body.rows]));
+  { const r0 = env.BRAIN_BUCKET.m; ["ih-fast/20.json"].forEach((k) => r0.delete(k)); const i0 = JSON.parse(r0.get("ih-fast/index.json")); delete i0.rows["20"]; r0.set("ih-fast/index.json", JSON.stringify(i0)); }
   const g2 = await call(env, "/ih/fast?id=2"); ok(g2.body.ok && g2.body.n === 0, "unverified snapshot not served");
   const gi = await call(env, "/ih/fast"); ok(gi.body.index && gi.body.n === 1 && gi.body.rows["1"].start > now, "index lists the match with its start");
   const bad = await call(env, "/ih/fast?id=../x"); ok(bad.status === 400, "bad id refused");
