@@ -17,11 +17,13 @@ const match = (id, uts, h, a, g) => ({ _id: id, _dt: { uts }, time: { uts }, _se
 const past = (id, opp, gf, ga) => Array.from({ length: 12 }, (_, i) => { const t = KO - (i + 1) * 3 * DAY, f = gf + (i % 3) - 1, b = ga + (i % 2); return i % 2 ? match(1e6 * id + i, t, opp, id, [b, f]) : match(1e6 * id + i, t, id, opp, [f, b]); });
 const doc = (data) => ({ queryUrl: "", doc: [{ event: "x", _dob: 1, _maxage: 60, data }] });
 let calls = [], slow = 0, savedRows = {};
-const browser = await chromium.launch(), page = await browser.newPage({ viewport: { width: 390, height: 844 } });
-const errors = []; page.on("pageerror", (e) => errors.push(String(e)));
-await page.addInitScript(() => { try { localStorage.setItem("IH_LOCK_TOKEN_V3", JSON.stringify({ token: "t".repeat(64), exp: Date.now() + 36e5 })); localStorage.setItem("IH_PRED_MODE_V1", "normal"); } catch (_e) {} });
 const json = (r, b, status = 200) => r.fulfill({ status, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(b) });
 const fixtureDay = new Date(KO * 1000).toISOString().slice(0, 10);
+const browser = await chromium.launch(), errors = [];
+/* every game gets a phone of its own: a page keeps the lines it saw for some minutes, also while it closes */
+const phone = async () => {
+const page = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage(); page.on("pageerror", (e) => errors.push(String(e)));
+await page.addInitScript(() => { try { localStorage.setItem("IH_LOCK_TOKEN_V3", JSON.stringify({ token: "t".repeat(64), exp: Date.now() + 36e5 })); localStorage.setItem("IH_PRED_MODE_V1", "normal"); } catch (_e) {} });
 await page.route("**/*", async (r) => {
   const u = r.request().url(); if (u.startsWith("file:")) return r.continue();
   const U = new URL(u), p = U.pathname; calls.push(p + U.search);
@@ -39,11 +41,10 @@ await page.route("**/*", async (r) => {
   if (p.endsWith("/ih/fast") && U.searchParams.get("picks")) return json(r, { ok: true, rows: savedRows });
   if (p.endsWith("/ih/fast")) return json(r, { ok: true, rows: {} });
   return r.abort();
-});
+}); return page; };
 const seen = async (rows) => {
   event.markets = [tot(225, 5.5, true)].concat(rows.map(([x, main]) => hcp(x, main)));
-  if (page.url().startsWith("file:")) await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
-  await page.goto("file://" + path.join(__dirname, "..", "index.html"));
+  const page = await phone(); await page.goto("file://" + path.join(__dirname, "..", "index.html"));
   await page.waitForFunction(() => window.IHAutoParlay && window.ihRequestRun && window.ihDayInfo, { timeout: 40000 }); await page.waitForTimeout(800);
   return page.evaluate(async ({ SR }) => {
     const wait = async (f, ms) => { const t = performance.now(); while (performance.now() - t < ms) { if (f()) return true; await new Promise((r) => setTimeout(r, 20)); } return false; };
