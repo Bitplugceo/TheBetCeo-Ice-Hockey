@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "new-worker.js"
+      - "worker/**"
       - "wrangler.toml"
       - ".github/workflows/deploy-worker.yml"
   workflow_dispatch:
@@ -24,7 +25,7 @@ jobs:
           node-version: 22
 
       - name: Test the worker before deploying
-        run: node tests/locked-inputs.test.mjs && node tests/shared-gate.test.mjs && node tests/fast.test.mjs && node tests/usage.test.mjs && node tests/snapshot.test.mjs && node tests/srid.test.mjs && node tests/adv.test.mjs && node tests/list-light.test.mjs && node tests/lock.test.mjs
+        run: node tests/locked-inputs.test.mjs && node tests/shared-gate.test.mjs && node tests/fast.test.mjs && node tests/usage.test.mjs && node tests/snapshot.test.mjs && node tests/lines.test.mjs && node tests/srid.test.mjs && node tests/adv.test.mjs && node tests/list-light.test.mjs && node tests/lock.test.mjs
 
       - name: Which Cloudflare secrets this repo has (names only, never values)
         env:

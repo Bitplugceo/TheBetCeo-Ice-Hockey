@@ -2,6 +2,7 @@
    Owner order (21 Dec 2026): this code fetches or reads stats, fixtures or market lines. No AI model or developer may
    change, rename, refactor or "fix" it unless the owner asks for that change in their own words.
    tests/locked-inputs.test.mjs fails, and the worker is not deployed, when it is changed. */
+import { linesTick, linesPage } from "./worker/lines.js";
 
 var SB_GATE_NAME = "icehockey-provider";
 var SB_GATE_GAP_DEFAULT_MS = 9000;
@@ -3679,7 +3680,7 @@ async function ihsRefresh(env, now) {
   await put("snap.json", merged);
   await Promise.all(Object.keys(files).map(function (k) { return put(k, files[k]); }));
   meta.listPages = files["index.json"].pages; await put("meta.json", meta);
-  return { ok: true, job: "snapshot", page: page, n: merged.n };
+  return { ok: true, job: "snapshot", page: page, n: merged.n, read: { text: out.text, page: page, at: now } };
 }
 /* END LOCKED INPUT */
 /* LOCKED INPUT ihsRead: owner order, do not change. */
@@ -4138,7 +4139,9 @@ async function ihsSportyRoute(request, url, env, ctx) {
 var worker_v3_default = {
   async scheduled(controller, env, ctx) {
     try { await sbGateCall(env, { op: "ensurealarm" }); } catch (_e) {}
-    try { ctx.waitUntil(ihsRefresh(env).catch(function () { return null; })); } catch (_e) {}
+    /* Design: The line recorder comes last and on its own: it puts away the page SportyBet has just answered with, and reads Cloudbet's list once. */
+    try { ctx.waitUntil(ihsRefresh(env).then(function (r) { return linesPage(env.BRAIN_BUCKET, r && r.read); }).catch(function () { return null; })); } catch (_e) {}
+    try { ctx.waitUntil(linesTick(env, env.BRAIN_BUCKET).catch(function () { return null; })); } catch (_e) {}
     try { ctx.waitUntil(pushWatchTick(env, IH_PUSH_CFG).catch(function () { return null; })); } catch (_e) {}
     try { if (new Date(controller && controller.scheduledTime || Date.now()).getUTCMinutes() < 5) ctx.waitUntil(ihAdvRetireTick(env).catch(function () { return null; })); } catch (_e) {}
   },
@@ -4311,7 +4314,7 @@ var worker_v3_default = {
   }
 };
 export {
-  worker_v3_default as default
+  worker_v3_default as default, srmFind, srmTeamScore
 };
 
 /* Design: The page is also served by this worker, so the Home Screen app updates without a VPN. */
