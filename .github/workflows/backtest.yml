@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       what:
-        description: "fill (read the past seasons), replay (play them again), rate (the ratings of the coming games, for the app), bench (compare ways of rating teams, only reads), facts (what the ratings do not see yet, only reads), shape (how results spread around them, only reads), fit (the numbers of the rated formula, only reads) or daily (fill, replay and rate)"
+        description: "fill (read the past seasons), replay (play them again), rate (the ratings of the coming games, for the app), bench (compare ways of rating teams, only reads), facts (what the ratings do not see yet, only reads), shape (how results spread around them, only reads), fit (the numbers of the rated formula, only reads), record (the tracked picks at the middle line and with the real odds, only reads) or daily (fill, replay and rate)"
         required: false
         default: "daily"
       mode:
@@ -23,7 +23,7 @@ permissions:
 
 concurrency:
   # runs that only read may stand beside each other, runs that store wait for each other
-  group: backtest-${{ contains(fromJSON('["bench","facts","shape","fit"]'), github.event.inputs.what) && github.run_id || 'store' }}
+  group: backtest-${{ contains(fromJSON('["bench","facts","shape","fit","record"]'), github.event.inputs.what) && github.run_id || 'store' }}
   cancel-in-progress: false
 
 jobs:
@@ -63,3 +63,6 @@ jobs:
       - name: Fit the numbers of the rated formula (only reads)
         if: ${{ !cancelled() && env.WHAT == 'fit' }}
         run: node tools/ratings-fit.mjs
+      - name: The tracked picks at the middle line and with the real odds (only reads)
+        if: ${{ !cancelled() && env.WHAT == 'record' }}
+        run: node tools/record-job.mjs
