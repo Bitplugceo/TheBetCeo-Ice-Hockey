@@ -5,7 +5,7 @@ import { Worker, isMainThread, parentPort, workerData } from "worker_threads"; i
 const all = (...lists) => lists.reduce((a, l) => a.flatMap((x) => l.map((y) => [...x, y])), [[]]);
 export const TRY = [
   all([0.015, 0.02, 0.03, 0.045], [400, 800, 1600, 4000], [0.6, 0.7, 0.85, 1], [1]).concat(all([0.03], [1600], [0.7], [0, 5, 6])),
-  all([0.1, 0.15, 0.25, 0.4], [800, 1600, 4000], [0.7, 0.85, 1], [0]).concat(all([0.15], [1600], [0.85], [1, 2, 3, 4])),
+  all([0.15, 0.25, 0.4, 0.7], [800, 1600, 4000], [0.7, 0.85, 1], [0]).concat(all([0.15], [1600], [0.85], [1, 2, 3, 4])),
 ];
 /* the league's level: 0 as in use, then slower and faster ones */
 const HOW = [[{}, { level: 0, levelNew: 0.005 }, { level: 2e-4, levelNew: 0.02 }, { level: 5e-5, levelNew: 0.1 }, { level: 5e-4, levelNew: 0.1 }, { level: 0, levelNew: 0.001 }, { level: 2e-5, levelNew: 0.005 }], [{}, { known: 0 }, { level: 1e-5, levelNew: 0 }, { level: 0, levelNew: 0.002 }, { level: 5e-5, levelNew: 0.002 }]];
