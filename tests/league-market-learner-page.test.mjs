@@ -10,7 +10,7 @@ const browser = await chromium.launch(); const page = await (await browser.newCo
 const errors = []; page.on("pageerror", (e) => errors.push(String(e)));
 await page.route("**/*", (r) => r.request().url().startsWith("file:") ? r.continue() : r.abort());
 /* a phone with settings from before the formula had a version: two learned play minimums, one of them still being watched */
-await page.addInitScript(() => { if (localStorage.getItem("IH_GOD_AUTONOMY_V1")) return; localStorage.setItem("IH_GOD_AUTONOMY_V1", JSON.stringify({ v: 1, createdAt: 1, scopedThresholdMultipliers: { "nhl|COMP:234|p1": 1.24, "khl|COMP:268|ft": 0.8 }, canaries: [{ scope: "nhl|COMP:234|p1", status: "WATCHING" }, { scope: "khl|COMP:268|ft", status: "PASSED" }], changes: [] })); });
+await page.addInitScript(() => { if (localStorage.getItem("IH_GOD_AUTONOMY_V1") || localStorage.getItem("OTHER_done")) return; localStorage.setItem("IH_GOD_AUTONOMY_V1", JSON.stringify({ v: 1, createdAt: 1, scopedThresholdMultipliers: { "nhl|COMP:234|p1": 1.24, "khl|COMP:268|ft": 0.8 }, canaries: [{ scope: "nhl|COMP:234|p1", status: "WATCHING" }, { scope: "khl|COMP:268|ft", status: "PASSED" }], changes: [] })); });
 await page.goto("file://" + path.join(__dirname, "..", "index.html"));
 await page.waitForFunction(() => !!window.__ihGodTest, null, { timeout: 20000 });
 
