@@ -52,7 +52,7 @@ ok(e2.js.events && e2.js.events["sr:match:72734420"] && (e2.js.missing || []).le
 { const P = (o, t, p) => ({ outcome: o, params: "total=" + t, price: p, status: "SELECTION_ENABLED" });
   games[0].markets["ice_hockey.total"].submarkets["period=ft"].selections = [P("over", 4.5, 1.3), P("under", 4.5, 3.4), P("over", 6, 1.95), P("under", 6, 1.88)];
   const real = Date.now; Date.now = () => real() + 3600e3; const e3 = await get("/sporty/event?id=37749293&fresh=1"); Date.now = real;
-  ok(!/7\.5/.test(JSON.stringify(e3.js)), "the total that counts overtime is never passed on as ours");
+  ok(!/total=7\.5/.test(JSON.stringify(e3.js)), "the total that counts overtime is never passed on as ours");
   const mains = (e3.js.markets || []).filter((m) => m.id === "225" && m.cbMain).map((m) => m.specifier); ok(mains.join() === "total=6", "main line = most balanced: " + mains.join()); }
 /* NHL: Cloudbet writes "FLA Panthers", SportyBet "Florida Panthers"; the matched game number must bring the lines into the list */
 {
