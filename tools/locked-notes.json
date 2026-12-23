@@ -1,0 +1,947 @@
+[
+ {
+  "n": 1,
+  "title": "A booked slip came back with fewer games",
+  "was": "A leg whose line had moved, or whose game number came from Cloudbet, was dropped.",
+  "now": "A leg follows the line of now, a refused leg is tried on the other open lines of the same market, and a game is left out only when SportyBet no longer offers it. The card names every moved line and every game left out.",
+  "file": "shared/slip-book.js",
+  "has": [
+   "function others(g, markets, leg)"
+  ]
+ },
+ {
+  "n": 2,
+  "title": "When its line moves, a Winner & Total pick is treated as a handicap",
+  "now": "A combined pick follows its line in the right direction and with the right text.",
+  "file": "shared/line-watch.js",
+  "has": [
+   "if (n && c.same && !c.same(p, n)) n = Object.assign({}, n, { plays: false });"
+  ]
+ },
+ {
+  "n": 3,
+  "title": "The backtest of the rules judges the meetings differently from the app",
+  "now": "The backtest judges the rule that is really in use.",
+  "file": "tools/settings-core.mjs",
+  "has": [
+   "n > 5 ? Math.ceil(0.6 * n - 1e-9)"
+  ]
+ },
+ {
+  "n": 4,
+  "title": "Any fault while fetching the private brain is reported as \"not open yet\"",
+  "now": "You see at once when the brain cannot be fetched, and why.",
+  "file": "tools/brain-open.mjs",
+  "has": [
+   "The private brain could not be fetched: "
+  ]
+ },
+ {
+  "n": 5,
+  "title": "Who plays tonight is worked out from an old list of games",
+  "now": "The usual line-up always comes from the last ten games that were really played.",
+  "file": "tools/players-job.mjs",
+  "has": [
+   "await readGames(src.ask, L.espn, had,"
+  ]
+ },
+ {
+  "n": 6,
+  "title": "With a full phone storage the app stays on the old version and says the refresh worked",
+  "now": "The new version replaces the old one, also when there is no room for both.",
+  "file": "sw-app.js",
+  "has": [
+   "const old = await c.match(key); await c.delete(key);"
+  ]
+ },
+ {
+  "n": 7,
+  "title": "A first download that stops half way never ends and never asks the second source",
+  "now": "A download that stops ends after a minute, and the second source is tried.",
+  "file": "sw-app.js",
+  "has": [
+   "const body = await timed(res.blob(), 60000);"
+  ]
+ },
+ {
+  "n": 8,
+  "title": "One page without an answer takes games out of the stored seasons for a day",
+  "now": "A missing page changes nothing; its games stay as they were stored.",
+  "file": "tools/season-store.mjs",
+  "has": [
+   "const whole = (sid) =>"
+  ]
+ },
+ {
+  "n": 9,
+  "title": "Past seasons are never looked for again when the source does not answer the first time",
+  "now": "Every competition gets all its seasons, also when the source fails on the first day.",
+  "file": "tools/season-store.mjs",
+  "has": [
+   "found = Object.assign(new Map(), { lost: 0 })"
+  ]
+ },
+ {
+  "n": 10,
+  "title": "One failed read or two writers at once make the server forget your phone and your picks",
+  "now": "The list of phones and picks is written only when nobody else wrote it in between, else it is read again; a failed read never counts as an empty list.",
+  "file": "new-worker.js",
+  "has": [
+   "async function pushChange(env, change) {",
+   "try { st = await pushLoad(env); } catch (_e) { return out({ ok: false, error: \"store_not_readable\" }, 503); }"
+  ]
+ },
+ {
+  "n": 11,
+  "title": "Switching off \"Pick settled\" does not stop the messages from the server",
+  "now": "The switch does what it says, for each phone on its own.",
+  "file": "new-worker.js",
+  "has": [
+   "if (settled && s.off) continue;",
+   "off: body.settled === false"
+  ]
+ },
+ {
+  "n": 12,
+  "title": "An interrupted game is reported as FINAL, and its real result is never sent",
+  "now": "An interrupted game is watched until it really ends, and a game that is not played is called that.",
+  "file": "new-worker.js",
+  "has": [
+   "if (/walkover|forfeit|cancel|abandon|postpon/i.test(name)) return { st: \"off\""
+  ]
+ },
+ {
+  "n": 13,
+  "title": "The switch \"Pick settled\" was not told to the server",
+  "now": "The switch does what it says, for each phone on its own.",
+  "file": "index.html",
+  "has": [
+   "{ sub: sub.toJSON(), settled: !!cfg().settled }",
+   "o[el.getAttribute(\"data-k\")] = el.checked; saveCfg(o); if (el.getAttribute(\"data-k\") === \"settled\" && push.on) ensurePush(true); };"
+  ]
+ },
+ {
+  "n": 14,
+  "title": "The message for a winner pick ends with a 0",
+  "now": "Messages show a line only when the pick has one.",
+  "file": "index.html",
+  "has": [
+   "var ln = Number(p.line); if (p.line != null && p.line !== \"\" && isFinite(ln)"
+  ]
+ },
+ {
+  "n": 15,
+  "title": "The two choices in the notification panel cannot be read",
+  "now": "Both choices can be read.",
+  "file": "index.html",
+  "has": [
+   "<label style=\\\"display:flex;gap:8px;align-items:center;margin:6px 0;color:#fff!important\\\"><input type=\\\"checkbox\\\" data-k="
+  ]
+ },
+ {
+  "n": 16,
+  "title": "\"1 games\" and \"1 wins\" in the headings",
+  "now": "The text is right for one as well.",
+  "file": "index.html",
+  "has": [
+   "shownGames.length + (shownGames.length === 1 ? \" game\" : \" games\")",
+   "(shownGames.length - S.shown) + (shownGames.length - S.shown === 1 ? \" game\" : \" games\") + \" left)",
+   "${s.wins} ${s.wins === 1 ? \"win\" : \"wins\"} • ${s.losses} ${s.losses === 1 ? \"loss\" : \"losses\"}"
+  ]
+ },
+ {
+  "n": 17,
+  "title": "With background notifications on, picks without a Sportradar number settle without any message",
+  "now": "Every settled pick is announced once: by the server when it can watch the game, otherwise by the app while it is open.",
+  "file": "index.html",
+  "has": [
+   "if (!push.on) { seen = null; return; }",
+   "if (!first && !watchItem(p) && seen[k] === \"pending\" && /^(win|loss|push)$/.test(st)) show(\"settled\""
+  ]
+ },
+ {
+  "n": 18,
+  "title": "An unlock that has ended hides the new unlock of another tab and then deletes it",
+  "now": "One PIN entry opens every tab, and a valid unlock is never deleted.",
+  "file": "tools/engine-lock.client.js",
+  "has": [
+   "function newer(used)",
+   "if (newer(used)) return run();"
+  ]
+ },
+ {
+  "n": 19,
+  "title": "The check at the start can undo an unlock, or open an engine that was just locked",
+  "now": "The last thing the owner did is what counts.",
+  "file": "tools/engine-lock.client.js",
+  "has": [
+   "nf(base + \"/lock/v1/check?token=\" + encodeURIComponent(asked)",
+   "if (j.valid === true ? tok() : newer(asked)) hide(); else show(\"\"); return; }"
+  ]
+ },
+ {
+  "n": 20,
+  "title": "A double tap on Unlock uses up two tries",
+  "now": "One tap or two, one try.",
+  "file": "tools/engine-lock.client.js",
+  "has": [
+   "if (busy) return;",
+   ".then(function () { busy = false; });"
+  ]
+ },
+ {
+  "n": 21,
+  "title": "Unlock with an empty field is sent and costs a try",
+  "now": "Only a real PIN counts as a try.",
+  "file": "tools/engine-lock.client.js",
+  "has": [
+   "Enter your PIN first (4 to 8 digits)"
+  ],
+  "gone": [
+   "if (!pin) return;"
+  ]
+ },
+ {
+  "n": 22,
+  "title": "When the lock server cannot check the PIN, the app says the PIN is wrong",
+  "now": "The screen tells the real reason.",
+  "file": "tools/engine-lock.client.js",
+  "has": [
+   "if (j && j.error) { if (er) er.textContent = \"The lock server can't check your PIN right now — try again in a minute\"; return; }"
+  ]
+ },
+ {
+  "n": 23,
+  "title": "A booked slip came back with fewer games",
+  "was": "A leg whose line had moved, or whose game number came from Cloudbet, was dropped or made SportyBet refuse the slip.",
+  "now": "A leg follows the line of now, a refused leg is tried on the other open lines of the same market, and a game is left out only when its line or market is really gone or the engine's own number stands on the other side of the new line. The card names every moved line and every game left out. A game whose SportyBet number is not known is looked up by its teams and start.",
+  "file": "index.html",
+  "has": [
+   "root.SlipBook.others(Object.assign({}, g,",
+   "others: function (v) { return v.others ? v.others() : []; }",
+   "movedHtmlOf(c.moved) + skipHtmlOf(c.out || [])"
+  ]
+ },
+ {
+  "n": 24,
+  "title": "A pick without a saved SportyBet selection was never booked",
+  "was": "The slip skipped such a pick, also when the bookmaker lists the game and the line.",
+  "now": "The selection is looked up in the line list at the moment of booking.",
+  "file": "index.html",
+  "has": [
+   "function ihLinesAt(b, lines)"
+  ]
+ },
+ {
+  "n": 25,
+  "title": "The clock of the results job is not started again when it is lost",
+  "now": "The results job starts itself again within five minutes.",
+  "file": "new-worker.js",
+  "has": [
+   "const set = this.settleCfg && typeof this.settleCfg === \"object\" ? this.settleCfg : SB_SETTLE_DEFAULT, on = !!(rep.enabled && rep.userKey || set.enabled && set.userKey);",
+   "if (on && (next == null || next > at + 600000)) { await this.state.storage.setAlarm(at + 1000); next = at + 1000; }",
+   "return this.json({ ok: true, nextAlarmAt: next, enabled: on });"
+  ],
+  "gone": [
+   "if (rep.enabled && rep.userKey && (next == null || next > at + 600000)) { await this.state.storage.setAlarm(at + 1000); next = at + 1000; }",
+   "return this.json({ ok: true, nextAlarmAt: next, enabled: !!(rep.enabled && rep.userKey) });"
+  ]
+ },
+ {
+  "n": 26,
+  "title": "Finished games wait for their result, and with many open records they never get one",
+  "now": "A finished game gets its result within minutes, however many records are open.",
+  "file": "new-worker.js",
+  "has": [
+   "if (Array.isArray(st.queue) && st.queue.length) { await this.settleFetchStep(st, now0, cfg); st.phase = \"scan\"; }"
+  ]
+ },
+ {
+  "n": 27,
+  "title": "A result you take back returns by itself",
+  "now": "A correction by hand stays, on every phone.",
+  "file": "new-worker.js",
+  "has": [
+   "const opened = (p) => Date.parse(p.manualReopenedAt || \"\") || 0, byHand = (p) => Math.max(Date.parse(p.manualSettledAt || \"\") || 0, opened(p));",
+   "const settledAt = (p) => Math.max(Date.parse(p.settledAt || \"\") || 0, Date.parse(p.manualSettledAt || \"\") || 0);",
+   "return opened(inc) > settledAt(cur) ? inc : cur;"
+  ],
+  "gone": [
+   "const cm = Date.parse(cur.manualSettledAt || \"\") || 0, im = Date.parse(inc.manualSettledAt || \"\") || 0;"
+  ]
+ },
+ {
+  "n": 28,
+  "title": "A new pick can stay invisible on a second phone",
+  "now": "All phones show the same picks after a day list was emptied.",
+  "file": "new-worker.js",
+  "has": [
+   "const prevRev = manifest.chunks[id] && manifest.chunks[id].rev || (orig[b] ? Number(manifest.rev) || 0 : 0);"
+  ],
+  "gone": [
+   "const prevRev = manifest.chunks[id] && manifest.chunks[id].rev || 0;"
+  ]
+ },
+ {
+  "n": 29,
+  "title": "One failed read or two deletions at once make the server forget which learner records were deleted",
+  "now": "What is deleted stays deleted. When the storage does not answer, the phone hears it and tries again.",
+  "file": "new-worker.js",
+  "has": [
+   "async function learnTombsAdd(env, userKey, ids)"
+  ],
+  "gone": [
+   "learnTombsSave"
+  ]
+ },
+ {
+  "n": 30,
+  "title": "A fault answer of Sportradar is stored for 30 minutes and handed out as data",
+  "now": "A fault lasts only as long as it lasts at the source.",
+  "file": "new-worker.js",
+  "has": [
+   "if (_ck && upstream.status === 200 && !/\"event\"\\s*:\\s*\"exception\"/.test(data)) {"
+  ]
+ },
+ {
+  "n": 31,
+  "title": "Old SportyBet lines take the place of Cloudbet's fresh line",
+  "now": "A SportyBet line older than 90 minutes is used only when Cloudbet has none.",
+  "file": "new-worker.js",
+  "has": [
+   "SB_OVER_CB_MS && (e.markets || []).length)"
+  ]
+ },
+ {
+  "n": 32,
+  "title": "Left-over parts in the tracker, the error page and the pick checks",
+  "now": "A smaller page and smaller saves, with only code that works.",
+  "file": "index.html",
+  "gone": [
+   "id=\"engineErrorOverlay\"",
+   "trackerCopyDataJsonBtn",
+   "function renderEngineErrorPage"
+  ]
+ },
+ {
+  "n": 33,
+  "title": "A page that loads slowly is covered by \"FATAL ENGINE CRASH\"",
+  "now": "The crash screen comes only for a real crash.",
+  "file": "index.html",
+  "has": [
+   "function whenLoaded(fn) { if (document.readyState === \"loading\")"
+  ]
+ },
+ {
+  "n": 34,
+  "title": "The comparison of the two lock rules uses results that were not known yet",
+  "now": "The rule that chooses the lock is judged only on what was known at the time.",
+  "file": "index.html",
+  "has": [
+   "var cut = list[i].at - (Number(opts.gameMs) || 0);",
+   "decide(tally(known))"
+  ],
+  "gone": [
+   "decide(tally(dis))"
+  ]
+ },
+ {
+  "n": 35,
+  "title": "A game that is moved keeps its old start time in Auto Parlay",
+  "now": "A moved game is judged by its real start.",
+  "file": "index.html",
+  "has": [
+   "if (f.eventDate) S.games[key].eventDate = f.eventDate;"
+  ]
+ },
+ {
+  "n": 36,
+  "title": "Parts of Auto Parlay that nothing uses",
+  "now": "Less code to look through.",
+  "file": "index.html",
+  "gone": [
+   "apParlayWrap",
+   "function renderParlay",
+   "cal.relaxed"
+  ]
+ },
+ {
+  "n": 37,
+  "title": "A saved item that is deleted right at the start comes back",
+  "now": "Deleted stays deleted, and the protection against lost storage still works.",
+  "file": "index.html",
+  "has": [
+   "if (cur == null && early[k] && !hasOwn.call(overflow, k)) return;"
+  ]
+ },
+ {
+  "n": 38,
+  "title": "Learner runs saved in the spare storage are never taken over",
+  "now": "No learner run is lost when the phone's storage fails for a moment.",
+  "file": "index.html",
+  "has": [
+   "const key = \"IH_AUTONOMOUS_LEARNER_FALLBACK_BATCHES\", left = JSON.parse(localStorage.getItem(key) || \"[]\");",
+   "if (Array.isArray(left) && left.length) Promise.all(left.filter(b => b && b.id && !g_ihAL.batches.some(x => x.id === b.id)).map(b => {",
+   "if (done.every(x => x !== false)) localStorage.removeItem(key);"
+  ]
+ },
+ {
+  "n": 39,
+  "title": "The search for good and bad spots gives Team B the wrong place",
+  "now": "Each spot is counted under the right place and with all its games.",
+  "file": "index.html",
+  "has": [
+   "if (!/team_[ab]$/.test(mk)) return \"all venues\";",
+   "const atHome = /team_a$/.test(mk) ? ra === \"home\" : ra === \"away\";",
+   "return ra === \"home\" || ra === \"away\" ? atHome ? \"home-venue\" : \"away-venue\" : \"\";"
+  ],
+  "gone": [
+   "return ra === \"home\" ? \"home-venue\" : ra === \"away\" ? \"away-venue\" : \"\";",
+   "const venueOf = (side, roleA) => {"
+  ]
+ },
+ {
+  "n": 40,
+  "title": "The studies on rest days and on quick or slow starts can never find anything",
+  "now": "The learner can see whether tired teams or slow starters matter.",
+  "file": "index.html",
+  "has": [
+   "const tend = tendOf(m, side, mk);",
+   "const tendOf = (row, side, mk) => {",
+   "const sr = sideRest(m, side, mk);"
+  ],
+  "gone": [
+   "const tend = tendOf(m, side);",
+   "const tendOf = (m, side) => {",
+   "const sr = sideRest(m, side);"
+  ]
+ },
+ {
+  "n": 41,
+  "title": "Saved details of old days are never removed from the phone",
+  "now": "The phone keeps only what the open picks need.",
+  "file": "index.html",
+  "has": [
+   "Object.keys(cacheRec.days).forEach(d => {",
+   "if (days.indexOf(d) >= 0) return;"
+  ]
+ },
+ {
+  "n": 42,
+  "title": "The live scores stop moving after a full refresh of the tracker",
+  "now": "The live scores keep moving as long as the tracker is open.",
+  "file": "index.html",
+  "has": [
+   "if (!_liveClockPollTimer) scheduleLiveClockPoll();"
+  ]
+ },
+ {
+  "n": 43,
+  "title": "A result you take back returns by itself",
+  "now": "A correction by hand stays, on every phone.",
+  "file": "index.html",
+  "has": [
+   "if (slotKey && settledArchivedKeys.has(slotKey) && !takenBack(pick)) return;",
+   "if (slotKey) settledArchivedKeys.set(slotKey, pick);"
+  ],
+  "gone": [
+   "if (slotKey && settledArchivedKeys.has(slotKey)) return;",
+   "if (slotKey) settledArchivedKeys.add(slotKey);"
+  ]
+ },
+ {
+  "n": 44,
+  "title": "A red MID: PENDING stands beside every pick you settle by hand",
+  "now": "A warning appears only when two results really differ.",
+  "file": "index.html",
+  "has": [
+   "if ([ \"win\", \"loss\", \"push\" ].includes(p.engineResultStatus) && p.engineResultStatus !== status) {"
+  ],
+  "gone": [
+   "if (p.engineResultStatus && p.engineResultStatus !== status) {"
+  ]
+ },
+ {
+  "n": 45,
+  "title": "The pick list can show HOME for a winner pick on the away team",
+  "now": "The right side for every pair of names.",
+  "file": "index.html",
+  "has": [
+   "const saved = String(p && p.side || \"\").toLowerCase();",
+   "if (saved === \"home\" || saved === \"away\") return saved.toUpperCase();"
+  ]
+ },
+ {
+  "n": 46,
+  "title": "The log panel says things that are not true",
+  "now": "The panel says what happened.",
+  "file": "index.html",
+  "has": [
+   "if (!ok) log(\"WARN\", \"AFDB\", \"Clipboard blocked — log not copied\");",
+   "if (btnEl && !btnEl.isConnected) btnEl = [ ...document.querySelectorAll(\"#afdbPanel button\") ].find(b => (b.getAttribute(\"onclick\") || \"\").includes(\"AFDB.copy\")) || btnEl;"
+  ]
+ },
+ {
+  "n": 47,
+  "title": "Cancel while settling by hand still changes the closing line",
+  "now": "Cancel means that nothing is changed.",
+  "file": "index.html",
+  "has": [
+   "const _livePick = findTrackedPickBySignature(signature) || pick;",
+   "_livePick.actualScore = score;",
+   "if (_newClosing) Object.assign(_livePick, _newClosing);"
+  ],
+  "gone": [
+   "pick.actualScore = score;",
+   "if (Number.isFinite(_lp) && typeof computeClv === \"function\") {",
+   "pick.clv = computeClv(_s, _lp, _cl);"
+  ]
+ },
+ {
+  "n": 48,
+  "title": "The window for settling by hand refuses a value without saying why",
+  "now": "The window says what it needs.",
+  "file": "index.html",
+  "has": [
+   "const result = rawResult.trim().toLowerCase();",
+   "if (titleEl) titleEl.textContent = \"\\u201c\" + inputEl.value.trim() + \"\\u201d cannot be used. Enter \" + manualSettlePlaceholder(pick);",
+   "if (titleEl) titleEl.textContent = \"Enter a whole number for both teams\";"
+  ],
+  "gone": [
+   "const result = rawResult.toLowerCase();"
+  ]
+ },
+ {
+  "n": 49,
+  "title": "The copy buttons can stay on the green tick",
+  "now": "The button always returns to normal.",
+  "file": "index.html",
+  "has": [
+   "inputsCopyBtn.textContent = \"🗒️\";"
+  ],
+  "gone": [
+   "inputsCopyBtn.textContent = orig;",
+   "const orig = inputsCopyBtn.textContent;",
+   "const orig = btn.textContent;"
+  ]
+ },
+ {
+  "n": 50,
+  "title": "The threshold study subtracts a multiplier that is never used for a pick",
+  "now": "Every tested limit is compared with the threshold the pick really had.",
+  "file": "index.html",
+  "has": [
+   "const thresholdAddon = baseThreshold != null && thresholdUsed != null ? thresholdUsed - baseThreshold * multiplier : 0;",
+   "const multiplier = 1; /* the threshold served to a pick is never multiplied (see getLeagueEdgePointThreshold below) */"
+  ],
+  "gone": [
+   "const multiplier = ihALActiveMultiplier(ihALBucket(mk) || \"ft\");"
+  ]
+ },
+ {
+  "n": 51,
+  "title": "Automatic training stops after old records are deleted",
+  "now": "After any clean-up the learner trains again with the next 12 new results.",
+  "file": "index.html",
+  "has": [
+   "if (g_ihAL.lastTrainingSettledKeys > uniqueKeys.size) g_ihAL.lastTrainingSettledKeys = uniqueKeys.size;"
+  ]
+ },
+ {
+  "n": 52,
+  "title": "Learning pages and reports say that learned settings are live, but they are not",
+  "now": "Every page says the same about learned settings, and it is true.",
+  "file": "index.html",
+  "has": [
+   "body += '<div class=\"muted\" style=\"margin:10px 0 4px\"><b>3 · What it has learned (research, not used by live picks)</b></div>';",
+   "g_ihAL.lastNotice = \"Research: proven \" + p.bucket + \" threshold multiplier \" + p.currentMultiplier.toFixed(2) + \" → \" + p.candidateMultiplier.toFixed(2) + \". Live picks are unchanged.\";"
+  ],
+  "gone": [
+   "body += '<div class=\"muted\" style=\"margin:10px 0 4px\"><b>3 · What it has learned and is applying right now</b></div>';",
+   "g_ihAL.lastNotice = \"GUARD auto-applied proven \" + p.bucket + \" threshold multiplier \" + p.currentMultiplier.toFixed(2) + \" → \" + p.candidateMultiplier.toFixed(2) + \". Forward canary started.\";"
+  ]
+ },
+ {
+  "n": 53,
+  "title": "A conflict about the home team is forgotten and the wrong game stays stored",
+  "now": "A doubtful game stays marked as doubtful, or stays out.",
+  "file": "index.html",
+  "has": [
+   "if (ev.roleA && roleFromBatch && ev.roleA !== roleFromBatch) { ev.roleA = \"\"; ev.roleConflict = true; } else if (!ev.roleA && !ev.roleConflict) ev.roleA = roleFromBatch || \"\";"
+  ],
+  "gone": [
+   "if(ev.roleA&&roleFromBatch&&ev.roleA!==roleFromBatch) ev.roleA=\"\"; else if(!ev.roleA) ev.roleA=roleFromBatch||\"\";"
+  ]
+ },
+ {
+  "n": 54,
+  "title": "The data quality page explains a badge that no pick has",
+  "now": "Every new pick gets its badge from the number of recent games and from the games between the two teams. It stands next to the grade in the pick list.",
+  "file": "index.html",
+  "has": [
+   "dataQuality: quality,",
+   "window.ihDqChipHtml(p) : \"\"}</td>"
+  ]
+ },
+ {
+  "n": 55,
+  "title": "The notification texts promise more and less than the app does",
+  "now": "The page says which alerts come by themselves and which do not.",
+  "file": "index.html",
+  "has": [
+   "h += '<p class=\"el-p\"><small>With the app closed, only settled picks can reach you, and only when background notifications are on (the bell on the debug page). Line and pause alerts arrive while the app is open.</small></p></div>';",
+   "h += '<div class=\"el-card\"><div class=\"el-k\">Notifications</div><p class=\"el-p\">Status: <b>' + (perm === \"granted\" ? \"on\" : perm === \"denied\" ? \"blocked in iPhone settings\" : perm === \"unsupported\" ? \"not supported here\" : \"off\") + \"</b>. You get alerts when a pick settles, a line has moved against you when you press Check lines now, or a market is paused or reopened.</p>\";"
+  ],
+  "gone": [
+   "h += '<p class=\"el-p\"><small>Honest limit: alerts arrive while the app is open or just minutes after you leave it. iPhone freezes web apps shortly after you close them, so alerts with the app fully closed need a push server, which this page cannot provide by itself.</small></p></div>';",
+   "h += '<div class=\"el-card\"><div class=\"el-k\">Notifications</div><p class=\"el-p\">Status: <b>' + (perm === \"granted\" ? \"on\" : perm === \"denied\" ? \"blocked in iPhone settings\" : perm === \"unsupported\" ? \"not supported here\" : \"off\") + '</b>. You get alerts when a pick settles, a line moves against you, or a market is paused or reopened.</p>';"
+  ]
+ },
+ {
+  "n": 56,
+  "title": "Three functions of the evidence engine have no user, and one gives a wrong reason",
+  "now": "The report holds only what is shown or used.",
+  "file": "index.html",
+  "gone": [
+   "o.forensics = (o.forensics || []).slice(0, 15);",
+   "forensics: forensicSample,",
+   "var forensicSample = rows.filter(function (r) { return r.settled && r.decision !== \"NO PLAY\"; })"
+  ]
+ },
+ {
+  "n": 57,
+  "title": "A restore puts older results from the backup over newer results on the phone",
+  "now": "A restore only adds what is missing and never makes a saved result worse.",
+  "file": "index.html",
+  "has": [
+   "mergeStores([parse(data.big[k]), parse(getBig(k))])"
+  ]
+ },
+ {
+  "n": 58,
+  "title": "The backup file can hold the old cloud key",
+  "now": "A backup file opens nothing, as the comment promises.",
+  "file": "index.html",
+  "has": [
+   "BB_LOCK_TOKEN|BB_CLOUD_TOKEN|IH_LOCK_TOKEN|IH_CLOUD_TOKEN)/"
+  ]
+ },
+ {
+  "n": 59,
+  "title": "A restore can leave the learner with a broken storage for ever",
+  "now": "A restore can never damage the learner's storage.",
+  "file": "index.html",
+  "has": [
+   "rq.onupgradeneeded = function () { rq.transaction.abort(); };"
+  ]
+ },
+ {
+  "n": 60,
+  "title": "The reminder to make a backup can never appear",
+  "now": "The code shows what the app really does. The date of the last backup stays visible in the storage panel.",
+  "file": "index.html",
+  "gone": [
+   "hideBanner"
+  ]
+ },
+ {
+  "n": 61,
+  "title": "The Auto Parlay settings from a backup are gone after the reload",
+  "now": "The settings come back with the backup.",
+  "file": "index.html",
+  "has": [
+   "if (k === \"IH_AUTOPARLAY_V1\") o.savedAt = now();"
+  ]
+ },
+ {
+  "n": 62,
+  "title": "Choosing the same backup file a second time does nothing",
+  "now": "A retry is a retry.",
+  "file": "index.html",
+  "has": [
+   "if (window.ihALImportFile) window.ihALImportFile({ files: [f], value: \"\" }); return; }",
+   "try { input.value = \"\"; } catch (_e) {}"
+  ]
+ },
+ {
+  "n": 63,
+  "title": "A backup without learner runs drops the learner's settings without a word",
+  "now": "A full backup is restored in full.",
+  "file": "index.html",
+  "has": [
+   "if ((nLed || Object.keys(data.ledger && data.ledger.learner || {}).length) && window.ihALImportFile) {",
+   "batches: data.ledger.batches || [], learner",
+   "p = Promise.resolve(window.ihALImportFile({ files: [blob], value: \"\" }));"
+  ]
+ },
+ {
+  "n": 64,
+  "title": "\"IndexedDB open failed\" stays on the screen after the storage works again",
+  "now": "The panel shows the present state.",
+  "file": "index.html",
+  "has": [
+   "st.idbOk = true; if (st.error === \"IndexedDB open failed\") st.error = \"\"; fin(d); };"
+  ]
+ },
+ {
+  "n": 65,
+  "title": "A game that goes to overtime leaves the live list for about a minute",
+  "now": "Overtime is shown without a gap.",
+  "file": "index.html",
+  "has": [
+   "const _sameClock = !!_existingLive",
+   "existing.clock === newClock && Date.now()"
+  ]
+ },
+ {
+  "n": 66,
+  "title": "A pick set back to open is thrown out by the old result in the archive",
+  "now": "Both lists know when a pick was set back; the later step wins.",
+  "file": "index.html",
+  "has": [
+   "const s = settledArchivedKeys.get(makeTrackerActiveMergeKey(p)), at = isTrackedPickSettled(p) ? 0 : safeParseDate(p.manualReopenedAt) || 0;",
+   "!settledArchivedKeys.has(makeTrackerActiveMergeKey(p)) || takenBack(p))"
+  ]
+ },
+ {
+  "n": 67,
+  "title": "One failed read of the storage counts as no picks and the saved picks are overwritten",
+  "now": "A slow storage can no longer erase picks.",
+  "file": "index.html",
+  "has": [
+   "g_trackerReadUnsure = _readFailed;",
+   "if (g_trackerReadUnsure) {"
+  ]
+ },
+ {
+  "n": 68,
+  "title": "Picks saved while the phone's storage is down disappear when it works again",
+  "now": "A pick saved during a storage failure is still there afterwards.",
+  "file": "index.html",
+  "has": [
+   "candidates.push({ key: k + \"#ls\", state: kept })"
+  ]
+ },
+ {
+  "n": 69,
+  "title": "Deleted picks can come back because the list of deletions is not saved",
+  "now": "Deleted stays deleted.",
+  "file": "index.html",
+  "has": [
+   "(best.key !== canonicalKey || _trackerMerged || candidates.length > 1)) {"
+  ]
+ },
+ {
+  "n": 70,
+  "title": "A cut-down emergency copy is reported as a full save",
+  "now": "The page says so when it could not keep everything.",
+  "file": "index.html",
+  "has": [
+   "if (writeResult !== payload) throw new Error(\"Only a reduced copy could be stored.\");"
+  ]
+ },
+ {
+  "n": 71,
+  "title": "When saving on the phone fails, the upload to the server is left out too",
+  "now": "When the phone cannot save, the server still gets the pick.",
+  "file": "index.html",
+  "has": [
+   "if (localErr) throw localErr;"
+  ]
+ },
+ {
+  "n": 72,
+  "title": "The error button stays hidden after a load that failed",
+  "now": "A failed load says why.",
+  "file": "index.html",
+  "has": [
+   "if (!/UNHANDLED PROMISE REJECTION|crashed:/.test(String(line"
+  ]
+ },
+ {
+  "n": 73,
+  "title": "A score you correct by hand leaves the old score in the pick",
+  "now": "After a correction every part uses the same score.",
+  "file": "index.html",
+  "has": [
+   "const _pair = /^(\\d+)\\s*[-–:]\\s*(\\d+)$/.exec(extraScore)"
+  ]
+ },
+ {
+  "n": 74,
+  "title": "The window for a first-period pick asks for the final score",
+  "now": "It asks for the first-period score.",
+  "file": "index.html",
+  "has": [
+   "\" — Regulation score (60 min)\" : /^p1$/i.test(String(pick.marketKey || \"\")) ? \" — First-period score\" : \" — Enter final score\")"
+  ]
+ },
+ {
+  "n": 75,
+  "title": "The studies on rest days and on quick or slow starts can never find anything",
+  "now": "The learner can see whether tired teams or slow starters matter.",
+  "file": "index.html",
+  "has": [
+   "const features = Object.assign({}, ihRestAndStart());",
+   "  /* The rest days of both teams, and whether a team scores more of its goals early or late: the studies in the Edge Lab read these. */"
+  ]
+ },
+ {
+  "n": 76,
+  "title": "Recovering games overwrites games saved while it runs",
+  "now": "The recovery can run at any time without costing a stored game.",
+  "file": "index.html",
+  "has": [
+   "const writeOwnFacts=async()=>{"
+  ]
+ },
+ {
+  "n": 77,
+  "title": "Three functions of the evidence engine have no user, and one gives a wrong reason",
+  "now": "The report holds only what is shown or used.",
+  "file": "index.html",
+  "gone": [
+   "forensics: forensics"
+  ]
+ },
+ {
+  "n": 78,
+  "title": "Names and steps that nothing uses, left over from an older page",
+  "now": "They are gone.",
+  "file": "index.html",
+  "gone": [
+   "syncAllH2HCheckboxes",
+   "updateCardExtraLabels",
+   "_lastCardFixtureKey",
+   "activeInfoKey",
+   "isTimestamplessSettled"
+  ]
+ },
+ {
+  "n": 79,
+  "title": "The old cloud backup and the remote learner have no server",
+  "now": "The old cloud copy is gone. The learner records are kept by the worker, and Export full brain makes files of them.",
+  "file": "index.html",
+  "has": [
+   "setTimeout(function () { ihALInit().then(ihALInternAll).catch(function () {}); }, 20000);"
+  ],
+  "gone": [
+   "ihCloud",
+   "CLD.url"
+  ]
+ },
+ {
+  "n": 80,
+  "title": "A margin lab that has no model behind it",
+  "now": "The empty lab, its timer, its two boxes on the Learning page and its rules in the export are gone.",
+  "file": "index.html",
+  "gone": [
+   "ihALRunMarginGateLab",
+   "marginGateLab",
+   "ihALMarginGateOverrideFor"
+  ]
+ },
+ {
+  "n": 81,
+  "title": "The log window keeps the title of the page before it",
+  "now": "Every page has its own title.",
+  "file": "index.html",
+  "has": [
+   "else if (isTrackerDebugView()) titleEl.textContent = \"System Logs\";"
+  ]
+ },
+ {
+  "n": 82,
+  "title": "Clear on the main page also empties a box of Auto Parlay",
+  "now": "Clear touches only the match on the main page.",
+  "file": "index.html",
+  "has": [
+   "document.querySelectorAll(\".wrapper input\").forEach((i) => {"
+  ]
+ },
+ {
+  "n": 83,
+  "title": "Select all shown throws away the leagues that are not shown",
+  "now": "The button only adds.",
+  "file": "index.html",
+  "has": [
+   "leagues chosen before stay chosen, also when the search hides them"
+  ]
+ },
+ {
+  "n": 84,
+  "title": "The same game counts twice when its start time moves",
+  "now": "One game is one row, also when its start moves.",
+  "file": "index.html",
+  "has": [
+   "const eventKey=[league,competitionKey,eventId].join(\"|\");",
+   "if(!reversed&&(histNorm(ev.teamA)!==nA||histNorm(ev.teamB)!==nB)){",
+   "ev.captures++; if(kickoff>ev.eventDateMs) ev.eventDateMs=kickoff; if(ev.source",
+   "cp.renames.push([k,nk]);"
+  ]
+ },
+ {
+  "n": 85,
+  "title": "A short team name is taken for another team",
+  "now": "A team without stored games has no form, instead of the form of another team.",
+  "file": "index.html",
+  "has": [
+   "CI.list.forEach((c) => { if (otherClub(tset, c.toks)) return; let inter = 0;"
+  ]
+ },
+ {
+  "n": 86,
+  "title": "The message says that a market recovered although it only gets a new trial",
+  "now": "You see whether a market has really recovered.",
+  "file": "index.html",
+  "has": [
+   "prev[k] + (map.get(k) && map.get(k).note === \"recovered\" ? \" recovered and is back in play.\" : \" is back in play on trial. It has not shown a recovery yet.\")"
+  ]
+ },
+ {
+  "n": 87,
+  "title": "The name of the folded ledger section promises tools that are not in it",
+  "now": "It says what is in it: the results, the history and the export.",
+  "file": "index.html",
+  "has": [
+   "Full learning ledger (results, history and export)</summary>"
+  ],
+  "gone": [
+   "Legacy ledger controls"
+  ]
+ },
+ {
+  "n": 88,
+  "title": "Code that nothing uses any more is still in the engine",
+  "now": "Functions and values that nothing calls are gone.",
+  "file": "index.html",
+  "gone": [
+   "function ihBookmakerStatus",
+   "function ihIsAutoLeague",
+   "function ihMarketStatus",
+   "const MARKET_SEMANTICS",
+   "function ihTeamMemoryEnabled",
+   "function ihTmNum",
+   "function ihSportyParseHandicapSpecifier",
+   "const LEARN_META_MAX_BYTES"
+  ]
+ },
+ {
+  "n": 89,
+  "title": "The menu of the backtest leaves out one choice and promises too much for another",
+  "now": "The menu names every choice and what daily really does.",
+  "file": ".github/workflows/backtest.yml",
+  "has": [
+   ", own (the engine's own games at the real lines), players (who plays tonight, from the box scores) or daily (fill, replay, own, rate, players and room)\""
+  ]
+ },
+ {
+  "n": 90,
+  "title": "The Learning page says that no games were recovered although they are there",
+  "now": "The count is made at the end of every recovery, also of a short one.",
+  "file": "index.html",
+  "has": [
+   "cp.verifiedEvents=Object.keys(cp.events).length;cp.recoveredGames="
+  ]
+ }
+]
