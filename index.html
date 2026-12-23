@@ -15418,7 +15418,8 @@ function renderTrackedPicks() {
     const cur = _phLive.get(k);
     if (!cur || (!_phPending(cur) && _phPending(p))) _phLive.set(k, p);
   });
-  const _phPendingRows = [..._phLive.values()];
+  /* Design (owner's order of 23 Dec 2026): a pick that turned to NO PLAY leaves the table at once. It stays saved until its game starts, so it is back when its line is playable again. */
+  const _phPendingRows = [..._phLive.values()].filter((p) => p.nowOff !== true);
    
   const visiblePicks = [
     ..._phPendingRows,
@@ -34401,7 +34402,7 @@ html.v4-flow #v4TopStrip{display:block}
   function rows() {
     var pool = typeof getCanonicalTrackedPicksPool === "function" ? getCanonicalTrackedPicksPool() : [];
     return pool.filter(function (p) {
-      return p && (typeof isRetainedMarketKey !== "function" || isRetainedMarketKey(p.marketKey)) && !/^\s*(NO PLAY|NAN)?\s*$/i.test(String(p.predictionText || p.pick || ""));
+      return p && p.nowOff !== true && (typeof isRetainedMarketKey !== "function" || isRetainedMarketKey(p.marketKey)) && !/^\s*(NO PLAY|NAN)?\s*$/i.test(String(p.predictionText || p.pick || ""));
     }).map(function (p) {
       var home = p.homeTeam && p.homeTeam !== "—" ? p.homeTeam : "A", away = p.awayTeam && p.awayTeam !== "—" ? p.awayTeam : "B";
       var st = String(p.resultStatus || "pending").toLowerCase();
