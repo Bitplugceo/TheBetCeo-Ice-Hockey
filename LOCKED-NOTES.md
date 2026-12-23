@@ -376,3 +376,8 @@ Where: `index.html`
 Before: The message had room for a few words only, stood beside the buttons and said complete without telling what came out.  
 Now: The message stands in plain sight below the header for six seconds and tells the result: how many picks were settled and how many finished games still wait for a score, or that there is no internet.  
 Where: `index.html`
+
+**#93 After a fix, games keep the prediction made before it**  
+Before: A saved prediction stood until its line moved or time ran out, so a game could still show a pick of the old engine.  
+Now: Every game still to start whose prediction is older than the last fix is predicted once more, with fresh numbers. The rule is closed; only the time FIXED_AT_MS is set anew after a later fix that changes predictions.  
+Where: `tools/again.mjs`

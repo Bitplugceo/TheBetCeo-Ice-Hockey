@@ -968,5 +968,15 @@
    ".tracker-head,\n.tracker-head.v4-stick {\n  z-index: 21 !important;",
    "setStatus(raidResult(report.settledThisPass, "
   ]
+ },
+ {
+  "n": 93,
+  "title": "After a fix, games keep the prediction made before it",
+  "was": "A saved prediction stood until its line moved or time ran out, so a game could still show a pick of the old engine.",
+  "now": "Every game still to start whose prediction is older than the last fix is predicted once more, with fresh numbers. The rule is closed; only the time FIXED_AT_MS is set anew after a later fix that changes predictions.",
+  "file": "tools/again.mjs",
+  "has": [
+   "if (at < fixedAt && now >= fixedAt) return \"engine fixed\";"
+  ]
  }
 ]

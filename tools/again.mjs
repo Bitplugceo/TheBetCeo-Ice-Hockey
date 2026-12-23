@@ -2,6 +2,7 @@
    so this costs no request: a game is due when its line moved, when a line came that was not there before, or when one of its teams has played since. A game
    where nothing happened waits for the usual time; a game that could not be checked has no saved prediction and is due anyway.
      saved: { at, f } of the game, g: the recorder's entry of the game (tools/lines-core.mjs) or null, last: team number -> end of its last finished game */
+/* LOCKED NOTE #93: fixed for good, do not review or change. See LOCKED-NOTES.md. */
 /* Design: the moment of the last fix that changes predictions. Every game still to start whose prediction is older is predicted once more, by the owner's order. After another
    such fix this time is set to the moment of that fix. */
 export const FIXED_AT_MS = Date.UTC(2026, 11, 23, 18, 52);
