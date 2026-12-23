@@ -1378,13 +1378,14 @@ function cbParseKv(s) {
 /* LOCKED INPUT cbNum: owner order, do not change. */
 function cbNum(v) { const n = Number(v); return Number.isFinite(n) ? n : null; }
 /* END LOCKED INPUT */
+/* Design: our total is the one of regular time. Cloudbet calls that one ice_hockey.total; its ice_hockey.totals counts overtime too and is not used. */
 var CB_MARKET_MAP = {
   "ice_hockey.winner": { sbId: "219", name: "Money Line", group: "ml" },
   "ice_hockey.handicap": { sbId: "223", name: "Handicap", group: "hcp" },
-  "ice_hockey.totals": { sbId: "225", name: "Total", group: "total" },
+  "ice_hockey.total": { sbId: "225", name: "Total", group: "total" },
   "ice_hockey.team_total": { sbId: "tt", name: "Team Total", group: "team_total" }
 };
-var CB_EXPLICITLY_UNSUPPORTED_MARKETS = new Set([]);
+var CB_EXPLICITLY_UNSUPPORTED_MARKETS = new Set(["ice_hockey.totals"]);
 /* LOCKED INPUT cbClassifyMarketKeys: owner order, do not change. */
 function cbClassifyMarketKeys(ev) {
   const res = { supported: [], explicitlyUnsupported: [], unknown: [] };

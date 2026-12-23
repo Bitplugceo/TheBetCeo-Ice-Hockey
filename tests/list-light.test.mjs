@@ -8,8 +8,8 @@ const B = { get: async (k) => store.has(k) ? { text: async () => store.get(k), c
 const start = Date.now() + 4 * 3600e3, uts = Math.floor(start / 1000);
 store.set("ih-sb-snapshot/v1/index.json", JSON.stringify({ at: Date.now() - 60e3, n: 0, pages: 1, nPages: 3, partial: true, totalNum: 200 }));
 store.set("ih-sb-snapshot/v1/snap.json", JSON.stringify({ events: [] }));
-const sel = (o) => ({ outcome: o, params: "total=5.5", price: 1.9, status: "SELECTION_ENABLED" });
-const ev = (id, h, a) => ({ id, home: { name: h }, away: { name: a }, status: "TRADING", cutoffTime: new Date(start).toISOString(), startTime: new Date(start).toISOString(), markets: { "ice_hockey.totals": { submarkets: { "period=ft": { selections: [sel("over"), sel("under")] } } } } });
+const sel = (o, t = 5.5) => ({ outcome: o, params: "total=" + t, price: 1.9, status: "SELECTION_ENABLED" });
+const ev = (id, h, a) => ({ id, home: { name: h }, away: { name: a }, status: "TRADING", cutoffTime: new Date(start).toISOString(), startTime: new Date(start).toISOString(), markets: { "ice_hockey.totals": { submarkets: { "period=ot&period=ft": { selections: [sel("over", 7.5), sel("under", 7.5)] } } }, "ice_hockey.total": { submarkets: { "period=ft": { selections: [sel("over"), sel("under")] } } } } });
 const games = [ev(37749293, "Manitoba Moose", "Rockford IceHogs"), ev(37700001, "Nowhere Kings", "Lost Bears")];
 const sr = [], cb = [];
 const env = { BRAIN_BUCKET: B, CLOUDBET_API_KEY: "test" };
@@ -50,8 +50,9 @@ ok(e2.js.events && e2.js.events["sr:match:72734420"] && (e2.js.missing || []).le
   ok(!/"odds"|"price"/.test(JSON.stringify([a.js, b.js, l1.js])), "no price in any answer"); }
 /* the main line is the most balanced open pair, not simply the first */
 { const P = (o, t, p) => ({ outcome: o, params: "total=" + t, price: p, status: "SELECTION_ENABLED" });
-  games[0].markets["ice_hockey.totals"].submarkets["period=ft"].selections = [P("over", 4.5, 1.3), P("under", 4.5, 3.4), P("over", 6, 1.95), P("under", 6, 1.88)];
+  games[0].markets["ice_hockey.total"].submarkets["period=ft"].selections = [P("over", 4.5, 1.3), P("under", 4.5, 3.4), P("over", 6, 1.95), P("under", 6, 1.88)];
   const real = Date.now; Date.now = () => real() + 3600e3; const e3 = await get("/sporty/event?id=37749293&fresh=1"); Date.now = real;
+  ok(!/7\.5/.test(JSON.stringify(e3.js)), "the total that counts overtime is never passed on as ours");
   const mains = (e3.js.markets || []).filter((m) => m.id === "225" && m.cbMain).map((m) => m.specifier); ok(mains.join() === "total=6", "main line = most balanced: " + mains.join()); }
 /* NHL: Cloudbet writes "FLA Panthers", SportyBet "Florida Panthers"; the matched game number must bring the lines into the list */
 {
