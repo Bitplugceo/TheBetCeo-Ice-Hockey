@@ -371,3 +371,8 @@ Where: `index.html`
 Before: After a failed upload the page tried again some seconds later with the copy of the first try, also when newer results had been saved in between.  
 Now: The second try goes through the normal save and always sends what is on the page at that moment.  
 Where: `index.html`
+
+**#92 The siren (Military Raid) seems to do nothing**  
+Before: The message had room for a few words only, stood beside the buttons and said complete without telling what came out.  
+Now: The message stands in plain sight below the header for six seconds and tells the result: how many picks were settled and how many finished games still wait for a score, or that there is no internet.  
+Where: `index.html`
