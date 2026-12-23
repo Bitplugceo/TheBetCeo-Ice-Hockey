@@ -1553,7 +1553,7 @@ function ihSetStrictQualificationMode(control, mode, persist) {
     control.textContent = mode === "normal" ? "Normal" : mode === "strong" ? "Strong" : "Hard";
     control.setAttribute("aria-pressed", mode === "hard" ? "false" : "true");
     control.setAttribute("aria-label", mode === "normal" ? "Normal prediction mode. Tap to switch to Hard mode with strict same-market H2H qualification." : mode === "strong" ? "Strong prediction mode: Hard rules plus only Grade A picks. Tap to switch to Normal." : "Hard prediction mode with strict same-market H2H qualification. Tap to switch to Strong.");
-    control.title = mode === "normal" ? "Normal: standard predictions; the same-market H2H verdict is recorded but never vetoes. Tap to switch to Hard." : mode === "strong" ? "Strong: Hard rules plus only Grade A picks are played. Tap to switch to Normal." : "Hard: enforce the same-market H2H qualification rule; recent-form percentages never veto a prediction. Tap to switch to Strong.";
+    control.title = mode === "normal" ? "Normal: standard predictions; the same-market H2H verdict is recorded but never vetoes. Tap to switch to Hard." : mode === "strong" ? "Strong: Hard rules plus only Grade A picks are played. Tap to switch to Normal." : "Hard: enforce the same-market H2H qualification rule for totals (handicap and winner only show it); recent-form percentages never veto a prediction. Tap to switch to Strong.";
   }
   if (persist) { try { localStorage.setItem(IH_PRED_MODE_KEY, mode); } catch (_modeWriteError) {} }
 }
@@ -1582,11 +1582,14 @@ function ih710AttachSkippedVerdict(p, mk, evaluate) {
     var h2h = typeof evaluate === "function" ? evaluate() : null;
     if (!h2h || (h2h.status !== "PASS" && h2h.status !== "FAIL" && h2h.status !== "UNAVAILABLE")) { ih710MarkStrictQualificationSkipped(p, mk); return; }
     p.formWindowDiagnostics = p.formWindowDiagnostics || { market: mk, status: "NOT_APPLIED", requiredHits: null, horizons: [5], gateApplied: false, reason: "RECENT_FORM_IS_NOT_A_PICK_GATE" };
-    p.sevenTen = { ok: true, status: h2h.status, skipped: false, vetoRemoved: true, hardVetoWouldApply: h2h.status === "FAIL",
-      rule: "STANDARD_PROJECTION_WITH_H2H_VERDICT", code: h2h.status === "FAIL" ? "H2H_WOULD_VETO_IN_HARD_MODE" : "OPTIONAL_H2H_VETO_DISABLED",
-      detail: "Optional strict same-market H2H qualification is disabled. The H2H verdict is recorded so Hard mode can hide this pick instantly without re-predicting; recent-form percentages remain informational only.", market: mk, h2h: h2h };
+    p.sevenTen = { ok: true, status: h2h.status, skipped: false, vetoRemoved: true, hardVetoWouldApply: h2h.status === "FAIL" && ihH2HDecides(mk),
+      rule: "STANDARD_PROJECTION_WITH_H2H_VERDICT", code: h2h.status === "FAIL" && ihH2HDecides(mk) ? "H2H_WOULD_VETO_IN_HARD_MODE" : "OPTIONAL_H2H_VETO_DISABLED",
+      detail: !ihH2HDecides(mk) ? "Handicap and winner: the meetings are only shown, they never stop a pick. On past games the rule helped totals only." : "Optional strict same-market H2H qualification is disabled. The H2H verdict is recorded so Hard mode can hide this pick instantly without re-predicting; recent-form percentages remain informational only.", market: mk, h2h: h2h };
   } catch (_skipVerdictErr) { ih710MarkStrictQualificationSkipped(p, mk); }
 }
+/* Design: The rule on the meetings (3 of 5) decides in totals only. In basketball and football it made no handicap better on past bookmaker lines, so there it is only shown. */
+function ihH2HDecides(mk) { return ["winner", "handicap"].indexOf(String(mk || "").toLowerCase()) < 0; }
+function ihH2HHides(c) { return !!c && ihH2HDecides(c.marketKey || c.mk) && String(c.h2hStatus || "").toUpperCase() === "FAIL"; }
 function ih710H2HRequiredHits(validMeetingCount) {
   const n = Math.floor(Number(validMeetingCount));
   if (!Number.isFinite(n) || n < IH_710.h2hMinMeetings || n > IH_710.h2hWindow) return NaN;
@@ -1820,7 +1823,7 @@ function ih710ApplyGate(p, rawMarketInputs) {
       if (!mi || !mi.info || !mi.info.pickTeam) return fail("SIDE_UNRESOLVED", "Winner/handicap pick cannot be mapped to Team A or Team B.");
       const team = mi.info.pickTeam, line = Number(mi.info.line || 0);
       if (!Number.isFinite(line)) return fail("LINE_INVALID", "Winner/handicap line is invalid.");
-      if (strictQualificationDisabled) {
+      if (strictQualificationDisabled || !ihH2HDecides(mk)) {
         ih710AttachSkippedVerdict(p, mk, function () {
           if (!Number.isFinite(ih710CutoffMs())) return null;
           if (AppState && AppState.context && AppState.context.data && AppState.context.data.h2hIncomplete) return null;
@@ -22840,7 +22843,7 @@ const fixtureSelect = document.getElementById("fixtureSelect");
       if (g && g.cal && g.cal.backup) stored.push(g.cal.backup);
       if (g && g.backup) stored.push(g.backup);
       if (g && g.backupPick) stored.push(g.backupPick);
-      return stored.some(function (c) { return c && String(c.h2hStatus || "").toUpperCase() === "FAIL"; });
+      return stored.some(ihH2HHides);
     }
 
     function candidates(g) {
@@ -22875,7 +22878,7 @@ const fixtureSelect = document.getElementById("fixtureSelect");
       var hardMode = ihApHardModeActive();
       src = src.filter(function (x) {
         if (gradeRank(x.grade) < gradeRank(S.cfg.minGrade || "B")) return false;
-        if (hardMode && String(x.h2hStatus || "").toUpperCase() === "FAIL") return false;
+        if (hardMode && ihH2HHides(x)) return false;
         var k = String(x.marketKey || "") + "|" + String(x.pick || "") + "|" + String(x.line == null ? "" : x.line);
         if (seen[k]) return false; seen[k] = 1; return true;
       });
@@ -30786,7 +30789,7 @@ reason: ""
     const out = [], why1 = String(p.noPlayReason || p.whyPick || "").split(/(?<=[.])\s+(?=[A-Z])/)[0].trim().replace(/\.$/, "");
     out.push("Grade: " + (play ? String(p.confidence) : "NO PLAY" + (why1 ? " — " + why1 : "")));
     const st = p.sevenTen, h = st && st.h2h;
-    out.push("H2H check: " + (h && Number(h.used) > 0 ? Number(h.hits) + "/" + Number(h.used) + " same-market meetings" + (h.requiredHits != null ? " (needed " + Number(h.requiredHits) + ")" : "") + " — " + (h.status === "FAIL" || st.status === "FAIL" ? "failed" : "passed") : st && st.status === "SKIPPED" ? "off in Normal mode" : "no qualifying meetings"));
+    out.push("H2H check: " + (h && Number(h.used) > 0 ? Number(h.hits) + "/" + Number(h.used) + " same-market meetings" + (h.requiredHits != null ? " (needed " + Number(h.requiredHits) + ")" : "") + " — " + (h.status === "FAIL" || st.status === "FAIL" ? "failed" : "passed") + (ihH2HDecides(p.marketKey) ? "" : ", only shown for this market") : st && st.status === "SKIPPED" ? "off in Normal mode" : "no qualifying meetings"));
     const mk = String(p.marketKey || ""), margin = mk === "winner" || mk === "handicap" || mk === "winner_total";
     const pr = Number(mk === "winner_total" ? p.projGoals : p.proj), ln = Number(p.line), ed = Number(margin ? p.edgeGoals : p.edge);
     const bits = [];
@@ -31268,6 +31271,9 @@ reason: ""
     lg: { min: 30, recent: 20, recentMax: 0.35, noCooldown: true },
     resumeMin: 20, resumeFloor: 0.55, resumeMargin: 0.02, cooldownDays: 28
   };
+  /* Design: A league on trial. It is predicted and judged in the background, but nothing of it is played until its own new games prove it: enough different
+     games, and a win share that stays above what the usual price needs even without one share of luck. Looked at after 300 games and after every 100 more. */
+  var TRIAL = { ih_234: { name: "NHL", from: Date.UTC(2026, 11, 23, 4), games: 300, step: 100, won: 0.524 } };
   var CLV_FIELD = { ft: "225", p1: "__qx_p1", team_a: "227", team_b: "228", q1: "__qx_p1", q1_team_a: "__qx_p1a", q1_team_b: "__qx_p1b", q2: "__qx_p2", q3: "__qx_p3", q4: "__qx_ot", hq: "__qx_hq", lq: "__qx_lq" };
   var CLV_SWAP = { "227": "228", "228": "227", "__qx_p1a": "__qx_p1b", "__qx_p1b": "__qx_p1a" };
   function num(v) { if (v === null || v === undefined || v === "") return null; var n = Number(v); return isFinite(n) ? n : null; }
@@ -31315,7 +31321,7 @@ reason: ""
         var mk = lc(m.marketKey); if (!mk) continue;
         var key = (b.eventKey || b.eventId) + "|" + mk, cap = num(b.capturedAtMs) || 0, old = map.get(key);
         if (old && old.cap >= cap) continue;
-        map.set(key, { own: window.ihOwnFormula(m), league: lc(b.league) || "unknown", market: mk, grade: normGrade(m.confidence), result: String(m.result).toUpperCase(), p: num(m.winProbability), pushProbability: num(m.pushProbability), edge: num(m.edge), t: num(b.eventDateMs) || 0, settled: Date.parse(m.settledAt), cap: cap, play: play, shadow: shadow });
+        map.set(key, { game: String(b.eventKey || b.eventId), own: window.ihOwnFormula(m), league: lc(b.league) || "unknown", market: mk, grade: normGrade(m.confidence), result: String(m.result).toUpperCase(), p: num(m.winProbability), pushProbability: num(m.pushProbability), edge: num(m.edge), t: num(b.eventDateMs) || 0, settled: Date.parse(m.settledAt), cap: cap, play: play, shadow: shadow });
       }
     }
     var outRows = Array.from(map.values()), rel = releaseEpoch();
@@ -31446,8 +31452,25 @@ reason: ""
     scopeCache = { sig: sig, at: now, map: map };
     return map;
   }
+  function trialOf(lg, rows) {
+    var T = TRIAL[lg]; if (!T) return null;
+    var list = rows.filter(function (r) { return r.league === lg && r.settled >= T.from && r.result !== "PUSH"; }).sort(function (a, b) { return a.settled - b.settled || a.t - b.t; }), seen = {}, games = 0, won = 0, open = false, next = T.games;
+    list.forEach(function (r, i) {
+      if (!seen[r.game]) { seen[r.game] = 1; games++; } if (r.result === "WIN") won++;
+      if (!open && games >= next && (i + 1 === list.length || list[i + 1].game !== r.game)) { if (won / (i + 1) - 0.5 / Math.sqrt(games) >= T.won) open = true; else next = games + T.step; }
+    });
+    return { league: lg, name: T.name, open: open, games: games, need: next, n: list.length, won: won, share: list.length ? won / list.length : null, from: T.from,
+      reason: "on trial until its own games prove it: " + games + " of " + next + " new games judged" + (list.length ? ", " + pct(won / list.length) + " of " + list.length + " picks won" : "") + "; clearly more than " + pct(T.won) + " is needed" };
+  }
+  /* the trials that stand; the owner may end one by hand with Release */
+  function trials(map) {
+    if (map.trials) return map.trials;
+    var rel = relStore().scopes, rows = ownRows(alState());
+    return (map.trials = Object.keys(TRIAL).filter(function (lg) { return !(Math.max(Number(rel["lg|" + lg + "|"]) || 0, releaseEpoch()) > TRIAL[lg].from); }).map(function (lg) { return trialOf(lg, rows); }));
+  }
   function pauseFor(league, market) {
     var mk = lc(market), lg = lc(league) || "unknown", map = scopes(false);
+    if (TRIAL[lg]) { var tr = trials(map).filter(function (x) { return x.league === lg && !x.open; })[0]; if (tr) return { paused: true, trial: true, scope: "lg|" + lg + "|", label: tr.name, reason: tr.reason }; }
     var lm = map.get("lm|" + lg + "|" + mk), gm = map.get("gm||" + mk), lgs = map.get("lg|" + lg + "|");
     if (lm && lm.status === "PAUSED") return { paused: true, scope: lm.key, label: lm.label, reason: lm.reason };
     if (lgs && lgs.status === "PAUSED") return { paused: true, scope: lgs.key, label: lgs.label, reason: lgs.reason };
@@ -31464,7 +31487,7 @@ reason: ""
       if (!st.paused) return false;
       p.blockedPick = p.pick; p.ihALOriginalPick = p.pick;
       p.autoPaused = true; p.autoPauseScope = st.scope; p.autoPauseReason = st.reason;
-      var why = "Auto-paused: " + st.label + " is on hold (" + st.reason + "). It reopens by itself once it recovers.";
+      var why = st.trial ? st.label + " is " + st.reason + ". It opens by itself." : "Auto-paused: " + st.label + " is on hold (" + st.reason + "). It reopens by itself once it recovers.";
       if (typeof forcePickNoPlayWithNote === "function") forcePickNoPlayWithNote(p, why);
       else { p.pick = "NO PLAY"; p.displayPick = "NO PLAY"; p.bufferedPickText = "NO PLAY"; p.noPlayReason = why; p.whyPick = why; p.isLock = false; p.lockRestricted = true; }
       p.status = "NO PLAY"; p.noPlay = true; p.winProbability = null; p.isLock = false;
@@ -31660,8 +31683,8 @@ reason: ""
     return h;
   }
   function renderPause() {
-    var map = scopes(true), list = Array.from(map.values()), h = "";
-    var paused = list.filter(function (s) { return s.status === "PAUSED"; }).sort(function (a, b) { return b.pausedAt - a.pausedAt; });
+    var map = scopes(true), list = Array.from(map.values()), h = "", trial = trials(map).filter(function (x) { return !x.open; });
+    var paused = trial.map(function (x) { return { key: "lg|" + x.league + "|", label: x.name + " (whole league)", reason: x.reason, pausedAt: x.from, trial: x, shadowStats: { dec: x.n, wr: x.share } }; }).concat(list.filter(function (s) { return s.status === "PAUSED" && !trial.some(function (x) { return s.league === x.league; }); })).sort(function (a, b) { return b.pausedAt - a.pausedAt; });
     var watch = list.filter(function (s) { return s.status === "ACTIVE" && s.stats.dec >= 10 && s.stats.wr != null && s.stats.wr < 0.47; }).sort(function (a, b) { return a.stats.wr - b.stats.wr; }).slice(0, 12);
     h += '<div class="el-card"><div class="el-k">Automatic pause</div>';
     h += '<p class="el-p">No buttons. When a league and market (or a market across all leagues) is clearly losing, the engine turns its picks into NO PLAY by itself and keeps scoring what they would have done. When that hidden record recovers, it reopens by itself. After ' + CFG.cooldownDays + ' days it gets a fresh trial regardless.</p>';
@@ -31680,7 +31703,7 @@ reason: ""
     if (paused.length) {
       h += '<div class="el-card"><div class="el-k">On hold</div>' + table(["Scope", "Why", "Since", "Recovery"], paused.map(function (s) {
         var sh = s.shadowStats, need = Math.max(0, CFG.resumeMin - sh.dec);
-        return "<tr><td>" + esc(s.label) + "</td><td>" + esc(s.reason) + "</td><td>" + new Date(s.pausedAt).toLocaleDateString() + "</td><td>" + sh.dec + "/" + CFG.resumeMin + " tracked" + (sh.dec ? ", " + pct(sh.wr, 0) + " won" : "") + (need ? "" : "") + "</td></tr>";
+        return "<tr><td>" + esc(s.label) + "</td><td>" + esc(s.reason) + "</td><td>" + new Date(s.pausedAt).toLocaleDateString() + "</td><td>" + (s.trial ? s.trial.games + "/" + s.trial.need + " games" : sh.dec + "/" + CFG.resumeMin + " tracked") + (sh.dec ? ", " + pct(sh.wr, 0) + " won" : "") + (need ? "" : "") + "</td></tr>";
       })) + "</div>";
     } else h += '<div class="el-card"><p class="el-p">Nothing is paused right now.</p></div>';
     try {
@@ -31691,7 +31714,7 @@ reason: ""
         var good = blocks.filter(function (x) { return x >= be; }).length, share = blocks.length ? good / blocks.length : null;
         var mean = blocks.length ? blocks.reduce(function (a, x) { return a + x; }, 0) / blocks.length : 0, swing = blocks.length > 1 ? Math.sqrt(blocks.reduce(function (a, x) { return a + (x - mean) * (x - mean); }, 0) / blocks.length) : 0;
         var cons = blocks.length < 2 ? "too early" : share >= 0.6 && swing <= 0.2 ? "consistent" : share < 0.4 || swing > 0.2 ? "inconsistent" : "mixed";
-        var t = tally(rows), state = s.status === "PAUSED" ? "⛔ PAUSED" : cons === "consistent" && t.dec >= CFG.lg.min && t.wr != null && t.wr >= be ? "🟢 TRUSTED" : t.dec < CFG.lg.min ? "NEW (learning)" : "OK";
+        var t = tally(rows), state = trial.some(function (x) { return x.league === s.league; }) ? "⛔ ON TRIAL" : s.status === "PAUSED" ? "⛔ PAUSED" : cons === "consistent" && t.dec >= CFG.lg.min && t.wr != null && t.wr >= be ? "🟢 TRUSTED" : t.dec < CFG.lg.min ? "NEW (learning)" : "OK";
         return { s: s, t: t, be: be, cons: cons, share: share, blocks: blocks.length, state: state };
       }).sort(function (a, b) { return (a.s.status === "PAUSED" ? 0 : 1) - (b.s.status === "PAUSED" ? 0 : 1) || b.t.dec - a.t.dec; });
       h += '<div class="el-card"><div class="el-k">League trust</div><p class="el-p">Every league is also judged as a whole, all its markets together. With ' + CFG.lg.min + '+ settled picks it pauses when it wins statistically below the minimum win rate or only ' + Math.round(CFG.lg.recentMax * 100) + '% of its last ' + CFG.lg.recent + '. While paused it keeps being predicted in the background and comes back by itself once ' + CFG.resumeMin + ' background picks recover. Consistent = 60%+ of its 10-pick blocks at or above the minimum win rate.</p>' +
@@ -31741,7 +31764,7 @@ reason: ""
     setAsyncRefresher: function (fn) { asyncRefresher = fn; },
     setScopeCache: function (map) { scopeCache = { sig: scopeSig(), at: Date.now(), map: map }; },
     helpers: { num: num, lc: lc, esc: esc, pct: pct, fx: fx, sgn: sgn, cls: cls, table: table, label: label, tally: tally, ledgerRows: ledgerRows, alState: alState, calibration: calibration, clvData: clvData, clvField: CLV_FIELD, clvSwap: CLV_SWAP, pickSide: pickSide, sideDir: sideDir, parseLines: parseLines, loadEvent: loadEvent, wilson: wilson, groupBy: groupBy },
-    _pure: { ledgerRows: ledgerRows, tally: tally, wilson: wilson, replayScope: replayScope, computeScopes: computeScopes, calibration: calibration, triggerCheck: triggerCheck, recoverCheck: recoverCheck, pct: pct, label: label, winReset: winReset, winPush: winPush, triggerFromState: triggerFromState, DAY: DAY }
+    _pure: { trialOf: trialOf, trials: trials, TRIAL: TRIAL, ledgerRows: ledgerRows, tally: tally, wilson: wilson, replayScope: replayScope, computeScopes: computeScopes, calibration: calibration, triggerCheck: triggerCheck, recoverCheck: recoverCheck, pct: pct, label: label, winReset: winReset, winPush: winPush, triggerFromState: triggerFromState, DAY: DAY }
   };
   window.ihApplyAutoPauseGate = applyGate;
   window.ihEdgeLabReleaseAll = function () { return window.ihEdgeLab.releaseAll(); };
