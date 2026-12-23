@@ -93,7 +93,8 @@ ok("when nothing plays at the half line, nothing is played", R0.none === "", R0.
 await P0.close();
 
 /* 2. the server holds them; a phone without a copy opens the app */
-const up = await (await ask("https://x.test/cloud-sync/v3/delta?user=" + USER, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ picks: R0.keyed }) })).json();
+let up = { ok: true }; /* one post per day, as the app does it: between one and two at night these picks were made on three different days */
+for (const day of [...new Set(R0.keyed.map((p) => String(p.createdAt).slice(0, 10)))]) { const r = await (await ask("https://x.test/cloud-sync/v3/delta?user=" + USER, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ picks: R0.keyed.filter((p) => String(p.createdAt).slice(0, 10) === day) }) })).json(); if (!r.ok) up = r; }
 ok("the old picks are on the server", up.ok && onServer().length === 8, [up, brief(onServer())]);
 const want = ["auto 70000001 ft Over 5.5", "auto 70000001 p1 Under 2.5", "auto 70000001 team_b Over 2.5", "auto 70000002 ft Over 4.5", "auto 70000003 ft Under 6.5", "own 70000001 ft Over 5.5", "own 70000001 team_a Over 3.5"];
 const tracker = (page) => page.evaluate(async () => {
