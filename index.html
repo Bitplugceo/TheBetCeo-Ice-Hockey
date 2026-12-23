@@ -23,7 +23,8 @@
   var COPIES = /^(BB_PWA_WORKSPACE_V2|BB_PWA_CONTINUITY_V1|BB_SP_LIST_CACHE_V2|BB_LAST20_V1|BB_NET_FAILS_V2|BB_ERR_NOTES_V2|IH_SP_LIST_CACHE_V1|IH_SR_HOCKEY_LEAGUES_V1|IH_ADV_CACHE_V1|AF_SAVED_PRED_V1|AF_THRESH_CACHE_V1|AF_LEAGUE_TRUST_V1|TN_SAVED_PRED_V1|TN_LEAGUE_TRUST_V1|TN_MIN_EDGE_V1)$/;
   var set = P.setItem, get = P.getItem, rem = P.removeItem, clr = P.clear, has = Object.prototype.hasOwnProperty, AGAIN_MS = 15000;
   /* over: values that stand in the large storage only, at: when each was written; todo: keys to write or delete there; fresh: keys written or removed since the start */
-  var over = {}, at = {}, todo = {}, fresh = {}, dbP = null, timer = null, tries = 0, hold = false, st = { ready: false, full: 0, room: 0, waited: false, error: "" };
+  /* safe: values that the large storage has confirmed, by their time */
+  var over = {}, at = {}, todo = {}, fresh = {}, safe = {}, dbP = null, timer = null, tries = 0, hold = false, st = { ready: false, full: 0, room: 0, waited: false, error: "" };
 
   function open() {
     if (!dbP) dbP = new Promise(function (res) {
@@ -68,24 +69,27 @@
   function write(txt) {
     try { set.call(ls, NAME, txt + new Array(Math.max(1, 1500 - txt.length)).join(" ")); return true; } catch (_e) {}
     try { set.call(ls, NAME, txt); return true; } catch (_e) {}
-    return Object.keys(note.k).some(function (k) { if (get.call(ls, k) == null) return false; rem.call(ls, k); try { set.call(ls, NAME, txt); return true; } catch (_f) { return false; } });
+    /* Design: the small copy of a value makes room for the note only after the large storage has confirmed the newer one. It used to go before that, and an app closed in that split second lost the setting. */
+    return Object.keys(note.k).some(function (k) { if (safe[k] !== note.k[k] || get.call(ls, k) == null) return false; rem.call(ls, k); try { set.call(ls, NAME, txt); return true; } catch (_f) { return false; } });
   }
   /* the tab's own storage has the values too, so only the first start of a tab has to wait */
   function tab(k, v) { try { if (!ss) return; rem.call(ss, NAME + "|" + k); if (v != null) set.call(ss, NAME + "|" + k, at[k] + "|" + v); } catch (_e) {} }
   function keep(k, v, t) { over[k] = v; at[k] = t || Math.max(Date.now(), (at[k] || 0) + 1); tab(k, v); }
-  function drop(k) { delete over[k]; todo[k] = 1; tab(k, null); }
+  function drop(k) { delete over[k]; delete safe[k]; todo[k] = 1; tab(k, null); }
   function later(ms) { if (!timer) timer = setTimeout(flush, ms || 60); }
   function flush() {
     if (timer) clearTimeout(timer); timer = null;
-    var ks = Object.keys(todo); if (!ks.length) return Promise.resolve(true); todo = {};
+    var ks = Object.keys(todo), put = {}; if (!ks.length) return Promise.resolve(true); todo = {};
     return open().then(function (d) {
       if (!d) throw new Error("the large storage did not open");
       return new Promise(function (res, rej) {
         var t = d.transaction("kv", "readwrite"), s = t.objectStore("kv");
-        ks.forEach(function (k) { if (has.call(over, k)) s.put(over[k], k); else s.delete(k); });
+        ks.forEach(function (k) { if (has.call(over, k)) { s.put(over[k], k); put[k] = at[k]; } else s.delete(k); });
         t.oncomplete = function () { res(true); }; t.onerror = t.onabort = function () { rej(t.error || new Error("the large storage refused a value")); };
       });
-    }).then(function () { tries = 0; st.error = ""; return true; }, function (e) {
+    }).then(function () {
+      tries = 0; st.error = ""; var big = false; Object.keys(put).forEach(function (k) { if (has.call(over, k) && at[k] === put[k]) { safe[k] = at[k]; big = true; } }); if (big && !hold) mark(); return true;
+    }, function (e) {
       st.error = String(e && e.message || e); ks.forEach(function (k) { todo[k] = 1; }); if (++tries < 6) later(2000 * tries); return false;
     });
   }
@@ -137,8 +141,10 @@
     all.forEach(function (x) {
       var k = x[0]; if (fresh[k]) { if (!has.call(over, k)) todo[k] = 1; return; }
       if (!has.call(over, k) && !has.call(note.k, k) && get.call(ls, k) != null) { todo[k] = 1; return; }
-      var v = has.call(over, k) ? over[k] : x[1]; try { set.call(ls, k, v); drop(k); } catch (_e) { if (!has.call(over, k)) keep(k, v, at[k]); }
+      var v = has.call(over, k) ? over[k] : x[1]; try { set.call(ls, k, v); drop(k); } catch (_e) { if (!has.call(over, k)) keep(k, v, at[k]); if (over[k] === x[1]) safe[k] = at[k]; }
     });
+    /* a value that only this tab still has goes to the large storage now */
+    Object.keys(over).forEach(function (k) { if (safe[k] !== at[k]) todo[k] = 1; });
     mark(); if (Object.keys(todo).length) later(); st.ready = true; return true;
   }).catch(function (e) { st.ready = true; st.error = String(e && e.message || e); return false; });
   document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") flush(); }); window.addEventListener("pagehide", flush);
@@ -23651,6 +23657,16 @@ function bindMulti() {
     return { a: a, b: b, push: push };
   }
 
+  /* Design: The honest win chance (tools/honest-core.mjs on the server). H: the state of its test and the trust learnt from finished games. While it is still
+     being tested nothing changes and this gives null. Once it is live it gives the honest chance for the first side (over, home, player A): the main line is
+     an even bet, and only the proven share of our own difference moves it. main: our chance at the main line, here: our chance at the line that is played */
+  var HONEST_FROM = 0.525;
+  function honest(H, id, k, lg, main, here) {
+    if (!H || H.state !== "LIVE" || H.id !== "H1/" + id || !H.par || !(main > 0 && main < 1) || !(here > 0 && here < 1)) return null;
+    var T = H.par.trust || {}, t = T[k + "|" + lg] !== undefined ? T[k + "|" + lg] : T[k] !== undefined ? T[k] : T["*"] || 0, L = function (p) { var q = Math.min(0.95, Math.max(0.05, p)); return Math.log(q / (1 - q)); };
+    return 1 / (1 + Math.exp(-(t * (L(main) - ((H.par.lean || {})[k] || 0)) + L(here) - L(main))));
+  }
+
   /* Design: every pick carries the version of the formula that made it: a number, and a code made from the formula's own text, so no change goes unseen */
   function codeId(parts) {
     var s = parts.map(function (f) { return (typeof f === "string" ? f : typeof f === "function" ? String(f) : JSON.stringify(f)).replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, ""); }).join("|"), h = 2166136261 >>> 0;
@@ -23659,7 +23675,7 @@ function bindMulti() {
   }
   /* 1: 22 Dec 2026, one formula and the ratings; 2: the same evening, the middle line only (the owner's order), so the chances and results of picks one step beside it do not count for it */
   var NO = 2, ID = NO + "." + codeId([LIVE, SHAPE, SPLIT, pmf, convolve, overUnder, league, pulled, results, build, scores, moved, rated, fromLast, firstPeriod, margins, handicap]);
-  return { SHAPE: SHAPE, scores: scores, cells: cells, moved: moved, rated: rated, fromLast: fromLast, LIVE: LIVE, NO: NO, ID: ID, MAX_GOALS: MAX_GOALS, LEAGUE_GAMES: LEAGUE_GAMES, MIN_GAMES: MIN_GAMES, mean: mean, pmf: pmf, convolve: convolve, overUnder: overUnder, league: league, results: results, build: build, firstPeriod: firstPeriod, margins: margins, handicap: handicap, codeId: codeId };
+  return { honest: honest, HONEST_FROM: HONEST_FROM, SHAPE: SHAPE, scores: scores, cells: cells, moved: moved, rated: rated, fromLast: fromLast, LIVE: LIVE, NO: NO, ID: ID, MAX_GOALS: MAX_GOALS, LEAGUE_GAMES: LEAGUE_GAMES, MIN_GAMES: MIN_GAMES, mean: mean, pmf: pmf, convolve: convolve, overUnder: overUnder, league: league, results: results, build: build, firstPeriod: firstPeriod, margins: margins, handicap: handicap, codeId: codeId };
 });
 /* === IH-FORMULA END === */
 </script>
@@ -23705,7 +23721,15 @@ function bindMulti() {
     });
     return out;
   }
-  window.ihRatings = { state: st, pull: pull, find: find, rows: rows };
+  /* the honest win chance and its test, when it belongs to this version of the formula and the ratings */
+  function honest() { var f = st.file, H = f && f.honest; return H && Date.now() - f.at < OLD_MS && H.id === "H1/" + f.id && String(f.id).split("/")[0] === IHFormula.ID ? Object.assign({ formula: f.id }, H) : null; }
+  function ownRows() {
+    var f = st.file, H = honest(), o = f && f.own, per = function (x) { return (100 * x).toFixed(1) + "%"; }, tl = function (t) { return t && t.n ? t.won + " of " + t.n + " won (" + per(t.share) + (t.se ? " ±" + (100 * t.se).toFixed(1) : "") + ", " + t.games + " games)" : "none yet"; }, out = [];
+    if (o) out.push(["The engine's own games at the bookmaker's main line", "Played: " + tl(o.play) + ". Played and not played: " + tl(o.all) + ". " + (o.games < 300 ? "Too few games to believe it yet (" + o.games + " of 300)." : "Enough games to believe the big numbers.")]);
+    if (H) out.push(["Honest win chance", H.state === "LIVE" ? "LIVE since " + new Date(H.live).toLocaleDateString() + ": the shown chances and grades are the honest ones" : "TESTING itself: " + (H.needs || []).join("; ") + ". It goes live by itself when it passes; until then the shown chance is the model's own"], ["Trust in our own number", Object.keys(H.par.trust).filter(function (k) { return k.indexOf("|") < 0; }).map(function (k) { return (k === "*" ? "all markets" : k) + " " + Math.round(100 * H.par.trust[k]) + "%"; }).join(", ") + ". The rest of our difference is luck; the bookmaker's line counts for it"]);
+    return out;
+  }
+  window.ihRatings = { state: st, pull: pull, find: find, rows: rows, honest: honest, ownRows: ownRows };
   /* Design: A learner judges only the formula that plays now: picks of another version say nothing about it. m: a saved market */
   window.ihOwnFormula = function (m) { return !!m && String(m.formula || "").split("/")[0] === IHFormula.ID; };
   setTimeout(function () { pull(false); }, 4000);
@@ -30513,13 +30537,26 @@ reason: ""
       detail: { games: [A.length, B.length], poolConv: r4(c0), a: { ratio: r4(a.ratio), es: r4(a.es), pp: r4(a.ppExpected), conv: r4(a.conv) }, b: { ratio: r4(b.ratio), es: r4(b.es), pp: r4(b.ppExpected), conv: r4(b.conv) } } };
   }
 
+  /* Design: While the honest chance is being tested, a pick keeps the model's chance. Once it is live, the pick shows the honest one, the grade follows it, and a
+     pick that is hardly better than a coin toss is not played. main: the same market at the bookmaker's own line. */
+  function honestPick(p, main, lg) {
+    const H = window.ihRatings && window.ihRatings.honest ? window.ihRatings.honest() : null; if (!H || !p || !p.side || !(p.winProbability > 0) || !(main && main.winProbability > 0)) return p;
+    const first = p.side === "Over" || p.side === "TEAM_A", free = function (x) { return x.winProbability / Math.max(1e-9, 1 - (x.pushProbability || 0)); }, of = function (x) { return (x.side === "Over" || x.side === "TEAM_A") ? free(x) : 1 - free(x); };
+    const h1 = F.honest(H, H.formula, p.marketKey, lg, of(main), of(p)); if (h1 === null) return p; const h = first ? h1 : 1 - h1, push = p.pushProbability || 0, bands = p.marketKey === "handicap" ? CFG.GRADE_WINNER : CFG.GRADE_TOTAL;
+    p.modelWinProbability = p.winProbability; p.winProbability = h * (1 - push); p.lossProbability = (1 - h) * (1 - push); if (ihStrictFinite(p.midWinProbability)) { const m1 = F.honest(H, H.formula, p.marketKey, lg, of(main), of(main)); p.midWinProbability = (first ? m1 : 1 - m1) * (1 - (main.pushProbability || 0)); }
+    const grade = !p.confidence || h < F.HONEST_FROM ? "" : gradeWithMin(h, bands, 0); p.whyPick = String(p.whyPick || "") + " Honest chance " + pct(h) + ".";
+    if (!grade && p.confidence) Object.assign(p, { pick: "NO PLAY", displayPick: "NO PLAY", predictionText: "NO PLAY", noPlayReason: "Honest chance " + pct(h) + " is below the " + pct(F.HONEST_FROM) + " a pick needs." });
+    p.confidence = p.confidenceGrade = grade; p.confidenceDisplay = grade || "—"; return p;
+  }
+
   function runModel(inp, base, fixture, rate) {
     const model = buildModel(inp, base, rate), lines = inp.lines || {}, picks = [];
     const A = fixture.home, B = fixture.away, totalMean = model.lamH + model.lamA;
     const validLine = v => Number.isFinite(Number(v)) && Number(v) > 0;
-    const pushTotal = (key, name, dist, line, projection) => picks.push(validLine(line)
-      ? ihWholeLinePick(totalPick(key, name, dist, Number(line), projection, model), function (l) { return totalPick(key, name, dist, l, projection, model); })
-      : missingLinePick(key, name, projection, name + " line has not been supplied by a verified line feed."));
+    const lgName = String(byId("leagueSelect") && byId("leagueSelect").value || "");
+    const pushTotal = (key, name, dist, line, projection) => { const main = validLine(line) ? totalPick(key, name, dist, Number(line), projection, model) : null; picks.push(main
+      ? honestPick(ihWholeLinePick(main, function (l) { return totalPick(key, name, dist, l, projection, model); }), main, lgName)
+      : missingLinePick(key, name, projection, name + " line has not been supplied by a verified line feed.")); };
 
     const lgKey = String(byId("leagueSelect") && byId("leagueSelect").value || "");
     const corrFor = (key) => { try { const c = typeof window.ihALProjectionCorrection === "function" ? Number(window.ihALProjectionCorrection(key, lgKey, A, B)) : 0; return Number.isFinite(c) ? c : 0; } catch (_c) { return 0; } };
@@ -30554,7 +30591,7 @@ reason: ""
 
     const handicapLine = lines.handicapLine != null && lines.handicapLine !== "" && Number.isFinite(Number(lines.handicapLine)) ? Number(lines.handicapLine) : NaN;
     const hp = handicapPick(model, handicapLine, A, B);
-    picks.push(ihWholeLinePick(hp, function (l) { return handicapPick(model, l, A, B); }));
+    picks.push(honestPick(ihWholeLinePick(hp, function (l) { return handicapPick(model, l, A, B); }), hp, lgName));
     picks.forEach(function (p) { p.formula = model.formula; });
     return {model:model,picks:picks};
   }
@@ -33239,7 +33276,7 @@ function liveChangesHtml() {
 }
 /* Design: the formula itself is judged by the past seasons (window.ihRatings.rows) */
 function pastHtml() {
-  var rows = window.ihRatings && window.ihRatings.rows ? window.ihRatings.rows() : []; if (!rows.length) return "";
+  var rows = window.ihRatings && window.ihRatings.rows ? window.ihRatings.rows() : []; if (!rows.length) return ""; if (window.ihRatings.ownRows) rows = rows.concat(window.ihRatings.ownRows());
   return '<div data-ih-past style="margin-top:8px;border:1px solid #223652;border-radius:10px;padding:8px;background:#0f1d30"><b>Past seasons played again</b>' + rows.map(function (x) { return '<div style="border-top:1px solid #1d2c44;padding:4px 0;font-size:11px"><b>' + esc(x[0]) + '</b><br><span style="color:#99a8ba">' + esc(x[1]) + "</span></div>"; }).join("") + "</div>";
 }
 function cardHtml() {

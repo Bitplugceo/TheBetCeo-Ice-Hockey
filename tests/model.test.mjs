@@ -205,5 +205,10 @@ return { srMatchToHockeyEvent, hockeyPeriodGoals };`)();
   ok("OT goals sample is 0 or 1 only", sim.samples.q4.every((v) => v === 0 || v === 1));
 }
 
+/* the honest win chance on the picks: off while tested, the shown chance and grade once live */
+{ const base0 = null, teams0 = { home: "Aa", away: "Bb" }, inp0 = { lines: { ftLine: 6, p1Line: 1.5, aLine: 2.5, bLine: 2.5, handicapLine: -1.5 } }, rate0 = { id: "r9", t: 8, d: 2, p: [0.31, 0.35, 0.34], r: 0, e: 0 }, id = F.ID + "/r9", H = (state, k) => ({ formula: id, id: "H1/" + id, state, par: { trust: { "*": k }, lean: {} } }), go = (h) => { M.win.ihRatings = { honest: () => h }; const r = M.runModel(inp0, base0, teams0, rate0).picks; M.win.ihRatings = undefined; return Object.fromEntries(r.map((p) => [p.marketKey, p])); }, free = (p) => p.winProbability / (1 - (p.pushProbability || 0));
+  const a = go(null), b = go(H("TESTING", 0.5)), c = go(H("LIVE", 0.5)), d = go(H("LIVE", 0)); ok("tested: the picks stay as they were", ["ft", "p1", "team_a", "handicap"].every((k) => a[k].winProbability === b[k].winProbability && a[k].pick === b[k].pick));
+  ok("live: every pick shows the honest chance, the grade follows, the model's chance is kept", ["ft", "team_a", "handicap"].every((k) => free(c[k]) < free(a[k]) && free(c[k]) > 0.5 && Math.abs(c[k].modelWinProbability - a[k].winProbability) < 1e-12 && c[k].winProbabilityRaw === a[k].winProbabilityRaw && (c[k].pick === "NO PLAY" ? !c[k].confidence : c[k].confidence === (free(c[k]) >= 0.65 ? "A" : free(c[k]) >= 0.58 ? "B" : "C"))), JSON.stringify(["ft", "team_a", "handicap"].map((k) => [k, free(a[k]), free(c[k]), a[k].confidence, c[k].confidence])));
+  ok("a whole line: the half goal beside it still counts", a.ft.midLine === 6 && free(d.ft) > 0.5 && Math.abs(d.team_a.winProbability - 0.5) < 1e-9 && d.team_a.pick === "NO PLAY", JSON.stringify([a.ft.midLine, a.ft.line, free(d.ft), d.team_a.winProbability, d.team_a.pick])); }
 console.log("ice hockey model tests: " + pass + " passed, " + fail + " failed");
 if (fail) process.exit(1);

@@ -148,6 +148,16 @@
     return { a: a, b: b, push: push };
   }
 
+  /* Design: The honest win chance (tools/honest-core.mjs on the server). H: the state of its test and the trust learnt from finished games. While it is still
+     being tested nothing changes and this gives null. Once it is live it gives the honest chance for the first side (over, home, player A): the main line is
+     an even bet, and only the proven share of our own difference moves it. main: our chance at the main line, here: our chance at the line that is played */
+  var HONEST_FROM = 0.525;
+  function honest(H, id, k, lg, main, here) {
+    if (!H || H.state !== "LIVE" || H.id !== "H1/" + id || !H.par || !(main > 0 && main < 1) || !(here > 0 && here < 1)) return null;
+    var T = H.par.trust || {}, t = T[k + "|" + lg] !== undefined ? T[k + "|" + lg] : T[k] !== undefined ? T[k] : T["*"] || 0, L = function (p) { var q = Math.min(0.95, Math.max(0.05, p)); return Math.log(q / (1 - q)); };
+    return 1 / (1 + Math.exp(-(t * (L(main) - ((H.par.lean || {})[k] || 0)) + L(here) - L(main))));
+  }
+
   /* Design: every pick carries the version of the formula that made it: a number, and a code made from the formula's own text, so no change goes unseen */
   function codeId(parts) {
     var s = parts.map(function (f) { return (typeof f === "string" ? f : typeof f === "function" ? String(f) : JSON.stringify(f)).replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, ""); }).join("|"), h = 2166136261 >>> 0;
@@ -156,6 +166,6 @@
   }
   /* 1: 22 Dec 2026, one formula and the ratings; 2: the same evening, the middle line only (the owner's order), so the chances and results of picks one step beside it do not count for it */
   var NO = 2, ID = NO + "." + codeId([LIVE, SHAPE, SPLIT, pmf, convolve, overUnder, league, pulled, results, build, scores, moved, rated, fromLast, firstPeriod, margins, handicap]);
-  return { SHAPE: SHAPE, scores: scores, cells: cells, moved: moved, rated: rated, fromLast: fromLast, LIVE: LIVE, NO: NO, ID: ID, MAX_GOALS: MAX_GOALS, LEAGUE_GAMES: LEAGUE_GAMES, MIN_GAMES: MIN_GAMES, mean: mean, pmf: pmf, convolve: convolve, overUnder: overUnder, league: league, results: results, build: build, firstPeriod: firstPeriod, margins: margins, handicap: handicap, codeId: codeId };
+  return { honest: honest, HONEST_FROM: HONEST_FROM, SHAPE: SHAPE, scores: scores, cells: cells, moved: moved, rated: rated, fromLast: fromLast, LIVE: LIVE, NO: NO, ID: ID, MAX_GOALS: MAX_GOALS, LEAGUE_GAMES: LEAGUE_GAMES, MIN_GAMES: MIN_GAMES, mean: mean, pmf: pmf, convolve: convolve, overUnder: overUnder, league: league, results: results, build: build, firstPeriod: firstPeriod, margins: margins, handicap: handicap, codeId: codeId };
 });
 /* === IH-FORMULA END === */
