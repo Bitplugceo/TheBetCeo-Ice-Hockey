@@ -65,7 +65,7 @@ ok("the projection names the team that is ahead", B.hcp && /^Test Bears by \d+\.
 ok("the reason shows the picked side's own line", B.hcp && B.hcp.why.some((x) => /^Projected: Test Bears by \d+\.\d vs line Mock Wolves \+2\.5 · edge \+/.test(x)), B.hcp && B.hcp.why);
 ok("the handicap has a visible box with Team A's line", B.box.shown && B.box.type === "text" && B.box.value === "-2.5" && /Team A/.test(B.box.label) && /Handicap -2\.5 \(Team A\)/.test(B.status), [B.box, B.status]);
 ok("tracker: the home side's line in its column, the picked team's own line in the pick, no \"+2.50\", the team's name behind the score", B.tracker.line === "-2.5" && B.tracker.pick === "Mock Wolves +2.5" && B.tracker.score === "3-1 · Mock Wolves covered" && B.tracker.total === "6", B.tracker);
-ok("the column shows the home side's line whichever side is picked, without a plus", B.tracker.lines.join() === "-1.5,-1.5,1.5,1.5", B.tracker.lines); ok("the lock is as small as in the other engines", B.tracker.lock === "4px", B.tracker.lock);
+ok("the column shows the home side's line whichever side is picked, without a plus", B.tracker.lines.join() === "-1.5,-1.5,1.5,1.5", B.tracker.lines); ok("the lock is small and still readable, the same in all four engines", B.tracker.lock === "7px", B.tracker.lock);
 ok("old texts are tidied, whole tens stay", JSON.stringify(B.tidy) === JSON.stringify(["Bears -1.5", "Bears +2", "Bears -10", "Bears -0.25", "Bears +1.5"]), B.tidy);
 ok("a market without a line says so and shows no line 0", B.p1 && /line has not been supplied/.test(B.p1.why[0]) && !B.p1.why.some((x) => /line 0|UNRESOLVED/.test(x)), B.p1);
 const A = await seen([[-1, true]]);
