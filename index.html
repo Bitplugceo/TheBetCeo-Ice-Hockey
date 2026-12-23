@@ -47,10 +47,27 @@
   }
   /* the note in the small storage: k the keys whose newest value stands in the large one, with the time of that value, r when a start last waited. It always
      takes the same room, so it can still be changed on a full phone. */
-  var note = { k: {}, r: 0 }; try { var n0 = JSON.parse(get.call(ls, NAME) || "{}"); if (n0.k && typeof n0.k === "object") note = { k: n0.k, r: Number(n0.r) || 0 }; } catch (_e) {}
+  /* Design: a phone that was full to the last character before the note existed has no room for the note itself. The next start then knew nothing of the values in the large storage,
+     began with empty settings and wrote them over the learned ones. So such a note stands in the tab's own storage, a small cookie says that the note is missing or
+     old, and a start that finds that, or has no room to write a first note, waits for the large storage like any other start that needs it. */
+  var TAB_N = NAME + "#note", lost = false, small = null;
+  function missing(on) { try { document.cookie = NAME + "=" + (on ? "1; max-age=31536000" : "0; max-age=0") + "; path=" + window.location.pathname + "; SameSite=Strict"; } catch (_e) {} }
+  function noted(txt) { try { if (ss) { if (txt == null) rem.call(ss, TAB_N); else set.call(ss, TAB_N, txt); } } catch (_e) {} }
+  function read(v) { try { var n = JSON.parse(v); return n && n.k && typeof n.k === "object" ? { k: n.k, r: Number(n.r) || 0 } : null; } catch (_e) { return null; } }
+  function newest(n) { return n ? Object.keys(n.k).reduce(function (m, k) { return Math.max(m, Number(n.k[k]) || 0); }, 0) : -1; }
+  try { small = get.call(ls, NAME); } catch (_e) {}
+  var note = read(small), mine = null; try { mine = ss && read(get.call(ss, TAB_N)); } catch (_e) {}
+  /* a note that could not be changed any more is older than the one of this tab */
+  if (mine && newest(mine) >= newest(note)) note = mine;
+  else { try { lost = document.cookie.indexOf(NAME + "=1") >= 0; } catch (_e) {} if (!lost && small == null) try { set.call(ls, NAME, "{}" + new Array(1499).join(" ")); } catch (_f) { lost = true; } }
+  note = note || { k: {}, r: 0 };
   function mark() {
     if (!hold) { note.k = {}; Object.keys(over).forEach(function (k) { note.k[k] = at[k]; }); } var txt = JSON.stringify(note);
+    var ok = write(txt); missing(!ok); noted(ok ? null : txt); return ok;
+  }
+  function write(txt) {
     try { set.call(ls, NAME, txt + new Array(Math.max(1, 1500 - txt.length)).join(" ")); return true; } catch (_e) {}
+    try { set.call(ls, NAME, txt); return true; } catch (_e) {}
     return Object.keys(note.k).some(function (k) { if (get.call(ls, k) == null) return false; rem.call(ls, k); try { set.call(ls, NAME, txt); return true; } catch (_f) { return false; } });
   }
   /* the tab's own storage has the values too, so only the first start of a tab has to wait */
@@ -101,16 +118,17 @@
 
   /* the start: the values of this tab, else a start that waits for the large storage, once */
   Object.keys(note.k).forEach(function (k) { at[k] = Number(note.k[k]) || 1; try { var v = ss && get.call(ss, NAME + "|" + k), h = at[k] + "|"; if (v != null && v.slice(0, h.length) === h) over[k] = v.slice(h.length); } catch (_e) {} });
-  /* Design: the time of the last waiting start also stands in the tab's own storage. On a phone that is full to the last character the note cannot always be changed, and a
+  /* Design: the time of the last waiting start stands in the tab's own storage only: an app that is closed and opened again a few seconds later has to wait again. On a phone that is full to the last character the note cannot always be changed, and a
      start that does not know that it waited already would wait and begin again without end. A start that can remember it nowhere does not wait. */
-  var TAB_R = NAME + "#start", last = note.r; try { last = Math.max(last, Number(ss && get.call(ss, TAB_R)) || 0); } catch (_e) {}
+  var TAB_R = NAME + "#start", last = 0; try { last = Number(ss && get.call(ss, TAB_R)) || 0; } catch (_e) {}
   function remember() { try { var t = String(Date.now()); set.call(ss, TAB_R, t); return get.call(ss, TAB_R) === t; } catch (_e) { return false; } }
   var ready;
-  if (Object.keys(note.k).some(function (k) { return !has.call(over, k); }) && window.indexedDB && ss && !(Math.abs(Date.now() - last) < AGAIN_MS) && remember()) {
-    hold = true; note.r = Date.now(); mark(); try { window.stop(); } catch (_e) {}
+  if ((lost || Object.keys(note.k).some(function (k) { return !has.call(over, k); })) && window.indexedDB && ss && !(Math.abs(Date.now() - last) < AGAIN_MS) && remember()) {
+    hold = true; note.r = Date.now(); if (!lost) mark(); try { window.stop(); } catch (_e) {}
     var go = function () { if (go.done) return; go.done = true; window.location.reload(); };
     setTimeout(go, 4000);
     ready = rows().then(function (all) {
+      if (lost) { note.k = {}; all.forEach(function (x) { note.k[x[0]] = at[x[0]] = 1; }); lost = false; mark(); }
       all.sort(function (a, b) { return a[1].length - b[1].length; }).forEach(function (x) { if (has.call(note.k, x[0])) tab(x[0], x[1]); });
       go(); return new Promise(function () {});
     });
@@ -130,6 +148,130 @@
   };
 })();
 /* === PHONE-ROOM END === */
+</script>
+<script id="line-watch-v1">
+/* === LINE-WATCH BEGIN === */
+/* Design: the bookmaker moves its line during the day. A game and market has ONE pick, the one that was published first; it is never rewritten and it is what the record counts.
+   This part only says what a new bet should do now: is the pick still good at the line of this hour, up to which line may it be taken, or is it too late. The same text is used
+   in all four engines. A handicap line is always the home side's line. */
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) module.exports = factory(); else root.LineWatch = factory();
+})(typeof self !== "undefined" ? self : this, function () {
+  "use strict";
+  var num = function (v) { return v === null || v === undefined || v === "" || !isFinite(Number(v)) ? null : Number(v); }, EPS = 1e-6;
+  /* +1: a higher number is harder for this side (OVER, away side of a handicap); -1: a higher number is easier (UNDER, home side) */
+  function hard(side) { side = String(side || "").toLowerCase(); return side === "over" || side === "away" ? 1 : side === "under" || side === "home" ? -1 : 0; }
+  /* the last line in steps of a half that is not beyond the limit */
+  function half(v, h) { return h > 0 ? Math.floor(v * 2 + EPS) / 2 : Math.ceil(v * 2 - EPS) / 2; }
+  /* whole numbers can end level, so the limit is one with a half */
+  function noWhole(v, h) { return Math.abs(v - Math.round(v)) < EPS ? v - h * 0.5 : v; }
+  /* x = { side, first: line of the pick, now: the bookmaker's line now or null, step: from here a move counts, big: from here a move against us is a warning,
+       ref: { line, edge } the newest number of the engine: how far it stands on the side of the pick at that line (negative = other side), need: the edge that is asked for,
+       room: the same as edge - need, when the engine decides by chance (see roomOf),
+       plays: the newest check still plays this side at its own line (true / false / null = not checked) }
+     Returns { state, moved, limit, now }: state is
+       "same"   nothing worth telling, "ok" the line went our way and may still be taken, "late" it went too far: only the first line, up to the limit,
+       "better" it moved against us a little: easier now, "hold" it moved against us a lot: somebody knows something, no new bet, "off" the newest check does not play it any more */
+  function judge(x) {
+    var h = hard(x && x.side), first = num(x && x.first); if (!h || first === null) return null;
+    var now = num(x.now), step = num(x.step) || 0.5, big = num(x.big) || step * 4, ref = x.ref || {}, rl = num(ref.line), re = num(ref.edge), need = num(x.need), room = num(x.room), limit = null;
+    if (room === null && re !== null && need !== null && need > 0) room = re - need;
+    if (rl !== null && room !== null) limit = noWhole(half(rl + h * room, h), h);
+    var moved = now === null ? 0 : h * (now - first), state = "same";
+    if (now === null || Math.abs(moved) < EPS) state = x.plays === false ? "off" : "same";
+    else if (moved > 0) state = limit !== null && h * (now - limit) <= EPS && x.plays !== false ? (moved + EPS >= step ? "ok" : "same") : moved + EPS >= step ? "late" : "same";
+    else state = -moved + EPS >= big ? "hold" : x.plays === false ? "off" : -moved + EPS >= step ? "better" : "same";
+    /* the line of the pick itself was good when it was published; the limit is never told as worse than that */
+    if (limit !== null && h * (limit - first) < 0) limit = first;
+    if (state === "hold" || state === "off") limit = null;
+    return { state: state, moved: moved, limit: limit, now: now, first: first, side: String(x.side).toLowerCase() };
+  }
+  /* may a new bet be made on it? */
+  function open(w) { return !w || (w.state !== "hold" && w.state !== "off"); }
+  /* a line that was read more than 20 minutes ago is never shown without its time */
+  function clock(w) { var t = num(w.at), d; if (!(t > 0) || w.now === null || Date.now() - t < 12e5) return ""; d = new Date(t); return " (" + (d.getHours() % 12 || 12) + ":" + ("0" + d.getMinutes()).slice(-2) + (d.getHours() < 12 ? " AM)" : " PM)"); }
+  /* the one short line under a pick. say(line) writes a line the way the engine writes it (a handicap with the sign of the picked side) */
+  function text(w, say) {
+    if (!w) return ""; say = say || String;
+    var way = w.side === "over" ? "up to " : "down to ", up = w.limit === null || Math.abs(w.limit - w.first) < EPS ? "" : "take it " + way + say(w.limit), only = "take only " + say(w.first) + (up ? " to " + say(w.limit) : "");
+    if (w.state === "hold") return "Line now " + say(w.now) + clock(w) + ": big move against us, no new bet";
+    if (w.state === "off") return "Newest check: no new bet" + (w.now !== null && Math.abs(w.now - w.first) > EPS ? " at " + say(w.now) + clock(w) : "");
+    if (w.state === "late") return "Line now " + say(w.now) + clock(w) + ": too late, " + only;
+    if (w.state === "ok") return "Line now " + say(w.now) + clock(w) + ": still good, " + (up || "but no further");
+    if (w.state === "better") return "Line now " + say(w.now) + clock(w) + ": better for you" + (up ? ", " + up : "");
+    return up ? up.charAt(0).toUpperCase() + up.slice(1) : "";
+  }
+  /* the same in a few words, for the narrow columns of a table */
+  function short(w, say) {
+    if (!w) return ""; say = say || String;
+    var up = w.limit === null || Math.abs(w.limit - w.first) < EPS ? "" : (w.side === "over" ? "max " : "min ") + say(w.limit), now = w.now === null || w.state === "same" ? "" : "now " + say(w.now) + clock(w);
+    if (w.state === "hold" || w.state === "off") return (now && w.now !== w.first ? now + " · " : "") + "no new bet";
+    if (w.state === "late") return now + " · too late";
+    return [now, up].filter(Boolean).join(" · ");
+  }
+  /* the pick that counts for a game and market: the one made first among those still open. list: [{ at, … }] */
+  function firstOf(list) { return (list || []).reduce(function (a, b) { return !a || (num(b.at) || Infinity) < (num(a.at) || Infinity) ? b : a; }, null); }
+  /* the normal curve and its way back */
+  function phi(z) { var t = 1 / (1 + 0.2316419 * Math.abs(z)), q = Math.exp(-z * z / 2) / 2.5066282746 * t * (0.31938153 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429)))); return z > 0 ? 1 - q : q; }
+  function phiAt(p) { var a = -8, b = 8; for (var i = 0; i < 60; i++) { var c = (a + b) / 2; if (phi(c) < p) a = c; else b = c; } return (a + b) / 2; }
+  /* how far a line may still move against a chance before it falls under the one that is asked for; sd = how much this market swings */
+  function roomOf(chance, need, sd) { chance = num(chance); need = num(need); return chance > 0 && chance < 1 && need > 0 && need < 1 && sd > 0 ? sd * (phiAt(chance) - phiAt(need)) : null; }
+  /* Design: what a page needs, the same for the four engines. c = { picks(): all tracked picks, open(p), ids(p), market(p), side(p), line(p), at(p), steps(market, p): [from here a move
+     counts, from here it is a warning], newest(ids, market): the newest answer of the engine or null, now(p, market): { at, line } the bookmaker's line
+     when the page knows it (may be left out), self(p): the pick as such an answer, name(p): its text,
+     plays(m): is this result a play?, fresh(m): a result as a pick made now, wear(m, f): result m with the line, side and chance of the published pick f, none(m): m as NO PLAY, redraw() }
+     An answer is { at, line, side, plays, edge + need (points, edge above zero = OVER or home side) or chance + need + sd }. */
+  function page(c) {
+    var bare = function (v) { return String(v == null ? "" : v).trim().replace(/^sr:match:/i, ""); }, low = function (v) { return String(v == null ? "" : v).toLowerCase(); };
+    function openOf(ids) { var want = {}; (ids || []).map(bare).forEach(function (i) { if (i) want[i] = 1; }); return (c.picks() || []).filter(function (p) { return p && c.open(p) && c.ids(p).map(bare).some(function (i) { return want[i]; }); }); }
+    /* the open pick that counts for a game and market: the one made first */
+    function firstPick(ids, mk) { var f = firstOf(openOf(ids).filter(function (p) { return low(c.market(p)) === low(mk) && hard(c.side(p)) && num(c.line(p)) !== null; }).map(function (p) { return { at: c.at(p), p: p }; })); return f && f.p; }
+    /* n: the newest answer when the caller has it (a run of just now), null = there is none, undefined = look it up */
+    function watch(p, n) {
+      var side = low(c.side(p)), first = num(c.line(p)), h = hard(side), mk = low(c.market(p)); if (!h || first === null) return null;
+      if (n === undefined) {
+        n = c.newest(c.ids(p), mk); var q = c.now ? c.now(p, mk) : null;
+        /* the bookmaker moved after the engine's last answer: that answer still says how far the line may go */
+        if (q && num(q.line) !== null && (!n || q.at > n.at && Math.abs(q.line - n.line) > EPS)) n = { at: q.at, line: q.line, plays: null, ref: n };
+      }
+      if (n && num(n.at) !== null && n.at > 0 && c.at(p) > 0 && n.at + 6e4 < c.at(p)) n = null;
+      var st = c.steps(mk, p), ok = n && num(n.line) !== null, e = n && n.ref || n, m = ok && e && (num(e.edge) !== null || num(e.chance) !== null) ? e : c.self(p) || {}, room = null;
+      if (num(m.chance) !== null) room = roomOf(low(m.side) === side ? m.chance : 1 - m.chance, m.need, m.sd); else if (num(m.edge) !== null && m.need > 0) room = (side === "over" || side === "home" ? 1 : -1) * m.edge - m.need;
+      var w = judge({ side: side, first: first, now: ok ? n.line : null, step: st[0], big: st[1], room: room, ref: { line: m.line }, plays: ok && n.plays !== null ? n.plays === true && low(n.side) === side : null });
+      if (w && ok) w.at = n.at || 0; return w;
+    }
+    /* a line as the picked side reads it */
+    function say(p) { var s = low(c.side(p)); return function (v) { if (s !== "home" && s !== "away") return String(v); v = s === "away" ? -v : v; return (v > 0 ? "+" : "") + (v === 0 ? "0" : v); }; }
+    function long(p, w) { w = w === undefined ? watch(p) : w; return w ? text(w, say(p)) : ""; }
+    function few(p, w) { w = w === undefined ? watch(p) : w; return w ? short(w, say(p)) : ""; }
+    /* the line in the box of a result of just now: the published pick stays, whatever this run says. me = the result as a pick, n = the same as an answer */
+    function boxLine(me, n, ids) {
+      var f = firstPick(ids, c.market(me)); n = Object.assign({}, n, { at: 0 });
+      if (f && !(n.plays && low(c.side(f)) === low(n.side) && Math.abs(c.line(f) - n.line) < EPS)) { var t = long(f, watch(f, n)); return "Your pick stays " + c.name(f) + (t ? ". " + t : ""); }
+      return n.plays ? long(me, watch(me, n)) : "";
+    }
+    /* the markets of one game as every screen shows them: where a pick was published, it stands with its own line, side and chance. now(market): the newest answer when the caller has it */
+    function publish(picks, ids, now) {
+      return (picks || []).map(function (m) {
+        if (!m) return m; var mk = low(c.market(m)), own = m.fromTracked === true, f = own ? m : firstPick(ids, mk), n = now ? now(mk) || null : undefined, w, out, t;
+        if (!f) { w = c.plays(m) ? watch(c.fresh(m), n || null) : null; return w ? Object.assign({}, m, { lineNote: few(m, w), lineNoteLong: long(m, w) }) : m; }
+        w = watch(f, n); out = own ? Object.assign({}, m) : c.wear(m, f); out.published = true; out.lineNote = few(f, w); out.lineNoteLong = long(f, w);
+        if (w && !open(w)) { t = c.name(f); out = Object.assign(c.none(out), { pick: "NO PLAY", displayPick: "NO PLAY", heldPick: t, isLock: false }); out.noPlayReason = out.note = out.reason = t + ". " + out.lineNoteLong; }
+        return out;
+      });
+    }
+    /* the small grey line under a pick in a table; only for a game that has not started */
+    function html(p, start) { var t = ""; try { if (c.open(p) && start > Date.now()) t = few(p); } catch (_h) { t = ""; } return t ? '<div class="line-note" style="font-size:9px;font-weight:600;opacity:.75;white-space:normal">' + t.replace(/[&<>"]/g, "") + "</div>" : ""; }
+    function any() { return (c.picks() || []).some(function (p) { return p && c.open(p); }); }
+    /* changes when a pick of a game was published or taken away */
+    function stamp(ids) { return openOf(ids).map(function (p) { return low(c.market(p)) + low(c.side(p)) + c.line(p); }).sort().join(); }
+    /* the tracker was drawn again: an open table follows it */
+    var soon = 0; function changed() { if (soon || !c.redraw) return; soon = setTimeout(function () { soon = 0; try { c.redraw(); } catch (_r) {} }, 400); }
+    return { firstPick: firstPick, watch: watch, say: say, text: long, short: few, boxLine: boxLine, publish: publish, html: html, any: any, stamp: stamp, changed: changed };
+  }
+  return { page: page, roomOf: roomOf, judge: judge, open: open, text: text, short: short, firstOf: firstOf, hard: hard };
+});
+/* === LINE-WATCH END === */
 </script>
 <script>
 /* LOCKED INPUT: every part of this file between a LOCKED INPUT note and its END note is locked.
@@ -5359,7 +5501,7 @@ function ihUsageFmt(n) { n = Number(n) || 0; return n >= 1000 ? (n / 1000).toFix
 function ihUsageBadgeHtml() {
   const u = g_ihUsage; const txt = u && u.ok ? ihUsageFmt(u.used) + "/100k" : "…/100k";
   const pct = u && u.ok ? u.used / (u.cap || 100000) : 0; const col = pct >= 0.9 ? "#ff5c61" : pct >= 0.7 ? "#ffcf73" : "#7d8590";
-  return '<span id="ihUsageBadge" title="Cloudflare worker requests today (whole table tennis account, which this worker shares; UTC day)" style="position:absolute;top:3px;right:8px;font-size:9px;font-weight:800;color:' + col + ';letter-spacing:.3px;">' + txt + "</span>";
+  return '<span id="ihUsageBadge" title="Cloudflare worker requests today (the account it shares with American football; UTC day)" style="position:absolute;top:3px;right:8px;font-size:9px;font-weight:800;color:' + col + ';letter-spacing:.3px;">' + txt + "</span>";
 }
 async function ihUsageRefresh() {
   if (g_ihUsageTimer) clearTimeout(g_ihUsageTimer);
@@ -15000,8 +15142,44 @@ function ihSrcFilterHtml() {
   return `<div id="ihAutoFilterBar" style="display:flex;gap:6px;margin:6px 0 2px;flex-wrap:wrap;">${b("all", "All")}${b("my", "My picks")}${b("auto", "Auto")}</div>`;
 }
 if (typeof document !== "undefined") document.addEventListener("click", (e) => { const t = e.target && e.target.closest && e.target.closest("[data-ih-src]"); if (!t) return; window.__ihTrkSrc = t.getAttribute("data-ih-src"); try { renderTrackedPicks(); } catch (_e) {} });
+/* Design: one pick per game and market, the same on every screen. The pick made first stays; the background run's newest prediction and the bookmaker's list bring the line of now.
+   Hockey decides by chance, so how far a line may go is counted from the chance and how much goals swing. */
+var ihOnePick = (function () {
+  var fin = (v) => v !== null && v !== undefined && v !== "" && Number.isFinite(Number(v)), pulled = 0;
+  var sideOf = (p) => { var t = String(p && p.side || "").toLowerCase(); return t === "team_a" ? "home" : t === "team_b" ? "away" : /^(over|under|home|away)$/.test(t) ? t : ""; };
+  var lineOf = (p) => (p && fin(p.lineAtPick) ? Number(p.lineAtPick) : p && fin(p.line) ? Number(p.line) : null), madeAt = (p) => Date.parse(String(p && p.createdAt || "")) || Number(p && p.autoCapturedAt) || 0;
+  var swing = (mk, proj) => (mk === "handicap" || !(Number(proj) > 0) ? 2.4 : Math.sqrt(Math.max(0.5, Number(proj)))), AP = () => window.IHAutoParlay;
+  var answer = (m, at) => (m && fin(m.line) ? { at: at || 0, line: Number(m.line), side: sideOf(m), plays: m.play === undefined ? !!m.confidence && m.trackable !== false && m.pick !== "NO PLAY" : m.play === true,
+    chance: fin(m.winProbability) && Number(m.winProbability) > 0 ? Number(m.winProbability) / Math.max(1e-9, 1 - (Number(m.pushProbability) || 0)) : null, need: Number(m.effectiveThreshold) > 0 ? Number(m.effectiveThreshold) : 0.55, sd: swing(m.marketKey, m.proj) } : null);
+  var P = window.LineWatch.page({
+    picks: () => (typeof g_trackerState !== "undefined" && g_trackerState && g_trackerState.activePicks) || [], open: (p) => !p.lean && p.isShadow !== true && !p.lineCorrected && !/^manual/i.test(String(p.eventId || "")) && String(p.resultStatus || "pending").toLowerCase() === "pending",
+    ids: (p) => [p.eventId], market: (p) => p.marketKey, side: sideOf, line: lineOf, at: madeAt, steps: () => [0.5, 1],
+    newest: (ids, mk) => {
+      var A = AP(), x = A && A.saved && ids.map((i) => A.saved.rows[String(i || "").replace(/^sr:match:/i, "")]).find(Boolean), q = x && Number(x.start) > Date.now() && Array.isArray(x.picks) ? x.picks.find((y) => String(y.k).toLowerCase() === mk) : null;
+      return q ? answer({ marketKey: q.k, line: q.line, side: q.s, play: q.play === true, winProbability: q.prob, pushProbability: q.pu, effectiveThreshold: q.th, proj: q.proj }, Number(x.at)) : null;
+    },
+    now: (p, mk) => {
+      var A = AP(), L = A && p.homeTeam ? A.linesOfGame({ key: "pick|" + p.eventId, value: String(p.eventId), home: p.homeTeam, away: p.awayTeam, league: p.league, eventDate: p.eventDate }) : null, q = L && L.lines[A.fields[mk]];
+      return q ? { at: L.at, line: Number(q.line) } : null;
+    },
+    self: (p) => answer(Object.assign({}, p, { line: lineOf(p), play: true }), 0), name: (p) => String(p.predictionText || p.displayPick || p.pick || ""), plays: (m) => !!sideOf(m) && !!m.pick && !/^(NO PLAY|LINE UNAVAILABLE)$/i.test(String(m.pick)),
+    fresh: (m) => Object.assign({}, m, { createdAt: "", autoCapturedAt: 0, lineAtPick: m.line }), none: (m) => Object.assign(m, { confidence: "", confidenceGrade: "", confidenceDisplay: "" }),
+    wear: (m, f) => {
+      var t = String(f.predictionText || f.displayPick || f.pick || ""), g = f.confidenceGrade || f.confidence || "", same = lineOf(f) === Number(m.line) && sideOf(f) === sideOf(m);
+      return Object.assign({}, m, { pick: t, displayPick: t, predictionText: t, line: lineOf(f), displayLineUsed: lineOf(f), side: f.side, winProbability: fin(f.winProbability) ? Number(f.winProbability) : m.winProbability, pushProbability: Number(f.pushProbability) || 0, confidence: g, confidenceGrade: g, confidenceDisplay: g,
+        edge: fin(f.edge) ? Number(f.edge) : m.edge, isLock: f.isLock === true, projectionOnly: false, fullModel: true, noPlayReason: "", note: "", sportyBook: f.sportyBook || (same ? m.sportyBook : null) || null });
+    },
+    redraw: () => { AP().fillReady(); }
+  });
+  /* the tracker asks for the background run's newest predictions at most every ten minutes */
+  function fresh() { var A = AP(); if (window.IH_SHADOW === true || !A || !A.pullSaved || document.hidden || Date.now() - pulled < 6e5 || !P.any()) return; pulled = Date.now(); Promise.resolve(A.pullSaved()).then(() => { if (Object.keys(A.saved.rows).length) renderTrackedPicks(); }).catch(() => {}); }
+  /* the line in the box of a result of just now */
+  function boxLine(p, ids) { var n = answer(p, 0); return n ? P.boxLine(Object.assign({}, p, { createdAt: "", autoCapturedAt: 0, lineAtPick: p.line }), n, ids) : ""; }
+  return Object.assign({}, P, { answer: answer, boxLine: boxLine, fresh: fresh });
+})();
+window.ihOnePick = ihOnePick;
 function renderTrackedPicks() {
-   
+  try { ihOnePick.changed(); ihOnePick.fresh(); } catch (_op) {}
 
   try {
     if (typeof archiveExpiredTrackedPicks === "function") archiveExpiredTrackedPicks();
@@ -15250,7 +15428,7 @@ function renderTrackedPicks() {
             .trim(),
         )}</td>
         <td>${safeText(formatPickLine(p))}</td>
-        <td style="white-space: nowrap; font-size: 11px;"><span class="tracker-delete-pick-btn" data-sig="${encSig}" style="cursor:pointer;" title="Click to permanently delete this pick">${safeText(formatMarginPickForDisplay(formatTotalsPickWithLine(p.predictionText || p.pick || "—", p.marketKey, p.lineAtPick != null ? p.lineAtPick : p.line), p.marketKey, p.homeTeam, p.awayTeam, p.line))}</span>${p.isLock ? ' <span class="lock">🔒</span>' : ""}${ihIsAutoPick(p) ? ' <span class="bb-auto-badge" title="Predicted automatically by the whole-slate job" style="font-size:9px;font-weight:900;padding:1px 5px;border-radius:8px;border:1px solid currentColor;opacity:0.8;">AUTO</span>' : ""}</td>
+        <td style="white-space: nowrap; font-size: 11px;"><span class="tracker-delete-pick-btn" data-sig="${encSig}" style="cursor:pointer;" title="Click to permanently delete this pick">${safeText(formatMarginPickForDisplay(formatTotalsPickWithLine(p.predictionText || p.pick || "—", p.marketKey, p.lineAtPick != null ? p.lineAtPick : p.line), p.marketKey, p.homeTeam, p.awayTeam, p.line))}</span>${p.isLock ? ' <span class="lock">🔒</span>' : ""}${ihIsAutoPick(p) ? ' <span class="bb-auto-badge" title="Predicted automatically by the whole-slate job" style="font-size:9px;font-weight:900;padding:1px 5px;border-radius:8px;border:1px solid currentColor;opacity:0.8;">AUTO</span>' : ""}${ihOnePick.html(p, Date.parse(String(p.eventDate || "")))}</td>
         <td class="conf-none">${safeText(grade)}</td>
         <td class="${statusClass}"><div class="tracker-status-stack">${statusHtml}</div></td>
       </tr>
@@ -18564,6 +18742,8 @@ async function addTrackedPicks(newPicks) {
     }
     /* Design: One row per game, market, side and line: the first one stays, and an auto pick stays auto. A different side or
        line is a new prediction. */
+    /* the bookmaker moved its line: the pick made first stays the one that counts, a later run writes no second row */
+    if (!p.isShadow && ihOnePick.firstPick([p.eventId], p.marketKey)) { engineDebug("addTrackedPicks: this game and market already has its pick, the new line is not written", { market: p.marketKey, eventId: p.eventId, line: p.line }); return; }
     const _slot = ihSameBetSlot(p);
     if (_slot && [...current, ...archived].some((x) => ihSameBetSlot(x) === _slot)) {
       engineDebug("addTrackedPicks: same prediction already tracked (" + (p.auto === true ? "your pick" : "AUTO pick") + " holds it), not written twice", { market: p.marketKey, eventId: p.eventId, line: p.line });
@@ -21866,6 +22046,7 @@ const fixtureSelect = document.getElementById("fixtureSelect");
       line: isFinite(ln) && (String(p.marketKey || "").toLowerCase() === "handicap" || ln > 0) ? ln : null,
       grade: ihNormalizeGradeLabel(p.confidenceDisplay && p.confidenceDisplay !== "NaN" ? p.confidenceDisplay : (p.confidence || "")),
       win: s, edge: fin(p.edge) ? Number(p.edge) : null, lock: !!p.isLock,
+      lineNote: String(p.lineNote || ""), lineNoteLong: String(p.lineNoteLong || ""),
       side: (function () { var mk = String(p.marketKey || "").toLowerCase(); return (mk === "handicap" || mk === "winner") && typeof ihPickSide === "function" ? ihPickSide(p) : ""; })(),  
       projection: fin(p.proj) ? Number(p.proj) : (fin(p.projection) ? Number(p.projection) : (fin(p.projectedTotal) ? Number(p.projectedTotal) : null)),
       reason: String(p.noPlayReason || p.whyPick || p.note || ""),
@@ -22216,9 +22397,9 @@ const fixtureSelect = document.getElementById("fixtureSelect");
   }
   /* Design: a saved prediction is used as it is while it was made by the formula that plays now, in the same mode, and every line it was made on is still
      the main line; otherwise the match is predicted again. League pauses are applied as they stand now. */
-  function savedResultFor(g) {
+  function savedResultFor(g, show) {
     var x = SV.rows[g.value], L = linesOfGame(g), now = Date.now();
-    if (!x || !Array.isArray(x.picks) || !x.picks.length || !(Number(x.start) > now) || now - Number(x.at) > 12 * 3600e3 || Number(x.at) < S.savedMin || x.mode !== ihPredMode() || !root.ihFastRepredict.current(x)) return null;
+    if (!x || !Array.isArray(x.picks) || !x.picks.length || !(Number(x.start) > now) || now - Number(x.at) > 12 * 3600e3 || !show && Number(x.at) < S.savedMin || x.mode !== ihPredMode() || !root.ihFastRepredict.current(x)) return null;
     if (L) {
       var have = {}, moved = false;
       x.picks.forEach(function (p) { var f = AP_FIELD[p.k], q = L.lines[f], m = fin(p.ml) ? Number(p.ml) : fin(p.line) ? Number(p.line) : NaN; if (!f || !isFinite(m)) return; have[f] = 1; if (q && Number(q.line) !== m) moved = true; });
@@ -22226,12 +22407,12 @@ const fixtureSelect = document.getElementById("fixtureSelect");
     }
     var picks = x.picks.map(function (p) {
       var play = p.play === true && (!L || !!L.lines[AP_FIELD[p.k]]), o = { marketKey: p.k, name: p.n || String(p.k).toUpperCase(), pick: play ? p.pick : "NO PLAY", displayPick: play ? p.pick : "NO PLAY", line: p.line, displayLineUsed: p.line, side: p.s || "", confidence: p.g || "", confidenceGrade: p.g || "", confidenceDisplay: p.g || "",
-        winProbability: p.prob, pushProbability: fin(p.pu) ? Number(p.pu) : 0, edge: p.edge, proj: p.proj, isLock: p.lk === true, noPlayReason: p.why || "", sevenTen: p.h ? { h2h: { status: p.h } } : null, fromSaved: true };
+        winProbability: p.prob, pushProbability: fin(p.pu) ? Number(p.pu) : 0, effectiveThreshold: p.th, edge: p.edge, proj: p.proj, isLock: p.lk === true, noPlayReason: p.why || "", sevenTen: p.h ? { h2h: { status: p.h } } : null, fromSaved: true };
       if (fin(p.ml) && Number(p.ml) !== Number(p.line)) o.midLine = Number(p.ml);
       if (play && typeof root.ihApplyAutoPauseGate === "function") { try { root.ihApplyAutoPauseGate(o, g.league); } catch (_p) {} }
       return o;
     });
-    return { picks: picks, meta: { eventId: g.value, homeTeam: g.home, awayTeam: g.away, eventDate: g.eventDate } };
+    return { picks: picks, at: Number(x.at), meta: { eventId: g.value, homeTeam: g.home, awayTeam: g.away, eventDate: g.eventDate, savedAt: Number(x.at) } };
   }
    
   function noLines(g, why) { g.status = "noline"; g.lineStatus = "missing"; g.lineErr = why; g.err = why; g.at = Date.now(); g.projections = []; g.best = null; g.alts = []; }
@@ -22301,6 +22482,8 @@ const fixtureSelect = document.getElementById("fixtureSelect");
     apFinishGame(g, picks, meta);
   }
   function apFinishGame(g, picks, meta) {
+    /* the published pick stands, with the line of now beside it */
+    try { var A1 = {}, ids1 = [g.value, g.eventId].filter(Boolean); (picks || []).forEach(function (p) { if (p && p.fromTracked !== true) A1[String(p.marketKey || "").toLowerCase()] = root.ihOnePick.answer(p, Number(meta && meta.savedAt) || Date.now()); }); g.pub = root.ihOnePick.stamp(ids1); picks = root.ihOnePick.publish(picks, ids1, Object.keys(A1).length ? function (mk) { return A1[mk]; } : null); } catch (_pub) {}
     try { apAttachSportyBook(picks, meta, g); } catch (_bkId) {}
     var res = bestOfGame(picks, meta);
     g.projections = picks.map(function (p) {
@@ -22327,7 +22510,7 @@ const fixtureSelect = document.getElementById("fixtureSelect");
       g.err = "No actionable pick cleared the engine's own eligibility rules";
     }
   }
-  function apTrackedPicksFor(g) {
+  function apTrackedPicksFor(g, show) {
     var st = null; try { st = AppState.tracker.state; } catch (_e) { st = null; }
     var rows = st && Array.isArray(st.activePicks) ? st.activePicks : []; if (!rows.length || !g) return null;
     var tn = function (v) { return String(v == null ? "" : v).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim(); };
@@ -22336,12 +22519,12 @@ const fixtureSelect = document.getElementById("fixtureSelect");
     rows.forEach(function (p) {
       if (!p || p.lean || p.isShadow === true || String(p.resultStatus || "pending").toLowerCase() !== "pending") return;
       var id = String(p.eventId == null ? "" : p.eventId).replace(/^sr:match:/i, "").trim(), same = !!id && ids.indexOf(id) >= 0;
-      if ((Date.parse(String(p.createdAt || "")) || Number(p.autoCapturedAt) || 0) < S.savedMin) return;
+      if (!show && (Date.parse(String(p.createdAt || "")) || Number(p.autoCapturedAt) || 0) < S.savedMin) return;
       if (!same && h && a) { var t = Date.parse(String(p.eventDate || "")); same = tn(p.homeTeam) === h && tn(p.awayTeam) === a && isFinite(ko) && isFinite(t) && Math.abs(t - ko) < 6 * 3600e3; }
       if (!same) return;
       if (p.lineCorrected) corrected = true;
       var at = Date.parse(String(p.createdAt || "")) || Number(p.autoCapturedAt) || 0, mk = String(p.marketKey || "");
-      if (!byMk[mk] || at >= byMk[mk].at) byMk[mk] = { p: p, at: at };
+      if (!byMk[mk] || at < byMk[mk].at) byMk[mk] = { p: p, at: at }; /* the pick made first counts */
     });
     var keys = Object.keys(byMk); if (!keys.length || corrected) return null; /* a pick that went back to the middle line was not checked there: the whole game is predicted */
     var first = byMk[keys[0]].p, t0 = Date.parse(String(first.eventDate || ""));
@@ -22352,6 +22535,31 @@ const fixtureSelect = document.getElementById("fixtureSelect");
     if (!picks.some(isFullPlay)) return null;
     return { picks: picks, meta: { eventId: String(g.value || first.eventId || ""), homeTeam: first.homeTeam || g.home, awayTeam: first.awayTeam || g.away, eventDate: first.eventDate } };
   }
+
+  function apMoved(g) { var L = linesOfGame(g), sig = L ? sigOfLines(L.lines) : null; return !!sig && (!g.sig || sigChanged(g.sig, sig)); }
+  /* Design: a chosen league fills the table by itself with what is ready: the background run's predictions and the open picks. Nothing is predicted here, and a game without
+     anything ready waits for Predict without being shown as unfinished. */
+  async function fillReady() {
+    if (!S || ctx.running || ctx.filling || !S.cfg.leagues.length || !$("apModal").classList.contains("open")) return 0;
+    ctx.filling = true; var dk = dayKeyOf(S.cfg.day), n = 0, had = {}, stop = function () { return ctx.running || dk !== dayKeyOf(S.cfg.day); };
+    try {
+      await Promise.race([Promise.all([pullSaved(), ihSportyGetList(ihWorkerBase(), IH_SP_LOOKUP_PAGES, false).catch(function () {}), loadDay(S.cfg.day).catch(function () {})]), sleep(8000)]);
+      Object.keys(S.games).forEach(function (k) { had[k] = 1; });
+      for (var i = 0; i < S.cfg.leagues.length && !stop(); i++) { try { await discover(S.cfg.leagues[i], dk); } catch (_d) {} }
+      var list = stop() ? [] : scopeGames(dk);
+      for (var j = 0; j < list.length && !stop(); j++) {
+        var g = list[j]; if (hasStarted(g)) { if (!had[g.key]) delete S.games[g.key]; continue; }
+        var again = g.status !== "play" && g.status !== "noplay" && g.status !== "projection" || (g.src === "saved" || g.src === "tracked") && (Date.now() - Number(g.at) > 6e5 || Number((SV.rows[g.value] || {}).at || 0) !== Number(g.svAt || 0) || apMoved(g) || g.pub !== root.ihOnePick.stamp([g.value, g.eventId].filter(Boolean)));
+        if (!again) continue;
+        var x = savedResultFor(g, true), src = x ? "saved" : "tracked"; if (!x) x = apTrackedPicksFor(g, true);
+        if (x) { g.src = src; g.svAt = Number((SV.rows[g.value] || {}).at || 0); apFinishGame(g, x.picks, x.meta); g.forgot = S.savedMin && (x.at || 0) < S.savedMin ? 1 : 0; n++; } else if (g.status === "pending" && !had[g.key]) delete S.games[g.key];
+        if (j % 20 === 19) await sleep(0);
+      }
+      if (n) { save(); render(); renderParlay(); }
+    } finally { ctx.filling = false; if (S) render(); }
+    return n;
+  }
+  function fillSoon() { fillReady().catch(function (e) { ctx.lastErr = String(e && e.message || e); }); }
 
   function pendingFor(dk) {
     var order = S.cfg.leagues;
@@ -22391,7 +22599,7 @@ const fixtureSelect = document.getElementById("fixtureSelect");
      
     if (fresh) {
       S.run.discovered = {};
-      scopeGames(dk).forEach(function (g) { if (["error", "nodata", "noline", "projection", "noplay", "gone"].indexOf(g.status) >= 0) { g.status = "pending"; g.err = ""; } });
+      scopeGames(dk).forEach(function (g) { if (g.forgot || ["error", "nodata", "noline", "projection", "noplay", "gone"].indexOf(g.status) >= 0) { g.forgot = 0; g.status = "pending"; g.err = ""; } });
     }
     S.run.active = true; save(); render(); acquireWake();
      
@@ -22423,7 +22631,7 @@ const fixtureSelect = document.getElementById("fixtureSelect");
     } finally {
       var finished = ctx.want;  
       ctx.running = false; ctx.want = false; S.run.active = false; save(); releaseWake(); render();
-      if (finished) { try { renderParlay(); } catch (e) {} try { var _c = counts(dayKeyOf(S.cfg.day)); window.ihApDone && window.ihApDone(_c.play + " play" + (_c.play === 1 ? "" : "s") + " found from " + _c.total + " games"); } catch (eN) {} }
+      if (finished) { try { renderParlay(); } catch (e) {} try { var _c = counts(dayKeyOf(S.cfg.day)); window.ihApDone && window.ihApDone(_c.total ? _c.play + " play" + (_c.play === 1 ? "" : "s") + " found from " + _c.total + " games" : "No games found " + (S.cfg.day ? "tomorrow" : "today") + " in the chosen leagues"); } catch (eN) {} }
     }
   }
    
@@ -22530,7 +22738,7 @@ const fixtureSelect = document.getElementById("fixtureSelect");
   function renderAllGames(dk, c) {
     var wrap = $("apAllWrap"); if (!wrap) return;
     var all = scopeGames(dk).slice();
-    if (!all.length) { ctx.tableSel = []; wrap.innerHTML = '<div class="apEmpty">No games scanned yet for this day.</div>'; return; }
+    if (!all.length) { ctx.tableSel = []; wrap.innerHTML = '<div class="apEmpty">' + (!S.cfg.leagues.length ? "Choose a league. Its ready games stand here at once." : ctx.filling || ctx.running ? "Looking for ready games…" : "No ready games for " + (S.cfg.day ? "tomorrow" : "today") + " in the chosen leagues. Tap Predict to check them.") + '</div>'; return; }
 
     function ihApHardModeActive() { try { return typeof ihStrictQualificationDisabled === "function" ? ihStrictQualificationDisabled() !== true : false; } catch (e) { return false; } }
     function apStoredHasH2HFail(g) {
@@ -22646,7 +22854,7 @@ const fixtureSelect = document.getElementById("fixtureSelect");
         + first
         + '<td>' + esc(marketLabel(b, g)) + '</td>'
         + '<td>' + esc(lineOf(b)) + '</td>'
-        + '<td>' + esc(pickLabel(b, g)) + '</td>'
+        + '<td>' + esc(pickLabel(b, g)) + (b.lineNote ? '<div class="line-note" style="font-size:9px;font-weight:600;opacity:.75;white-space:normal">' + esc(b.lineNote) + '</div>' : '') + '</td>'
         + '<td>' + esc(b.grade || '—') + '</td>'
         + '<td class="apWin">' + (fin(b.win) ? Math.round(Number(b.win) * 100) + '%' : '—') + '</td></tr>';
     }
@@ -23103,7 +23311,7 @@ function bindMulti() {
     var m = $("apLeagueModal");
     m.classList.remove("open"); m.setAttribute("aria-hidden", "true");
     S.cfg.leagues = S.cfg.leagues.filter(function (v, i, a) { return a.indexOf(v) === i; });
-    save(); render();
+    save(); render(); fillSoon();
   }
    
    
@@ -23116,7 +23324,7 @@ function bindMulti() {
    
   function openPanel() {
     var m = $("apModal"); m.classList.add("open"); m.setAttribute("aria-hidden", "false"); render(); renderParlay(); try { allPrefetch(); } catch (e) {}
-    apRefill();
+    apRefill(); fillSoon();
   }
   /* the games of this day that the middle-line rule took back are filled again, once */
   function apRefill() {
@@ -23147,7 +23355,7 @@ function bindMulti() {
     ctx.tableSel = []; ctx.chkNote = ""; ctx.bookKey = ""; ctx.loadedKey = "";
     var bo = $("apBookOut"); if (bo) bo.innerHTML = "";
     rndReset(); bkReset(); var so1 = $("apSplitOut"); if (so1) so1.innerHTML = "";
-    save(); render(); renderParlay();
+    save(); render(); renderParlay(); fillSoon();
   }
    
    
@@ -23176,7 +23384,7 @@ function bindMulti() {
       if (modal && modal.classList.contains("open")) {
         drawLeagues(($("apLeagueSearch") && $("apLeagueSearch").value) || "");
       }
-      apRefill();
+      apRefill(); fillSoon();
     }
      
      
@@ -23288,7 +23496,7 @@ function bindMulti() {
     hydrateFromIdb();
     setInterval(function () { try { var m = $("apModal"); if (m && m.classList.contains("open") && !ctx.running && !document.hidden) { render(); } } catch (e) {} }, 60000);  
   }
-  root.IHAutoParlay = { _state: function () { return S; }, attachSportyBook: apAttachSportyBook, drawLeagues: drawLeagues, leagueTier: leagueTier, linesOfGame: linesOfGame, savedResultFor: savedResultFor, saved: SV, validate: ihBookmakerValidateLiveSelection, buildTrackRecord: buildTrackRecord, calibrate: calibrate, candKey: candKey, parlayText: parlayText, slipStats: slipStats, CAL: CAL, open: openPanel, isFullPlay: isFullPlay, bestOfGame: bestOfGame, pickLabel: pickLabel, marketLabel: marketLabel, renderParlay: function () { return renderParlay(); }, _t: { load: function () { S = load(); return S; }, state: function () { return S; }, runLoop: runLoop, ctx: ctx, predictOne: predictOne, discover: discover, pendingFor: pendingFor, dayKeyOf: dayKeyOf, clearAll: clearAll, forgetAll: forgetAll, recheckSaved: recheckSaved, sigOfLines: sigOfLines, sigChanged: sigChanged, renderBook: renderBook } };
+  root.IHAutoParlay = { _state: function () { return S; }, attachSportyBook: apAttachSportyBook, drawLeagues: drawLeagues, leagueTier: leagueTier, linesOfGame: linesOfGame, savedResultFor: savedResultFor, saved: SV, pullSaved: pullSaved, fillReady: fillReady, fields: AP_FIELD, validate: ihBookmakerValidateLiveSelection, buildTrackRecord: buildTrackRecord, calibrate: calibrate, candKey: candKey, parlayText: parlayText, slipStats: slipStats, CAL: CAL, open: openPanel, isFullPlay: isFullPlay, bestOfGame: bestOfGame, pickLabel: pickLabel, marketLabel: marketLabel, renderParlay: function () { return renderParlay(); }, _t: { load: function () { S = load(); return S; }, state: function () { return S; }, runLoop: runLoop, ctx: ctx, predictOne: predictOne, discover: discover, pendingFor: pendingFor, dayKeyOf: dayKeyOf, clearAll: clearAll, forgetAll: forgetAll, recheckSaved: recheckSaved, sigOfLines: sigOfLines, sigChanged: sigChanged, renderBook: renderBook } };
   if (typeof document !== "undefined" && document.addEventListener) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init(); }
 })(typeof window !== "undefined" ? window : globalThis);
 </script>
@@ -30449,6 +30657,7 @@ reason: ""
     if (t) out.push(t);
     const band = mk === "winner" || mk === "handicap" || mk === "winner_total" ? CFG.GRADE_WINNER : CFG.GRADE_TOTAL, wp = Number(p.winProbability), push = Number(p.pushProbability) || 0;
     out.push("Required: model probability " + pct(Number(p.effectiveThreshold) > 0 ? Number(p.effectiveThreshold) : band.C) + " or more" + (Number.isFinite(wp) && wp > 0 ? " (this pick " + pct(wp / Math.max(1e-9, 1 - push)) + ")" : ""));
+    if (window.IH_SHADOW !== true) { const fm = typeof getCurrentFixtureMeta === "function" ? getCurrentFixtureMeta() || {} : {}, ids = [fm.eventId, byId("fixtureSelect") && byId("fixtureSelect").value].filter(Boolean); let ln = ""; try { ln = ids.length ? window.ihOnePick.boxLine(p, ids) : ""; } catch (_ln) {} if (ln) out.push(ln); }
     return out;
   }
 
@@ -30886,7 +31095,7 @@ reason: ""
   function savedPicks(picks) {
     return (Array.isArray(picks) ? picks : []).filter(function (p) { return p && p.marketKey && p.marketKey !== "winner_total" && p.line != null && isFinite(Number(p.line)); }).map(function (p) {
       var play = !!p.confidence && p.trackable !== false && p.pick !== "NO PLAY", h = p.sevenTen && p.sevenTen.h2h && p.sevenTen.h2h.status;
-      return { k: String(p.marketKey), n: String(p.name || ""), pick: String(play ? p.displayPick || p.pick : "NO PLAY"), line: Number(p.line), ml: Number(p.midLine != null ? p.midLine : p.line), s: String(p.side || ""), g: p.confidence || null, prob: p.winProbability, pu: p.pushProbability, edge: p.edge, proj: p.proj != null ? p.proj : p.projection, play: play, lk: p.isLock === true, h: h || null, why: play ? null : String(p.noPlayReason || "").slice(0, 160) || null };
+      return { k: String(p.marketKey), n: String(p.name || ""), pick: String(play ? p.displayPick || p.pick : "NO PLAY"), line: Number(p.line), ml: Number(p.midLine != null ? p.midLine : p.line), s: String(p.side || ""), g: p.confidence || null, prob: p.winProbability, pu: p.pushProbability, edge: p.edge, proj: p.proj != null ? p.proj : p.projection, play: play, th: Number(p.effectiveThreshold) > 0 ? Number(p.effectiveThreshold) : null, lk: p.isLock === true, h: h || null, why: play ? null : String(p.noPlayReason || "").slice(0, 160) || null };
     });
   }
   /* made by the formula that plays now? */

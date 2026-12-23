@@ -3,6 +3,8 @@ const http = require("http"), fs = require("fs"), path = require("path"), zlib =
 const { chromium } = require("playwright");
 const ROOT = path.join(__dirname, ".."), MAX = Number(process.env.SHADOW_MAX) || 120, DRY = !!process.env.SHADOW_DRY;
 const HORIZON_H = Number(process.env.SHADOW_HORIZON_H) || 48, RESAVE_MS = (Number(process.env.SHADOW_RESAVE_MIN) || 200) * 60e3;
+/* today and tomorrow, not the day after: the end is midnight in Lagos (one hour ahead of UTC, all year) */
+const untilOf = (now) => Math.min(now + HORIZON_H * 3600e3, (Math.floor((now + 36e5) / 864e5) + 2) * 864e5 - 36e5);
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".json": "application/json", ".webmanifest": "application/manifest+json", ".png": "image/png", ".svg": "image/svg+xml" };
 
 function serve() {
@@ -119,18 +121,18 @@ function serve() {
   const out = [], snaps = [], slates = []; let left = MAX; const doneIds = new Set();
   for (const day of [0, 1, 2]) {
     if (left <= 0 || sr.refused) break;
-    const slate = await page.evaluate(async ({ day, horizonH }) => {
+    const slate = await page.evaluate(async ({ day, until }) => {
       const ls = document.getElementById("leagueSelect"); if (ls) ls.value = "";
       await loadFixtures(day);
       const now = Date.now(), fs = document.getElementById("fixtureSelect");
       const all = Array.from(fs.options).filter((o) => o.value).map((o) => { const n = Number(o.dataset.eventTimestamp); return { id: o.value, league: o.dataset.league || "", home: o.dataset.home || "", away: o.dataset.away || "", start: n > 0 ? (n < 1e12 ? n * 1000 : n) : Date.parse(o.dataset.eventDate || "") }; });
-      return { day, listed: all.length, due: all.filter((f) => f.start > now + 30 * 60e3 && f.start < now + horizonH * 3600e3) };
-    }, { day, horizonH: HORIZON_H });
+      return { day, listed: all.length, due: all.filter((f) => f.start > now + 30 * 60e3 && f.start < until) };
+    }, { day, until: untilOf(Date.now()) });
     const now = Date.now(), due = slate.due.filter((f) => !doneIds.has(f.id));
     const open = due.filter((f) => !isSaved(f, now)), fresh = open.slice().sort((a, b) => a.start - b.start).slice(0, left);
     slates.push({ day, listed: slate.listed, due: due.length, alreadySaved: due.length - open.length, ran: fresh.length });
     left -= fresh.length;
-    console.log(`${["today", "tomorrow", "the day after"][day]}: matches listed ${slate.listed}; starting within ${HORIZON_H} h ${due.length}; stats saved < ${RESAVE_MS / 60e3} min ago ${slates[slates.length - 1].alreadySaved}; running ${fresh.length}`);
+    console.log(`${["today", "tomorrow", "the day after"][day]}: matches listed ${slate.listed}; starting by the end of tomorrow ${due.length}; stats saved < ${RESAVE_MS / 60e3} min ago ${slates[slates.length - 1].alreadySaved}; running ${fresh.length}`);
     for (const f of fresh) {
       if (sr.refused) { console.log("Sportradar refused the runner: the remaining matches were not run"); break; }
       doneIds.add(f.id);
