@@ -366,8 +366,13 @@ window.ENGINE_LOCK_CFG = { base: "https://thebetceo-icehockey.dianatiaseca06.wor
         });
       });
     }
+    if (!open()) ended();
     return open() ? run() : waitOpen(init).then(run);
   };
+  /* Design: the unlock can end while the app stands open. Then every request waits, so the PIN screen has to come up by itself; without it the app looks frozen. */
+  function ended() { if (mode === "checking" || open()) return; var o = document.getElementById("engineLockOverlay"); if (!o || o.classList.contains("hidden")) show("Your unlock expired — enter your PIN"); }
+  setInterval(ended, 15000);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) ended(); });
   function check() {
     var t = load();
     nf(base + "/lock/v1/check?token=" + encodeURIComponent(t && t.token || ""), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
@@ -940,10 +945,26 @@ try {
   }
 
    
+  /* Design: the backup file holds the tracked picks too, and never the unlock or a cloud key: a file that is sent around must open nothing. A restore puts the
+     picks of the file together with those on this phone; a pick deleted here stays deleted. */
+  var NEVER_IN_FILE = /^(engineUnlock|engineLockFails|BB_LOCK_TOKEN|IH_LOCK_TOKEN|IH_CLOUD_TOKEN)/;
+  function trackerNow() {
+    var t = null; try { t = g_trackerState; } catch (_e) {}
+    var n = function (x) { return x ? (x.activePicks || []).length + (x.archivedPicks || []).length : 0; }, w = window.__bbTrackerHydratedState;
+    if (!n(t) && n(w)) t = w;
+    return t && typeof t === "object" ? t : null;
+  }
+  function trackerWait() { var p = null; try { p = g_trackerHydratePromise; } catch (_e) {} return p ? Promise.race([ Promise.resolve(p).catch(function () {}), new Promise(function (r) { setTimeout(r, 4000); }) ]) : null; }
+  async function trackerBack(t) {
+    if (!t || typeof t !== "object" || !Array.isArray(t.activePicks) && !Array.isArray(t.archivedPicks)) return;
+    await trackerWait();
+    g_trackerState = mergeTrackerStates(trackerNow() || {}, normalizeTrackerState(t));
+    await saveTrackerStateToLocal();
+  }
   function collectLs() {
     var out = {}; if (!ls) return out;
-    for (var i = 0; i < ls.length; i++) { var k = ls.key(i); if (k == null || skipKey(k) || BIG[k]) continue; var v = lsGet(k); if (v != null) out[k] = v; }
-    Object.keys(overflow).forEach(function (k) { if (!skipKey(k) && !BIG[k]) out[k] = overflow[k]; });
+    for (var i = 0; i < ls.length; i++) { var k = ls.key(i); if (k == null || skipKey(k) || BIG[k] || NEVER_IN_FILE.test(k)) continue; var v = lsGet(k); if (v != null) out[k] = v; }
+    Object.keys(overflow).forEach(function (k) { if (!skipKey(k) && !BIG[k] && !NEVER_IN_FILE.test(k)) out[k] = overflow[k]; });
     return out;
   }
   function buildBackup() {
@@ -956,7 +977,7 @@ try {
         led.learner = { mode: g.mode, thresholdMultipliers: g.thresholdMultipliers, models: g.models, changes: g.changes, canaries: g.canaries, lastTrainingAt: g.lastTrainingAt, lastTrainingSettledKeys: g.lastTrainingSettledKeys, lastTrainingSummary: g.lastTrainingSummary };
       }
     } catch (_e) {}
-    return { format: "IH_FULL_BACKUP_V1", exportedAt: new Date().toISOString(), note: "App-data backup: saved app data, team-results memory and learner settings. Learner RUNS are not inside this file: they live in the cloud copy or in the Export full brain parts.", ls: collectLs(), big: big, ledger: led };
+    return { format: "IH_FULL_BACKUP_V1", exportedAt: new Date().toISOString(), note: "App-data backup: saved app data, tracked picks, team-results memory and learner settings. Learner RUNS are not inside this file: they live in the cloud copy or in the Export full brain parts.", ls: collectLs(), tracker: trackerNow(), big: big, ledger: led };
   }
   function setLastBackup() { st.lastBackup = now(); try { lsSet("IH_DUR_LAST_BACKUP", String(st.lastBackup)); } catch (_e) {} tx(["meta"], "readwrite", function (t) { t.objectStore("meta").put(st.lastBackup, "lastBackup"); }); }
   function ledgerFollowUp() {
@@ -966,7 +987,8 @@ try {
       setTimeout(function () { alert("App data saved. Next: save the learner runs. Tap each Part (or set up Cloud backup in the Learning panel)."); if (window.ihALExport) window.ihALExport(); }, 400);
     } catch (_e) {}
   }
-  function backupNow() {
+  function backupNow() { var wait = trackerWait(); return wait ? wait.then(backupGo) : backupGo(); }
+  function backupGo() {
     return new Promise(function (res) {
       var payload;
       try { payload = JSON.stringify(buildBackup()); } catch (e) { alert("Backup failed: " + String(e && e.message || e)); res(false); return; }
@@ -1048,7 +1070,7 @@ try {
       var nLs = Object.keys(data.ls || {}).length, nLed = (data.ledger && data.ledger.batches || []).length;
       if (!confirm("Restore backup from " + (data.exportedAt || "unknown date") + "?\n" + nLs + " saved items, " + nLed + " learner runs. Team memory and learner runs are merged; saved items are replaced by the backup's copy.")) { try { input.value = ""; } catch (_e) {} return; }
       var fails = 0;
-      Object.keys(data.ls || {}).forEach(function (k) { if (skipKey(k)) return; try { ls.setItem(k, data.ls[k]); } catch (_e) { fails++; } });
+      Object.keys(data.ls || {}).forEach(function (k) { if (skipKey(k) || NEVER_IN_FILE.test(k)) return; try { ls.setItem(k, data.ls[k]); } catch (_e) { fails++; } });
       hydrate().then(function () {
         Object.keys(data.big || {}).forEach(function (k) {
           if (!BIG[k]) return;
@@ -1061,7 +1083,7 @@ try {
           var blob = new Blob([JSON.stringify({ format: "IH_AUTONOMOUS_LEARNER_BACKUP", batches: data.ledger.batches, learner: data.ledger.learner || {} })], { type: "application/json" });
           window.ihALImportFile({ files: [blob], value: "" });
         }
-        return p;
+        return p.then(function () { return trackerBack(data.tracker); });
       }).then(function () { return flushDirty(); }).then(function () {
         drainMainLedger(120000).then(function () { return flushLedger(); }).then(function () { alert("Backup restored" + (fails ? " (" + fails + " items did not fit in browser storage but are kept in the durable copy)" : "") + ". The app will reload."); try { location.reload(); } catch (_e) {} });
       });
