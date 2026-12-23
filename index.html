@@ -101,8 +101,12 @@
 
   /* the start: the values of this tab, else a start that waits for the large storage, once */
   Object.keys(note.k).forEach(function (k) { at[k] = Number(note.k[k]) || 1; try { var v = ss && get.call(ss, NAME + "|" + k), h = at[k] + "|"; if (v != null && v.slice(0, h.length) === h) over[k] = v.slice(h.length); } catch (_e) {} });
+  /* Design: the time of the last waiting start also stands in the tab's own storage. On a phone that is full to the last character the note cannot always be changed, and a
+     start that does not know that it waited already would wait and begin again without end. A start that can remember it nowhere does not wait. */
+  var TAB_R = NAME + "#start", last = note.r; try { last = Math.max(last, Number(ss && get.call(ss, TAB_R)) || 0); } catch (_e) {}
+  function remember() { try { var t = String(Date.now()); set.call(ss, TAB_R, t); return get.call(ss, TAB_R) === t; } catch (_e) { return false; } }
   var ready;
-  if (Object.keys(note.k).some(function (k) { return !has.call(over, k); }) && window.indexedDB && ss && !(Math.abs(Date.now() - note.r) < AGAIN_MS)) {
+  if (Object.keys(note.k).some(function (k) { return !has.call(over, k); }) && window.indexedDB && ss && !(Math.abs(Date.now() - last) < AGAIN_MS) && remember()) {
     hold = true; note.r = Date.now(); mark(); try { window.stop(); } catch (_e) {}
     var go = function () { if (go.done) return; go.done = true; window.location.reload(); };
     setTimeout(go, 4000);
@@ -111,7 +115,7 @@
       go(); return new Promise(function () {});
     });
   } else ready = rows().then(function (all) {
-    st.waited = Object.keys(over).length > 0 && Math.abs(Date.now() - note.r) < AGAIN_MS;
+    st.waited = Object.keys(over).length > 0 && Math.abs(Date.now() - last) < AGAIN_MS;
     all.forEach(function (x) {
       var k = x[0]; if (fresh[k]) { if (!has.call(over, k)) todo[k] = 1; return; }
       if (!has.call(over, k) && !has.call(note.k, k) && get.call(ls, k) != null) { todo[k] = 1; return; }
@@ -2862,7 +2866,7 @@ small.muted-note {
 }
 
 .lock {
-  font-size: 1em !important;
+  font-size: 4px !important;
   display: inline-block;
   vertical-align: middle;
   transform: translateY(-1px);
@@ -5652,8 +5656,9 @@ function hockeyEventToCompetition(ev) {
   if (finished && ev.winnerSide) { home.winner = ev.winnerSide === "home"; away.winner = ev.winnerSide === "away"; }
   let period = 0;
   if (/1st/.test(dl)) period = 1; else if (/2nd/.test(dl)) period = 2; else if (/3rd/.test(dl)) period = 3; else if (/overtime|extra/.test(dl)) period = 4;
-  if (!period && live) period = Math.max(home.linescores.length, away.linescores.length) || 1;
+  /* Design: the number of periods in the list says nothing, a feed may send zeros for periods not played yet. Without a period word it is the last period with goals. */
   const intermission = live && /pause|break|intermission/.test(dl);
+  if (!period && live) { period = 1; [home, away].forEach((s) => s.linescores.forEach((x, i) => { if (x.value > 0 && i + 1 > period) period = i + 1; })); }
   const shootout = /penalt|shootout/.test(dl);
   const name = cancelled ? "STATUS_CANCELED" : postponed ? "STATUS_POSTPONED" : finished ? (shootout ? "STATUS_FINAL_SO" : /overtime|aot|extra/.test(dl) ? "STATUS_FINAL_OT" : "STATUS_FINAL") : live ? (intermission ? "STATUS_END_PERIOD" : "STATUS_IN_PROGRESS") : "STATUS_SCHEDULED";
   const ts = Number(ev.startTimestamp) || 0;
@@ -11796,7 +11801,7 @@ function formatPickLine(p) {
     if (side === "away") return "AWAY";
     return "—";
   }
-  if (String((p && p.marketKey) || "").toLowerCase() === "handicap") return ihHandicapLineText(p);
+  /* Design: the column "Line" shows a handicap from the home side, "-2.5" or "2.5"; the picked team's own line stands in the column "Pick". */
   return ihStrictFinite(p && p.line) ? displayLine(p.line) : "—";
 }
 
@@ -16613,12 +16618,6 @@ function getPickSideFromText(text) {
   return "";
 }
  
-/* Design: a handicap is shown the way the bookmaker writes it, from the side that is picked: "+2.5", never "+2.50" and never the other team's "-2.5". */
-function ihHandicapLineText(pick) {
-  const ln = Number(pick && pick.line); if (!pick || pick.line == null || pick.line === "" || !Number.isFinite(ln)) return "—";
-  const s = String(pick.side || "").toUpperCase(), b = s === "TEAM_B" || s === "AWAY" || (s !== "TEAM_A" && s !== "HOME" && typeof ihPickSide === "function" && ihPickSide(pick) === "away"), v = Math.round((b ? -ln : ln) * 100) / 100 || 0;
-  return (v > 0 ? "+" : "") + v;
-}
 const ihTidyLine = (text) => String(text).replace(/([+-]\d+(?:\.\d*?[1-9])?)\.?0+(?=\s*$)/, (m, a) => m.indexOf(".") < 0 ? m : a);
 function formatMarginPickForDisplay(pickText, marketKey, homeTeamName, awayTeamName, marketLine) {
   return String(marketKey || "").toLowerCase() === "handicap" ? ihTidyLine(ihMarginPickText(pickText, marketKey, homeTeamName, awayTeamName, marketLine)) : ihMarginPickText(pickText, marketKey, homeTeamName, awayTeamName, marketLine);
@@ -17399,6 +17398,55 @@ function ihCompetitionNotPlayed(status) {
  
  
  
+/* Design: A period of a running game is settled early only when the feed gave the same score of that period in two reads at least a minute apart.
+   Everything else waits for the final. When the final is there, every early result is worked out again from it and corrected. */
+const IH_EARLY_GAP_MS = 60000, IH_EARLY_SOURCES = new Set(["api_period_live", "api_period"]), g_ihEarlySeen = new Map(), g_ihFinalAsked = new Map();
+function ihEarlySure(eventId, marketKey, competition, at) {
+  const id = String(eventId || ""), m = /^[pq]([1-3])$/.exec(String(marketKey || "").toLowerCase()), now = Number(at) || Date.now();
+  const comps = competition && Array.isArray(competition.competitors) ? competition.competitors : [];
+  if (!id || !m || comps.length < 2) return false;
+  const upTo = Number(m[1]), num = (v) => (v && typeof v === "object" ? (v.value ?? v.displayValue) : v);
+  const sig = ["home", "away"].map((side, i) => { const c = comps.find((x) => x && x.homeAway === side) || comps[i]; return (Array.isArray(c.linescores) ? c.linescores : []).slice(0, upTo).map(num).join(","); }).join("|");
+  const key = id + ":" + upTo, seen = g_ihEarlySeen.get(key);
+  if (!seen || seen.sig !== sig) {
+    if (g_ihEarlySeen.size > 600) g_ihEarlySeen.delete(g_ihEarlySeen.keys().next().value);
+    g_ihEarlySeen.set(key, { sig, at: now });
+    return false;
+  }
+  return now - seen.at >= IH_EARLY_GAP_MS;
+}
+function ihEarlySettled(p) {
+  return !!p && !!p.eventId && IH_EARLY_SOURCES.has(String(p.settlementSource || "").toLowerCase()) && ["win", "loss", "push"].includes(String(p.resultStatus || "").toLowerCase());
+}
+/* Design: true when the pick was looked at against the final; the pick then counts as settled by the final. */
+function ihCheckWithFinal(pick, competition) {
+  if (!ihEarlySettled(pick) || !ihIsCompetitionFinalStatus(competition)) return false;
+  const again = Object.assign({}, pick, { resultStatus: "pending" }), result = settleTrackedPickFromCompetition(again, competition, false);
+  if (!ihIsCommitSafeSettlementStatus(result)) return false;
+  const before = { result: pick.resultStatus, score: pick.actualScore }, now = new Date().toISOString();
+  Object.assign(pick, again, { resultStatus: result, settlementSource: "api", updatedAt: now });
+  if (before.result !== result || String(before.score) !== String(pick.actualScore)) {
+    pick.settledAt = now;
+    window.__ihEarlyCorrected = (window.__ihEarlyCorrected || 0) + (before.result !== result ? 1 : 0);
+    trackerDebug("early result corrected by the final", { eventId: pick.eventId, market: pick.marketKey, was: before.result + " " + before.score, now: result + " " + pick.actualScore });
+  }
+  return true;
+}
+/* Design: Games of the last week with an early result are asked for once more when they must be over. */
+function ihEarlyToCheck(picks, now) {
+  const out = [], games = new Set();
+  (picks || []).filter(ihEarlySettled).map((p) => ({ p, t: safeParseDate(p.eventDate) })).filter((x) => x.t && now - x.t > 3 * 3600000 && now - x.t < 7 * 86400000).sort((a, b) => b.t - a.t).forEach(({ p }) => {
+    const id = String(p.eventId), asked = g_ihFinalAsked.get(id) || { n: 0, at: 0 };
+    if (!isTrackerSupportedLeague(p.league)) return;
+    if (!games.has(id)) {
+      if (games.size >= 12 || asked.n >= 4 || now - asked.at < 30 * 60000) return;
+      games.add(id);
+    }
+    out.push(p);
+  });
+  games.forEach((id) => g_ihFinalAsked.set(id, { n: (g_ihFinalAsked.get(id) || { n: 0 }).n + 1, at: now }));
+  return out;
+}
 function isPickPeriodComplete(marketKey, currentPeriod, isHalfTime, isGameFinal, regulationPeriods, periodClock, statusText) {
   const key = String(marketKey || "").toLowerCase();
   if (Number(regulationPeriods) !== 3) return false;
@@ -17407,10 +17455,9 @@ function isPickPeriodComplete(marketKey, currentPeriod, isHalfTime, isGameFinal,
   const targetPeriod = Number(match[1]);
   if (isGameFinal) return true;
   const current = Number(currentPeriod || 0);
-  const clock = String(periodClock || "").trim();
-  const atZero = /^(?:0(?:\.0+)?|00?:00|0:00)$/.test(clock);
+  /* Design: this clock counts up, so 00:00 is the face-off and never the end of a period. */
   const status = String(statusText || "").toUpperCase();
-  const ended = atZero || /END[_ ]?PERIOD|END OF (?:THE )?(?:FIRST|1ST|SECOND|2ND|THIRD|3RD) PERIOD|INTERMISSION/.test(status);
+  const ended = /END[_ ]?PERIOD|END OF (?:THE )?(?:FIRST|1ST|SECOND|2ND|THIRD|3RD) PERIOD|INTERMISSION/.test(status);
   return current > targetPeriod || (current === targetPeriod && ended);
 }
 
@@ -17511,9 +17558,11 @@ function settlePendingPicksFromCompetition(eventId, competition, gameFinal) {
       String(p.resultStatus || "pending").toLowerCase() === "pending" &&
       ihCompetitionMatchesTrackedPick(p, competition),
   );
-  if (!pending.length) return false;
+  const early = ihIsCompetitionFinalStatus(competition) ? active.concat(Array.isArray(g_trackerState?.archivedPicks) ? g_trackerState.archivedPicks : []).filter((p) => ihEarlySettled(p) && String(p.eventId) === eid) : [];
+  if (!pending.length && !early.length) return false;
   let changed = false;
   const changedPicks = [];
+  early.forEach((p) => { if (ihCheckWithFinal(p, competition)) { changed = true; changedPicks.push(p); } });
   const statusName = String(competition?.status?.type?.name || "");
   const period = Number(competition?.status?.period || 0);
    
@@ -17546,6 +17595,7 @@ function settlePendingPicksFromCompetition(eventId, competition, gameFinal) {
     const _explicitVoid = ihSettleExplicitVoid(pick, competition);
     if (!_explicitVoid && !completed && !isPeriodAutoSettleMarket(mk)) return;
     if (!_explicitVoid && !periodDone) return;
+    if (!_explicitVoid && !completed && !ihEarlySure(eid, mk, competition)) return;
     const settled = settleTrackedPickFromCompetition(pick, competition, !completed);
      
     if (applyAutoSettleStatus(pick, settled, completed ? "api_scoreboard" : "api_period_live")) {
@@ -18145,12 +18195,13 @@ async function refreshTrackedPickResults() {
     );
     pendingPicks.forEach((p) => g_ihResultAskedAt.set(String(p.eventId), _askNow));
      
-    if (pendingPicks.length) {
+    const earlyPicks = ihEarlyToCheck(allBuckets, _askNow), askPicks = pendingPicks.concat(earlyPicks);
+    if (askPicks.length) {
        
       const _hockeyKey = (league, eventId) => `${(typeof normalizeLeagueKey === "function" ? normalizeLeagueKey(league || "") : String(league || "").toLowerCase().trim())}:${eventId}`;
       const eventEntries = [
         ...new Map(
-          pendingPicks
+          askPicks
             .map((p) => {
               if (!(window.isIceHockeyLeague && window.isIceHockeyLeague(p.league))) return null;
               if (!/^\d+$/.test(String(p.eventId || ""))) return null;
@@ -18168,9 +18219,11 @@ async function refreshTrackedPickResults() {
         })),
       );
       const eventMap = new Map(eventResults);
-       
-       
-       
+      /* Design: the same final corrects the pick and the learner's record of the game. */
+      new Map(earlyPicks.map((p) => [_hockeyKey(p.league, p.eventId), String(p.eventId)])).forEach((id, key) => {
+        const c = eventMap.get(key)?.header?.competitions?.[0];
+        if (c && ihIsCompetitionFinalStatus(c) && window.settlePendingPicksFromCompetition(id, c, true)) changed = true;
+      });
       const _liveByKey = new Map();
        
       [...(g_trackerState.archivedPicks || []), ...(g_trackerState.activePicks || [])].forEach((lp) => {
@@ -18342,7 +18395,7 @@ async function refreshTrackedPickResults() {
             );
             const _isPeriodMarket = isPeriodAutoSettleMarket(pick.marketKey);
              
-            if (_periodDone && _isPeriodMarket) {
+            if (_periodDone && _isPeriodMarket && ihEarlySure(pick.eventId, pick.marketKey, competition)) {
               const midSettled = settleTrackedPickFromCompetition(pick, competition, true);
                
               if (ihIsCommitSafeSettlementStatus(midSettled) && pick.resultStatus !== midSettled) {
@@ -24640,6 +24693,7 @@ function ihLineScore(result) { var x = String(result || "").toUpperCase(), m = w
       const text = [status.type && status.type.name, status.type && status.type.description, status.type && status.type.shortDetail].filter(Boolean).join(" ");
       const regP = typeof getLeagueRegulationPeriods === "function" ? getLeagueRegulationPeriods(batch.league || "") : 3;
       if (!isPickPeriodComplete(mk, period, false, !!final, regP, status.displayClock, text)) return null;
+      if (!final && !ihEarlySure(batch.eventId, mk, competition)) return null;
       const comps = competition.competitors || [], home = comps.find(c => c.homeAway === "home") || comps[0], away = comps.find(c => c.homeAway === "away") || comps[1];
       if (!home || !away) return null;
       const n = v => { const raw = v && typeof v === "object" ? (v.value != null ? v.value : v.displayValue) : v; if (raw == null || raw === "") return NaN; const x = Number(raw); return Number.isFinite(x) && x >= 0 ? x : NaN; };
@@ -24653,7 +24707,13 @@ function ihLineScore(result) { var x = String(result || "").toUpperCase(), m = w
       if (!eventId || !competition) return false;
       try { if (typeof ihCompetitionNotPlayed === "function" && ihCompetitionNotPlayed(competition.status)) return false; } catch (_e) {}
       const eid = String(eventId);
-      const matching = g_ihAL.batches.filter((b) => String(b.eventId || "") === eid && b.markets && b.markets.some((m) => !m.result));
+      /* Design: a first-period result may have been saved while the game was running, so the final looks at it again. */
+      const wrongEarly = (m, batch) => {
+        if (!final || !m || !/^(WIN|LOSS|PUSH)$/.test(String(m.result || "")) || m.manualSettlement === true || !/^[pq]1$/.test(String(m.marketKey || "").toLowerCase())) return false;
+        const real = ihALEarlyActual(m, batch, competition, true);
+        return real != null && Number.isFinite(Number(real)) && Number(real) !== Number(m.actualValue);
+      };
+      const matching = g_ihAL.batches.filter((b) => String(b.eventId || "") === eid && b.markets && b.markets.some((m) => !m.result || wrongEarly(m, b)));
       if (!matching.length) return false;
       const changed = [];
       matching.forEach((batch) => {
@@ -24661,7 +24721,7 @@ function ihLineScore(result) { var x = String(result || "").toUpperCase(), m = w
         if (!scores) return;
         const before = JSON.stringify(batch.markets.map((m) => [m.result || null, m.actualValue == null ? null : m.actualValue, m.settlementNote || null]));
         batch.markets.forEach((m) => {
-          if (m.result) return;
+          if (m.result && !wrongEarly(m, batch)) return;
           if (String(m.marketKey || "").toLowerCase() === "winner_total") {
             if (final) { m.result = "VOID"; m.settledAt = ihALNowIso(); m.settlementNote = "Winner & Over/Under is no longer predicted; row closed without a grade."; }
             return;
@@ -25707,7 +25767,7 @@ function ihLineScore(result) { var x = String(result || "").toUpperCase(), m = w
     const recentHtml = visibleRows.map(({ batch: b, market: m }) => {
       const result = m.result || "PENDING";
       const resultClass = result === "WIN" ? "win" : result === "LOSS" ? "loss" : result === "PUSH" ? "push" : result === "PENDING" ? "pending" : "observed";
-      return '<tr><td><b>' + ihALEscape(b.teamAName || b.homeTeam || "Team A") + ' <i>vs</i> ' + ihALEscape(b.teamBName || b.awayTeam || "Team B") + '</b><small>' + ihALEscape(b.league || "unknown") + ' · ' + ihALEscape(b.eventDate ? new Date(b.eventDate).toLocaleString() : "event time unverified") + '</small></td><td>' + ihALEscape(m.marketKey) + '<small>line ' + ihALEscape(m.line == null ? "—" : String(m.marketKey) === "handicap" ? ihHandicapLineText(m) : m.line) + '</small></td><td><strong>' + ihALEscape(m.pick || "NO PLAY") + '</strong><small>edge ' + ihALEscape(m.edge == null ? "—" : Number(m.edge).toFixed(2)) + ' · proj ' + ihALEscape(m.projection == null ? "—" : Number(m.projection).toFixed(2)) + '</small></td><td><span class="ihal-result ' + resultClass + '">' + ihALEscape(result) + '</span><small>' + ihALEscape(m.reason || m.settlementNote || "Captured") + '</small></td><td>' + (m.actualValue == null ? '<span class="muted">—</span>' : ihALEscape(m.actualValue)) + '</td><td><span class="muted">Automatic only</span></td></tr>';
+      return '<tr><td><b>' + ihALEscape(b.teamAName || b.homeTeam || "Team A") + ' <i>vs</i> ' + ihALEscape(b.teamBName || b.awayTeam || "Team B") + '</b><small>' + ihALEscape(b.league || "unknown") + ' · ' + ihALEscape(b.eventDate ? new Date(b.eventDate).toLocaleString() : "event time unverified") + '</small></td><td>' + ihALEscape(m.marketKey) + '<small>line ' + ihALEscape(m.line == null ? "—" : String(m.marketKey) === "handicap" ? displayLine(m.line) : m.line) + '</small></td><td><strong>' + ihALEscape(m.pick || "NO PLAY") + '</strong><small>edge ' + ihALEscape(m.edge == null ? "—" : Number(m.edge).toFixed(2)) + ' · proj ' + ihALEscape(m.projection == null ? "—" : Number(m.projection).toFixed(2)) + '</small></td><td><span class="ihal-result ' + resultClass + '">' + ihALEscape(result) + '</span><small>' + ihALEscape(m.reason || m.settlementNote || "Captured") + '</small></td><td>' + (m.actualValue == null ? '<span class="muted">—</span>' : ihALEscape(m.actualValue)) + '</td><td><span class="muted">Automatic only</span></td></tr>';
     }).join("") || '<tr><td colspan="6" class="ihal-empty">No prediction runs captured yet. Run a game once; all markets from that run will be archived here.</td></tr>';
     const formWindowRows = visibleRows.filter(({ market }) => market && market.features && market.features.formWindowDiagnostics).slice(0, 30);
     const formWindowCell = (w) => w ? (Number(w.used || 0) + " games · " + (w.support == null ? "—" : w.support + " support") + " · avg " + (w.average == null ? "—" : Number(w.average).toFixed(1))) : "—";

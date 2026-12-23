@@ -55,7 +55,7 @@ const seen = async (rows) => {
     const p = (window.__lastRunFinalPicks || []).find((x) => x.marketKey === "handicap"), box = document.getElementById("handicapMarket"), sec = document.getElementById("marketSection"); if (sec.classList.contains("collapsed")) sec.classList.remove("collapsed");
     const old = Object.assign({}, p, { homeTeam: "Test Bears", awayTeam: "Mock Wolves", pick: p.pick.replace(/([.]5)$/, "$10"), predictionText: p.pick.replace(/([.]5)$/, "$10"), actualScore: "Team B covers (3-1; Team A margin 2, line -2.5)" });
     return { hcp: row("Handicap"), p1: row("1st Period Goals"), side: p.side, line: p.line, mid: p.midLine, box: { type: box.type, value: box.value, shown: !!box.closest("#marketCoreGrid"), label: document.getElementById("handicapMarketLabel").innerText }, status: document.getElementById("marketAutoStatus").innerText,
-      tracker: { line: formatPickLine(old), pick: formatMarginPickForDisplay(old.predictionText, "handicap", "Test Bears", "Mock Wolves", old.line), score: ihScoreText(old), total: ihScoreText({ actualScore: 6 }) },
+      tracker: { line: formatPickLine(old), pick: formatMarginPickForDisplay(old.predictionText, "handicap", "Test Bears", "Mock Wolves", old.line), lines: [["TEAM_A", -1.5], ["TEAM_B", -1.5], ["TEAM_A", 1.5], ["TEAM_B", 1.5]].map(([side, line]) => formatPickLine({ marketKey: "handicap", side, line })), lock: (() => { const l = document.createElement("span"); l.className = "lock"; document.body.appendChild(l); const x = getComputedStyle(l).fontSize; l.remove(); return x; })(), score: ihScoreText(old), total: ihScoreText({ actualScore: 6 }) },
       tidy: ["Bears -1.50", "Bears +2.00", "Bears -10", "Bears -0.25", "Bears +1.5"].map((x) => formatMarginPickForDisplay(x, "handicap", "A", "B", 1)), run: document.getElementById("fetchStatus") ? document.getElementById("fetchStatus").innerText : document.body.innerText.match(/actionable play[^\n]*/) + "" };
   }, { SR });
 };
@@ -64,7 +64,8 @@ ok("the pick reads like the bookmaker's line: Mock Wolves +2.5", B.hcp && B.hcp.
 ok("the projection names the team that is ahead", B.hcp && /^Test Bears by \d+\.\d$/.test(B.hcp.proj), B.hcp && B.hcp.proj);
 ok("the reason shows the picked side's own line", B.hcp && B.hcp.why.some((x) => /^Projected: Test Bears by \d+\.\d vs line Mock Wolves \+2\.5 · edge \+/.test(x)), B.hcp && B.hcp.why);
 ok("the handicap has a visible box with Team A's line", B.box.shown && B.box.type === "text" && B.box.value === "-2.5" && /Team A/.test(B.box.label) && /Handicap -2\.5 \(Team A\)/.test(B.status), [B.box, B.status]);
-ok("tracker: the picked side's line, no \"+2.50\", the team's name behind the score", B.tracker.line === "+2.5" && B.tracker.pick === "Mock Wolves +2.5" && B.tracker.score === "3-1 · Mock Wolves covered" && B.tracker.total === "6", B.tracker);
+ok("tracker: the home side's line in its column, the picked team's own line in the pick, no \"+2.50\", the team's name behind the score", B.tracker.line === "-2.5" && B.tracker.pick === "Mock Wolves +2.5" && B.tracker.score === "3-1 · Mock Wolves covered" && B.tracker.total === "6", B.tracker);
+ok("the column shows the home side's line whichever side is picked, without a plus", B.tracker.lines.join() === "-1.5,-1.5,1.5,1.5", B.tracker.lines); ok("the lock is as small as in the other engines", B.tracker.lock === "4px", B.tracker.lock);
 ok("old texts are tidied, whole tens stay", JSON.stringify(B.tidy) === JSON.stringify(["Bears -1.5", "Bears +2", "Bears -10", "Bears -0.25", "Bears +1.5"]), B.tidy);
 ok("a market without a line says so and shows no line 0", B.p1 && /line has not been supplied/.test(B.p1.why[0]) && !B.p1.why.some((x) => /line 0|UNRESOLVED/.test(x)), B.p1);
 const A = await seen([[-1, true]]);

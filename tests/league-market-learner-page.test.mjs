@@ -49,9 +49,13 @@ ok("x1.20 lifts the minimum to 53.6%", R.util[1].selected === false, JSON.string
 ok("learning page summary is exposed", R.summary && R.summary.required === 120 && R.summary.gridSize === 66 && Array.isArray(R.summary.live), JSON.stringify(R.summary));
 ok("settings proven with an older formula start again, and the change list says so", R.old.formula && R.old.left === 0 && R.old.told.join() === "khl|COMP:268|ft 0.8>1,nhl|COMP:234|p1 1.24>1" && R.old.watched.join() === "NEW_FORMULA,PASSED", JSON.stringify(R.old));
 /* the same formula keeps what it learned */
-const ctx = page.context(); await page.close(); /* an open first page would write its own settings over these */
-const page2 = await ctx.newPage(); await page2.addInitScript(() => { if (sessionStorage.getItem("seeded")) return; sessionStorage.setItem("seeded", "1"); const s = JSON.parse(localStorage.getItem("IH_GOD_AUTONOMY_V1")); s.scopedThresholdMultipliers = { "nhl|COMP:234|p1": 1.1 }; localStorage.setItem("IH_GOD_AUTONOMY_V1", JSON.stringify(s)); }); await page2.route("**/*", (r) => r.request().url().startsWith("file:") ? r.continue() : r.abort()); await page2.goto("file://" + path.join(__dirname, "..", "index.html")); await page2.waitForFunction(() => !!window.__ihGodTest, null, { timeout: 20000 });
-ok("settings of the formula that plays now stay", (await page2.evaluate(() => JSON.parse(localStorage.getItem("IH_GOD_AUTONOMY_V1")).scopedThresholdMultipliers["nhl|COMP:234|p1"])) === 1.1);
+const ctx = page.context();
+/* the setting is written by the first page, which then may not write its own copy over it; so it also works on a full phone, where a new page has no room to write */
+await page.evaluate(() => { const k = "IH_GOD_AUTONOMY_V1", s = JSON.parse(localStorage.getItem(k)), set = Storage.prototype.setItem; s.scopedThresholdMultipliers = { "nhl|COMP:234|p1": 1.1 }; localStorage.setItem(k, JSON.stringify(s)); Storage.prototype.setItem = function (x, v) { if (x !== k) return set.call(this, x, v); }; }); await page.evaluate(() => window.phoneRoom && window.phoneRoom.flush()); await page.close();
+const page2 = await ctx.newPage(); await page2.route("**/*", (r) => r.request().url().startsWith("file:") ? r.continue() : r.abort()); await page2.goto("file://" + path.join(__dirname, "..", "index.html"), { waitUntil: "commit" }); /* on a full phone the page starts, fetches its values and starts again */ await page2.waitForFunction(() => !!window.__ihGodTest, null, { timeout: 20000 });
+/* a page may begin again by itself once, so the answer is read until the page stands still */
+let stays = null; for (let i = 0, born = 0, same = 0; i < 60 && same < 3; i++) { const x = await page2.evaluate(() => window.__ihGodTest && document.readyState === "complete" ? { born: performance.timeOrigin, v: JSON.parse(localStorage.getItem("IH_GOD_AUTONOMY_V1") || "null") } : null).catch(() => null); same = x && x.born === born ? same + 1 : 0; born = x ? x.born : 0; stays = x && x.v; await new Promise((r) => setTimeout(r, 200)); }
+ok("settings of the formula that plays now stay", !!stays && stays.scopedThresholdMultipliers["nhl|COMP:234|p1"] === 1.1, JSON.stringify(stays));
 ok("no page errors", errors.length === 0, errors.slice(0, 3).join(" | "));
 await browser.close();
 console.log("ice hockey league + market learner page tests: " + pass + " passed, " + fail + " failed");
