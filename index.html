@@ -3723,12 +3723,6 @@ body.dark-mode.engine-alert .section {
   padding-bottom: 0;
 }
  
-/* LOCKED NOTE #92: fixed for good, do not review or change. See LOCKED-NOTES.md. */
-/* the raid message hangs below the header, so the header lies over the line of counts under it */
-.tracker-head,
-.tracker-head.v4-stick {
-  z-index: 21 !important;
-}
 .tracker-head {
   position: relative;
   display: flex;
@@ -5189,10 +5183,6 @@ body.dark-mode .tracker-analytics-section-head {
         style="
           position: absolute;
           left: 50%;
-          top: 100%;
-          z-index: 2;
-          padding: 2px 8px;
-          background: var(--tracker-head-bg);
           transform: translateX(-50%);
           font-size: 12px;
           font-weight: 900;
@@ -10609,13 +10599,6 @@ function acknowledgeGlobalEngineAlert() {
 
  
  
-let g_militaryRaidInFlight = false;
- 
-const MILITARY_RAID_STAGE_TIMEOUT_MS = 15000;
-
- 
- 
-
 function ihRdLimiter(max) {
   let active = 0;
   const queue = [];
@@ -10632,20 +10615,6 @@ function ihRdLimiter(max) {
  
  
 var IH_RD_FETCH_POOL = 8;
-
- 
- 
-function withRaidTimeout(promise, ms, label) {
-   
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error(`"${label}" timed out after ${ms}ms`)), ms);
-     
-    Promise.resolve(promise).then(
-      (v) => { clearTimeout(timer); resolve(v); },
-      (e) => { clearTimeout(timer); reject(e); },
-    );
-  });
-}
 
  
  
@@ -10667,216 +10636,49 @@ function raidLog(event, data) {
 
  
  
-const MILITARY_RAID_DEPENDENCIES = [
-  "getTrackerLocalStateStableKey",
-  "purgeZombieTrackerStorageKeys",
-  "reconcileTrackerBucketConflicts",
-  "refreshTrackedPickResults",
-  "pollLiveGameClocks",
-  "archiveExpiredTrackedPicks",
-  "forceTrackerSaveNow",
-  "hydrateTrackedPicks",
-  "rebuildTrackerStats",
-  "renderTrackedPicks",
-  "isTrackerReportView",
-  "renderTrackerAnalytics"];
-
- 
- 
-function checkMilitaryRaidDependencies() {
-  const root = typeof window !== "undefined" ? window : globalThis;
-  const missing = MILITARY_RAID_DEPENDENCIES.filter((name) => typeof root[name] !== "function");
-   
-   
-  return missing;
-}
-
- 
- 
- 
 /* LOCKED NOTE #92: fixed for good, do not review or change. See LOCKED-NOTES.md. */
-/* Design: the raid says what came out: how many picks were settled, and how many games that are over still wait for a score. */
-function raidResult(settled, picks, startOf) {
-  const now = Date.now(), waiting = picks.filter((p) => { const t = p ? Number(startOf(p)) : 0; return t > 0 && now - t > 4 * 36e5 && String(p.resultStatus || "pending").toLowerCase() === "pending"; }).length;
-  if (waiting && typeof navigator !== "undefined" && navigator.onLine === false) return "NO INTERNET ⚠️ try again";
-  return "RAID COMPLETE ⚡️ " + (settled ? settled + " settled" + (waiting ? ", " : "") : waiting ? "" : "all settled") + (waiting ? waiting + " waiting for a score" : "");
-}
+/* Design: one tap repairs all that can be repaired (shared/raid.js runs the steps, most of them at the same time) */
 async function triggerTrackerMilitaryRaid() {
-   
-  if (g_militaryRaidInFlight) {
-    raidLog("duplicate_tap_ignored", {});
-    return null;
-  }
-  g_militaryRaidInFlight = true;
-  const statusEl = document.getElementById("trackerStatusLabel");
-   
-  const setStatus = (text, color) => {
-    if (!statusEl) return;
-    statusEl.textContent = text;
-    statusEl.style.color = color || "";
-  };
-  const clearStatusLater = () => { const said = statusEl && statusEl.textContent; setTimeout(() => { if (statusEl && statusEl.textContent === said) setStatus("", ""); }, 6000); };
-   
+  const all = () => [...(AppState.tracker.state.activePicks || []), ...(AppState.tracker.state.archivedPicks || [])].filter(Boolean);
+  const open = () => all().filter((p) => String(p.resultStatus || "pending").toLowerCase() === "pending"), games = () => new Set(open().map((p) => String(p.eventId)));
+  const known = games();
+  let held = [];
   try {
-  setStatus("RAID IN PROGRESS ⚡️", "#ffcf73");
-  raidLog("raid_start", {});
-   
-  const countPending = () =>
-    (Array.isArray(AppState.tracker.state.activePicks) ? AppState.tracker.state.activePicks : []).filter(
-      (p) => String(p.resultStatus || "pending").toLowerCase() === "pending",
-    ).length;
-   
-  const before = {
-    active: Array.isArray(AppState.tracker.state.activePicks) ? AppState.tracker.state.activePicks.length : 0,
-    archived: Array.isArray(AppState.tracker.state.archivedPicks) ? AppState.tracker.state.archivedPicks.length : 0,
-    pending: countPending(),
-  };
-  const missingDeps = checkMilitaryRaidDependencies();
-   
-  if (missingDeps.length) {
-    raidLog("preflight_missing_dependencies", { missing: missingDeps });
-  }
-   
-  const report = {
-    missingDependencies: missingDeps,
-    zombieKeysPurged: 0,
-    bucketsReconciled: false,
-    settledThisPass: 0,
-    archivedThisPass: 0,
-    liveGamesSynced: 0,
-    desyncsRepaired: [],
-    errors: [],
-  };
-   
-  const runStage = async (label, fn, timeoutMs) => {
-     
-    try {
-      await withRaidTimeout(fn(), timeoutMs || MILITARY_RAID_STAGE_TIMEOUT_MS, label);
-    } catch (err) {
-      const errMsg = err?.message || String(err);
-      report.errors.push({ stage: label, error: errMsg });
-      raidLog("stage_failed", { stage: label, error: errMsg });
-    }
-  };
-   
-  await runStage("reconcile buckets", () => {
-     
-    const reconciled = reconcileTrackerBucketConflicts(
-      AppState.tracker.state.activePicks,
-      AppState.tracker.state.archivedPicks,
-    );
-    AppState.tracker.state.activePicks = reconciled.activePicks;
-    AppState.tracker.state.archivedPicks = reconciled.archivedPicks;
-    report.bucketsReconciled = true;
-  });
-   
-   
-  g_ihRdSaveHold = { count: 0, picks: [] };
-  let _rdHeld = null;
-   
-  try {
-   
-  await Promise.all([
-    runStage("purge zombie storage", async () => {
-      const canonicalKey = getTrackerLocalStateStableKey();
-      const res = await purgeZombieTrackerStorageKeys(canonicalKey);
-      report.zombieKeysPurged = res?.purged || 0;
-    }),
-    runStage("force-settle + live sync", async () => {
-      const pendingBefore = countPending();
-       
-      await Promise.all([
-        typeof refreshTrackedPickResults === "function" ? refreshTrackedPickResults() : null,
-        typeof pollLiveGameClocks === "function" ? pollLiveGameClocks() : null]);
-      report.settledThisPass = Math.max(0, pendingBefore - countPending());
-      report.liveGamesSynced = g_liveGameStatus ? g_liveGameStatus.size : 0;
-    })]);
-  } finally {
-    _rdHeld = g_ihRdSaveHold;
-    g_ihRdSaveHold = null;
-  }
-   
-  await runStage("archive sweep", () => {
-     
-    const archivedBefore = Array.isArray(AppState.tracker.state.archivedPicks)
-      ? AppState.tracker.state.archivedPicks.length
-      : 0;
-    if (typeof archiveExpiredTrackedPicks === "function") archiveExpiredTrackedPicks();
-     
-    const archivedAfter = Array.isArray(AppState.tracker.state.archivedPicks)
-      ? AppState.tracker.state.archivedPicks.length
-      : 0;
-    report.archivedThisPass = Math.max(0, archivedAfter - archivedBefore);
-  });
-   
-  await runStage("force save (local + server)", async () => {
-
-    if (typeof forceTrackerSaveNow === "function") await forceTrackerSaveNow(_rdHeld ? _rdHeld.picks : []);
-  }, 120000);
-   
-  await runStage("re-hydrate from server", async () => {
-    if (typeof hydrateTrackedPicks === "function") await hydrateTrackedPicks(true);
-  });
-   
-  await runStage("count consistency check", () => {
-    const statsBefore = { ...(AppState.tracker.state.stats || {}) };
-    const headerStats = rebuildTrackerStats();
-     
-    if (statsBefore.settled !== headerStats.settled || statsBefore.total !== headerStats.total) {
-      report.desyncsRepaired.push({ before: statsBefore, after: headerStats });
-    }
-  });
-   
-  await runStage("re-render", () => {
-    if (typeof renderTrackedPicks === "function") renderTrackedPicks();
-     
-    if (
-      typeof isTrackerReportView === "function" &&
-      isTrackerReportView() &&
-      typeof renderTrackerAnalytics === "function"
-    ) {
-      renderTrackerAnalytics();
-    }
-  });
-   
-  await runStage("diagnostic sweep", async () => {
-     
-    if (typeof AFDB !== "undefined" && typeof AFDB.runTestFetch === "function") {
-       
-       
-      Promise.resolve()
-        .then(() => AFDB.runTestFetch())
-        .catch((e) => raidLog("diagnostic_failed", { error: e?.message || String(e) }));
-    }
-  });
-   
-  const after = {
-    active: Array.isArray(AppState.tracker.state.activePicks) ? AppState.tracker.state.activePicks.length : 0,
-    archived: Array.isArray(AppState.tracker.state.archivedPicks) ? AppState.tracker.state.archivedPicks.length : 0,
-    pending: countPending(),
-  };
-   
-  const summaryMsg =
-    `Military Raid complete — ${report.zombieKeysPurged} zombie key(s) purged, ` +
-    `${report.settledThisPass} pick(s) force-settled, ${report.archivedThisPass} archived, ` +
-    `${report.liveGamesSynced} live game(s) synced` +
-    (report.desyncsRepaired.length ? `, ${report.desyncsRepaired.length} count desync(s) repaired` : "") +
-    (report.errors.length ? `, ${report.errors.length} stage(s) hit errors (see data)` : "") +
-    ".";
-  raidLog("raid_complete", { summary: summaryMsg, before, after, ...report });
-   
-  setStatus(raidResult(report.settledThisPass, [...(AppState.tracker.state.activePicks || []), ...(AppState.tracker.state.archivedPicks || [])], ihScheduledFixtureStartMs), report.errors.length ? "#ffcf73" : "#4ade80");
-  clearStatusLater();
-  return report;
-  } catch (fatalErr) {
-    const errMsg = fatalErr?.message || String(fatalErr);
-    raidLog("raid_fatal", { error: errMsg });
-    setStatus("RAID FAILED ⚠️", "#ff6b6b");
-    clearStatusLater();
-    return null;
-  } finally {
-    g_militaryRaidInFlight = false;
-  }
+    return await window.engineRaid.run({
+      log: raidLog,
+      open: () => Array.from(new Set(open().map((p) => String(p.signature || p.id || p.eventId + "|" + p.marketKey + "|" + p.side)))),
+      first: [
+        ["free what is stuck", () => {
+          if (g_refreshTrackedPicksInFlight && Date.now() - (window.__ihRefreshStartedAt || 0) > 30000) g_refreshTrackedPicksInFlight = false;
+          g_ihResultAskedAt.clear(); g_ihFinalAsked.clear();
+        }],
+        ["double picks", () => {
+          const r = reconcileTrackerBucketConflicts(AppState.tracker.state.activePicks, AppState.tracker.state.archivedPicks);
+          AppState.tracker.state.activePicks = r.activePicks; AppState.tracker.state.archivedPicks = r.archivedPicks;
+          g_ihRdSaveHold = { count: 0, picks: [] };
+        }],
+      ],
+      jobs: [
+        ["results", () => refreshTrackedPickResults()],
+        ["live games", () => freshLiveGameClocks()],
+        ["picks saved on the server", async () => {
+          await hydrateTrackedPicks(false);
+          if (![...games()].some((g) => !known.has(g))) return;
+          await Promise.resolve(_liveClockPollPromise).catch(() => {});
+          await Promise.all([refreshTrackedPickResults(), pollLiveGameClocks()]);
+        }],
+        ["old storage keys", async () => (await purgeZombieTrackerStorageKeys(getTrackerLocalStateStableKey())).purged],
+        ["newest ratings", () => window.ihRatings && window.ihRatings.pull(true)],
+      ],
+      last: [
+        ["archive", () => { if (g_ihRdSaveHold) held = g_ihRdSaveHold.picks; g_ihRdSaveHold = null; archiveExpiredTrackedPicks(); }],
+        ["counts", () => { rebuildTrackerStats(); const now = games(); [...g_liveGameStatus.keys()].forEach((id) => { if (!now.has(String(id))) g_liveGameStatus.delete(id); }); }],
+        ["redraw", () => { renderTrackedPicks(); if (isTrackerReportView()) renderTrackerAnalytics(); }],
+        ["save", () => forceTrackerSaveNow(held)],
+      ],
+      after: [["check of the sources", () => typeof AFDB !== "undefined" && typeof AFDB.runTestFetch === "function" && AFDB.runTestFetch()]],
+    });
+  } finally { g_ihRdSaveHold = null; }
 }
 
  
@@ -14003,11 +13805,14 @@ let _liveClockPollPromise = null;
 function pollLiveGameClocks() {
   if (_liveClockPollPromise) return _liveClockPollPromise;
    
-  _liveClockPollPromise = _pollLiveGameClocksImpl().finally(() => {
-    _liveClockPollPromise = null;
+  const mine = _liveClockPollPromise = _pollLiveGameClocksImpl().finally(() => {
+    if (_liveClockPollPromise === mine) _liveClockPollPromise = null;
   });
-  return _liveClockPollPromise;
+  return mine;
 }
+/* LOCKED NOTE #94: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+/* Design: the raid never waits for a check of the live games that was already running (it may hang or be old): that one is put aside and a new one starts */
+function freshLiveGameClocks() { _liveClockPollPromise = null; _liveClockPollInFlight = false; return pollLiveGameClocks(); }
  
 async function _pollLiveGameClocksImpl() {
   if (_liveClockPollInFlight) return;
@@ -14036,7 +13841,8 @@ async function _pollLiveGameClocksImpl() {
     if (!(window.isIceHockeyLeague && window.isIceHockeyLeague(league))) return;
      
     try {
-      const events = await ihLiveFetchHockeyEvents(Array.from(eventIds));
+      /* LOCKED NOTE #95: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+      const _pool = ihRdLimiter(IH_RD_FETCH_POOL), events = (await Promise.all(Array.from(eventIds).map((id) => _pool(() => ihLiveFetchHockeyEvents([id]))))).flat();
       if (!events.length) return;
       events.forEach((ev) => {
         const eid = String(ev.id || "");
@@ -34226,6 +34032,72 @@ html.v4-flow #v4TopStrip{display:block}
   }
   window.installResultsView({ storageKey: "ih_results_leagues_v1", rows: rows });
 })();
+</script>
+<script id="engine-raid-v1">/* === RAID BEGIN === */
+/* Design: the Military Raid (the siren in Tracked Picks), the same in all four engines: shared/raid.js, copied into the page as it is. One tap frees what is stuck, reads everything new,
+   settles what is over, shows what is live, repairs the counts and saves. All that waits for the network runs at the same time, and nobody waits longer than LIMIT for it: a slow source goes
+   on by itself and the table is drawn and saved once more when it is done.
+   The owner's order of 23 Dec 2026: the message stands inside the header and says only RAID IN PROGRESS, then RAID COMPLETE, as it always did. What was done stands in the log (two taps).
+   window.engineRaid.run({ log(event, data), open() -> the keys of all open picks,
+     first: [[name, fn], ...]   quick repairs on the phone, one after the other
+     jobs:  [[name, fn], ...]   all at the same time
+     last:  [[name, fn], ...]   one after the other, when the jobs are done; again when a late job ends
+     after: [[name, fn], ...] } not waited for */
+(function () {
+  "use strict";
+  var LIMIT = 6000, SAVE_LIMIT = 4000, SHOW = 2400, busy = false, real = null, net = null, clear = 0;
+  /* whether the network answered at all, so that a raid without internet never says COMPLETE */
+  function watch() {
+    if (real || typeof window.fetch !== "function") return; real = window.fetch;
+    window.fetch = function () {
+      var n = net, p = real.apply(this, arguments);
+      if (n && p && typeof p.then === "function") p.then(function (r) { if (r && r.status < 500) n.ok++; else n.bad++; }, function () { n.bad++; });
+      return p;
+    };
+  }
+  function say(text, color) {
+    var el = document.getElementById("trackerStatusLabel"), title = document.getElementById("trackerHeadTitle"); if (!el) return; clearTimeout(clear);
+    el.textContent = text; el.style.color = color || ""; el.style.left = "50%"; if (title) title.style.visibility = "";
+    if (!text || !el.getBoundingClientRect || !el.parentNode) return;
+    /* the message never lies over the title or a button: with little room it takes the title's place while it is shown */
+    var head = el.parentNode.getBoundingClientRect(), acts = el.parentNode.querySelector(".tracker-head-actions"), me = el.getBoundingClientRect(); if (!me.width || !acts) return;
+    var from = title ? title.getBoundingClientRect().right + 4 : head.left + 4, to = acts.getBoundingClientRect().left - 4;
+    if (me.left >= from && me.right <= to) return;
+    if (to - from < me.width) { from = head.left + 8; if (title) title.style.visibility = "hidden"; }
+    el.style.left = Math.max(from + me.width / 2, Math.min((from + to) / 2, to - me.width / 2)) - head.left + "px";
+  }
+  function wait(ms) { return new Promise(function (f) { setTimeout(f, ms); }); }
+  async function run(cfg) {
+    if (busy) { cfg.log("duplicate_tap_ignored", {}); return null; }
+    busy = true; watch(); var n = net = { ok: 0, bad: 0 }, t0 = Date.now(), rep = { settled: 0, late: [], errors: [], ms: {}, did: {} };
+    var step = async function (one) {
+      var at = Date.now();
+      try { var got = await one[1](); if (got !== undefined && got !== null && typeof got !== "object") rep.did[one[0]] = got; }
+      catch (e) { var why = String(e && e.message || e); rep.errors.push({ stage: one[0], error: why }); cfg.log("stage_failed", { stage: one[0], error: why }); }
+      rep.ms[one[0]] = Date.now() - at;
+    };
+    var finish = async function () { for (var i = 0; i < cfg.last.length; i++) { var open = true, one = cfg.last[i]; await Promise.race([step(one).then(function () { open = false; }), wait(SAVE_LIMIT)]); if (open && rep.late.indexOf(one[0]) < 0) rep.late.push(one[0]); } };
+    try {
+      say("RAID IN PROGRESS ⚡️", "#ffcf73"); cfg.log("raid_start", {}); await wait(20);
+      var before = cfg.open(), open = cfg.jobs.map(function (j) { return j[0]; });
+      for (var i = 0; i < cfg.first.length; i++) await step(cfg.first[i]);
+      var all = Promise.all(cfg.jobs.map(function (j) { return step(j).then(function () { open = open.filter(function (x) { return x !== j[0]; }); }); }));
+      await Promise.race([all, wait(LIMIT)]); rep.late = open.slice(); var late = rep.late.length > 0; if (late) cfg.log("stage_timeout", { stages: rep.late.slice() });
+      var done = finish(); if (late) { all.then(function () { return done; }).then(finish).then(function () { cfg.log("late_stages_done", { stages: rep.late, ms: Date.now() - t0 }); }, function () {}); }
+      await done; var now = new Set(cfg.open()); rep.settled = before.filter(function (k) { return !now.has(k); }).length; rep.open = now.size; rep.net = { ok: n.ok, bad: n.bad }; rep.took = Date.now() - t0;
+      var dead = navigator.onLine === false || !n.ok && (n.bad > 0 || rep.late.length > 0);
+      cfg.log(dead ? "raid_failed" : "raid_complete", Object.assign({ summary: (dead ? "Military Raid failed: the network did not answer" : "Military Raid complete") + ". " + rep.settled + " pick(s) settled, " + rep.open + " still open, " + rep.took + " ms" + (rep.late.length ? ", still running: " + rep.late.join(", ") : "") + "." }, rep));
+      if (dead) say("RAID FAILED ⚠️", "#ff6b6b"); else if (rep.errors.length || rep.late.length) say("RAID DONE (warnings) ⚡️", "#ffcf73"); else say("RAID COMPLETE ⚡️", "#4ade80");
+      (cfg.after || []).forEach(function (a) { step(a); });
+      return rep;
+    } catch (fatal) { cfg.log("raid_fatal", { error: String(fatal && fatal.message || fatal) }); say("RAID FAILED ⚠️", "#ff6b6b"); return null; }
+    finally { busy = false; net = null; clear = setTimeout(function () { say("", ""); }, SHOW); }
+  }
+  /* fn for every item, at most `max` at the same time */
+  async function each(list, max, fn) { var i = 0, rows = Array.from(list), out = []; await Promise.all(Array.from({ length: Math.min(max, rows.length) }, async function () { while (i < rows.length) { var k = i++; out[k] = await fn(rows[k], k); } })); return out; }
+  window.engineRaid = { run: run, each: each, say: say, limit: LIMIT };
+})();
+/* === RAID END === */
 </script>
 <script id="brain-watch-v1">window.BRAIN_WATCH_CFG = { base: function () { return IH_WORKER_BASE_URL; }, path: "/ih/ratings" };
 /* === BRAIN-WATCH BEGIN === */

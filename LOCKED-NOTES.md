@@ -372,12 +372,22 @@ Before: After a failed upload the page tried again some seconds later with the c
 Now: The second try goes through the normal save and always sends what is on the page at that moment.  
 Where: `index.html`
 
-**#92 The siren (Military Raid) seems to do nothing**  
-Before: The message had room for a few words only, stood beside the buttons and said complete without telling what came out.  
-Now: The message stands in plain sight below the header for six seconds and tells the result: how many picks were settled and how many finished games still wait for a score, or that there is no internet.  
+**#92 The siren (Military Raid) is weak, slow and shows its message in the wrong place**  
+Before: It did one thing after the other, could wait up to 20 seconds for one step, did not ask again for a result asked for a few minutes before, and its message hung below the header.  
+Now: One tap frees what is stuck, settles every game that is over, shows every game that is on, fetches the picks saved on the server, takes in the newest predictions and settings, archives, redraws and saves. The steps run at the same time; none is waited for longer than 6 seconds, and what comes later is still taken in by itself. The message stands in the middle of the header again, as it always did, and never says complete without a network.  
 Where: `index.html`
 
 **#93 After a fix, games keep the prediction made before it**  
 Before: A saved prediction stood until its line moved or time ran out, so a game could still show a pick of the old engine.  
 Now: Every game still to start whose prediction is older than the last fix is predicted once more, with fresh numbers. The rule is closed; only the time FIXED_AT_MS is set anew after a later fix that changes predictions.  
 Where: `tools/again.mjs`
+
+**#94 The raid waits for an old check of the live games**  
+Before: When Tracked Picks had just been opened, the raid joined the check already running, which may hang or have begun without a network. Live games then stayed away for up to a minute.  
+Now: The raid puts a running check aside and starts a new one.  
+Where: `index.html`
+
+**#95 Live games are read one by one**  
+Before: Each live game waited for the one before it.  
+Now: Several games are read at the same time.  
+Where: `index.html`
