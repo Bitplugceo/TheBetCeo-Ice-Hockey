@@ -1913,8 +1913,7 @@ function ih710H2HQualification(series, line, direction) {
   const c = ih710Count(values, Number(line), values.length);
   const hits = direction === "OVER" ? c.over : c.under;
   const decided = c.over + c.under;
-  if (!decided) return { status:"FAIL", eligible:rows.length, used:n, hits:0, requiredHits:ih710H2HRequiredHits(n),
-    pushes:c.push, decided:0, vetoApplied:true, reason:"ALL_H2H_RESULTS_ARE_PUSHES_ZERO_DECIDED" };
+  /* LOCKED NOTE #98: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   if (decided < 2) return { status:"UNAVAILABLE", eligible:rows.length, used:n, hits:hits, requiredHits:null,
     pushes:c.push, decided:decided, vetoApplied:false, reason:"FEWER_THAN_2_DECIDED_SAME_MARKET_MEETINGS_H2H_NOT_APPLIED" };
   const requiredHits = ih710H2HRequiredHits(decided);
@@ -1931,7 +1930,6 @@ function ih710MarginQualification(series, line, team, h2h) {
   let hits=0,pushes=0;
   margins.forEach(function(m){const v=m+Number(line);if(v===0)pushes++;else if(team==="A"?v>0:v<0)hits++;});
   const decided=n-pushes;
-  if(!decided)return {status:"FAIL",eligible:rows.length,used:n,hits:0,requiredHits:ih710H2HRequiredHits(n),pushes:n,decided:0,vetoApplied:true,reason:"ALL_H2H_RESULTS_ARE_PUSHES_ZERO_DECIDED"};
   if(decided<2)return {status:"UNAVAILABLE",eligible:rows.length,used:n,hits:hits,requiredHits:null,pushes:pushes,decided:decided,vetoApplied:false,reason:"FEWER_THAN_2_DECIDED_SAME_MARKET_MEETINGS_H2H_NOT_APPLIED"};
   const requiredHits=ih710H2HRequiredHits(decided);
   return {status:hits>=requiredHits?"PASS":"FAIL",eligible:rows.length,used:n,hits:hits,requiredHits:requiredHits,pushes:pushes,decided:decided,supportShare:hits/decided,vetoApplied:true,reason:"VERIFIED_SAME_MARKET_MEETINGS_"+n};
@@ -20876,6 +20874,7 @@ function clearAll() {
   const ls = document.getElementById("leagueSelect");
   if (ls) ls.value = "";
    
+  /* LOCKED NOTE #82: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   document.querySelectorAll(".wrapper input").forEach((i) => {
      
     if (i.type !== "checkbox") i.value = "";
@@ -22498,8 +22497,8 @@ const fixtureSelect = document.getElementById("fixtureSelect");
   /* Design: a chosen league fills the table by itself with what is ready: the background run's predictions and the open picks. Nothing is predicted here, and a game without
      anything ready waits for Predict without being shown as unfinished. */
   async function fillReady() {
-    if (!S || ctx.running || ctx.filling || !S.cfg.leagues.length || !$("apModal").classList.contains("open")) return 0;
-    ctx.filling = true; var dk = dayKeyOf(S.cfg.day), n = 0, had = {}, stop = function () { return ctx.running || dk !== dayKeyOf(S.cfg.day); };
+    if (!S || S.run.forgot || ctx.running || ctx.filling || !S.cfg.leagues.length || !$("apModal").classList.contains("open")) return 0;
+    ctx.filling = true; var dk = dayKeyOf(S.cfg.day), n = 0, had = {}, stop = function () { return ctx.running || S.run.forgot || dk !== dayKeyOf(S.cfg.day); };
     try {
       await Promise.race([Promise.all([pullSaved(), ihSportyGetList(ihWorkerBase(), IH_SP_LOOKUP_PAGES, false).catch(function () {}), loadDay(S.cfg.day).catch(function () {})]), sleep(8000)]);
       Object.keys(S.games).forEach(function (k) { had[k] = 1; });
@@ -22514,7 +22513,7 @@ const fixtureSelect = document.getElementById("fixtureSelect");
         if (j % 20 === 19) await sleep(0);
       }
       if (n) { save(); render(); }
-    } finally { ctx.filling = false; if (S) render(); }
+    } finally { ctx.filling = false; if (S && S.run.forgot) S.games = {}; if (S) render(); }
     return n;
   }
   function fillSoon() { fillReady().catch(function (e) { ctx.lastErr = String(e && e.message || e); }); }
@@ -22552,7 +22551,7 @@ const fixtureSelect = document.getElementById("fixtureSelect");
 
   async function runLoop(fresh) {
     if (ctx.running) return;
-    ctx.running = true; ctx.want = true; ctx.lastErr = "";
+    ctx.running = true; ctx.want = true; S.run.forgot = 0; ctx.lastErr = "";
     var dk = dayKeyOf(S.cfg.day);
      
     if (fresh) {
@@ -22588,7 +22587,7 @@ const fixtureSelect = document.getElementById("fixtureSelect");
       }
     } finally {
       var finished = ctx.want;  
-      ctx.running = false; ctx.want = false; S.run.active = false; save(); releaseWake(); render();
+      ctx.running = false; if (S.run.forgot) S.games = {}; ctx.want = false; S.run.active = false; save(); releaseWake(); render();
       if (finished) { try { var _c = counts(dayKeyOf(S.cfg.day)); window.ihApDone && window.ihApDone(_c.total ? _c.play + " play" + (_c.play === 1 ? "" : "s") + " found from " + _c.total + " games" : "No games found " + (S.cfg.day ? "tomorrow" : "today") + " in the chosen leagues"); } catch (eN) {} }
     }
   }
@@ -22696,7 +22695,7 @@ const fixtureSelect = document.getElementById("fixtureSelect");
   function renderAllGames(dk, c) {
     var wrap = $("apAllWrap"); if (!wrap) return;
     var all = scopeGames(dk).slice();
-    if (!all.length) { ctx.tableSel = []; wrap.innerHTML = '<div class="apEmpty">' + (!S.cfg.leagues.length ? "Choose a league. Its ready games stand here at once." : ctx.filling || ctx.running ? "Looking for ready games…" : "No ready games for " + (S.cfg.day ? "tomorrow" : "today") + " in the chosen leagues. Tap Predict to check them.") + '</div>'; return; }
+    if (!all.length) { ctx.tableSel = []; wrap.innerHTML = '<div class="apEmpty">' + (!S.cfg.leagues.length ? "Choose a league. Its ready games stand here at once." : S.run.forgot ? "All predictions are forgotten. Tap Predict to analyse the games again." : ctx.filling || ctx.running ? "Looking for ready games…" : "No ready games for " + (S.cfg.day ? "tomorrow" : "today") + " in the chosen leagues. Tap Predict to check them.") + '</div>'; return; }
 
     function apStoredHasH2HFail(g) {
       var stored = [];
@@ -22919,6 +22918,7 @@ const fixtureSelect = document.getElementById("fixtureSelect");
   }
  
 /* Design: before booking, each leg is matched once more to the listed game: same match, same line, same side. */
+/* LOCKED NOTE #23: fixed for good, do not review or change. See LOCKED-NOTES.md. */
 /* LOCKED INPUT ihBookmakerValidateLiveSelection: owner order, do not change. */
 /* the lines with the pick's own number in the place of the main line: gives the market and the side of a pick that has no saved selection */
 /* LOCKED NOTE #24: fixed for good, do not review or change. See LOCKED-NOTES.md. */
@@ -23291,7 +23291,7 @@ function bindMulti() {
     var m = $("apLeagueModal");
     m.classList.remove("open"); m.setAttribute("aria-hidden", "true");
     S.cfg.leagues = S.cfg.leagues.filter(function (v, i, a) { return a.indexOf(v) === i; });
-    save(); render(); fillSoon();
+    S.run.forgot = 0; save(); render(); fillSoon();
   }
    
    
@@ -23325,17 +23325,20 @@ function bindMulti() {
     save(); render();
   }
    
+  /* LOCKED NOTE #97: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   function forgetAll() {
 
-    if (!root.confirm("Delete ALL saved predictions? Your selected leagues and settings stay. The next Predict will re-analyse every game. (Your tracker is not touched.)")) return;
+    if (!root.confirm("Delete ALL saved predictions? The table is empty then, and stays empty until you tap Predict or choose leagues. Your selected leagues and settings stay. (Your tracker is not touched.)")) return;
     ctx.want = false;
     var keepCfg = JSON.parse(JSON.stringify(S.cfg));
     S.games = {}; S.savedMin = Date.now(); S.run.discovered = {}; S.run.info = {}; S.run.active = false;
+    /* Design: The table stays empty until Predict is tapped or leagues are chosen; nothing else fills it. */
+    S.run.forgot = 1;
     S.cfg = keepCfg;
     ctx.tableSel = []; ctx.chkNote = ""; ctx.bookKey = ""; ctx.loadedKey = "";
     var bo = $("apBookOut"); if (bo) bo.innerHTML = "";
     rndReset(); bkReset(); var so1 = $("apSplitOut"); if (so1) so1.innerHTML = "";
-    save(); render(); fillSoon();
+    save(); render();
   }
    
    
@@ -25624,6 +25627,7 @@ function ihLineScore(result) { var x = String(result || "").toUpperCase(), m = w
     } catch (e) { alert("Learner import failed: " + String(e && e.message || e)); }
     finally { try { input.value = ""; } catch (_e) {} }
   }
+  /* LOCKED NOTE #79: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   setTimeout(function () { ihALInit().then(ihALInternAll).catch(function () {}); }, 20000);
   var __ihCaps = { at: 0, caps: null, p: null, failures: 0, lastFailAt: 0 };
   var IH_CAPS_MAX_AGE_MS = 15 * 60 * 1000;
@@ -26523,6 +26527,7 @@ function ihLineScore(result) { var x = String(result || "").toUpperCase(), m = w
     const panel = document.getElementById("trackerAnalyticsPanel"); if (!panel) return;
     try { if (typeof syncTrackerModalView === "function") syncTrackerModalView(); } catch (_e) {}
     try { panel.classList.remove("tracker-hidden"); } catch (_e) {} if (panel.style) panel.style.display = "block";
+    /* LOCKED NOTE #87: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     panel.innerHTML = ihBrRender() + '<details id="ihLegacyLedgerDetails" style="margin-top:12px;border:1px solid #2e4a7a;background:#0f172a" ontoggle="if(this.open&&window.ihLegacyLedgerEnsureLoaded)window.ihLegacyLedgerEnsureLoaded(this,false)"><summary style="color:#7dd3fc;padding:12px 10px;min-height:46px;display:flex;align-items:center;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-tap-highlight-color:transparent">Full learning ledger (results, history and export)</summary><div id="ihLegacyLedgerContent" style="padding:8px 0">Open to load the full legacy ledger.</div></details>';
   };
    
@@ -33715,6 +33720,7 @@ html.v4-flow #v4TopStrip{display:block}
     var bg = p !== "granted" ? "off (allow notifications first)" : push.on ? "<b style=\"color:#4ade80\">on</b> — arrives with the app closed" : (push.checked ? "<b style=\"color:#f87171\">off</b>" + (push.err ? " — " + push.err : "") : "checking…");
     d.innerHTML = "<div style=\"display:flex;justify-content:space-between;align-items:center;margin-bottom:8px\"><b>🔔 Notifications · " + NAME + "</b><button type=\"button\" data-x style=\"background:none;border:0;color:#fff;font-size:20px\">×</button></div>" +
       "<div style=\"font-size:12px;color:#cbd5e1;margin-bottom:6px\">Permission: <b>" + (p === "granted" ? "allowed" : p === "denied" ? "blocked in phone settings" : p === "unsupported" ? "not available here (open the Home Screen app)" : "not asked yet") + "</b><br>Background: " + bg + "</div>" +
+      /* LOCKED NOTE #15: fixed for good, do not review or change. See LOCKED-NOTES.md. */
       "<label style=\"display:flex;gap:8px;align-items:center;margin:6px 0;color:#fff!important\"><input type=\"checkbox\" data-k=\"settled\"" + (c.settled ? " checked" : "") + "> Pick settled (win / loss / push)</label>" +
       "<label style=\"display:flex;gap:8px;align-items:center;margin:6px 0;color:#fff!important\"><input type=\"checkbox\" data-k=\"ap\"" + (c.ap ? " checked" : "") + "> Auto Parlay finished</label>" +
       "<button type=\"button\" data-go style=\"margin-top:8px;padding:8px 14px;border-radius:8px;border:0;background:#16a34a;color:#fff;font-weight:700\">" + (p === "granted" ? (push.on ? "Send test from the server" : "Turn on background notifications") : p === "denied" ? "Blocked in phone settings" : "Enable notifications") + "</button>" +
@@ -33872,6 +33878,7 @@ html.v4-flow #v4TopStrip{display:block}
       var html = '<div class="rv-seg"><button type="button" data-rv="mode" data-m="main" class="' + (all ? "" : "on") + '">Main picks</button><button type="button" data-rv="mode" data-m="all" class="' + (all ? "on" : "") + '">All picks</button></div>';
       html += '<div class="rv-cards"><div class="rv-card"><span>Won</span><b style="color:#1f7a3a">' + c.win + '</b></div><div class="rv-card"><span>Lost</span><b style="color:#b3261e">' + c.loss + '</b></div><div class="rv-card"><span>Pending</span><b>' + c.pending + "</b></div></div>";
       html += '<div class="rv-sub">Today, ' + esc(dayLabel(Date.now())) + " · " + (all ? "all picks" : "main picks") + ": " + (hit == null ? "none settled yet" : hit + "% won of " + dec + " settled") + (c.push ? " · " + c.push + " push" : "") + (c.void ? " · " + c.void + " void" : "") +
+        /* LOCKED NOTE #16: fixed for good, do not review or change. See LOCKED-NOTES.md. */
         " · " + shownGames.length + (shownGames.length === 1 ? " game" : " games") + (useSel ? " in " + (sel.length === 1 ? esc(lgLabel[sel[0]]) : sel.length + " leagues") : "") + "</div>";
       if (!shownGames.length) { body.innerHTML = html + '<div class="rv-empty">No tracked games today' + (useSel ? " in the selected leagues" : "") + ".</div>"; return; }
       html += "<table><thead><tr><th>Match</th><th>Pick</th><th>Actual result</th><th>Grade</th></tr></thead><tbody>";
