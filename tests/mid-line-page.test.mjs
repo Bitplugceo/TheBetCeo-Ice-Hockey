@@ -40,7 +40,7 @@ const still = async (page) => {
 };
 const phone = async (mode, seed) => {
   const page = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage(); page.on("pageerror", (e) => errors.push(String(e))); page.on("dialog", (d) => d.accept());
-  await page.addInitScript(({ mode, seed }) => { try { if (document.cookie.includes("seeded")) return; document.cookie = "seeded=1"; localStorage.setItem("IH_PRED_MODE_V1", mode); Object.keys(seed).forEach((k) => localStorage.setItem(k, seed[k])); } catch (_e) {} }, { mode, seed: seed || {} });
+  await page.addInitScript(({ mode, seed }) => { try { if (document.cookie.includes("seeded")) return; document.cookie = "seeded=1"; Object.keys(seed).forEach((k) => localStorage.setItem(k, seed[k])); } catch (_e) {} }, { mode, seed: seed || {} });
   await page.route("**/*", async (r) => {
     const q = r.request(), u = q.url(), json = (b, status = 200) => r.fulfill({ status, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(b) }); if (u.split("?")[0] === "http://phone.test/") return r.fulfill({ status: 200, contentType: "text/html", body: html });
     const U = new URL(u), p = U.pathname;
@@ -116,9 +116,11 @@ const G = await P1.evaluate(async (SR) => {
   const start = Date.now(), meet = (i, a, b) => ({ id: "m" + i, ts: start - (i + 1) * 40 * 864e5, aFT: a, bFT: b, aQ: [1, 1, a - 2], bQ: [1, 0, b - 1], finalA: a, finalB: b });
   window.__h2hGateRows = [meet(0, 4, 2), meet(1, 4, 2), meet(2, 5, 1), meet(3, 4, 2)];
   const real = window.ih710.h2h, rows = { team_b: [2, 2, 1, 2], ft: [6, 6, 6, 6], team_a: [2, 2, 2, 2] }; window.ih710.h2h = (mk) => (rows[mk] || []).map((value) => ({ value }));
+  /* both teams' last ten stand behind Over 5.5 and against nothing else that is asked here */
+  const ten = (mine, opp) => ({ overall: { gameRows10: Array.from({ length: 10 }, (_, i) => ({ date: new Date(start - (i + 1) * 864e5).toISOString(), myFT: mine, oppFT: opp })) } }); AppState.context.data = { A: ten(4, 3), B: ten(4, 3) };
   const n = ihMidLineCheck(SR), other = ihMidLineCheck("1"); window.ih710.h2h = real; await flushTrackerSave(); return { n, other, list: g_trackerState.activePicks };
 }, SR);
-ok("an automatic pick the head-to-head rule would have stopped at the middle line goes out, an own pick stays", G.n === 1 && G.other === 0 && !get(G.list, "team_b") && !!get(G.list, "ft") && !!get(G.list, "team_a", true) && !brief(onServer()).includes("auto 70000001 team_b Over 2.5"), [G.n, brief(G.list), brief(onServer())]);
+ok("an automatic pick the one rule would have stopped at the middle line goes out, an own pick stays", G.n === 1 && G.other === 0 && !get(G.list, "team_b") && !!get(G.list, "ft") && !!get(G.list, "team_a", true) && !brief(onServer()).includes("auto 70000001 team_b Over 2.5"), [G.n, brief(G.list), brief(onServer())]);
 await P1.context().close();
 
 /* 3. a phone that was off meanwhile still holds the old picks: nothing comes back */
@@ -135,7 +137,7 @@ const C = await P3.evaluate(async ({ SR, key, KO }) => {
   const wait = async (f, ms) => { const t = performance.now(); while (performance.now() - t < ms) { if (f()) return true; await new Promise((r) => setTimeout(r, 50)); } return false; };
   const AP = window.IHAutoParlay, S = () => AP._state(), before = { status: S().games[key].status, best: S().games[key].best, grade: S().cfg.minGrade };
   AP.open(); const filled = await wait(() => S().games[key].status !== "pending" && !window.__engineRunInProgress && S().run.active === false, 25000), g = JSON.parse(JSON.stringify(S().games[key]));
-  const picks = window.ihFastRepredict.savedPicks(window.__lastRunFinalPicks), snap = window.ihFastRepredict.capture(), row = { at: Date.now(), start: KO * 1000, league: "ih_77", A: "Test Bears", B: "Mock Wolves", mode: "normal", f: IHFormula.ID, picks };
+  const picks = window.ihFastRepredict.savedPicks(window.__lastRunFinalPicks), snap = window.ihFastRepredict.capture(), row = { at: Date.now(), start: KO * 1000, league: "ih_77", A: "Test Bears", B: "Mock Wolves", mode: engineRule.tag(), f: IHFormula.ID, picks };
   const game = { key, league: "ih_77", value: SR, home: "Test Bears", away: "Mock Wolves", eventDate: new Date(KO * 1000).toISOString() }, use = (o) => { AP.saved.rows = { [SR]: Object.assign({}, row, o) }; AP.saved.at = Date.now(); return !!AP.savedResultFor(game); };
   const used = use({}), noVersion = use({ f: undefined }), older = use({ f: "1.1b5fta7" });
   document.querySelector('#apGradeSeg button[data-g="C"]').click(); await ihRequestRun(); await window.phoneRoom.flush();

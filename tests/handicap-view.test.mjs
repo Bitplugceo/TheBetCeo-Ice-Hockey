@@ -23,7 +23,7 @@ const browser = await chromium.launch(), errors = [];
 /* every game gets a phone of its own: a page keeps the lines it saw for some minutes, also while it closes */
 const phone = async () => {
 const page = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage(); page.on("pageerror", (e) => errors.push(String(e)));
-await page.addInitScript(() => { try { localStorage.setItem("IH_LOCK_TOKEN_V3", JSON.stringify({ token: "t".repeat(64), exp: Date.now() + 36e5 })); localStorage.setItem("IH_PRED_MODE_V1", "normal"); } catch (_e) {} });
+await page.addInitScript(() => { try { localStorage.setItem("IH_LOCK_TOKEN_V3", JSON.stringify({ token: "t".repeat(64), exp: Date.now() + 36e5 })); } catch (_e) {} });
 await page.route("**/*", async (r) => {
   const u = r.request().url(); if (u.startsWith("file:")) return r.continue();
   const U = new URL(u), p = U.pathname; calls.push(p + U.search);
@@ -44,7 +44,7 @@ await page.route("**/*", async (r) => {
 }); return page; };
 const seen = async (rows) => {
   event.markets = [tot(225, 5.5, true)].concat(rows.map(([x, main]) => hcp(x, main)));
-  const page = await phone(); await page.goto("file://" + path.join(__dirname, "..", "index.html"));
+  const page = await phone(); await page.goto("file://" + path.join(__dirname, "..", "index.html")); await page.evaluate(() => engineRule.setMode("normal"));
   await page.waitForFunction(() => window.IHAutoParlay && window.ihRequestRun && window.ihDayInfo, { timeout: 40000 }); await page.waitForTimeout(800);
   return page.evaluate(async ({ SR }) => {
     const wait = async (f, ms) => { const t = performance.now(); while (performance.now() - t < ms) { if (f()) return true; await new Promise((r) => setTimeout(r, 20)); } return false; };

@@ -21,7 +21,7 @@ const doc = (data) => ({ queryUrl: "", doc: [{ event: "x", _dob: 1, _maxage: 60,
 let calls = [], slow = 0, savedRows = {};
 const browser = await chromium.launch(), page = await browser.newPage({ viewport: { width: 390, height: 844 } });
 const errors = []; page.on("pageerror", (e) => errors.push(String(e)));
-await page.addInitScript(() => { try { localStorage.setItem("IH_LOCK_TOKEN_V3", JSON.stringify({ token: "t".repeat(64), exp: Date.now() + 36e5 })); localStorage.setItem("IH_PRED_MODE_V1", "normal"); } catch (_e) {} });
+await page.addInitScript(() => { try { localStorage.setItem("IH_LOCK_TOKEN_V3", JSON.stringify({ token: "t".repeat(64), exp: Date.now() + 36e5 })); } catch (_e) {} });
 const json = (r, b, status = 200) => r.fulfill({ status, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(b) });
 const fixtureDay = new Date(KO * 1000).toISOString().slice(0, 10);
 await page.route("**/*", async (r) => {
@@ -70,7 +70,7 @@ ok("a real prediction has its win chance and grade", A.picks && A.picks.length >
 ok("every play is at least 55% and graded by it", (A.picks || []).filter((x) => x.play).every((x) => { const w = x.prob / (1 - (x.pu || 0)); return w >= 0.55 - 1e-9 && x.g === (w >= 0.65 ? "A" : w >= 0.58 ? "B" : "C"); }), A.picks);
 
 /* 2. Auto Parlay fills from the saved prediction, NO PLAY included */
-slow = 0; const base = { at: Date.now(), start: KO * 1000, league: "ih_77", A: T[11], B: T[12], mode: "normal", f: A.formula, picks: A.picks };
+slow = 0; const base = { at: Date.now(), start: KO * 1000, league: "ih_77", A: T[11], B: T[12], mode: "meetings-form-1", f: A.formula, picks: A.picks };
 const use = (row, prep) => page.evaluate(({ row, prep, SR, KO }) => {
   const AP = window.IHAutoParlay; AP.saved.rows = { [SR]: row }; AP.saved.at = Date.now(); if (prep) (0, eval)(prep);
   const g = { key: "ih_77|" + SR, league: "ih_77", value: SR, home: "Test Bears", away: "Mock Wolves", eventDate: new Date(KO * 1000).toISOString() };
@@ -83,7 +83,7 @@ ok("the game's own SportyBet id is known without a request", S0.sbId === SR, S0.
 ok("handicap legs carry both sides' booking ids", S0.lines && S0.lines.handicapMarket && S0.lines.handicapMarket.outcomeA && S0.lines.handicapMarket.outcomeB, S0.lines);
 ok("no price in the lines", !/price|odds/i.test(JSON.stringify(S0.lines)), S0.lines);
 ok("made by an older formula: not used", !(await use(Object.assign({}, base, { f: "1.1b5fta7" }))).used && !(await use(Object.assign({}, base, { f: null }))).used);
-ok("other mode: not used", !(await use(Object.assign({}, base, { mode: "strong" }))).used);
+ok("made under an older rule: not used", !(await use(Object.assign({}, base, { mode: "hard" }))).used);
 ok("main line moved: not used", !(await use(Object.assign({}, base, { picks: A.picks.map((p) => p.k === "ft" ? Object.assign({}, p, { line: 6.5, ml: 6.5 }) : p) }))).used);
 ok("a listed market without a saved row: not used", !(await use(Object.assign({}, base, { picks: A.picks.filter((p) => p.k !== "ft") }))).used);
 ok("older than 12 hours: not used", !(await use(Object.assign({}, base, { at: Date.now() - 13 * 36e5 }))).used);

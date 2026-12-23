@@ -3465,12 +3465,12 @@ async function ihFastRoute(request, url, env) {
     await env.BRAIN_BUCKET.put(ihFastKey(sn.id), JSON.stringify(sn)); fresh.push(sn); saved++;
   }
   var ix1 = (await ihFastGet(env, IH_FAST_INDEX)) || { rows: {} }; ix1.rows = ix1.rows || {};
-  fresh.forEach(function (sn) { ix1.rows[sn.id] = { at: Number(sn.at), start: Number(sn.start), f: ihFastFormula(sn) }; });
+  fresh.forEach(function (sn) { ix1.rows[sn.id] = { at: Number(sn.at), start: Number(sn.start), mode: sn.mode ? String(sn.mode).slice(0, 24) : null, f: ihFastFormula(sn) }; });
   var before = Object.keys(ix1.rows); ihFastPrune(ix1.rows, now); var dropped = before.filter(function (k) { return !ix1.rows[k]; });
   await env.BRAIN_BUCKET.put(IH_FAST_INDEX, JSON.stringify(ix1));
   if (fresh.length) {
     var pk1 = (await ihFastGet(env, IH_FAST_PICKS)) || { rows: {} }; pk1.rows = pk1.rows || {};
-    fresh.forEach(function (sn) { pk1.rows[sn.id] = { at: Number(sn.at), start: Number(sn.start), league: String(sn.league).slice(0, 60), A: String(sn.A).slice(0, 80), B: String(sn.B).slice(0, 80), mode: sn.mode ? String(sn.mode).slice(0, 12) : null, f: ihFastFormula(sn), picks: ihFastPicks(sn) }; });
+    fresh.forEach(function (sn) { pk1.rows[sn.id] = { at: Number(sn.at), start: Number(sn.start), league: String(sn.league).slice(0, 60), A: String(sn.A).slice(0, 80), B: String(sn.B).slice(0, 80), mode: sn.mode ? String(sn.mode).slice(0, 24) : null, f: ihFastFormula(sn), picks: ihFastPicks(sn) }; });
     ihFastPrune(pk1.rows, now);
     await env.BRAIN_BUCKET.put(IH_FAST_PICKS, JSON.stringify(pk1));
   }
@@ -4533,27 +4533,7 @@ async function pushWatchTick(env, cfg) {
   if (items.length && st.subs && st.subs.length) { const msg = pushSettledMessage(cfg, items); await pushSendAll(env, st, cfg, msg, true); }
   return { watch: left, read: evs.length, pushed: items.length };
 }
-/* Design: The app saves its prediction mode here and the whole-slate run uses the same one. */
-const APP_SETTINGS_KEY = "app-settings-v1.json";
-async function appSettingsRoute(request, url, env) {
-  const H = { "Content-Type": "application/json", "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" };
-  const out = (o, s) => new Response(JSON.stringify(o), { status: s || 200, headers: H });
-  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: H });
-  const b = pushBucket(env); if (!b) return out({ ok: false, error: "no_store" }, 503);
-  let cur = { mode: "hard", at: 0 };
-  try { const o = await b.get(APP_SETTINGS_KEY); if (o) cur = Object.assign(cur, JSON.parse(await o.text()) || {}); } catch (_e) {}
-  if (request.method === "GET") return out({ ok: true, mode: cur.mode, at: cur.at });
-  if (request.method !== "POST") return out({ ok: false, error: "method_not_allowed" }, 405);
-  let body = null; try { body = JSON.parse(await request.text()); } catch (_e) { return out({ ok: false, error: "bad_json" }, 400); }
-  const m = String(body && body.mode || "").toLowerCase();
-  if (m !== "normal" && m !== "hard" && m !== "strong") return out({ ok: false, error: "bad_mode" }, 400);
-  if (m === cur.mode) return out({ ok: true, mode: m, at: cur.at, unchanged: true });
-  cur = { mode: m, at: Date.now() };
-  await b.put(APP_SETTINGS_KEY, JSON.stringify(cur), { httpMetadata: { contentType: "application/json" } });
-  return out({ ok: true, mode: m, at: cur.at });
-}
 async function pushRoute(request, url, env, cfg) {
-  if (url.pathname === "/app-settings-v1") return appSettingsRoute(request, url, env);
   if (!url.pathname.startsWith("/push-v1/")) return null;
   const H = { "Content-Type": "application/json", "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" };
   const out = (o, s) => new Response(JSON.stringify(o), { status: s || 200, headers: H });

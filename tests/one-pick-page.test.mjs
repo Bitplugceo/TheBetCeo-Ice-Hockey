@@ -4,7 +4,7 @@ import { createRequire } from "module"; const require = createRequire(import.met
 import path from "path"; import { fileURLToPath } from "url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 let pass = 0, fail = 0; const ok = (n, c, x) => { if (c) pass++; else { fail++; console.log("  FAIL " + n + (x === undefined ? "" : " — " + JSON.stringify(x).slice(0, 1200))); } };
-const KO = Math.floor((Date.now() + 2 * 36e5) / 1000), DAY = 86400, SR = "70000001";
+const KO = Math.floor(Math.min(Date.now() + 2 * 36e5, new Date().setHours(24, 0, 0, 0) - 5000) / 1000) /* always today, also late in the evening */, DAY = 86400, SR = "70000001";
 const out = (id, desc) => ({ id, desc, isActive: 1 });
 const tot = (id, l, main) => ({ id: String(id), specifier: "total=" + l, status: 0, cbMain: main, cbKey: "k" + id, desc: "Total", outcomes: [out("12", "Over " + l), out("13", "Under " + l)] });
 const hcp = (x, main) => ({ id: "223", specifier: "hcp=" + x, status: 0, cbMain: main, cbKey: "hcp", desc: "Handicap", outcomes: [out("1", "Home (" + x + ")"), out("2", "Away (" + -x + ")")] });
@@ -19,7 +19,7 @@ const doc = (data) => ({ queryUrl: "", doc: [{ event: "x", _dob: 1, _maxage: 60,
 let calls = [], slow = 0, savedRows = {};
 const browser = await chromium.launch(), page = await browser.newPage({ viewport: { width: 390, height: 844 } });
 const errors = []; page.on("pageerror", (e) => errors.push(String(e)));
-await page.addInitScript(() => { try { localStorage.setItem("IH_LOCK_TOKEN_V3", JSON.stringify({ token: "t".repeat(64), exp: Date.now() + 36e5 })); localStorage.setItem("IH_PRED_MODE_V1", "normal"); } catch (_e) {} });
+await page.addInitScript(() => { try { localStorage.setItem("IH_LOCK_TOKEN_V3", JSON.stringify({ token: "t".repeat(64), exp: Date.now() + 36e5 })); } catch (_e) {} });
 const json = (r, b, status = 200) => r.fulfill({ status, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(b) });
 const fixtureDay = new Date(KO * 1000).toISOString().slice(0, 10);
 await page.route("**/*", async (r) => {
@@ -40,13 +40,13 @@ await page.route("**/*", async (r) => {
   if (p.endsWith("/ih/fast")) return json(r, { ok: true, rows: {} });
   return r.abort();
 });
-await page.goto("file://" + path.join(__dirname, "..", "index.html"));
+await page.goto("file://" + path.join(__dirname, "..", "index.html")); await page.evaluate(() => engineRule.setMode("normal"));
 await page.waitForFunction(() => window.IHAutoParlay && window.ihRequestRun && window.ihDayInfo, { timeout: 40000 }); await page.waitForTimeout(1500);
 
 const HOUR = 36e5, iso = (h) => new Date(Date.now() - h * HOUR).toISOString();
 const row = (o) => Object.assign({ league: "ih_77", eventId: SR, eventDate: new Date(KO * 1000).toISOString(), homeTeam: "Test Bears", awayTeam: "Mock Wolves", marketKey: "ft", marketName: "Full Time Total", confidence: "B", confidenceGrade: "B", confidenceDisplay: "B", winProbability: 0.62, pushProbability: 0, effectiveThreshold: 0.55, proj: 6.1, resultStatus: "pending", side: "Over", inputSource: "test" }, o);
 const formula = await page.evaluate(() => IHFormula.ID);
-const save = (line, side, play, prob, min) => { FT = line; savedRows = { [SR]: { at: Date.now() - min * 6e4, start: KO * 1000, league: "ih_77", A: T[11], B: T[12], mode: "normal", f: formula, picks: [
+const save = (line, side, play, prob, min) => { FT = line; savedRows = { [SR]: { at: Date.now() - min * 6e4, start: KO * 1000, league: "ih_77", A: T[11], B: T[12], mode: "meetings-form-1-n", f: formula, picks: [
   { k: "ft", n: "Full Time Total", pick: play ? side + " " + line : "NO PLAY", line, ml: line, s: side, g: play ? "B" : null, prob, pu: 0, edge: 0.6, proj: 6.1, play, th: 0.55, lk: play, why: play ? null : "below the minimum" },
   { k: "team_a", n: "Team A", pick: "NO PLAY", line: 3.5, ml: 3.5, s: "Under", prob: 0.52, pu: 0, edge: 0.1, proj: 3.4, play: false, th: 0.55 }, { k: "team_b", n: "Team B", pick: "NO PLAY", line: 2.5, ml: 2.5, s: "Under", prob: 0.52, pu: 0, edge: 0.1, proj: 2.4, play: false, th: 0.55 },
   { k: "handicap", n: "Handicap", pick: "NO PLAY", line: -1.5, ml: -1.5, s: "TEAM_B", prob: 0.53, pu: 0, edge: 0.1, proj: 0.9, play: false, th: 0.55 }] } }; };

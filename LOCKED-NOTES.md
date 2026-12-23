@@ -391,3 +391,8 @@ Where: `index.html`
 Before: Each live game waited for the one before it.  
 Now: Several games are read at the same time.  
 Where: `index.html`
+
+**#96 Three modes, and none of them asks the recent form**  
+Before: The buttons gave three different answers for one game. The last ten games of both teams were shown but never decided.  
+Now: Two modes only. Every page load and the background run start in Hard. Hard: 60% of the meetings (up to ten, inside the accepted seasons) AND 60% of the last ten games must back the pick, on the same market, line and side; one of them against it means no play. Fewer than two meetings that decide: the last ten games decide alone. A market of both teams asks both teams, a market of one team only that team. A game exactly on the line is left out; a team with fewer than five games that decide gives no pick. Normal only shows both checks, and the choice is never saved.  
+Where: `index.html`

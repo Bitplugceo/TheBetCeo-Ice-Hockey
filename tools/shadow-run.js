@@ -66,8 +66,6 @@ function serve() {
     return r.abort(); });
   await page.addInitScript(() => { window.IH_SHADOW = true; });
   await page.goto(`http://127.0.0.1:${port}/index.html`, { waitUntil: "domcontentloaded" }); await page.waitForTimeout(8000);
-  { const ms = await page.evaluate(() => (window.appSettings ? window.appSettings.loadForShadow() : { ok: false, mode: "hard", error: "no appSettings" })).catch((e) => ({ ok: false, mode: "hard", error: String(e && e.message || e) }));
-    console.log("Prediction mode saved by the app: " + ms.mode + (ms.ok ? "" : " (default; " + ms.error + ")")); }
   await page.evaluate(() => { const o = document.getElementById("engineLockOverlay"); if (o) o.remove(); });
   let saved = {}; try { const j = await (await fetch(workerBase + "/ih/fast")).json(); count(workerBase + "/ih/fast"); saved = (j && j.rows) || {}; } catch (_e) {}
   /* Design: a prediction saved less than RESAVE_MS ago is left alone while the formula that plays now made it, its lines stand still and its teams have not played (tools/again.mjs) */
@@ -157,7 +155,7 @@ function serve() {
         const snap = window.ihFastRepredict.capture();
         const run1 = await runEngine(); if (run1 && run1.ok) ihMidLineCheck(f.id); const sig1 = window.ihFastRepredict.signature(window.__lastRunFinalPicks);
         /* Design: every output row of the first run is saved with the stats, NO PLAY rows included, so a page shows the prediction without running it */
-        if (snap) { snap.picks = window.ihFastRepredict.savedPicks(window.__lastRunFinalPicks); snap.mode = ihPredMode(); }
+        if (snap) { snap.picks = window.ihFastRepredict.savedPicks(window.__lastRunFinalPicks); snap.mode = engineRule.tag(); }
         const plays = (window.__lastRunFinalPicks || []).filter((p) => !!p.confidence && p.trackable !== false && p.marketKey !== "winner_total").map((p) => (p.name || p.marketKey) + ": " + p.pick + (p.line != null && String(p.pick).indexOf(String(p.line)) < 0 ? " " + p.line : "") + (p.confidenceGrade || p.confidence ? " (" + (p.confidenceGrade || p.confidence) + ")" : ""));
         const lines = ["ftMarket", "teamAMarket", "teamBMarket", "handicapMarket"].filter((id) => String((document.getElementById(id) || {}).value || "").trim() !== "").length;
         let verified = false, why = "";

@@ -83,41 +83,6 @@ for (const line of [-1.5, 1.5]) {
   ok("sim cover within 0.03 of analytic (" + line + ")", near(p.simWinProbability, analytic, 0.03), "sim " + p.simWinProbability + " vs " + analytic);
 }
 
-/* ---- the H2H gate: a handicap pick survives in Normal mode, and is judged on its team in Hard mode ---- */
-const gateSrc = (mode, margins) => `
-var window = {}; var document = { getElementById: () => null }; var localStorage = { getItem: () => null, setItem() {} };
-var AppState = { context: { data: {} } };
-${L[findLine(/^var IH_710 = \{/)]}
-function ihPredMode() { return ${JSON.stringify(mode)}; }
-function ihStrictQualificationDisabled() { return ihPredMode() === "normal"; }
-function ihStrongModeEnabled() { return ihPredMode() === "strong"; }
-function getFixtureSideRole(s) { return s === "A" ? "home" : "away"; }
-function ih710MarginSeries() { return []; }
-function ih710H2HMargins() { return ${JSON.stringify(margins)}; }
-function ih710CutoffMs() { return Date.now(); }
-${topFn("ihStrictFinite")}
-${topFn("forcePickNoPlayWithNote")}
-${topFn("ih710MarkStrictQualificationSkipped")}
-${topFn("ih710AttachSkippedVerdict")}
-${topFn("ih710H2HRequiredHits")}
-${topFn("ih710Value")}
-${topFn("ih710Valid")}
-${topFn("ih710Count")}
-${topFn("ih710H2HQualification")}
-${topFn("ih710MarginQualification")}
-${topFn("ih710EvaluateMargin")}
-${topFn("ih710Evaluate")}
-${topFn("ih710ApplyGate")}
-return { ih710ApplyGate, ih710EvaluateMargin };`;
-for (const mode of ["normal", "hard"]) {
-  const G = new Function(gateSrc(mode, [1, 2, -1, 3, 2]))();
-  const p = M.handicapPick(model, -1.5, "Home", "Away");
-  const ev = G.ih710EvaluateMargin(p, "handicap");
-  ok(mode + ": margin gate maps the pick to a team", !!(ev && ev.info && ev.info.pickTeam), JSON.stringify(ev && ev.fails));
-  G.ih710ApplyGate(p, {});
-  if (mode === "normal") ok("normal: handicap pick survives the gate", p.pick !== "NO PLAY" && !!p.confidence, p.pick + " | " + (p.noPlayReason || ""));
-}
-
 /* ---- CALC-1: the handicap line is signed (Team A's own line) ---- */
 ok("handicap reader keeps -1.5", M.handicapLineOf("-1.5") === -1.5, String(M.handicapLineOf("-1.5")));
 ok("handicap reader keeps +1.5", M.handicapLineOf("+1.5") === 1.5);
@@ -157,7 +122,7 @@ ok("handicap reader refuses text and empty", M.handicapLineOf("abc") === null &&
 
 /* ---- CALC-4: the handicap H2H uses the final incl. OT/SO ---- */
 {
-  const H = new Function(`var IH_710 = { h2hWindow: 5 };
+  const H = new Function(`var IH_710 = { h2hWindow: 10 };
 function ih710GateMeetingPool() { return [
   { id: 1, aFT: 2, bFT: 2, finalA: 3, finalB: 2, overtime: true },
   { id: 2, aFT: 2, bFT: 2, finalA: 2, finalB: 2, overtime: true },
