@@ -2818,6 +2818,8 @@ async function ihAdvRetireTick(env) {
 async function ihRatingsRoute(request, url, env) {
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });
   if (request.method !== "GET") return jsonResponse({ ok: false, error: "method_not_allowed" }, 405);
+  /* ?brain=1: how far the private brain is with its own test, totals only */
+  if (url.searchParams.get("brain") === "1") { const b = env && env.BRAIN_BUCKET ? await env.BRAIN_BUCKET.get("brain/v1/hockey/status.json") : null; return b ? new Response(b.body, { headers: { ...CORS_HEADERS, "Content-Type": "application/json", "Cache-Control": "private, max-age=300" } }) : jsonResponse({ ok: false, error: "no_status_yet" }, 404); }
   const o = env && env.BRAIN_BUCKET ? await env.BRAIN_BUCKET.get("ih-seasons/v1/next.json.gz") : null;
   if (!o) return jsonResponse({ ok: false, error: "no_ratings_yet" }, 404);
   const plain = url.searchParams.get("plain") === "1";

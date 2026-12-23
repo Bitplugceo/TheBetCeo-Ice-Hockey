@@ -27761,6 +27761,7 @@ function ihLineScore(result) { var x = String(result || "").toUpperCase(), m = w
   })();
   const parseSeries = (str) => String(str || "").split(/[\s,;]+/).map(Number).filter((v) => Number.isFinite(v) && v >= 0).slice(0, 10);
   function captureSeries() { const o = {}; Object.keys(SID).forEach((mk) => { const s = {}; Object.keys(SID[mk]).forEach((k) => { const id = SID[mk][k]; const el = id ? document.getElementById(id) : null; s[k] = parseSeries(el ? el.value : ""); }); o[mk] = s; }); return o; }
+  const brainLines = () => { try { return window.engineBrain.rows(); } catch (_e) { return []; } };
   const pastRows = () => { try { return window.ihRatings.rows(); } catch (_e) { return []; } };
 
     const sigm = (x) => 1 / (1 + Math.exp(-x)), logit = (p) => Math.log(p / (1 - p));
@@ -28221,6 +28222,7 @@ L.push("  change at " + new Date(c.at).toISOString() + ":");
 try {
 sec2("[4] THE FORMULA AND THE PAST SEASONS");
 pastRows().forEach((x) => L.push("  " + x[0] + ": " + x[1]));
+brainLines().forEach((x) => L.push("  " + x[0] + ": " + x[1]));
 } catch (_e5) { L.push("(past seasons unavailable: " + _e5 + ")"); }
 try {
 sec2("[5] WATCHDOG FINDINGS & SUGGESTED ACTIONS");
@@ -28406,6 +28408,10 @@ return L.join("\n");
     pastSeasons: {
       title: "Past seasons played again",
       body: `<p>Every day the server plays all stored past games again, each one with only what was known on the morning of that game, and writes down how far the formula was off. The first line names the version that plays now; the ratings are the strength numbers of every team, renewed each day.</p><ul><li><strong>Misses by:</strong> the average distance between the expected and the real number.</li><li><strong>Called / won:</strong> of all chances of 58% or more, how high they were called and how many came true. The two numbers should be close.</li><li><strong>Other settings that did better:</strong> settings that beat the live formula on the seasons before July 2025 and again on the games since.</li></ul>`
+    },
+    brainWatch: {
+      title: "The brain on the server",
+      body: `<p>The brain runs on the server every hour. It learns from how the bookmakers' lines move, and writes test picks down before the games start. Later they are held against the bookmaker's last line and the final score. It changes no pick in this app. It counts as proven only after 200 games with a finished test pick and a clear advantage over the bookmaker's own chance; when the advantage goes away, it goes back to testing by itself.</p>`
     },
     engineDna: {
       title: "Engine DNA — which formula is playing",
@@ -28644,6 +28650,7 @@ return L.join("\n");
       }
     } catch (_ehErr) {}
     h += sec("pastSeasons", "Past seasons played again", pastRows().map((x) => row(esc(x[0]), esc(x[1]))).join(""), "The server has not been read yet.");
+    h += sec("brainWatch", "The brain on the server", brainLines().map((x) => row(esc(x[0]), esc(x[1]))).join(""), "The server has not been read yet.");
     h += sec("engineDna", "Engine DNA", er ? row("Current era", esc(er.id) + " · " + new Date(er.at).toLocaleDateString()) + row("Formula", esc(IHFormula.ID)) + (er.diffs.length ? '<div class="muted">Last change: ' + esc(er.diffs.slice(0, 6).join(", ")) + "</div>" : "") + (S.cfgChanges[0] ? '<div class="muted">Last settings change: ' + esc(S.cfgChanges[0].diffs.slice(0, 2).join(" | ")) + "</div>" : "") : "", "Not recorded yet.");
     h += sec("watchdog", "Watchdog (" + S.findings.length + ")", S.findings.map((f) => '<div class="row watchdog-row"><span><strong>' + esc(f.title) + '</strong>' + (f.detail ? '<br><span class="muted">' + esc(f.detail) + "</span>" : "") + (f.fix ? '<div class="watchdog-fix"><b>Suggested action:</b> ' + esc(f.fix) + '</div>' : '') + '</span><span><span class="tag ' + esc(f.sev) + '">' + esc(f.sev) + "</span></span></div>").join(""), "No problems found.");
     if (S.forward && (S.forward.vetoN || S.forward.memN)) h += sec("liveEvidence", "Live (forward) evidence", row("Would-veto plays that settled", S.forward.vetoN + " (" + (S.forward.vetoN ? pc(S.forward.vetoWins / S.forward.vetoN) : "–") + " won)") + row("Memory vs engine error", (S.forward.memoryMae == null ? "–" : esc(S.forward.memoryMae)) + " vs " + (S.forward.engineMae == null ? "–" : esc(S.forward.engineMae)) + " goals (" + S.forward.memN + " games)"), "");
@@ -34315,6 +34322,38 @@ html.v4-flow #v4TopStrip{display:block}
   }
   window.installResultsView({ storageKey: "ih_results_leagues_v1", rows: rows });
 })();
+</script>
+<script id="brain-watch-v1">window.BRAIN_WATCH_CFG = { base: function () { return IH_WORKER_BASE_URL; }, path: "/ih/ratings" };
+/* === BRAIN-WATCH BEGIN === */
+/* Design: How far the brain is. The private brain (tools/brain-open.mjs) runs on the server every hour and leaves a few totals about itself; the Learning page shows them, so its owner can
+   follow its test. Nothing here touches a prediction. The same file stands in all four engines: shared/brain-watch.js, copied into the page as it is.
+   window.BRAIN_WATCH_CFG = { base: a function that gives the server's address, path: the engine's own route }     window.engineBrain.rows() -> [[name, text], ...] as plain text */
+(function () {
+  "use strict";
+  var EVERY = 30 * 6e4, AGAIN = 6e4, OLD = 5 * 36e5, st = { file: null, at: 0, tried: 0, error: null }, busy = null;
+  function pull(force) {
+    if (busy) return busy; if (!force && (st.file && Date.now() - st.at < EVERY || Date.now() - st.tried < AGAIN)) return Promise.resolve(st.file); st.tried = Date.now();
+    busy = (async function () {
+      var ctl = new AbortController(), stop = setTimeout(function () { ctl.abort(); }, 15000);
+      try { var r = await fetch(String(window.BRAIN_WATCH_CFG.base()).replace(/\/+$/, "") + window.BRAIN_WATCH_CFG.path + "?brain=1", { credentials: "omit", signal: ctl.signal }); if (!r.ok) throw new Error("HTTP " + r.status); var f = await r.json(); if (!f || f.v !== 1 || !(f.at > 0)) throw new Error("not a status file"); st.file = f; st.at = Date.now(); st.error = null; }
+      catch (e) { st.error = String(e && e.message || e); } finally { clearTimeout(stop); busy = null; }
+      return st.file;
+    })();
+    return busy;
+  }
+  var num = function (x) { return Number(x || 0).toLocaleString(); }, pts = function (x) { return (x > 0 ? "+" : "") + (100 * x).toFixed(1); }, when = function (t) { return new Date(t).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); };
+  function rows() {
+    pull(false); var f = st.file; if (!f) return [["Brain", st.error && !/HTTP 40[13]/.test(st.error) ? "could not be read from the server (" + st.error + ")" : "being read from the server; open this page again in a moment"]];
+    var live = f.state === "LIVE", out = [["Brain", (live ? "PROVEN on its own test picks" : "TESTING itself, nothing is proven yet") + ". It changes no pick you see."], ["Games with a finished test pick", num(f.games) + " of " + num(f.need)]];
+    out.push(["Games learnt with lines to the end", num(f.learnt) + (f.learnt < f.enough ? " (it needs " + num(f.enough) + " before it makes test picks)" : "")]);
+    if (f.picks > 0) out.push(["Finished test picks", num(f.picks) + (f.graded > 0 ? "; won " + num(f.won) + " of " + num(f.graded) + " (" + (100 * f.won / f.graded).toFixed(1) + "%)" : "")]); if (f.gain !== null && f.gain !== undefined) out.push(["Better than the bookmaker's own chance by", pts(f.gain) + " ±" + (100 * (f.se || 0)).toFixed(1) + " points (it needs +" + (100 * f.goal).toFixed(1) + ")"]);
+    out.push(["Test picks waiting for their game", num(f.waiting)]); if (f.ideas) out.push(["Patterns it looks for in past games", num(f.ideas.tried) + " tried, " + num(f.ideas.testing) + " in their last test on new games, " + num(f.ideas.live) + " proven"]);
+    out.push(["Last run", when(f.at) + (Date.now() - f.at > OLD ? ". That is long ago: it should run every hour" : "")]); return out;
+  }
+  window.engineBrain = { state: st, pull: pull, rows: rows };
+  if (typeof document !== "undefined") { setTimeout(function () { pull(false); }, 6000); setInterval(function () { if (!document.hidden) pull(false); }, EVERY); }
+})();
+/* === BRAIN-WATCH END === */
 </script>
 </body>
 </html>
