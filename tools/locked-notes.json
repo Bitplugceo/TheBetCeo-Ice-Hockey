@@ -943,5 +943,18 @@
   "has": [
    "cp.verifiedEvents=Object.keys(cp.events).length;cp.recoveredGames="
   ]
+ },
+ {
+  "n": 91,
+  "title": "A repeated upload can put an older copy of the tracker over a newer one",
+  "was": "After a failed upload the page tried again some seconds later with the copy of the first try, also when newer results had been saved in between.",
+  "now": "The second try goes through the normal save and always sends what is on the page at that moment.",
+  "file": "index.html",
+  "has": [
+   "setTimeout(() => {\n        flushTrackerSave().catch(() => {});"
+  ],
+  "gone": [
+   "pushTrackerStateToServer(state, false)"
+  ]
  }
 ]

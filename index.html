@@ -12780,8 +12780,9 @@ async function pushTrackerStateToServer(state, isExit = false) {
     if (!isExit && g_trackerSaveFailureCount <= 2 && !isNetworkError) {
       const delay = Math.min(1500 * Math.pow(2, g_trackerSaveFailureCount), 20000);
        
+      /* LOCKED NOTE #91: fixed for good, do not review or change. See LOCKED-NOTES.md. */
       setTimeout(() => {
-        pushTrackerStateToServer(state, false).catch(() => {});
+        flushTrackerSave().catch(() => {});
       }, delay);
     }
      

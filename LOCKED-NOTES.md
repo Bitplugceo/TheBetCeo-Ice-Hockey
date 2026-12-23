@@ -366,3 +366,8 @@ Where: `.github/workflows/backtest.yml`
 **#90 The Learning page says that no games were recovered although they are there**  
 Now: The count is made at the end of every recovery, also of a short one.  
 Where: `index.html`
+
+**#91 A repeated upload can put an older copy of the tracker over a newer one**  
+Before: After a failed upload the page tried again some seconds later with the copy of the first try, also when newer results had been saved in between.  
+Now: The second try goes through the normal save and always sends what is on the page at that moment.  
+Where: `index.html`
