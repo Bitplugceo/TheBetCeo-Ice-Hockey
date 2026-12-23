@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       what:
-        description: "fill (read the past seasons), replay (play them again), rate (the ratings of the coming games, for the app), bench (compare ways of rating teams, only reads), facts (what the ratings do not see yet, only reads), shape (how results spread around them, only reads), fit (the numbers of the rated formula, only reads), record (the tracked picks at the middle line and with the real odds, only reads), lines (the NHL against the bookmakers' lines of past games) or daily (fill, replay and rate)"
+        description: "fill (read the past seasons), replay (play them again), rate (the ratings of the coming games, for the app), bench (compare ways of rating teams, only reads), facts (what the ratings do not see yet, only reads), shape (how results spread around them, only reads), fit (the numbers of the rated formula, only reads), record (the tracked picks at the middle line and with the real odds, only reads), lines (the NHL against the bookmakers' lines of past games), room (requests and storage used, only reads) or daily (fill, replay and rate)"
         required: false
         default: "daily"
       mode:
@@ -23,7 +23,7 @@ permissions:
 
 concurrency:
   # runs that only read may stand beside each other, runs that store wait for each other
-  group: backtest-${{ contains(fromJSON('["bench","facts","shape","fit","record","own"]'), github.event.inputs.what) && github.run_id || 'store' }}
+  group: backtest-${{ contains(fromJSON('["bench","facts","shape","fit","record","own","room"]'), github.event.inputs.what) && github.run_id || 'store' }}
   cancel-in-progress: false
 
 jobs:
@@ -72,3 +72,6 @@ jobs:
       - name: The NHL against the bookmakers' lines of past games (the lines' source and the storage only)
         if: ${{ !cancelled() && env.WHAT == 'lines' }}
         run: node tools/past-lines-job.mjs $W
+      - name: How much of Cloudflare's free room is used (only reads)
+        if: ${{ !cancelled() && contains(fromJSON('["room","daily"]'), env.WHAT) }}
+        run: node tools/room.mjs
