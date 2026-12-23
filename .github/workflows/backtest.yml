@@ -23,7 +23,7 @@ permissions:
 
 concurrency:
   # runs that only read may stand beside each other, runs that store wait for each other
-  group: backtest-${{ contains(fromJSON('["bench","facts","shape","fit","record"]'), github.event.inputs.what) && github.run_id || 'store' }}
+  group: backtest-${{ contains(fromJSON('["bench","facts","shape","fit","record","own"]'), github.event.inputs.what) && github.run_id || 'store' }}
   cancel-in-progress: false
 
 jobs:
@@ -48,6 +48,9 @@ jobs:
       - name: Play every past game again as the app would have seen it that day
         if: ${{ !cancelled() && contains(fromJSON('["replay","daily"]'), env.WHAT) }}
         run: node tools/backtest-job.mjs $W
+      - name: The engine's own games at the real lines, and the honest win chance learnt from them
+        if: ${{ !cancelled() && contains(fromJSON('["own","daily"]'), env.WHAT) }}
+        run: node tools/own-job.mjs $W
       - name: Rate the teams and hand the numbers of the coming games to the app
         if: ${{ !cancelled() && contains(fromJSON('["rate","daily"]'), env.WHAT) }}
         run: node tools/ratings-job.mjs $W

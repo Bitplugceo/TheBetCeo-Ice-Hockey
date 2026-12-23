@@ -1,7 +1,7 @@
 /* Design: The tracked record beside the bookmaker's middle line and beside the odds that were really offered. It only reads, straight from the storage, and
    prints totals: the log of this repository is public, so no pick is ever printed. CF_TOKEN=... R2_BUCKET=... node tools/record-job.mjs */
 import fs from "node:fs"; import { fileURLToPath } from "url"; import path from "path"; import { openStore } from "./r2-store.mjs"; import { PREFIX } from "../worker/lines-sport.js"; import { betOf, wonAt, oddsAt, newest, sum, tell, KINDS } from "./record-core.mjs";
-const user = () => /const TRACKER_FIXED_USER_KEY = "([^"]+)"/.exec(fs.readFileSync(new URL("../index.html", import.meta.url), "utf8"))[1], day = (ms) => new Date(ms).toISOString().slice(0, 10);
+export const user = () => /const TRACKER_FIXED_USER_KEY = "([^"]+)"/.exec(fs.readFileSync(new URL("../index.html", import.meta.url), "utf8"))[1], day = (ms) => new Date(ms).toISOString().slice(0, 10);
 export async function readPicks(store) {
   const at = "kv/tk3:" + user() + ":", m = await store.json(at + "m"), ids = Object.keys((m && m.chunks) || {}), out = []; for (let i = 0; i < ids.length; i += 8) for (const list of await Promise.all(ids.slice(i, i + 8).map((id) => store.json(at + "c:" + id)))) out.push(...(Array.isArray(list) ? list : []));
   return out;
