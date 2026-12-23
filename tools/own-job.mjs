@@ -29,10 +29,20 @@ export function betsOf(rows, stored, mids, now = Date.now()) {
   }
   return { bets: out, n };
 }
+/* games that began more than a day ago and still have no result of their own, and what the stored past seasons know about them. picks: [{ game, start }] still open */
+export function late(rows, picks, stored, now) {
+  const say = (name, ids) => { const l = [...ids.values()], fin = [...ids.keys()].filter((id) => (stored.get(Number(id)) || {}).g).length; return name + " " + l.length + (l.length ? " (final score in our storage: " + fin + "; began " + [[1, 2], [2, 4], [4, 8], [8, 999]].map(([a, b]) => a + (b > 900 ? "+" : "-" + b) + " days ago: " + l.filter((t) => now - t >= a * 864e5 && now - t < b * 864e5).length).join(", ") + ")" : ""); };
+  const L = new Map(), done = new Set(), T = new Map();
+  for (const b of rows) { const id = (/(\d+)$/.exec(String((b && b.eventId) || "")) || [])[1], t = Number(b && b.eventDateMs); if (!id || !(t > 0) || !Array.isArray(b.markets)) continue; if (b.markets.some((m) => m && num(m.actualValue) !== null)) done.add(id); else if (t < now - 864e5) L.set(id, t); } for (const id of done) L.delete(id);
+  for (const p of picks) if (!["win", "loss", "push", "void", "cancelled"].includes(p.status) && p.start > 0 && p.start < now - 864e5) T.set(p.game, p.start);
+  return "Older than a day without a result: " + say("learner", L) + "; " + say("tracked picks, games", T) + ".";
+}
 export async function run(store = openStore(), WRITE = process.argv.includes("--write"), now = Date.now()) {
   const base = await store.json("evidence/v1/" + user() + "/base.json.gz"), rows = (base && base.rows) || []; if (!rows.length) throw new Error("the learner's records are not in the storage"); const first = Math.min(...rows.map((b) => Number(b && b.eventDateMs) || Infinity)) / 1000, index = await store.json(SS_PREFIX + "index.json"), want = new Set(rows.map((b) => Number((/(\d+)$/.exec(String((b && b.eventId) || "")) || [])[1]) || 0)), stored = new Map();
+  const mine = (await readPicks(store)).map(betOf).filter(Boolean); mine.forEach((x) => want.add(Number(x.game)));
   const list = Object.entries((index && index.leagues) || {}).filter((x) => x[1].games >= 10).map((x) => Number(x[0])); for (let i = 0; i < list.length; i += 8) for (const f of await Promise.all(list.slice(i, i + 8).map((ut) => store.json(SS_PREFIX + "ut/" + ut + ".json.gz")))) { if (!f || !f.games.some((g) => want.has(g[0]))) continue; const r = rateSince(f, first - 86400); for (const g of f.games) if (want.has(g[0])) stored.set(g[0], { g, r: r[g[0]] || null }); }
-  const mids = new Map(); for (const p of await readPicks(store)) { const x = betOf(p); if (x && x.mid !== null) mids.set(x.game + "|" + x.market, x.mid); }
+  const mids = new Map(); for (const x of mine) if (x.mid !== null) mids.set(x.game + "|" + x.market, x.mid);
+  console.log(late(rows, mine, stored, now) + " The learner's file is of " + new Date(Number(base.at || base.savedAt || 0) || 0).toISOString().slice(0, 16) + ".");
   const { bets, n } = betsOf(rows, stored, mids, now), H = report(bets, await store.json(HONEST_KEY), ID, now), T = table(bets, H), out = ["Saved predictions: " + n.records + " games; " + n.rated + " with today's ratings, " + n.open + " not over yet, " + n.none + " without a result; " + n.moved + " old picks left out because the main line of that moment is not known.", ...T.out]; out.forEach((x) => console.log(x)); if (n.turned) console.log("Teams the other way round: " + n.turned + ".");
   console.log("Honest chance " + H.id + ": " + H.state + ", trust by league: " + Object.keys(H.par.trust).filter((k) => k.includes("|")).length + " learnt; before the test " + JSON.stringify(H.before) + "; test " + JSON.stringify(H.test));
   const { judged: _j, ...file } = H; if (WRITE) { await store.save(HONEST_KEY, file); await store.save(OWN_KEY, { v: 1, at: now, games: T.games, play: T.play, all: T.all, text: out }); } console.log(WRITE ? "Stored for the app." : "Nothing was stored."); return { bets, H, T };
