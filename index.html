@@ -16327,9 +16327,9 @@ function renderTrackerAnalytics() {
                   <tr>
                     <td>${safeText(row.mode)}</td>
                     <td class="num">${Number(row.settled || 0)}</td>
-                    <td class="num">${Number(row.wins || 0)}</td>
-                    <td class="num">${Number(row.losses || 0)}</td>
-                    <td class="num">${Number(row.pushes || 0)}</td>
+                    <td class="num">${+Number(row.wins || 0).toFixed(2)}</td>
+                    <td class="num">${+Number(row.losses || 0).toFixed(2)}</td>
+                    <td class="num">${+Number(row.pushes || 0).toFixed(2)}</td>
                     <td class="rate">${safeText(formatPct(row.winPct))}</td>
                     <td class="num">${ihStrictFinite(row.netWins) ? safeText(Number(row.netWins).toFixed(0)) : "—"}</td>
                   </tr>
@@ -16371,9 +16371,9 @@ function renderTrackerAnalytics() {
                     <tr>
                       <td>${safeText(row.label)}</td>
                       <td class="num">${Number(row.settled || 0)}</td>
-                      <td class="num">${Number(row.wins || 0)}</td>
-                      <td class="num">${Number(row.losses || 0)}</td>
-                      <td class="num">${Number(row.pushes || 0)}</td>
+                      <td class="num">${+Number(row.wins || 0).toFixed(2)}</td>
+                      <td class="num">${+Number(row.losses || 0).toFixed(2)}</td>
+                      <td class="num">${+Number(row.pushes || 0).toFixed(2)}</td>
                       <td class="rate">${safeText(formatPct(row.winPct))}</td>
                     </tr>
                   `,
@@ -16413,9 +16413,9 @@ function renderTrackerAnalytics() {
                     <tr>
                       <td>${safeText(row.label)}</td>
                       <td class="num">${Number(row.settled || 0)}</td>
-                      <td class="num">${Number(row.wins || 0)}</td>
-                      <td class="num">${Number(row.losses || 0)}</td>
-                      <td class="num">${Number(row.pushes || 0)}</td>
+                      <td class="num">${+Number(row.wins || 0).toFixed(2)}</td>
+                      <td class="num">${+Number(row.losses || 0).toFixed(2)}</td>
+                      <td class="num">${+Number(row.pushes || 0).toFixed(2)}</td>
                       <td class="rate">${safeText(formatPct(row.winPct))}</td>
                     </tr>
                   `,
@@ -16457,9 +16457,9 @@ function renderTrackerAnalytics() {
                     <tr>
                       <td>${safeText(row.label)}</td>
                       <td class="num">${Number(row.settled || 0)}</td>
-                      <td class="num">${Number(row.wins || 0)}</td>
-                      <td class="num">${Number(row.losses || 0)}</td>
-                      <td class="num">${Number(row.pushes || 0)}</td>
+                      <td class="num">${+Number(row.wins || 0).toFixed(2)}</td>
+                      <td class="num">${+Number(row.losses || 0).toFixed(2)}</td>
+                      <td class="num">${+Number(row.pushes || 0).toFixed(2)}</td>
                       <td class="rate">${safeText(formatPct(row.winPct))}</td>
                     </tr>
                   `,
@@ -16499,9 +16499,9 @@ function renderTrackerAnalytics() {
                     <tr>
                       <td>${safeText(row.label)}</td>
                       <td class="num">${Number(row.settled || 0)}</td>
-                      <td class="num">${Number(row.wins || 0)}</td>
-                      <td class="num">${Number(row.losses || 0)}</td>
-                      <td class="num">${Number(row.pushes || 0)}</td>
+                      <td class="num">${+Number(row.wins || 0).toFixed(2)}</td>
+                      <td class="num">${+Number(row.losses || 0).toFixed(2)}</td>
+                      <td class="num">${+Number(row.pushes || 0).toFixed(2)}</td>
                       <td class="rate">${safeText(formatPct(row.winPct))}</td>
                     </tr>
                   `,
@@ -16598,9 +16598,9 @@ function renderTrackerAnalytics() {
                             (row) => `
                     <tr>
                       <td>${safeText(row.label)}</td>
-                      <td class="num">${Number(row.wins || 0)}</td>
-                      <td class="num">${Number(row.losses || 0)}</td>
-                      <td class="num">${Number(row.pushes || 0)}</td>
+                      <td class="num">${+Number(row.wins || 0).toFixed(2)}</td>
+                      <td class="num">${+Number(row.losses || 0).toFixed(2)}</td>
+                      <td class="num">${+Number(row.pushes || 0).toFixed(2)}</td>
                       <td class="rate">${safeText(formatPct(row.winPct))}</td>
                     </tr>
                   `,
@@ -16640,9 +16640,9 @@ function renderTrackerAnalytics() {
                           (row) => `
                   <tr>
                     <td>${safeText(row.label || row.key || "Unknown")}</td>
-                    <td class="num">${Number(row.wins || 0)}</td>
-                    <td class="num">${Number(row.losses || 0)}</td>
-                    <td class="num">${Number(row.pushes || 0)}</td>
+                    <td class="num">${+Number(row.wins || 0).toFixed(2)}</td>
+                    <td class="num">${+Number(row.losses || 0).toFixed(2)}</td>
+                    <td class="num">${+Number(row.pushes || 0).toFixed(2)}</td>
                     <td class="rate">${safeText(formatPct(row.winRate))}</td>
                     <td>${safeText(statusFromTeamRow(row))}</td>
                   </tr>
@@ -32586,7 +32586,7 @@ window.ihEvPromotions = {
         edge: byChance ? (chance === null ? null : chance / Math.max(1e-9, 1 - (num(m.pushProbability) || 0)) - 0.5) : num(m.edge),
         baseThreshold: byChance && base !== null ? base - 0.5 : base,
         own: !opts.formula || String(m.formula || "").split("/")[0] === opts.formula,
-        winProbability: num(m.winProbability),
+        winProbability: num(m.winProbability) || null,
         confidence: String(m.confidence || "UNRATED").toUpperCase(),
         result: resultOf(m),
         actual: num(m.actualValue),
@@ -32953,7 +32953,7 @@ window.ihEvPromotions = {
           marketKey: m.marketKey, line: num(m.line), projection: num(m.projection), baseProjection: num(m.baseProjection),
           edge: num(m.edge), baseThreshold: num(m.baseThreshold != null ? m.baseThreshold : m.thresholdUsed), side: m.side || null, pick: m.pick || null, originalPick: m.originalPick || null,
           decision: m.decision || null, reason: m.reason || "", gateClass: m.gateClass || null,
-          winProbability: num(m.winProbability), winProbabilityRaw: num(m.winProbabilityRaw), pushProbability: num(m.pushProbability), thresholdKind: m.thresholdKind || null, formula: m.formula || null, confidence: m.confidence || null,
+          winProbability: num(m.winProbability) || null, winProbabilityRaw: num(m.winProbabilityRaw), pushProbability: num(m.pushProbability), thresholdKind: m.thresholdKind || null, formula: m.formula || null, confidence: m.confidence || null,
           result: m.result || null, actualValue: num(m.actualValue), leagueAllowed: m.leagueAllowed !== false,
           modelVersion: m.modelVersion || null, configFingerprint: m.configFingerprint || null,
           forecastOnly: m.forecastOnly === true,
@@ -33360,7 +33360,7 @@ function cardHtml() {
     (r.noPlay || []).map(function (n) { return esc(n.category) + (n.learnable ? "" : " (hard gate)") + ": " + n.blocked + " blocked · would-have hit " + pct(n.counterfactualHitRate) + " · " + esc(n.verdict); }).join("<br>") +
     (r.shadowVeto ? "<br><b>Brain veto (shadow):</b> " + r.shadowVeto.flagged + " picks flagged · vetoed picks hit " + pct(r.shadowVeto.hitRate) + " · " + esc(r.shadowVeto.verdict) : "") + "</div></details>";
   html += '<details style="margin-top:6px"><summary style="cursor:pointer;font-weight:800">Teams the engine struggles with (shrunk)</summary><div style="font-size:11px;margin-top:4px">' +
-    (r.teamMarketMemory || []).slice(0, 15).map(function (t) { return esc(t.league + " · " + t.team + " · " + t.market + " · " + (t.side || "")) + ": " + t.wins + "/" + t.n + " (shrunk " + pct(t.shrunkRate) + " vs league " + pct(t.leagueRate) + ")"; }).join("<br>") + "</div></details>";
+    (r.teamMarketMemory || []).slice(0, 15).map(function (t) { return esc([t.league, t.team, t.market, t.side].filter(Boolean).join(" · ")) + ": " + t.wins + "/" + t.n + " (shrunk " + pct(t.shrunkRate) + " vs league " + pct(t.leagueRate) + ")"; }).join("<br>") + "</div></details>";
   html += '<details style="margin-top:6px"><summary style="cursor:pointer;font-weight:800">Hard safety gates (never learnable)</summary><div style="font-size:11px;margin-top:4px">' + (r.hardGates || []).map(function (g) { return "• " + esc(g.rule); }).join("<br>") + "</div></details>";
   return html + "</section>";
 }
