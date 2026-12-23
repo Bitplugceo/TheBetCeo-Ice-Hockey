@@ -70,8 +70,10 @@ function serve() {
     console.log("Prediction mode saved by the app: " + ms.mode + (ms.ok ? "" : " (default; " + ms.error + ")")); }
   await page.evaluate(() => { const o = document.getElementById("engineLockOverlay"); if (o) o.remove(); });
   let saved = {}; try { const j = await (await fetch(workerBase + "/ih/fast")).json(); count(workerBase + "/ih/fast"); saved = (j && j.rows) || {}; } catch (_e) {}
-  /* Design: a prediction saved less than RESAVE_MS ago is left alone while the formula that plays now made it; after a new version every game is due at once */
-  const formula = await page.evaluate(() => IHFormula.ID), isSaved = (f, now) => !!saved[f.id] && now - Number(saved[f.id].at) < RESAVE_MS && saved[f.id].f === formula;
+  /* Design: a prediction saved less than RESAVE_MS ago is left alone while the formula that plays now made it, its lines stand still and its teams have not played (tools/again.mjs) */
+  const A = await import("./again.mjs"), why = {}; let rec = { games: new Map(), last: new Map() };
+  if (process.env.CF_TOKEN) try { rec = await A.load((await import("./r2-store.mjs")).openStore(), (await import("../worker/lines-sport.js")).PREFIX, Date.now()); } catch (e) { console.log("::warning::The recorded lines could not be read: " + String(e && e.message || e).slice(0, 160)); }
+  const formula = await page.evaluate(() => IHFormula.ID), dueWhy = (f, now) => A.again(saved[f.id], rec.games.get(String(f.id).replace(/^.*:/, "")), rec.last, now, formula, RESAVE_MS), isSaved = (f, now) => !dueWhy(f, now);
   let learner = { skipped: DRY ? "dry run" : null, base: learnBase };
   if (base) {
     try {
@@ -131,8 +133,8 @@ function serve() {
     const now = Date.now(), due = slate.due.filter((f) => !doneIds.has(f.id));
     const open = due.filter((f) => !isSaved(f, now)), fresh = open.slice().sort((a, b) => a.start - b.start).slice(0, left);
     slates.push({ day, listed: slate.listed, due: due.length, alreadySaved: due.length - open.length, ran: fresh.length });
-    left -= fresh.length;
-    console.log(`${["today", "tomorrow", "the day after"][day]}: matches listed ${slate.listed}; starting by the end of tomorrow ${due.length}; stats saved < ${RESAVE_MS / 60e3} min ago ${slates[slates.length - 1].alreadySaved}; running ${fresh.length}`);
+    left -= fresh.length; for (const f of fresh) { const w = dueWhy(f, now); why[w] = (why[w] || 0) + 1; }
+    console.log(`${["today", "tomorrow", "the day after"][day]}: matches listed ${slate.listed}; starting by the end of tomorrow ${due.length}; stats saved < ${RESAVE_MS / 60e3} min ago ${slates[slates.length - 1].alreadySaved}; running ${fresh.length}; games with recorded lines ${rec.games.size}; why so far ${JSON.stringify(why)}`);
     for (const f of fresh) {
       if (sr.refused) { console.log("Sportradar refused the runner: the remaining matches were not run"); break; }
       doneIds.add(f.id);

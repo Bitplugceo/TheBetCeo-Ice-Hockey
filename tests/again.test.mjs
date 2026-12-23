@@ -1,0 +1,16 @@
+/* Why a saved prediction is made again: line moved, a line came, a team has played, a new formula, the time is up; and nothing else. Made-up games. */
+import { again, known, load } from "../tools/again.mjs"; import * as L from "../tools/lines-core.mjs";
+let pass = 0, fail = 0; const ok = (n, c, x) => { if (c) pass++; else { fail++; console.log("  FAIL " + n + (x === undefined ? "" : " — " + JSON.stringify(x).slice(0, 500))); } };
+const now = Date.UTC(2026, 11, 23, 12), H = 36e5, R = 200 * 6e4, s = (h, f = "F") => ({ at: now - h * H, f }), none = new Map(), T = now + 5 * H;
+/* the game goes through the recorder itself, so the test holds its real shape */
+const row = (l) => [[l, 5000, 1, 190, 190]], game = (looks) => { const st = L.newStore(); for (const [h, m, src] of looks) L.foldPiece(st, { src: src || "sb", at: now - h * H, g: [{ i: 7, t: T, h: "A", a: "B", hi: 1, ai: 2, l: "x", li: 3, c: "y", m }] }); return Object.values(st.days.get(L.dayOf(T)))[0]; };
+const still = game([[6, { 18: row(5.5), 410: row(-1.5) }], [0.2, { 18: row(5.5), 410: row(-1.5) }]]), moved = game([[6, { 18: row(5.5) }], [0.5, { 18: row(6.5) }]]), back = game([[6, { 18: row(5.5) }], [1, { 18: row(6.5) }], [0.5, { 18: row(5.5) }]]), hcp = game([[6, { 18: row(5.5), 410: row(-1.5) }], [0.5, { 18: row(5.5), 410: row(-0.5) }]]), came = game([[1, { 18: row(5.5) }], [0.5, { 18: row(5.5), 410: row(-1.5) }]]);
+const w = (sv, g, last = none) => again(sv, g, last, now, "F", R);
+ok("nothing happened: it waits", w(s(2), still) === "" && w(s(2), null) === "" && w(s(2), back) === "" && w(s(0.75), came) === "a line came", [w(s(2), still), w(s(2), back)]);
+ok("the line moved", w(s(2), moved) === "line moved" && w(s(2), hcp) === "line moved" && w(s(0.4), moved) === "" && w(s(0.55), game([[6, { 18: row(5.5) }], [1, { 18: row(6.5) }]])) === "", [w(s(2), moved), w(s(2), hcp)]);
+ok("a line that was not there before", w(s(2), came) === "a line came" && w(s(2), game([[1, { 18: row(5.5) }]])) === "a line came" && w(s(0.6), game([[1, { 18: row(5.5) }]])) === "");
+ok("a team has played since", w(s(2), still, new Map([[2, now - H]])) === "a team has played" && w(s(2), still, new Map([[2, now - 3 * H], [9, now - H]])) === "");
+ok("time, formula, never", w(s(3.4), still) === "time is up" && w(s(1, "old"), still) === "new formula" && w(undefined, still) === "not predicted yet" && w(s(0.1, "old"), still) === "new formula");
+{ const g = { t: now - 4 * H, hi: 1, ai: 2, r: { s: 100, r: [1, 2], at: now } }, K = known([{ games: { 5: g, 6: { t: T, hi: 3, ai: 1 } } }, null]); ok("the end of a game counts, not the time it was read", K.last.get(1) === now - 1.5 * H && !K.last.has(3) && K.games.size === 2, [...K.last]);
+  const asked = [], r = await load({ json: async (k) => { asked.push(k); if (/12-24/.test(k)) throw new Error("x"); return { games: { [asked.length]: g } }; } }, "ih-lines/v1/", now); ok("four days are read, a missing one does no harm", asked.join() === ["22", "23", "24", "25"].map((d) => "ih-lines/v1/days/2026-12-" + d + ".json.gz").join() && r.games.size === 3, asked); }
+console.log((fail ? "FAIL" : "PASS") + " predicted again: " + pass + " passed, " + fail + " failed"); process.exit(fail ? 1 : 0);

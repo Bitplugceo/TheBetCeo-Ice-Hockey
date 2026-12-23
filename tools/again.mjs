@@ -1,0 +1,19 @@
+/* Design: Why a game whose prediction is saved is predicted again. The line recorder writes every move of the bookmaker's lines and every final score straight into the storage,
+   so this costs no request: a game is due when its line moved, when a line came that was not there before, or when one of its teams has played since. A game
+   where nothing happened waits for the usual time; a game that could not be checked has no saved prediction and is due anyway.
+     saved: { at, f } of the game, g: the recorder's entry of the game (tools/lines-core.mjs) or null, last: team number -> end of its last finished game */
+export const MARKETS = ["18", "410", "19", "20", "446.1"], SOON_MS = 30 * 60e3;
+export function again(saved, g, last, now, formula, resave) {
+  const at = Number(saved && saved.at); if (!(at > 0)) return "not predicted yet"; if (saved.f !== formula) return "new formula"; if (now - at >= resave) return "time is up"; if (!g || now - at < SOON_MS) return "";
+  for (const src of ["sb", "cb"]) {
+    const b = g[src]; if (!b || !b.m) continue; let came = false;
+    for (const k of MARKETS) { const m = b.m[k]; if (!m) continue; if (Number(m.o && m.o[0]) > at) came = true; let line = null, open = null; for (const v of m.mv || []) { if (Number(v[0]) <= at) open = v[1]; line = v[1]; } if (open !== null && Math.abs(line - open) >= 0.5) return "line moved"; }
+    if (came) return "a line came"; break;
+  }
+  return [g.hi, g.ai].some((t) => t && last.get(Number(t)) > at) ? "a team has played" : "";
+}
+/* from the recorder's day files: the games by number, and when each team's last game ended (about: two hours and a half after its start) */
+export function known(files) {
+  const games = new Map(), last = new Map(); for (const f of files) for (const [id, g] of Object.entries((f && f.games) || {})) { games.set(id, g); if (g.r && g.r.s) for (const t of [g.hi, g.ai]) if (t) last.set(Number(t), Math.max(last.get(Number(t)) || 0, Number(g.t) + 9e6)); } return { games, last };
+}
+export async function load(store, prefix, now) { const day = (d) => new Date(now + d * 864e5).toISOString().slice(0, 10); return known(await Promise.all([-1, 0, 1, 2].map((d) => store.json(prefix + "days/" + day(d) + ".json.gz").catch(() => null)))); }
