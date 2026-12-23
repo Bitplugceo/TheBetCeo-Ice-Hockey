@@ -43,7 +43,7 @@ jobs:
       - name: Lock choice (LOCK-RANK-V1)
         run: node tests/lock-rank.test.mjs && node tests/lock-rank-page.test.mjs
       - name: Worker tests
-        run: node tests/shared-gate.test.mjs && node tests/fast.test.mjs && node tests/usage.test.mjs && node tests/snapshot.test.mjs && node tests/lines.test.mjs && node tests/season-store.test.mjs && node tests/record.test.mjs && node tests/backtest.test.mjs && node tests/srid.test.mjs && node tests/list-light.test.mjs && node tests/lock.test.mjs
+        run: node tests/shared-gate.test.mjs && node tests/fast.test.mjs && node tests/usage.test.mjs && node tests/snapshot.test.mjs && node tests/lines.test.mjs && node tests/season-store.test.mjs && node tests/past-lines.test.mjs && node tests/record.test.mjs && node tests/backtest.test.mjs && node tests/srid.test.mjs && node tests/list-light.test.mjs && node tests/lock.test.mjs
       - name: Advanced stats (special teams) worker route and model
         run: node tests/adv.test.mjs && node tests/adv-model.test.mjs
       - name: Install a headless browser for the page tests

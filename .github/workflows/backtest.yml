@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       what:
-        description: "fill (read the past seasons), replay (play them again), rate (the ratings of the coming games, for the app), bench (compare ways of rating teams, only reads), facts (what the ratings do not see yet, only reads), shape (how results spread around them, only reads), fit (the numbers of the rated formula, only reads), record (the tracked picks at the middle line and with the real odds, only reads) or daily (fill, replay and rate)"
+        description: "fill (read the past seasons), replay (play them again), rate (the ratings of the coming games, for the app), bench (compare ways of rating teams, only reads), facts (what the ratings do not see yet, only reads), shape (how results spread around them, only reads), fit (the numbers of the rated formula, only reads), record (the tracked picks at the middle line and with the real odds, only reads), lines (the NHL against the bookmakers' lines of past games) or daily (fill, replay and rate)"
         required: false
         default: "daily"
       mode:
@@ -66,3 +66,6 @@ jobs:
       - name: The tracked picks at the middle line and with the real odds (only reads)
         if: ${{ !cancelled() && env.WHAT == 'record' }}
         run: node tools/record-job.mjs
+      - name: The NHL against the bookmakers' lines of past games (the lines' source and the storage only)
+        if: ${{ !cancelled() && env.WHAT == 'lines' }}
+        run: node tools/past-lines-job.mjs $W
