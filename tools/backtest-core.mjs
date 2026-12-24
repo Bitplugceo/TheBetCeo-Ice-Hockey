@@ -7,7 +7,7 @@ const LONG = 40, LIVE = F.LIVE, set = (x) => Object.assign({}, LIVE, x), FALL = 
 /* the first way is the one that plays: the ratings of the day; the second is what the app does for a game without a rating. Then come simpler numbers, and
    other settings of the second */
 export const WAYS = [["ratings", (x) => x.own], ["last ten games", (x) => x.last(LIVE)], ["last ten games, plain luck", (x) => x.live], ["league average", (x) => x.plain], ["ratings, plain luck", (x) => x.luck], ["last 30 games", (x) => x.long], ["half last 30 games, half ratings", (x) => x.mix(0.5)], ["quarter last 30 games, rest ratings", (x) => x.mix(0.25)],
-  ...[["last five games", { window: 5 }], ["decay 0.85", { decay: 0.85 }], ["decay 0.96", { decay: 0.96 }], ["decay 1", { decay: 1 }], ["venue 0", { venue: 0 }], ["venue 1", { venue: 1 }], ["prior x0.5", { priorScale: 0.5 }], ["prior x1.5", { priorScale: 1.5 }], ["no head-to-head", { h2hMax: 0 }], ["head-to-head x2", { h2h: 0.06, h2hMax: 0.3 }]].map(([name, c]) => [name, (x) => x.last(set(c))])].map(([name, make]) => ({ name, make }));
+  ...[["last five games", { window: 5 }], ["decay 0.85", { decay: 0.85 }], ["decay 0.96", { decay: 0.96 }], ["decay 1", { decay: 1 }], ["venue 0", { venue: 0 }], ["venue 1", { venue: 1 }], ["prior x0.5", { priorScale: 0.5 }], ["prior x1.5", { priorScale: 1.5 }], ["no head-to-head", { h2hMax: 0 }], ["head-to-head x2", { h2h: 0.06, h2hMax: 0.3 }]].map(([name, c]) => [name, (x) => x.last(set(c))]), ["only the newest five meetings", (x) => x.met5]].map(([name, make]) => ({ name, make }));
 const K = MARKETS.length, S = WAYS.length, low = (p) => -Math.log(Math.max(1e-9, p));
 
 /* how a way did on one game: a loss and a miss for every market */
@@ -31,12 +31,12 @@ function calls(to, way, m, real, lines) {
   for (const l of [-1.5, 1.5]) { const r = F.handicap(m, l), a = r.a >= r.b; call(to[way][5], a ? r.a : r.b, real.fh - real.fa + l > 0 === a); }
 }
 
-/* the app's lists for a game: goals for and against of the last games of both teams in this competition, their games on the same side, and the last five
+/* the app's lists for a game: goals for and against of the last games of both teams in this competition, their games on the same side, and the last ten
    games against each other */
 export function inputs(A, B, met) {
   const take = (l, k) => l.slice(0, LONG).map((x) => x[k]), ten = (l, w, i) => { const v = l.slice(0, 10).filter((x) => x.p).map((x) => x.p[w][i]); return v; };
   const inp = { aFTScored: take(A.all, "f"), aFTAllowed: take(A.all, "g"), bFTScored: take(B.all, "f"), bFTAllowed: take(B.all, "g"), aFTScoredHome: take(A.home, "f"), aFTAllowedHome: take(A.home, "g"), bFTScoredAway: take(B.away, "f"), bFTAllowedAway: take(B.away, "g") };
-  if (met.length >= 2) { inp.aFTH2H = met.slice(0, 5).map((x) => x.a); inp.bFTH2H = met.slice(0, 5).map((x) => x.b); }
+  if (met.length >= 2) { inp.aFTH2H = met.slice(0, 10).map((x) => x.a); inp.bFTH2H = met.slice(0, 10).map((x) => x.b); }
   for (let i = 0; i < 3; i++) { const q = "Q" + (i + 1); inp["a" + q + "Scored"] = ten(A.all, 0, i); inp["a" + q + "Allowed"] = ten(A.all, 1, i); inp["b" + q + "Scored"] = ten(B.all, 0, i); inp["b" + q + "Allowed"] = ten(B.all, 1, i); }
   return inp;
 }
@@ -56,7 +56,7 @@ export function replay(file, each, ways = WAYS) {
     const s = season.get(g[9]); if (s && s.at !== s.rows.length) { s.base = F.league(s.rows); s.at = s.rows.length; } const base = s ? s.base : null;
     const met = (pairs.get(key(g)) || []).slice(0, 10).map((x) => (x[2] === g[2] ? { a: x[4], b: x[5] } : { a: x[5], b: x[4] })), inp = inputs(A, B, met), neutral = !!(g[8] & 1), rate = R.rate(P.rows[n]), live = F.build(inp, base, { neutral });
     const share = rate.p, b0 = base || { home: (R.T.base + R.D.base) / 2, away: (R.T.base - R.D.base) / 2 }, mid = (b0.home + b0.away) / 2, plain = F.results(neutral ? mid : b0.home, neutral ? mid : b0.away, 0, LIVE.tilt, share), own = F.rated(rate), far = F.build(inp, base, { neutral, cfg: FALL });
-    const real = { h: g[4], a: g[5], fh: g[6], fa: g[7], p1: g[10] ? g[10][0] + g[11][0] : null }, block = g[1] >= LATER_FROM ? 1 : 0, x = { own, live, plain, long: F.fromLast(inp, base, { neutral, cfg: FALL }), last: (cfg) => F.fromLast(inp, base, { neutral, cfg }), luck: F.results(Math.max(0.25, (rate.t + rate.d) / 2), Math.max(0.25, (rate.t - rate.d) / 2), 0, LIVE.tilt, share),
+    const real = { h: g[4], a: g[5], fh: g[6], fa: g[7], p1: g[10] ? g[10][0] + g[11][0] : null }, block = g[1] >= LATER_FROM ? 1 : 0, x = { own, live, plain, long: F.fromLast(inp, base, { neutral, cfg: FALL }), last: (cfg) => F.fromLast(inp, base, { neutral, cfg }), met5: F.fromLast(Object.assign({}, inp, inp.aFTH2H ? { aFTH2H: inp.aFTH2H.slice(0, 5), bFTH2H: inp.bFTH2H.slice(0, 5) } : {}), base, { neutral, cfg: LIVE }), luck: F.results(Math.max(0.25, (rate.t + rate.d) / 2), Math.max(0.25, (rate.t - rate.d) / 2), 0, LIVE.tilt, share),
       mix: (w) => F.rated(Object.assign({}, rate, { t: (1 - w) * rate.t + w * (far.lamH + far.lamA), d: (1 - w) * rate.d + w * (far.lamH - far.lamA) })) }, made = ways.map((w) => w.make(x));
     for (let w = 0; w < W; w++) judge(made[w], real, loss, miss, w, W);
     board.add(Math.floor(g[1] / (7 * DAY)), block, loss, miss); out.judged++; if (A.all.length >= 10 && B.all.length >= 10) out.full++; if (neutral) out.neutral++; out.first = out.first || g[1]; out.last = g[1];

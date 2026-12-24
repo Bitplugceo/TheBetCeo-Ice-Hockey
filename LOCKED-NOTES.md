@@ -563,3 +563,43 @@ Where: `new-worker.js`
 Before: After Forget and Predict a game that had no market line stayed at "no lines", though the background run had a prediction for it. Every other game was looked up again by itself.  
 Now: At the end of every run the table is filled again with what is ready, so such a game shows its ready prediction, as in basketball. The fault of basketball itself (a late fetch emptied the lines and the game was called no play) cannot happen here: this engine asks for the lines first and says so when none came. American football, tennis and baseball look at the ready predictions first and do not need this.  
 Where: `index.html`
+
+**#113 A pick shows one line, the one that is bet on**  
+Before: A booked game repeated its line ("OVER 5.5 5.5"), and a handicap on the away team could end with the line of the home team.  
+Now: Slip, booked codes and tables show the line once, from the side that was picked. Basketball already did.  
+Where: `index.html`
+
+**#114 "Parlay legs" decides how many games the slip holds**  
+Before: The number could be set, but the slip always held every game of the table.  
+Now: The slip (book, copy, check) takes that many games from the top of the table. The split and random codes still use all of them. Basketball already did.  
+Where: `index.html`
+
+**#115 "Rank by Kickoff" sorts the table**  
+Before: The setting lit up and was saved, but the order of the table did not change.  
+Now: Kickoff puts the games in the order of their start, Strongest by their chance, and the choice is kept. Basketball already did.  
+Where: `index.html`
+
+**#116 The meeting boxes count to ten**  
+Before: Up to ten meetings are read and used, but the label counted to five.  
+Now: The label of every meeting box counts to ten, as in basketball.  
+Where: `index.html`
+
+**#117 The lock script that is tested is the one that runs**  
+Before: The test of the PIN screen loads a copy of the lock script, and nobody compared the copy with the page. In tennis the two had come apart: the page keeps the refresh button on the PIN screen, the copy did not.  
+Now: The test fails as soon as page and copy differ. Basketball tests its lock in the page itself.  
+Where: `tools/engine-lock.client.js`
+
+**#118 Rule, projection and boxes count the same meetings**  
+Before: The rule counts only the meetings since October of last season and the boxes show five, so the screen, the rule and the projection each count something else.  
+Now: All count the same meetings: the newest ten, however long ago, the ones in the boxes.  
+Where: `index.html`
+
+**#119 The debug log keeps its place and its button keeps its name**  
+Before: The open log jumped to the top with every new line, and a second tap on Copy left the button on COPIED!.  
+Now: The log stays where you scrolled to, and the button always goes back to Copy Log.  
+Where: `index.html`
+
+**#120 Every test runs by itself**  
+Before: Some tests stood in the repository and no job ever started them.  
+Now: Every test is started by a job, and a test looks for one that is forgotten.  
+Where: `tests/owner-rules.test.mjs`

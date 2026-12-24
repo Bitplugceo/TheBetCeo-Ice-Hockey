@@ -8,7 +8,7 @@
    such fix this time is set to the moment of that fix. */
 /* the rule of shared/one-rule.js in Hard; a prediction made under another one is due too */
 export const RULE = "meetings-form-1";
-export const FIXED_AT_MS = Date.UTC(2026, 11, 24, 1, 5);
+export const FIXED_AT_MS = Date.UTC(2026, 11, 24, 17, 44);
 export const MARKETS = ["18", "410", "19", "20", "446.1"], SOON_MS = 30 * 60e3;
 /* LOCKED NOTE #110: fixed for good, do not review or change. See LOCKED-NOTES.md. */
 export function again(saved, g, last, now, formula, resave, fixedAt = FIXED_AT_MS, missing = 0) {

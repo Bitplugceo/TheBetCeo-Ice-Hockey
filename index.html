@@ -1992,17 +1992,9 @@ function ih710LeagueKey() {
   if (selected) return selected;
   return typeof AppState !== "undefined" ? String(AppState.context?.data?.league || AppState.context?.data?.leagueKey || "") : "";
 }
-function ih710H2HFromMs() {
-  try {
-    var lk = String(ih710LeagueKey() || "").toLowerCase().trim();
-    if (typeof normalizeLeagueKey === "function") { try { lk = String(normalizeLeagueKey(lk) || lk).toLowerCase().trim(); } catch (_nlkErr) {} }
-    var now = new Date();
-    var year = now.getMonth() >= 6 ? now.getFullYear() : now.getFullYear() - 1;
-    return ihParseEventTimeMs((year - 1) + "-10-01");
-  } catch (_h2hFromErr) { return ihParseEventTimeMs("2020-10-01"); }
-}
+/* Design: the owner's order of 24 Dec 2026: no season limit. The rule counts the very meetings that stand in the boxes, the newest ten. */
 function ih710GateMeetingPool() {
-  var cut = ih710CutoffMs(), from = ih710H2HFromMs();
+  var cut = ih710CutoffMs();
   if (!Number.isFinite(cut)) return null;
   var rows = window.__h2hGateRows, src = Array.isArray(rows) && rows.length ? rows : (window.__h2hEntryCache || []);
   if (!Array.isArray(src) || !src.length) return null;
@@ -2020,7 +2012,7 @@ function ih710GateMeetingPool() {
     if (!e || e.id == null || seen.has(String(e.id))) return;
     if (e.void === true) return;
     var ms = ihParseEventTimeMs(e.ts != null ? e.ts : e.timestamp);
-    if (!(Number.isFinite(ms) && ms >= from) || !ihEventStrictlyBeforeCutoff(Number(ms), cut)) return;
+    if (!Number.isFinite(ms) || !ihEventStrictlyBeforeCutoff(Number(ms), cut)) return;
     seen.add(String(e.id)); meetings.push({ row: e, ts: Number.isFinite(ms) ? ms : Number(e.ts || 0) });
   });
   meetings.sort(function (x, y) { return y.ts - x.ts; });
@@ -6242,7 +6234,7 @@ function extractH2HFromEvents(forcedIdA, forcedIdB) {
   const top = rows.slice(0, 10);
   if (top.length < 2) { clearAutoH2HState(); return { ok: false, count: top.length }; }
   window.__h2hEntryCache = top; window.__h2hGateRows = top.slice();
-  const put = function (id, arr) { const el = document.getElementById(id); if (el) el.value = arr.slice(0, 5).join(","); };
+  const put = function (id, arr) { const el = document.getElementById(id); if (el) el.value = arr.slice(0, IH_710.h2hWindow).join(","); };
   put("aFTH2H", top.map(function (r) { return r.aFT; })); put("bFTH2H", top.map(function (r) { return r.bFT; }));
   for (let n = 1; n <= 4; n++) {
     const withP = top.filter(function (r) { return r.aQ && r.bQ; });
@@ -10412,7 +10404,7 @@ const AFDB = (function () {
     if (btnEl && !btnEl.isConnected) btnEl = [ ...document.querySelectorAll("#afdbPanel button") ].find(b => (b.getAttribute("onclick") || "").includes("AFDB.copy")) || btnEl;
        
       if (btnEl) {
-        const origText = btnEl.innerHTML;
+        const origText = "📋 Copy Log";
         btnEl.innerHTML = ok ? "\u2705 COPIED!" : "\u274c FAIL";
          
         setTimeout(() => {
@@ -10530,6 +10522,7 @@ const AFDB = (function () {
     const driftHtml = "";
      
      
+    const wasAt = panel.children[1] ? panel.children[1].scrollTop : 0;
     panel.innerHTML =
       '<div style="background:#080808;border-bottom:1px solid #222;padding:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;flex-shrink:0;position:relative;">' + (typeof ihUsageBadgeHtml === "function" ? ihUsageBadgeHtml() : "") + '<div style="display:flex;align-items:center;gap:6px;"><button type="button" id="appNotifyBtn" title="Notifications" onclick="window.appNotifyPanel&&window.appNotifyPanel()" style="background:none;border:0;font-size:18px;padding:0 2px;cursor:pointer;line-height:1;">\ud83d\udd14</button><div style="color:#d4af37;font-size:14px;font-weight:900;letter-spacing:1px;">\ud83d\udd2c AUTO-FETCH DEBUG BRAIN (ICE HOCKEY)</div></div><div style="display:flex;gap:8px;flex-wrap:wrap;">' +
       headerBtns +
@@ -10543,6 +10536,7 @@ const AFDB = (function () {
           emptyMsg +
           "</div>") +
       "</div></div></div>";
+    if (wasAt && panel.children[1]) panel.children[1].scrollTop = wasAt;
   }
    
   function open() {
@@ -22103,7 +22097,7 @@ const fixtureSelect = document.getElementById("fixtureSelect");
      
     /* Design: saved predictions have no age limit here; a game is read again only when one of its lines moves */
     delete s.cfg.ttlH; delete s.cfg.diversify; delete s.cfg.skipNegEv; delete s.cfg.onlyPriced; delete s.odds;
-    s.cfg.rankBy = "WIN";
+    s.cfg.rankBy = s.cfg.rankBy === "TIME" ? "TIME" : "WIN";
     s.savedMin = Number(s.savedMin) || 0;
     if (!s.games || typeof s.games !== "object" || Array.isArray(s.games)) s.games = {};
     s.run = Object.assign({ active: false, discovered: {}, info: {} }, s.run && typeof s.run === "object" ? s.run : {});
@@ -23015,7 +23009,7 @@ const fixtureSelect = document.getElementById("fixtureSelect");
       if (al !== bl) return al ? -1 : 1;
       var ap = a.main && fin(a.main.win) ? Number(a.main.win) : -1;
       var bp = b.main && fin(b.main.win) ? Number(b.main.win) : -1;
-      if (ctx.sortTime === true) return (startMs(a.g) || 9e15) - (startMs(b.g) || 9e15) || (bp - ap);
+      if (ctx.sortTime === true || S.cfg.rankBy === "TIME") return (startMs(a.g) || 9e15) - (startMs(b.g) || 9e15) || (bp - ap);
       return (bp - ap) || ((startMs(a.g) || 9e15) - (startMs(b.g) || 9e15));
     });
 
@@ -23103,12 +23097,14 @@ const fixtureSelect = document.getElementById("fixtureSelect");
   }
    
 
-  function renderBook() {
+  /* the slip holds as many games as "Parlay legs" says, from the top of the table; the split and random codes keep all of them */
+function slipSel() { return (Array.isArray(ctx.tableSel) ? ctx.tableSel : []).slice(0, S.cfg.legs); }
+function renderBook() {
     var bar = $("apBookBar"), out = $("apBookOut"), sum = $("apBookSum"); if (!bar) return;
-    var sel = Array.isArray(ctx.tableSel) ? ctx.tableSel : [];
+    var sel = slipSel();
     var snapshot = makeSlipSnapshot(sel), key = slipSnapshotKey(snapshot);
     if (ctx.bookKey !== key) { ctx.bookKey = key; if (out) out.innerHTML = ""; var so = $("apSplitOut"); if (so) so.innerHTML = ""; }
-    renderMultiTools(sel.length);
+    renderMultiTools((ctx.tableSel || []).length);
     var anyPlay = false;
     try { anyPlay = scopeGames(dayKeyOf(S.cfg.day)).some(function (g) { return g && g.status === "play" && (g.best || (Array.isArray(g.alts) && g.alts.length)); }); } catch (_e) { anyPlay = false; }
     var layout = "restored-two-view-v2|" + (sel.length ? "slip" : "none") + "|" + (anyPlay ? "t" : "-");
@@ -23264,7 +23260,7 @@ function splitIsCorrect(chunks, total, n) {
   }
   return count === total;
 }
-function legLine(g) { return fmtTime(g) + " · " + legName(g) + " — " + marketLabel(g.best, g) + " " + pickLabel(g.best, g) + " " + lineOf(g.best); }
+function legLine(g) { return fmtTime(g) + " · " + legName(g) + " — " + marketLabel(g.best, g) + " " + pickLabel(g.best, g); }
  
 function bindCopyBox(el) {
   if (!el || el._ihCopyBound) return; el._ihCopyBound = true;
@@ -23278,7 +23274,7 @@ async function bookSlip(sel, btn, out, expectedKey) {
   if (!out) return;
   var snapshot = Object.freeze((Array.isArray(sel) ? sel : []).slice());
   var snapshotKey = expectedKey || slipSnapshotKey(snapshot);
-  if (slipSnapshotKey(makeSlipSnapshot(ctx.tableSel || [])) !== snapshotKey) {
+  if (slipSnapshotKey(makeSlipSnapshot(slipSel())) !== snapshotKey) {
     out.innerHTML = '<div class="apNote">The displayed slip changed before validation. Review it and tap Book again; nothing was submitted.</div>'; return;
   }
   bindCopyBox(out);
@@ -23292,7 +23288,7 @@ async function bookSlip(sel, btn, out, expectedKey) {
   out.innerHTML = '<div class="apMuted">Checking the match, line and side…</div>';
   try {
     var accepted = await validateLegs(pf.candidates, skipped);
-    if (slipSnapshotKey(makeSlipSnapshot(ctx.tableSel || [])) !== snapshotKey) {
+    if (slipSnapshotKey(makeSlipSnapshot(slipSel())) !== snapshotKey) {
       out.innerHTML = '<div class="apNote">The displayed slip changed while the lines were being checked. Review it and tap Book again; nothing was submitted.</div>';
       return;
     }
@@ -33551,7 +33547,7 @@ if (window.__ihShadowRun !== true) {
         if (!h2h && !TEAM_RE.test(id)) return;
         var lab = inp.parentElement && inp.parentElement.querySelector("label"); if (!lab || lab.querySelector('.last5-label-note[data-count-for="' + id + '"]')) return;
         var sp = doc.createElement("span"); sp.className = "last5-label-note"; sp.setAttribute("data-count-for", id);
-        sp.setAttribute("data-required", h2h ? "5" : "10"); if (h2h) sp.setAttribute("data-h2h", H2H_USED[id] ? "1" : "2");
+        sp.setAttribute("data-required", "10"); if (h2h) sp.setAttribute("data-h2h", H2H_USED[id] ? "1" : "2");
         lab.appendChild(sp);
       });
     });

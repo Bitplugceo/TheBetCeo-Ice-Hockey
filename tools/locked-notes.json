@@ -1289,5 +1289,94 @@
   "has": [
    "fillSoon();\n      if (finished) {"
   ]
+ },
+ {
+  "n": 113,
+  "title": "A pick shows one line, the one that is bet on",
+  "was": "A booked game repeated its line (\"OVER 5.5 5.5\"), and a handicap on the away team could end with the line of the home team.",
+  "now": "Slip, booked codes and tables show the line once, from the side that was picked. Basketball already did.",
+  "file": "index.html",
+  "has": [
+   "marketLabel(g.best, g) + \" \" + pickLabel(g.best, g); }"
+  ]
+ },
+ {
+  "n": 114,
+  "title": "\"Parlay legs\" decides how many games the slip holds",
+  "was": "The number could be set, but the slip always held every game of the table.",
+  "now": "The slip (book, copy, check) takes that many games from the top of the table. The split and random codes still use all of them. Basketball already did.",
+  "file": "index.html",
+  "has": [
+   "function slipSel() {",
+   "makeSlipSnapshot(slipSel())"
+  ]
+ },
+ {
+  "n": 115,
+  "title": "\"Rank by Kickoff\" sorts the table",
+  "was": "The setting lit up and was saved, but the order of the table did not change.",
+  "now": "Kickoff puts the games in the order of their start, Strongest by their chance, and the choice is kept. Basketball already did.",
+  "file": "index.html",
+  "has": [
+   "S.cfg.rankBy === \"TIME\") return (startMs"
+  ]
+ },
+ {
+  "n": 116,
+  "title": "The meeting boxes count to ten",
+  "was": "Up to ten meetings are read and used, but the label counted to five.",
+  "now": "The label of every meeting box counts to ten, as in basketball.",
+  "file": "index.html",
+  "has": [
+   "last5-label-note"
+  ],
+  "gone": [
+   "data-required=\"5\""
+  ]
+ },
+ {
+  "n": 117,
+  "title": "The lock script that is tested is the one that runs",
+  "was": "The test of the PIN screen loads a copy of the lock script, and nobody compared the copy with the page. In tennis the two had come apart: the page keeps the refresh button on the PIN screen, the copy did not.",
+  "now": "The test fails as soon as page and copy differ. Basketball tests its lock in the page itself.",
+  "file": "tools/engine-lock.client.js",
+  "has": [
+   "engineLockOverlay"
+  ]
+ },
+ {
+  "n": 118,
+  "title": "Rule, projection and boxes count the same meetings",
+  "was": "The rule counts only the meetings since October of last season and the boxes show five, so the screen, the rule and the projection each count something else.",
+  "now": "All count the same meetings: the newest ten, however long ago, the ones in the boxes.",
+  "file": "index.html",
+  "has": [
+   "newest ten. */\nfunction ih710GateMeetingPool() {\n  var cut = ih710CutoffMs();",
+   "arr.slice(0, IH_710.h2hWindow).join"
+  ],
+  "gone": [
+   "ih710H2HFromMs"
+  ]
+ },
+ {
+  "n": 119,
+  "title": "The debug log keeps its place and its button keeps its name",
+  "was": "The open log jumped to the top with every new line, and a second tap on Copy left the button on COPIED!.",
+  "now": "The log stays where you scrolled to, and the button always goes back to Copy Log.",
+  "file": "index.html",
+  "has": [
+   "const origText = \"📋 Copy Log\";",
+   "const wasAt = panel.children[1] ? panel.children[1].scrollTop : 0;"
+  ]
+ },
+ {
+  "n": 120,
+  "title": "Every test runs by itself",
+  "was": "Some tests stood in the repository and no job ever started them.",
+  "now": "Every test is started by a job, and a test looks for one that is forgotten.",
+  "file": "tests/owner-rules.test.mjs",
+  "has": [
+   "every test runs by itself; not in a workflow: "
+  ]
  }
 ]
