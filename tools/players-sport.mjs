@@ -1,5 +1,7 @@
 /* Design: Who plays tonight, ice hockey: time on the ice and points (goals and assists) from the box scores of the NHL, and who stood in goal. */
 import { SS_PREFIX } from "./season-store.mjs"; import { prepare, follow } from "./ratings-core.mjs"; import { joinGames } from "./past-lines.mjs"; import { minutes, column } from "./players-read.mjs";
+/* a prediction is made once more when the absences moved its numbers by this many goals */
+export const STEP = 0.1;
 export const LEAGUES = [{ key: "nhl", name: "NHL", espn: "hockey/nhl", file: SS_PREFIX + "ut/234.json.gz", list: SS_PREFIX + "lines-nhl.json.gz" }], KEY = (L) => SS_PREFIX + "players-" + L.key + ".json.gz", NOW = SS_PREFIX + "players-now.json.gz", PLAY = SS_PREFIX + "players-play.json.gz";
 /* one team's players: [player, 1 goalkeeper, minutes, points] */
 export const readTeam = (groups) => groups.flatMap((g) => { const goal = /goal/i.test(String(g.name || g.type || "")) ? 1 : 0, m = column(g, "TOI"), p = column(g, "G"), q = column(g, "A"); return m < 0 ? [] : (g.athletes || []).map((a) => { const s = a.stats || []; return [Number(a.athlete && a.athlete.id), goal, minutes(s[m]), goal ? 0 : (Number(s[p]) || 0) + (Number(s[q]) || 0)]; }); });

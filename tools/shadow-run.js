@@ -68,10 +68,12 @@ function serve() {
   await page.goto(`http://127.0.0.1:${port}/index.html`, { waitUntil: "domcontentloaded" }); await page.waitForTimeout(8000);
   await page.evaluate(() => { const o = document.getElementById("engineLockOverlay"); if (o) o.remove(); });
   let saved = {}; try { const j = await (await fetch(workerBase + "/ih/fast")).json(); count(workerBase + "/ih/fast"); saved = (j && j.rows) || {}; } catch (_e) {}
-  /* Design: a prediction saved less than RESAVE_MS ago is left alone while the formula that plays now made it, its lines stand still and its teams have not played (tools/again.mjs) */
+  /* Design: a prediction saved less than RESAVE_MS ago is left alone while the formula that plays now made it, its lines stand still, its teams have not played and nobody was ruled out (tools/again.mjs) */
   const A = await import("./again.mjs"), why = {}; let rec = { games: new Map(), last: new Map() };
   if (process.env.CF_TOKEN) try { rec = await A.load((await import("./r2-store.mjs")).openStore(), (await import("../worker/lines-sport.js")).PREFIX, Date.now()); } catch (e) { console.log("::warning::The recorded lines could not be read: " + String(e && e.message || e).slice(0, 160)); }
-  const formula = await page.evaluate(() => IHFormula.ID), dueWhy = (f, now) => A.again(saved[f.id], rec.games.get(String(f.id).replace(/^.*:/, "")), rec.last, now, formula, RESAVE_MS), isSaved = (f, now) => !dueWhy(f, now);
+  /* the games whose absences changed, from the list the page itself plays with */
+  const absent = new Map(await page.evaluate(async () => { await window.engineAbsences.ready(8000); return ((window.engineAbsences.state.file || {}).games || []).map((g) => [String(g.id), Number(g.since) || 0]); }).catch(() => []));
+  const formula = await page.evaluate(() => IHFormula.ID), dueWhy = (f, now) => A.again(saved[f.id], rec.games.get(String(f.id).replace(/^.*:/, "")), rec.last, now, formula, RESAVE_MS, undefined, absent.get(String(f.id).replace(/^.*:/, "")) || 0), isSaved = (f, now) => !dueWhy(f, now);
   let learner = { skipped: DRY ? "dry run" : null, base: learnBase };
   if (base) {
     try {
