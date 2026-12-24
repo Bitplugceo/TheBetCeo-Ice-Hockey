@@ -11,7 +11,8 @@ const JUNIOR = /\bu\s?-?\d{2}\b|junior|junioren|youth|nachwuchs|\bmhl\b|\bnmhl\b
 const CITY = { koln: "cologne", koeln: "cologne", wien: "vienna", moskva: "moscow", munchen: "munich", muenchen: "munich", nurnberg: "nuremberg", roma: "rome", milano: "milan", torino: "turin", napoli: "naples", venezia: "venice", firenze: "florence", lisboa: "lisbon", sevilla: "seville", bucuresti: "bucharest", bucharesti: "bucharest", warszawa: "warsaw", krakow: "cracow", praha: "prague", beograd: "belgrade", athina: "athens", saloniki: "thessaloniki", pireas: "piraeus", peiraias: "piraeus", kobenhavn: "copenhagen", goteborg: "gothenburg", geneve: "geneva", antwerpen: "antwerp", brugge: "bruges", kiev: "kyiv", lvov: "lviv", kharkov: "kharkiv", sofiya: "sofia", moskow: "moscow", petersburg: "peterburg", sankt: "saint", st: "saint", krasnoyarsk: "krasnojarsk", khabarovsk: "chabarovsk", chelyabinsk: "celjabinsk", bolzano: "bozen", merano: "meran", kosice: "kosice" };
 const LETTER = { "ı": "i", "ø": "o", "ł": "l", "đ": "d", "ß": "ss", "æ": "ae", "œ": "oe", "þ": "th", "ð": "d" };
 function near(x, y) {
-  if (Math.min(x.length, y.length) < 5) return false;
+  /* Northeastern and Northwestern differ in two letters and are two clubs */
+  if (Math.min(x.length, y.length) < 5 || /^(north|south)(east|west)ern$/.test(x) && /^(north|south)(east|west)ern$/.test(y)) return false;
   var m = x.length, n = y.length, p = [], c, i, j;
   for (j = 0; j <= n; j++) p[j] = j;
   for (i = 1; i <= m; i++) { c = [i]; for (j = 1; j <= n; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (x[i - 1] === y[j - 1] ? 0 : 1)); p = c; }

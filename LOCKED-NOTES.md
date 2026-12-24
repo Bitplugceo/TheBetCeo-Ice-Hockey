@@ -663,3 +663,158 @@ Where: `tools/lines-core.mjs`
 Before: Without an unlock the run waited up to 90 minutes, did nothing and ended green.  
 Now: It stops at once with a red sign.  
 Where: `tools/shadow-run.js`
+
+**#133 Meetings that did not load are not missing meetings**  
+Before: When the list of past meetings could not be loaded, the engine took it for two teams that never met and let the last ten games decide alone. Basketball stopped such picks already.  
+Now: There is no pick until the list is there. An answer without a meeting is an answer.  
+Where: `shared/one-rule.js`
+
+**#134 The load of the meetings tells a gap**  
+Before: The check for an incomplete list was there, but nothing ever set its mark.  
+Now: A failed request for the meetings sets it.  
+Where: `index.html`
+
+**#135 An alarm stays until it is solved**  
+Before: A new match, a new run or a load took away the alarm that picks could not be saved.  
+Now: It goes when a save works again or Clear is tapped. Alarms about loading go as before.  
+Where: `index.html`
+
+**#136 The health page tells a sync problem**  
+Before: It said nominal while the server refused the picks.  
+Now: A failed save on the phone or a refusal of the server comes before every other word.  
+Where: `index.html`
+
+**#137 The letters beside the league list fit**  
+Before: On a low screen the last letters could not be reached, and a letter could jump to the wrong place from the end of the list.  
+Now: The letters share the height, and the head of a group is measured where it really stands.  
+Where: `index.html`
+
+**#138 The slip can be read in dark mode**  
+Before: Texts of the slip and of the codes were black on black.  
+Now: They follow the theme.  
+Where: `index.html`
+
+**#139 The copied slip shows the chance of the table**  
+Before: The copied text showed another percentage than the table.  
+Now: Both show the same win chance.  
+Where: `index.html`
+
+**#140 A league that does not load is told**  
+Before: A match list that failed to load looked like a day without games.  
+Now: The page names the league and asks to tap Predict again.  
+Where: `index.html`
+
+**#141 A day change waits for the run**  
+Before: Another day chosen during a run did nothing, without a word.  
+Now: The page says that the run must finish first.  
+Where: `index.html`
+
+**#142 A tap on a label opens its box**  
+Before: Labels were not tied to their boxes, so a tap did nothing and a screen reader did not name the box.  
+Now: Every label belongs to its box.  
+Where: `tests/twin-checks-page.test.mjs`
+
+**#143 No code that nothing uses**  
+Before: Functions and variables that nothing calls were loaded by every phone.  
+Now: They are deleted.  
+Where: `tests/twin-checks-page.test.mjs`
+
+**#144 A handicap keeps its side**  
+Before: Two functions had the same name; the second one replaced the first, so a handicap pick lost its team.  
+Now: Each has its own name.  
+Where: `index.html`
+
+**#145 Pairs of teams are studied for the right team**  
+Before: The study of pairs mixed the picks for one team with the ones for the other.  
+Now: Each team has its own row.  
+Where: `index.html`
+
+**#146 An open pick is never cut off**  
+Before: The limit of 500 picks could drop a pick that still waited for its result.  
+Now: Only settled picks count against the limit.  
+Where: `index.html`
+
+**#147 A deleted last pick stays deleted**  
+Before: With an empty tracker the deletion was not sent, and the pick came back from the server.  
+Now: Deletions are sent even when no pick is left.  
+Where: `index.html`
+
+**#148 A partial upload is finished later**  
+Before: When only a part of the picks went up, the rest was forgotten until the next change; one large pick could block the rest.  
+Now: The rest is sent again, and one pick always fits.  
+Where: `index.html`
+
+**#149 The tracker counts what it shows**  
+Before: The button for more picks counted hidden double picks.  
+Now: It counts the picks of the list.  
+Where: `index.html`
+
+**#150 A closing line must be a number**  
+Before: A typing error in the closing line was saved as a line.  
+Now: It is refused with an example.  
+Where: `index.html`
+
+**#151 No edge is not an edge of zero**  
+Before: A pick without a saved edge was shown with 0 goals.  
+Now: It shows a dash.  
+Where: `index.html`
+
+**#152 The red line about the boxes goes away**  
+Before: It stayed after the boxes were right again.  
+Now: It goes with the fault, and says how many fields need a look.  
+Where: `index.html`
+
+**#153 The copy of the inputs is complete**  
+Before: The handicap line and the meetings were missing in the copy.  
+Now: All boxes are in it.  
+Where: `index.html`
+
+**#154 A comma at the end is no game**  
+Before: A comma at the end of a box counted as a game with 0 goals.  
+Now: Empty places are left out.  
+Where: `index.html`
+
+**#155 The learner's second copy is really counted**  
+Before: The page said that the second copy was complete although a write had failed.  
+Now: A failed write stops it, and the number is read from the storage.  
+Where: `index.html`
+
+**#156 What the big storage refused is kept**  
+Before: A value the storage of the phone refused was lost, and a deleted record came back.  
+Now: The value is kept aside and read first; the deletion is remembered.  
+Where: `index.html`
+
+**#157 A returned pick is no lost pick**  
+Before: Two win rates of the Learning page counted a returned stake as a loss.  
+Now: Won and lost picks are counted on their own.  
+Where: `index.html`
+
+**#158 The Learning page names the real reasons**  
+Before: Picks stopped by the 60% rule or by a pause stood under the wrong reason or were missing in the tables.  
+Now: Meetings and form, pause and missing line have their own names.  
+Where: `index.html`
+
+**#159 An interrupted test of the learner counts right**  
+Before: It said that it covered all picks.  
+Now: Only rows with a value count.  
+Where: `index.html`
+
+**#160 Texts of the Learning page say what the engine does**  
+Before: Some said that live picks were corrected although that part only researches, three information buttons had no text, and a percentage had 14 decimals.  
+Now: The texts are right, each button has its text, numbers are rounded.  
+Where: `index.html`
+
+**#161 The clean-up counts what was there**  
+Before: It always said that it removed eight things.  
+Now: It looks first and counts what it deletes.  
+Where: `index.html`
+
+**#162 A pick made the other way round is left out of the list**  
+Before: A saved pick with the teams turned could name the wrong team in Auto Parlay.  
+Now: It is not taken over.  
+Where: `index.html`
+
+**#163 Youth leagues have their rank**  
+Before: A youth league with a letter behind the age got the rank of a senior league.  
+Now: The age alone decides.  
+Where: `index.html`

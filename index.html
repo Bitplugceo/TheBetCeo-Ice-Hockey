@@ -160,7 +160,7 @@
 /* Design (owner's order of 23 Dec 2026): the bookmaker moves its line during the day and the pick moves with it. A game and market has ONE pick. While the engine still plays it at the
    line of this hour, the pick stands on that line; when it does not, the pick is NO PLAY at once, and comes back when it may be played again. It never changes its side. The first
    line stays beside it in small letters. When the game starts the pick stays as it is then: that line counts for the record; a pick that is NO PLAY then goes out. The same rules
-   are used in all four engines. A handicap line is always the home side's line. */
+   are used in all five engines. A handicap line is always the home side's line. */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory(); else root.LineWatch = factory();
 })(typeof self !== "undefined" ? self : this, function () {
@@ -221,7 +221,7 @@
   function phiAt(p) { var a = -8, b = 8; for (var i = 0; i < 60; i++) { var c = (a + b) / 2; if (phi(c) < p) a = c; else b = c; } return (a + b) / 2; }
   /* how far a line may still move against a chance before it falls under the one that is asked for; sd = how much this market swings */
   function roomOf(chance, need, sd) { chance = num(chance); need = num(need); return chance > 0 && chance < 1 && need > 0 && need < 1 && sd > 0 ? sd * (phiAt(chance) - phiAt(need)) : null; }
-  /* Design: what a page needs, the same for the four engines. c = { picks(): all tracked picks, open(p), ids(p), market(p), side(p), line(p), at(p), start(p): when the game starts,
+  /* Design: what a page needs, the same for the five engines. c = { picks(): all tracked picks, open(p), ids(p), market(p), side(p), line(p), at(p), start(p): when the game starts,
        steps(market, p): [from here a move counts, from here it is a warning], newest(ids, market): the newest answer of the engine or null, now(p, market): { at, line } the
        bookmaker's line when the page knows it (may be left out), self(p): the pick as such an answer, name(p): its text, plays(m): is this result a play?,
        wear(m, f): result m with the line, side and chance of the published pick f, none(m): m as NO PLAY, redraw(),
@@ -349,7 +349,7 @@
 /* Design (owner's order of 23 Dec 2026): SportyBet refuses a whole slip when it does not take one single leg, and does not say which. So the slip is sent as it is, and only when it is refused
    the leg is looked for: half of the games, then half of the half that was refused, and so on, then all the others together. A leg that is refused is asked for on the bookmaker's other
    lines of the same market first (its line has moved); only a game SportyBet takes on none of them is left out and named. Every question goes through the server's own queue with its pauses,
-   never more than MAX, and a refused leg is remembered for half an hour, so the next tap goes to the other line at once. The same in all four engines. */
+   never more than MAX, and a refused leg is remembered for half an hour, so the next tap goes to the other line at once. The same in all five engines. */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory(); else root.SlipBook = factory();
 })(typeof self !== "undefined" ? self : this, function () {
@@ -862,7 +862,7 @@ try {
   var BIG = { "IH_TEAM_RESULTS_V1": true, "IH_PERIOD_STORE_V1": true };
   var SKIP_PREFIX = ["IH_LEARNER_KV_", "snapshot_", "IH_DUR_"];
   var SKIP_EXACT = { "engineVolCache_v1": 1 };
-  var TRIM_GAMES = 1500, BACKUP_DAYS = 3;
+  var TRIM_GAMES = 1500;
   var ls = null;
   try { ls = window.localStorage; ls.length; } catch (_e) { ls = null; }
   var origSet = null, origGet = null, origRem = null, origClear = null;
@@ -1125,9 +1125,14 @@ try {
       var part = ids.slice(from, from + 200);
       return tx(["ledger"], "readwrite", function (t) { var s = t.objectStore("ledger"); part.forEach(function (id) { s.delete(id); }); }).then(function (ok) { return ok ? step(from + 200) : false; });
     };
-    return step(0).then(function (ok) { if (ok) st.ledgerMirror = Math.max(0, (st.ledgerMirror || 0) - ids.length); return !!ok; });
+    return step(0).then(function (ok) { return ok ? countLedger().then(function () { return true; }) : false; });
   }
    
+  /* LOCKED NOTE #155: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  function countLedger() {
+    return tx(["ledger"], "readonly", function (t) { return reqP(t.objectStore("ledger").count()); }).then(function (n) { if (n != null) st.ledgerMirror = Number(n) || 0; });
+  }
+  function written(ok) { if (!ok) throw new Error("The second copy of the learner's runs could not be written."); }
   function syncLedger(api) {
     return hydrate().then(function () { return openDb(); }).then(function (db) {
       if (!db) return null;
@@ -1155,9 +1160,9 @@ try {
         var step = function () {
           if (i >= local.length) return Promise.resolve();
           var part = local.slice(i, i + chunk); i += chunk;
-          return tx(["ledger"], "readwrite", function (t) { var s = t.objectStore("ledger"); part.forEach(function (b) { if (b && b.id) s.put(b); }); }).then(step);
+          return tx(["ledger"], "readwrite", function (t) { var s = t.objectStore("ledger"); part.forEach(function (b) { if (b && b.id) s.put(b); }); }).then(written).then(step);
         };
-        return step().then(function () { st.ledgerMirror = local.length; });
+        return step().then(countLedger);
       }
     }).catch(function (e) { st.error = String(e && e.message || e); });
   }
@@ -1271,7 +1276,7 @@ try {
         r2.onload = function () {
           var data = null; try { data = JSON.parse(String(r2.result || "{}")); } catch (_e) {}
           if (!data || data.format !== "IH_AUTONOMOUS_LEARNER_BACKUP" || !window.ihALImportFile) { next(); return; }
-          var g = window.ihALGetState && window.ihALGetState(), t0 = Date.now(), want = (data.batches || []).map(function (b) { return b && b.id; }).filter(Boolean);
+          var t0 = Date.now(), want = (data.batches || []).map(function (b) { return b && b.id; }).filter(Boolean);
           window.ihALImportFile({ files: [new Blob([JSON.stringify(data)], { type: "application/json" })], value: "" });
           data = null;
           var poll = setInterval(function () {
@@ -1364,7 +1369,7 @@ try {
    
   <meta charset="UTF-8" />
 <script id="engine-one-rule-v1">/* === ONE-RULE BEGIN === */
-/* Design: the rule of the engine, the same in all four (shared/one-rule.js, copied into the page as it is), by the owner's orders of 23 Dec 2026.
+/* Design: the rule of the engine, the same in all five (shared/one-rule.js, copied into the page as it is), by the owner's orders of 23 Dec 2026.
    Hard: a pick stays only when the meetings (up to 10) AND the recent form (the last 10 games) stand behind it, on the same market, the same line and the same side, 60% each. One of them against
    it: no play. Fewer than two meetings that decide: the form decides alone. A market of both teams (total, a half, a period, handicap, winner) asks the last ten of both; a market of one team only
    that team's own. A game that ended exactly on the line says nothing and is left out. A team with fewer than MIN games that decide is not known well enough, and there is no pick.
@@ -1392,8 +1397,9 @@ try {
     out.text = keys.map(function (k) { var t = out[k]; return "Team " + k + " " + t.hits + "/" + t.decided + (t.decided < MIN ? " (" + MIN + " games needed)" : " (needs " + t.required + ")"); }).join(", ");
     return out;
   }
-  /* the two together: "" when nothing stands in the way, else what does. met: the engine's own answer on the meetings { status, decided }; anything but FAIL, or fewer than two that decide, says nothing */
-  function agree(met, frm) { met = met || {}; return String(met.status || "").toUpperCase() === "FAIL" && !(Number(met.decided) < 2) ? "meetings" : frm && frm.status === "PASS" ? "" : "form"; }
+  /* the two together: "" when nothing stands in the way, else what does. met: the engine's own answer on the meetings { status, decided }; GAP: the list could not be loaded, which is not the
+     same as never having met, so there is no pick; else anything but FAIL, or fewer than two that decide, says nothing */
+  function agree(met, frm) { met = met || {}; return met.status === "GAP" ? "meetings" : String(met.status || "").toUpperCase() === "FAIL" && !(Number(met.decided) < 2) ? "meetings" : frm && frm.status === "PASS" ? "" : "form"; }
   /* Design (owner's order of 24 Dec 2026): the 60% are counted again whenever the line moves. So every prediction keeps how far its line may go: reach = [up, down]. up: the highest line at which the
      side stands that a higher line makes harder (OVER; the away side of a handicap), down: the lowest line for the other side. ok(line, up) is the engine's own check, true when the rule holds.
      Lines with a half only, 60 steps to each side; beyond them the last one looked at is told, and a side that never stands gets a line nobody offers. */
@@ -1418,7 +1424,7 @@ try {
 })(typeof window !== "undefined" ? window : globalThis);
 /* === ONE-RULE END === */
 /* === DATA-QUALITY BEGIN === */
-/* the same text in all four engines: shared/data-quality.js */
+/* the same text in all five engines: shared/data-quality.js */
 /* Design: the DQ badge beside the grade, the same on every screen. It says how much there was to look at, not how good the pick is:
    H enough recent games of both sides and past meetings, M enough recent games but no meetings (or few games with meetings), L little of both.
    dq = [tier, meetings]: tier "full" / "thin" / "insufficient" as the engine counted its recent games, meetings 1 or 0. It is saved with every prediction, so each screen shows the same. */
@@ -1443,7 +1449,7 @@ try {
 });
 /* === DATA-QUALITY END === */
 /* === MATCH-OPEN BEGIN === */
-/* the same text in all four engines: shared/match-open.js */
+/* the same text in all five engines: shared/match-open.js */
 /* Design (owner's order of 24 Dec 2026): a tap on the name of a match, in Auto Parlay or in Tracked Picks, opens its full prediction page: the home page with that match chosen and its table.
    It does what a hand would do there: league, day, match, Run. So the page is the engine's own and nothing is worked out a second way.
    c = { leave(): closes the windows and pauses a run that needs the home page (true when it did), busy(): the engine is still working on another match,
@@ -1943,7 +1949,7 @@ function ihH2HHides(c) { return engineRule.hard() && !!c && String(c.h2hStatus |
 function ih710FormRows(t) {
   const D = AppState.context && AppState.context.data, rows = (D && D[t] && D[t].overall && D[t].overall.gameRows10) || [], cut = ih710CutoffMs();
   if (rows.length) return rows.filter(function (g) { const at = ihParseEventTimeMs(g && g.date); return g && !(at >= cut); });
-  const box = function (id) { const el = document.getElementById(t.toLowerCase() + id), v = String(el && el.value || "").trim(); return v ? v.split(/[,\s]+/).map(Number) : []; }, S = box("FTScored"), A = box("FTAllowed"), P = box("Q1Scored"), Q = box("Q1Allowed");
+  const box = function (id) { const el = document.getElementById(t.toLowerCase() + id), v = String(el && el.value || "").trim(); return v ? v.split(/[,\s]+/).filter(Boolean).map(Number) : []; }, S = box("FTScored"), A = box("FTAllowed"), P = box("Q1Scored"), Q = box("Q1Allowed");
   return S.length !== A.length ? [] : S.map(function (x, i) { return { myFT: x, oppFT: A[i], periods: P.length === S.length && Q.length === S.length ? { mine: [P[i]], opp: [Q[i]] } : null }; });
 }
 /* what each of those games counts for a market. A team total asks that team's own goals only */
@@ -2013,15 +2019,6 @@ function ih710GateMeetingPool() {
   var rows = window.__h2hGateRows, src = Array.isArray(rows) && rows.length ? rows : (window.__h2hEntryCache || []);
   if (!Array.isArray(src) || !src.length) return null;
   var seen = new Set(), meetings = [];
-  var _targetIds = (function () {
-    var ids = new Set();
-    try {
-      var a = String(window.__ihPickedFixtureTeams?.A?.id || (typeof selectedTeamIds !== "undefined" ? selectedTeamIds.A : "") || "").trim();
-      var b = String(window.__ihPickedFixtureTeams?.B?.id || (typeof selectedTeamIds !== "undefined" ? selectedTeamIds.B : "") || "").trim();
-      if (a) ids.add(a); if (b) ids.add(b);
-    } catch (_idsErr) {}
-    return ids;
-  })();
   src.forEach(function (e) {
     if (!e || e.id == null || seen.has(String(e.id))) return;
     if (e.void === true) return;
@@ -2256,7 +2253,7 @@ var IH_H2H_Q_IDS = ["aQ1H2H", "bQ1H2H", "aQ2H2H", "bQ2H2H", "aQ3H2H", "bQ3H2H", 
 
 function ihLsChars() { var n = 0; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k == null) continue; n += k.length + String(localStorage.getItem(k) || "").length; } } catch (_e) {} return n; }
 function ihFreeStorage(opts) {
-  var o = opts || {}, target = o.targetChars || 1700000, before = ihLsChars(), now = Date.now();
+  var o = opts || {}, target = o.targetChars || 1700000, before = ihLsChars();
   function done() { return ihLsChars() <= target; }
   function readJ(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (_e) { return d; } }
   function writeJ(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_e) {} }
@@ -2542,7 +2539,6 @@ function ihFixtureStartMs() {
   if (typeof document === "undefined") return;
    
   document.addEventListener("DOMContentLoaded", function () {
-    var ls = document.getElementById("leagueSelect");
 
     var c = document.getElementById("clearBtn");
      
@@ -3392,7 +3388,7 @@ small.muted-note {
   font-weight: 700 !important;
 }
 
-/* Design: 4px is intentional (owner's order of 23 Dec 2026): the lock icon stays this small in all four engines. Do not make it bigger. */
+/* Design: 4px is intentional (owner's order of 23 Dec 2026): the lock icon stays this small in all five engines. Do not make it bigger. */
 .lock {
   font-size: 4px !important;
   display: inline-block;
@@ -4810,20 +4806,6 @@ body.dark-mode .tracker-analytics-section-head {
 #ihEdgeLab .el-fill { height: 100%; }
 #ihEdgeLab .el-pred { background: #8a93a3; }
 #ihEdgeLab .el-act { background: #1f9d4d; }
-.ih-sync-bar {
-  font-size: 11px;
-  font-weight: 700;
-  padding: 5px 12px;
-  background: var(--panel-soft);
-  color: var(--muted);
-  border-bottom: 1px solid var(--panel-border);
-  cursor: pointer;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.ih-sync-bar b { color: var(--text); letter-spacing: 0.04em; }
-.ih-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
 .dq-badge { display: inline-block; font-size: 9px; font-weight: 800; letter-spacing: 0.03em; padding: 1px 4px; border-radius: 4px; vertical-align: middle; }
 .dq-high { background: rgba(31, 157, 77, 0.18); color: #1f9d4d; }
 .dq-med { background: rgba(217, 138, 0, 0.18); color: #b37400; }
@@ -5020,11 +5002,11 @@ body.dark-mode .tracker-analytics-section-head {
   <h3>Market Lines <span class="autofill-indicator" id="mAutoTag">✅ Auto-filled</span></h3>
   <div id="marketAutoStatus" style="font-size:10px;min-height:12px;margin:-4px 0 6px"></div>
   <div id="marketCoreGrid" style="display:grid;grid-template-columns:1fr 1fr;grid-template-areas:&quot;ft hcp&quot; &quot;teamA teamB&quot; &quot;p1 p1&quot;;gap:8px;margin-top:0">
-    <div id="ftMarketCell" style="grid-area:ft;min-width:0"><label id="ftMarketLabel">FT Total Goals — O/U (regulation)</label><input id="ftMarket" placeholder="e.g. 6.5" aria-label="Total Goals Over/Under line" inputmode="decimal" /></div>
-    <div id="handicapMarketSection" style="grid-area:hcp;min-width:0"><label id="handicapMarketLabel">Handicap — Team A (incl. OT)</label><input id="handicapMarket" placeholder="e.g. -1.5" aria-label="Handicap line for Team A" inputmode="text" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" /></div>
-    <div id="p1MarketSection" style="grid-area:p1;min-width:0"><label>P1 Total Goals — O/U</label><input id="p1Market" placeholder="e.g. 1.5" aria-label="1st Period Goals Over/Under line" inputmode="decimal" /></div>
-    <div id="teamAMarketSection" style="grid-area:teamA;min-width:0"><label id="teamAMarketLabel">Team A Total Goals — O/U</label><input id="teamAMarket" placeholder="e.g. 3.5" aria-label="Team A Total Goals Over/Under line" inputmode="decimal" /></div>
-    <div id="teamBMarketSection" style="grid-area:teamB;min-width:0"><label id="teamBMarketLabel">Team B Total Goals — O/U</label><input id="teamBMarket" placeholder="e.g. 2.5" aria-label="Team B Total Goals Over/Under line" inputmode="decimal" /></div>
+    <div id="ftMarketCell" style="grid-area:ft;min-width:0"><label id="ftMarketLabel" for="ftMarket">FT Total Goals — O/U (regulation)</label><input id="ftMarket" placeholder="e.g. 6.5" aria-label="Total Goals Over/Under line" inputmode="decimal" /></div>
+    <div id="handicapMarketSection" style="grid-area:hcp;min-width:0"><label id="handicapMarketLabel" for="handicapMarket">Handicap — Team A (incl. OT)</label><input id="handicapMarket" placeholder="e.g. -1.5" aria-label="Handicap line for Team A" inputmode="text" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" /></div>
+    <div id="p1MarketSection" style="grid-area:p1;min-width:0"><label for="p1Market">P1 Total Goals — O/U</label><input id="p1Market" placeholder="e.g. 1.5" aria-label="1st Period Goals Over/Under line" inputmode="decimal" /></div>
+    <div id="teamAMarketSection" style="grid-area:teamA;min-width:0"><label id="teamAMarketLabel" for="teamAMarket">Team A Total Goals — O/U</label><input id="teamAMarket" placeholder="e.g. 3.5" aria-label="Team A Total Goals Over/Under line" inputmode="decimal" /></div>
+    <div id="teamBMarketSection" style="grid-area:teamB;min-width:0"><label id="teamBMarketLabel" for="teamBMarket">Team B Total Goals — O/U</label><input id="teamBMarket" placeholder="e.g. 2.5" aria-label="Team B Total Goals Over/Under line" inputmode="decimal" /></div>
   </div>
   <div id="backgroundMarketInputs" hidden aria-hidden="true" style="display:none">
     <input id="teamAQ1Market" type="hidden" /><input id="teamBQ1Market" type="hidden" />
@@ -5042,9 +5024,9 @@ body.dark-mode .tracker-analytics-section-head {
        
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px">
          
-        <div><label id="aFTScoredLabel">FT Scored  </label><input id="aFTScored" placeholder="2,3,1,2,4" aria-label="FT Scored" /></div>
+        <div><label id="aFTScoredLabel" for="aFTScored">FT Scored  </label><input id="aFTScored" placeholder="2,3,1,2,4" aria-label="FT Scored" /></div>
          
-        <div><label id="aFTAllowedLabel">FT Allowed  </label><input id="aFTAllowed" placeholder="3,2,4,1,3" aria-label="FT Allowed" /></div>
+        <div><label id="aFTAllowedLabel" for="aFTAllowed">FT Allowed  </label><input id="aFTAllowed" placeholder="3,2,4,1,3" aria-label="FT Allowed" /></div>
          
         <div><label for="aFTScoredHome">Home FT Scored </label><input id="aFTScoredHome" placeholder="2,3,1,2,4" aria-label="Home FT Scored" /></div>
          
@@ -5061,9 +5043,9 @@ body.dark-mode .tracker-analytics-section-head {
          
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px">
            
-          <div><label id="aQ1ScoredLabel">P1 Scored </label><input id="aQ1Scored" placeholder="1,0,2,1,1,0,2,1,0,1" aria-label="P1 Scored" /></div>
+          <div><label id="aQ1ScoredLabel" for="aQ1Scored">P1 Scored </label><input id="aQ1Scored" placeholder="1,0,2,1,1,0,2,1,0,1" aria-label="P1 Scored" /></div>
            
-          <div><label>P1 Allowed </label><input id="aQ1Allowed" placeholder="0,1,1,0,2,1,0,1,1,0" aria-label="P1 Allowed" /></div>
+          <div><label for="aQ1Allowed">P1 Allowed </label><input id="aQ1Allowed" placeholder="0,1,1,0,2,1,0,1,1,0" aria-label="P1 Allowed" /></div>
            
           <div><label for="aQ1ScoredHome">Home P1 Scored </label><input id="aQ1ScoredHome" placeholder="1,0,2,1,1" aria-label="Home P1 Scored" /></div>
            
@@ -5075,9 +5057,9 @@ body.dark-mode .tracker-analytics-section-head {
          
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px">
            
-          <div><label id="aQ2ScoredLabel">P2 Scored </label><input id="aQ2Scored" placeholder="1,0,2,1,1,0,2,1,0,1" aria-label="P2 Scored" /></div>
+          <div><label id="aQ2ScoredLabel" for="aQ2Scored">P2 Scored </label><input id="aQ2Scored" placeholder="1,0,2,1,1,0,2,1,0,1" aria-label="P2 Scored" /></div>
            
-          <div><label>P2 Allowed </label><input id="aQ2Allowed" placeholder="0,1,1,0,2,1,0,1,1,0" aria-label="P2 Allowed" /></div>
+          <div><label for="aQ2Allowed">P2 Allowed </label><input id="aQ2Allowed" placeholder="0,1,1,0,2,1,0,1,1,0" aria-label="P2 Allowed" /></div>
            
           <div><label for="aQ2ScoredHome">Home P2 Scored </label><input id="aQ2ScoredHome" placeholder="1,0,2,1,1" aria-label="Home P2 Scored" /></div>
            
@@ -5089,9 +5071,9 @@ body.dark-mode .tracker-analytics-section-head {
          
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px">
            
-          <div><label id="aQ3ScoredLabel">P3 Scored </label><input id="aQ3Scored" placeholder="1,0,2,1,1,0,2,1,0,1" aria-label="P3 Scored" /></div>
+          <div><label id="aQ3ScoredLabel" for="aQ3Scored">P3 Scored </label><input id="aQ3Scored" placeholder="1,0,2,1,1,0,2,1,0,1" aria-label="P3 Scored" /></div>
            
-          <div><label>P3 Allowed </label><input id="aQ3Allowed" placeholder="0,1,1,0,2,1,0,1,1,0" aria-label="P3 Allowed" /></div>
+          <div><label for="aQ3Allowed">P3 Allowed </label><input id="aQ3Allowed" placeholder="0,1,1,0,2,1,0,1,1,0" aria-label="P3 Allowed" /></div>
            
           <div><label for="aQ3ScoredHome">Home P3 Scored </label><input id="aQ3ScoredHome" placeholder="1,0,2,1,1" aria-label="Home P3 Scored" /></div>
            
@@ -5103,9 +5085,9 @@ body.dark-mode .tracker-analytics-section-head {
          
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px">
            
-          <div><label id="aQ4ScoredLabel">OT Scored </label><input id="aQ4Scored" placeholder="0,0,1,0,0,0,1,0,0,0" aria-label="OT Scored" /></div>
+          <div><label id="aQ4ScoredLabel" for="aQ4Scored">OT Scored </label><input id="aQ4Scored" placeholder="0,0,1,0,0,0,1,0,0,0" aria-label="OT Scored" /></div>
            
-          <div><label>OT Allowed </label><input id="aQ4Allowed" placeholder="0,0,1,0,0,0,1,0,0,0" aria-label="OT Allowed" /></div>
+          <div><label for="aQ4Allowed">OT Allowed </label><input id="aQ4Allowed" placeholder="0,0,1,0,0,0,1,0,0,0" aria-label="OT Allowed" /></div>
            
           <div><label for="aQ4ScoredHome">Home OT Scored </label><input id="aQ4ScoredHome" placeholder="0,0,1,0,0" aria-label="Home OT Scored" /></div>
            
@@ -5130,9 +5112,9 @@ body.dark-mode .tracker-analytics-section-head {
        
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px">
          
-        <div><label id="bFTScoredLabel">FT Scored  </label><input id="bFTScored" placeholder="2,3,1,2,4" aria-label="FT Scored" /></div>
+        <div><label id="bFTScoredLabel" for="bFTScored">FT Scored  </label><input id="bFTScored" placeholder="2,3,1,2,4" aria-label="FT Scored" /></div>
          
-        <div><label id="bFTAllowedLabel">FT Allowed  </label><input id="bFTAllowed" placeholder="3,2,4,1,3" aria-label="FT Allowed" /></div>
+        <div><label id="bFTAllowedLabel" for="bFTAllowed">FT Allowed  </label><input id="bFTAllowed" placeholder="3,2,4,1,3" aria-label="FT Allowed" /></div>
          
         <div><label for="bFTScoredAway">Away FT Scored </label><input id="bFTScoredAway" placeholder="2,3,1,2,4" aria-label="Away FT Scored" /></div>
          
@@ -5149,9 +5131,9 @@ body.dark-mode .tracker-analytics-section-head {
          
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px">
            
-          <div><label id="bQ1ScoredLabel">P1 Scored </label><input id="bQ1Scored" placeholder="1,0,2,1,1,0,2,1,0,1" aria-label="P1 Scored" /></div>
+          <div><label id="bQ1ScoredLabel" for="bQ1Scored">P1 Scored </label><input id="bQ1Scored" placeholder="1,0,2,1,1,0,2,1,0,1" aria-label="P1 Scored" /></div>
            
-          <div><label>P1 Allowed </label><input id="bQ1Allowed" placeholder="0,1,1,0,2,1,0,1,1,0" aria-label="P1 Allowed" /></div>
+          <div><label for="bQ1Allowed">P1 Allowed </label><input id="bQ1Allowed" placeholder="0,1,1,0,2,1,0,1,1,0" aria-label="P1 Allowed" /></div>
            
           <div><label for="bQ1ScoredAway">Away P1 Scored </label><input id="bQ1ScoredAway" placeholder="1,0,2,1,1" aria-label="Away P1 Scored" /></div>
            
@@ -5163,9 +5145,9 @@ body.dark-mode .tracker-analytics-section-head {
          
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px">
            
-          <div><label id="bQ2ScoredLabel">P2 Scored </label><input id="bQ2Scored" placeholder="1,0,2,1,1,0,2,1,0,1" aria-label="P2 Scored" /></div>
+          <div><label id="bQ2ScoredLabel" for="bQ2Scored">P2 Scored </label><input id="bQ2Scored" placeholder="1,0,2,1,1,0,2,1,0,1" aria-label="P2 Scored" /></div>
            
-          <div><label>P2 Allowed </label><input id="bQ2Allowed" placeholder="0,1,1,0,2,1,0,1,1,0" aria-label="P2 Allowed" /></div>
+          <div><label for="bQ2Allowed">P2 Allowed </label><input id="bQ2Allowed" placeholder="0,1,1,0,2,1,0,1,1,0" aria-label="P2 Allowed" /></div>
            
           <div><label for="bQ2ScoredAway">Away P2 Scored </label><input id="bQ2ScoredAway" placeholder="1,0,2,1,1" aria-label="Away P2 Scored" /></div>
            
@@ -5177,9 +5159,9 @@ body.dark-mode .tracker-analytics-section-head {
          
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px">
            
-          <div><label id="bQ3ScoredLabel">P3 Scored </label><input id="bQ3Scored" placeholder="1,0,2,1,1,0,2,1,0,1" aria-label="P3 Scored" /></div>
+          <div><label id="bQ3ScoredLabel" for="bQ3Scored">P3 Scored </label><input id="bQ3Scored" placeholder="1,0,2,1,1,0,2,1,0,1" aria-label="P3 Scored" /></div>
            
-          <div><label>P3 Allowed </label><input id="bQ3Allowed" placeholder="0,1,1,0,2,1,0,1,1,0" aria-label="P3 Allowed" /></div>
+          <div><label for="bQ3Allowed">P3 Allowed </label><input id="bQ3Allowed" placeholder="0,1,1,0,2,1,0,1,1,0" aria-label="P3 Allowed" /></div>
            
           <div><label for="bQ3ScoredAway">Away P3 Scored </label><input id="bQ3ScoredAway" placeholder="1,0,2,1,1" aria-label="Away P3 Scored" /></div>
            
@@ -5191,9 +5173,9 @@ body.dark-mode .tracker-analytics-section-head {
          
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px">
            
-          <div><label id="bQ4ScoredLabel">OT Scored </label><input id="bQ4Scored" placeholder="0,0,1,0,0,0,1,0,0,0" aria-label="OT Scored" /></div>
+          <div><label id="bQ4ScoredLabel" for="bQ4Scored">OT Scored </label><input id="bQ4Scored" placeholder="0,0,1,0,0,0,1,0,0,0" aria-label="OT Scored" /></div>
            
-          <div><label>OT Allowed</label><input id="bQ4Allowed" placeholder="0,0,1,0,0,0,1,0,0,0" aria-label="OT Allowed" /></div>
+          <div><label for="bQ4Allowed">OT Allowed</label><input id="bQ4Allowed" placeholder="0,0,1,0,0,0,1,0,0,0" aria-label="OT Allowed" /></div>
            
           <div><label for="bQ4ScoredAway">Away OT Scored </label><input id="bQ4ScoredAway" placeholder="0,0,1,0,0" aria-label="Away OT Scored" /></div>
            
@@ -6593,7 +6575,6 @@ const WORKER_BASE_URL = String(WORKER_URL || "").replace(/\/+$/, "");
 
  
  
-const DEBUG = false;
 
  
  
@@ -8435,6 +8416,12 @@ let g_massacreFetchContext = defaultMassacreFetchContext();
  
  
 const TRACKED_PICKS_LIMIT = IH_CONFIG.limits.activePicks;
+/* only settled picks count against the limit of the list; an open pick always stays */
+/* LOCKED NOTE #146: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+function ihKeepActive(list) {
+  let settled = 0;
+  return (Array.isArray(list) ? list : []).filter((p) => !isTrackedPickSettled(p) || ++settled <= TRACKED_PICKS_LIMIT);
+}
  
 
  
@@ -8981,16 +8968,13 @@ async function purgeZombieTrackerStorageKeys(keepKey) {
         _ihIdbTx(
           "readwrite",
           (store) => {
-            store.delete(key);
+            const q = store.getKey(key);
+            /* LOCKED NOTE #161: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+            q.onsuccess = () => { if (q.result === undefined) return; store.delete(key); purged++; };
             return null;
           },
           4000,
-        ).then(
-          () => {
-            purged++;
-          },
-          () => {},
-        ),
+        ).catch(() => {}),
       ),
     );
   } catch (_dbErr) {
@@ -9159,6 +9143,7 @@ async function _saveTrackerStateToLocalUnsafe() {
     try { ihPersistMark("local", true, "", { picks: (AppState.tracker.state.activePicks || []).length + (AppState.tracker.state.archivedPicks || []).length }); } catch (_pm) {}
      
      
+    try { storageAlarmSolved(); } catch (_al) {}
     return true;
   } catch (err) {
     console.error("[IH Engine] saveTrackerStateToLocal async failed", err);
@@ -9368,7 +9353,6 @@ function ihLrCompute() {
  
  
  
-function ihLrGetState() { return { active: false, disabled: true, nObs: 0, params: { lam: {}, bias: {} }, suppressed: {}, proven: {}, history: [] }; }
 
  
  
@@ -10745,8 +10729,14 @@ function triggerGlobalEngineAlert(line = "") {
 
  
  
-function acknowledgeGlobalEngineAlert() {
+/* an alarm about the storage or a crash stays until it is solved: a new match or a new run does not take it away. The Clear button does, and a save that works again takes back its own. */
+/* LOCKED NOTE #135: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+function ownAlarm() { return /storage failure|storage blocked|local storage failed|crashed:|could not be saved|model safety stop|\[archive\]/i.test(String(AppState.ui.alertLastLine || "")); }
+function storageAlarmSolved() { if (AppState.ui.alertNeedsReview && /storage failure|local storage failed/i.test(String(AppState.ui.alertLastLine || ""))) acknowledgeGlobalEngineAlert(true); }
+function acknowledgeGlobalEngineAlert(all) {
+  if (all !== true && AppState.ui.alertNeedsReview && ownAlarm()) return;
   AppState.ui.alertNeedsReview = false;
+  AppState.ui.alertLastLine = "";
   applyGlobalEngineAlertState();
 }
 
@@ -11918,7 +11908,8 @@ function applyLast10SeriesAlert(issues) {
     }
      
     if (typeof setStatusText === "function") {
-      setStatusText("⚠ Last-10 input validation: " + list.length + " field(s) contain more than ten values.", "err");
+      /* LOCKED NOTE #152: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+      setStatusText("⚠ Last-10 input validation: " + list.length + " field(s) need a look. " + list[0], "err");
     }
   }   else {
     document.body.classList.remove("ih-last10-alert");
@@ -11927,6 +11918,7 @@ function applyLast10SeriesAlert(issues) {
       banner.classList.remove("visible");
       banner.textContent = "";
     }
+    if (/^⚠ Last-10 input validation:/.test(String((document.getElementById("fetchStatus") || {}).textContent || "")) && typeof setStatusText === "function") setStatusText("", "");
   }
   return list;
 }
@@ -11980,8 +11972,6 @@ function parseGames(id) {
 function ihModelCompetitionId(root) {
   try {
     const d = root || (typeof AppState !== "undefined" ? AppState.context?.data : null) || {};
-    const selectedLeague = String(document.getElementById("leagueSelect")?.value || "");
-    const leagueKey = typeof normalizeLeagueKey === "function" ? normalizeLeagueKey(selectedLeague) : selectedLeague.toLowerCase();
     const f = d.fixtureMeta || d.fixture || d.matchMeta || d.eventMeta || {};
     const c = f.competition || f.comp || d.competition || d.comp || {};
     const id = f.competitionId || f.competitionID || f.competition_id || c.id || c.uid || c.competitionId || d.competitionId || d.competitionID || d.competition_id;
@@ -11990,13 +11980,6 @@ function ihModelCompetitionId(root) {
 }
 
 
-function avg(arr) {
-   
-  if (!Array.isArray(arr) || arr.length === 0) return NaN;
-  const values = arr.filter(ihStrictFinite).map(Number);
-  if (!values.length) return NaN;
-  return values.reduce((sum, value) => sum + value, 0) / values.length;
-}
 
 
 
@@ -12198,12 +12181,14 @@ function getConfidenceRank(grade = "") {
  
  
 function ihTrackedEdgeGoalsText(p) {
-  let e = Number(p && (p.edgeGoals != null ? p.edgeGoals : p.edge));
+  /* LOCKED NOTE #151: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  const _e = p && (p.edgeGoals != null ? p.edgeGoals : p.edge);
+  let e = _e == null || _e === "" ? NaN : Number(_e);
   if (!ihStrictFinite(e)) { const a = getTrackedPickEdgeAbsPoints(p || {}), pc = Number(p && p.edgePct); e = ihStrictFinite(a) && ihStrictFinite(pc) ? (pc < 0 ? -a : a) : NaN; }
   return ihStrictFinite(e) ? (e > 0 ? "+" : "") + e.toFixed(2) : "—";
 }
 function getTrackedPickEdgeAbsPoints(pick = {}) {
-  const edge = Number(pick?.edge);
+  const edge = pick?.edge == null ? NaN : Number(pick.edge);
   if (ihStrictFinite(edge)) return Math.abs(edge);
   const line = Number(pick?.lineAtPick ?? pick?.line);
   const pct = Number(pick?.edgePct);
@@ -12531,7 +12516,7 @@ function normalizeTrackerState(raw) {
     raw?.lineMemory && typeof raw.lineMemory === "object" ? raw.lineMemory : {};
    
   const normalizedActive = Array.isArray(raw?.activePicks)
-    ? raw.activePicks.map((p) => ensureTrackedPickKeys(p)).slice(0, TRACKED_PICKS_LIMIT)
+    ? raw.activePicks.map((p) => ensureTrackedPickKeys(p))
     : [];
    
   const normalizedArchived = Array.isArray(raw?.archivedPicks)
@@ -12614,8 +12599,6 @@ function ensureFreshBuild() {
     if (seenBuild === APP_BUILD_VERSION && hasBuild) return false;
     localStorage.setItem(STANDALONE_BUILD_MARKER, APP_BUILD_VERSION);
      
-    const isPWA =
-      window.navigator.standalone || window.matchMedia("(display-mode: standalone)").matches;
      
     if (!hasBuild) {
       url.searchParams.set("_build", APP_BUILD_VERSION);
@@ -12639,7 +12622,10 @@ function isTrackerStateMeaningfullyEmpty(state) {
 }
  
 async function pushTrackerStateToServer(state, isExit = false) {
-  if (isTrackerStateMeaningfullyEmpty(state)) return { ok: true };
+  /* an empty tracker is sent only for the deletions that wait, never the old way */
+  const _empty = isTrackerStateMeaningfullyEmpty(state);
+  /* LOCKED NOTE #147: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  if (_empty && !ihTk3ReadDeleteQueue().length) return { ok: true };
   g_trackerSaveInFlight = true;
   renderTrackerAnalytics();
    
@@ -12658,6 +12644,7 @@ async function pushTrackerStateToServer(state, isExit = false) {
           if (_t3.ok) {
             g_trackerSaveFailureCount = 0;
             ihSetTrackerSyncError(null);
+            if (_t3.retryNeeded) g_ihSyncRetryNeeded = true;
             g_trackerPersistedVersion = state.vId || g_trackerSaveVersion;
           }
           return _t3;
@@ -12665,6 +12652,7 @@ async function pushTrackerStateToServer(state, isExit = false) {
       }
     }
 
+    if (_empty) return { ok: false, skipped: true };
     if (isExit && g_ihTk3Mode !== "legacy") { g_ihSyncRetryNeeded = true; return { ok: false, skipped: true }; }
     let stateToPush = state;
      
@@ -12728,6 +12716,7 @@ async function pushTrackerStateToServer(state, isExit = false) {
     if (!res.ok) {
       if (res.status === 409) g_ihTk3Mode = null;
       trackerDebug("Cloudflare push rejected: " + res.status + " — local copy preserved");
+      g_trackerSaveFailureCount = (g_trackerSaveFailureCount || 0) + 1;
       ihSetTrackerSyncError("server rejected the upload (HTTP " + res.status + ")");
       return { ok: false };
     }
@@ -12774,7 +12763,7 @@ async function pushTrackerStateToServer(state, isExit = false) {
 }
  
 async function _flushTrackerSaveUnsafe() {
-  if (isTrackerStateMeaningfullyEmpty(AppState.tracker.state)) return;
+  if (isTrackerStateMeaningfullyEmpty(AppState.tracker.state) && !ihTk3ReadDeleteQueue().length) return;
    
   try {
     await saveTrackerStateToLocal();
@@ -12900,7 +12889,7 @@ function repairMissingTrackerCoverage(expectedPicks = []) {
       if (ap !== bp) return bp - ap;
       return getTrackerPickStamp(b) - getTrackerPickStamp(a);
     });
-    g_trackerState.activePicks = active.slice(0, TRACKED_PICKS_LIMIT);
+    g_trackerState.activePicks = ihKeepActive(active);
     g_trackerState.archivedPicks = archived.slice(0, TRACKER_ARCHIVED_LIMIT);
     g_trackerState.updatedAt = new Date().toISOString();
     rebuildTrackerStats();
@@ -12914,14 +12903,14 @@ function repairMissingTrackerCoverage(expectedPicks = []) {
    
   engineDebug("tracker persistence coverage repair", {
     expected: expected.length,
-    repaired: expected.length - stillMissing.length - blocked.length,
+    repaired: missing.length - stillMissing.length,
     persisted: expected.length - stillMissing.length,
     missing: stillMissing.map((p) => makeTrackerActiveMergeKey(p) || makeTrackedSignature(p)),
     blockedByDeletion: blocked.map((p) => makeTrackerActiveMergeKey(p) || makeTrackedSignature(p)),
   });
    
   return {
-    repaired: expected.length - stillMissing.length - blocked.length,
+    repaired: missing.length - stillMissing.length,
     missing: stillMissing,
     blocked,
   };
@@ -13475,11 +13464,12 @@ async function ihTk3PushDelta(state, isExit) {
     const srv = idx.get(key);
     const hash = ihTk3PickHash(p);
     if (srv && srv.hash === hash) return;
+    const itemLimit = (isExit ? 58 * 1024 : IH_TK3_DELTA_BYTES) - 512; /* one pick must fit into one parcel */
     const sendSnap = !isExit && !!p.snapshot && !(srv && srv.hasSnap);
     const body = sendSnap ? { ...lean, snapshot: p.snapshot } : lean;
     let size = JSON.stringify(body).length;
     let payload = body;
-    if (size > 140 * 1024) { payload = lean; size = JSON.stringify(lean).length; }
+    if (size > itemLimit) { payload = lean; size = JSON.stringify(lean).length; }
     items.push({ key, day: ihTk3Day(p), lean, payload, size, snap: payload !== lean });
   });
 
@@ -13534,6 +13524,7 @@ async function ihTk3PushDelta(state, isExit) {
     ihPersistMark("push", !!(res.ok && data && data.ok), "HTTP " + res.status + " " + ((data && data.error) || ""));
     if (!res.ok || !data || !data.ok) {
       g_ihTk3Stats.lastError = "HTTP " + res.status + " " + ((data && data.error) || "");
+      g_trackerSaveFailureCount = (g_trackerSaveFailureCount || 0) + 1;
       ihSetTrackerSyncError("server rejected the upload (HTTP " + res.status + ")");
       return { ok: false };
     }
@@ -13579,7 +13570,8 @@ async function ihTk3PushDelta(state, isExit) {
     ids.forEach((id) => { if (cache.chunks[id]) cache.chunks[id].rev = -1; });  
   }
   await ihTk3CacheWrite(cache);
-  return { ok: true, delta: items.length };
+  /* LOCKED NOTE #148: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  return { ok: true, delta: items.length, retryNeeded: runBatches.length < batches.length };
 }
  
 
@@ -14673,10 +14665,9 @@ function mergeTrackerActivePicks(
   });
    
 
-  return [...merged.values()]
+  return ihKeepActive([...merged.values()]
     .filter((p) => isTrackedPickSettled(p) || !settledArchivedKeys.has(makeTrackerActiveMergeKey(p)) || takenBack(p))
-    .sort((a, b) => getTrackerPickStamp(b) - getTrackerPickStamp(a))
-    .slice(0, TRACKED_PICKS_LIMIT);
+    .sort((a, b) => getTrackerPickStamp(b) - getTrackerPickStamp(a)));
 }
  
 function mergeTrackerArchivedPicks(
@@ -14789,9 +14780,8 @@ function reconcileTrackerBucketConflicts(activePicks = [], archivedPicks = []) {
     activeBySlot.set(slotKey, choosePreferredBucketPick(activeBySlot.get(slotKey), pick));
   });
    
-  const keepActive = [...activeBySlot.values()]
-    .sort((a, b) => getTrackerPickStamp(b) - getTrackerPickStamp(a))
-    .slice(0, TRACKED_PICKS_LIMIT);
+  const keepActive = ihKeepActive([...activeBySlot.values()]
+    .sort((a, b) => getTrackerPickStamp(b) - getTrackerPickStamp(a)));
   const keepActiveBySlot = new Map();
    
   keepActive.forEach((pick) => {
@@ -15397,8 +15387,9 @@ function renderTrackedPicks() {
       .filter((p) => getAllowedMarketsForLeague(p && p.league).has(p && p.marketKey))];
   window.__trackerRenderLimit = Math.max(window.__trackerRenderLimit || 50, _phPendingRows.length + 10);
    
-  const displayPicks = ihSortTrackedPicksByStatusAndStartTime(ihSameBetDedupe(visiblePicks).filter(ihTrkSrcOk))
-    .slice(0, window.__trackerRenderLimit);
+  /* LOCKED NOTE #149: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  const _shownPicks = ihSortTrackedPicksByStatusAndStartTime(ihSameBetDedupe(visiblePicks).filter(ihTrkSrcOk));
+  const displayPicks = _shownPicks.slice(0, window.__trackerRenderLimit);
   rebuildTrackerStats();
   renderTrackerAnalytics();
   renderTrackerDebugPanel();
@@ -15459,7 +15450,6 @@ function renderTrackedPicks() {
                   ? "pred-noplay"
                   : "track-pending";
          
-        const edgeText = ihTrackedEdgeGoalsText(p);
         const grade = ihNormalizeGradeLabel(p.confidenceGrade || p.confidence || "—");
         const encSig = encodeURIComponent(p.signature || makeTrackedSignature(p) || "");
         let statusHtml = "";
@@ -15485,12 +15475,6 @@ function renderTrackedPicks() {
             : null;
           const _pendingLabel = isZombie ? "STALE" : _liveClockLabel ? "" : "PENDING";
            
-          const _liveScoreStr =
-            _liveInfo &&
-            Number.isFinite(_liveInfo.homeScore) &&
-            Number.isFinite(_liveInfo.awayScore)
-              ? `${Math.round(_liveInfo.homeScore)} : ${Math.round(_liveInfo.awayScore)}`
-              : "";
            
           const _liveBlock = _liveClockLabel
             ? (() => {
@@ -15604,7 +15588,7 @@ function renderTrackedPicks() {
       });
     } catch (_openE) {}
      
-    if (visiblePicks.length > window.__trackerRenderLimit) {
+    if (_shownPicks.length > window.__trackerRenderLimit) {
        
       bodyEl.innerHTML += `
       <tr>
@@ -15704,7 +15688,10 @@ function renderHealthDashboardPanel() {
   let overallStatus = "unknown";
   let overallGood = false;
    
-  if (snap.modelHealth) {
+  if (g_ihTrackerSyncError || snap.saveFailureCount > 0) {
+    /* LOCKED NOTE #136: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    overallStatus = "sync problem";
+  }   else if (snap.modelHealth) {
     overallStatus = snap.modelHealth.status;
     overallGood = overallStatus !== "degrading";
   }   else if (snap.errorCount > 0) {
@@ -16082,14 +16069,6 @@ function renderTrackerAnalytics() {
     .filter((row) => row.key !== "unknown")
     .sort((a, b) => b.winPct - a.winPct || b.settled - a.settled);
    
-  const reportLeagueRows = buildGroupedRows(
-    fallbackSettledPicks,
-    (pick) => pick.league || "unknown",
-    (key) => String(key || "unknown").toUpperCase(),
-    1,
-  )
-    .filter((row) => row.key !== "unknown")
-    .sort((a, b) => b.settled - a.settled || b.winPct - a.winPct);
    
   const confidenceRows = buildGroupedRows(
     learningPicks,
@@ -16142,20 +16121,8 @@ function renderTrackerAnalytics() {
   const hasCLVData = clvPicks.length > 0 || !!_ihAutoClvHtml;
   const bestPickShadow = buildBestPickOnlyShadowExperiment(learningPicks);
    
-  const selectedLeagueKey = normalizeLeagueKey(
-    document.getElementById("leagueSelect")?.value || "unknown",
-  );
    
-  const trackedLeagueKeys = [
-    ...new Set(
-      allReportPicks
-        .map((p) => normalizeLeagueKey(p?.league || "unknown"))
-        .filter((key) => key && key !== "unknown"),
-    )];
    
-  const leagueRecordMap = new Map(
-    reportLeagueRows.map((row) => [normalizeLeagueKey(row.key), row]),
-  );
    
   const teamRows = Object.entries(derived?.teams || {})
     .map(([key, bucket]) => ({ key, ...bucket }))
@@ -16320,11 +16287,6 @@ function renderTrackerAnalytics() {
   const marketDisplayRows = marketRows.slice(0, 5);
   const leagueDisplayRows = leagueRows.slice(0, 5);
    
-  const pendingActiveCount = Array.isArray(g_trackerState?.activePicks)
-    ? g_trackerState.activePicks.filter(
-        (p) => !["win", "loss", "push"].includes(String(p?.resultStatus || "").toLowerCase()),
-      ).length
-    : 0;
   const importantEngineLines = [];
   const rawImportantEngineLines = getVisibleDebugLines(AppState.debug.engineLog, "engine", 6);
   if (rawImportantEngineLines.length) importantEngineLines.push(...rawImportantEngineLines);
@@ -17295,9 +17257,13 @@ async function settleTrackedPickManualFull(signature) {
   );
    
   if (closingLineInput !== null && closingLineInput.trim() !== "") {
-    const _cl = parseFloat(closingLineInput.trim());
-     
-    if (Number.isFinite(_cl)) {
+    const _clText = closingLineInput.trim().replace(",", "."), _cl = /^[+-]?\d+(?:\.\d+)?$/.test(_clText) ? Number(_clText) : NaN;
+    if (!Number.isFinite(_cl) || _cl <= 0 && String(pick.marketKey || "").toLowerCase() !== "handicap") {
+      /* LOCKED NOTE #150: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+      alert("The closing line must be a number, for example 5.5. Nothing was saved.");
+      return;
+    }
+    {
       const _lp = Number(pick.midLine ?? pick.lineAtPick ?? pick.line);
       const _s = String(pick.side || "").toLowerCase();
        
@@ -17470,7 +17436,7 @@ async function applyManualSettlementToTrackedPick(signature, resultStatus, extra
       normalizedStatus === "pending" ? null : ENGINE_MODEL_VERSION,
   });
   active.unshift(updatedPick);
-  AppState.tracker.state.activePicks = active.slice(0, TRACKED_PICKS_LIMIT);
+  AppState.tracker.state.activePicks = ihKeepActive(active);
   AppState.tracker.state.archivedPicks = archived.slice(0, TRACKER_ARCHIVED_LIMIT);
   AppState.tracker.state.updatedAt = nowIso;
   archiveExpiredTrackedPicks();
@@ -17788,7 +17754,8 @@ function ihCountNow(pick, competition) {
   if (team && !sl) return null;
   return { n: team ? (team[1] === "a" ? sl.a : sl.b) : r.n, over, firm: over && r.firm, text: sl ? sl.text : "" };
 }
-function ihPickSide(pick) {
+/* LOCKED NOTE #144: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+function ihTotalSide(pick) {
   const s = String(pick && pick.side != null ? pick.side : "").toUpperCase();
   if (/NO[_ ]?PLAY/.test(s)) return "";
   const t = /OVER|UNDER/.test(s) ? s : typeof getPickSideFromText === "function" ? String(getPickSideFromText(pick.predictionText || pick.pick || "") || "").toUpperCase() : "";
@@ -17797,8 +17764,8 @@ function ihPickSide(pick) {
 /* Design: the line of a running game was passed, or the three periods are over because overtime is played. The score at that moment is only shown ("so far"), never learned from: the
    real number comes with the final. */
 function ihSettleDecided(pick, competition) {
-  const c = ihCountNow(pick, competition), key = [pick.eventId, pick.marketKey, pick.line, ihPickSide(pick)].join("|"), D = window.Decided;
-  const st = c ? D.grade(ihPickSide(pick), pick.line, c.n, c.over) : "";
+  const c = ihCountNow(pick, competition), key = [pick.eventId, pick.marketKey, pick.line, ihTotalSide(pick)].join("|"), D = window.Decided;
+  const st = c ? D.grade(ihTotalSide(pick), pick.line, c.n, c.over) : "";
   if (!st) { if (c) D.forget(key); return false; }
   if (!c.firm && !D.sure(key, c.n > Number(pick.line) ? "past" : "over " + c.text + " " + c.n, c.n)) return false;
   if (!applyAutoSettleStatus(pick, st, c.over ? "api_period_live" : "api_line_live")) return false;
@@ -17809,11 +17776,11 @@ function ihSettleDecided(pick, competition) {
 /* Design: a pick settled in a running game whose goal was taken back is open again. Two reads a minute apart must say so. */
 function ihEarlyWrong(pick, competition) {
   if (!ihEarlySettled(pick) || pick.nowOff === true) return false;
-  const D = window.Decided, key = "back|" + [pick.eventId, pick.marketKey, pick.line, ihPickSide(pick)].join("|");
+  const D = window.Decided, key = "back|" + [pick.eventId, pick.marketKey, pick.line, ihTotalSide(pick)].join("|");
   let holds = null;
   if (String(pick.settlementSource) === "api_line_live") {
     const c = ihCountNow(pick, competition);
-    if (c) holds = D.grade(ihPickSide(pick), pick.line, c.n, c.over) === String(pick.resultStatus).toLowerCase();
+    if (c) holds = D.grade(ihTotalSide(pick), pick.line, c.n, c.over) === String(pick.resultStatus).toLowerCase();
   } else if (isPeriodAutoSettleMarket(String(pick.marketKey || "").toLowerCase())) {
     const again = Object.assign({}, pick, { resultStatus: "pending" }), r = settleTrackedPickFromCompetition(again, competition, true);
     if (ihIsCommitSafeSettlementStatus(r)) holds = r === String(pick.resultStatus).toLowerCase();
@@ -17821,7 +17788,7 @@ function ihEarlyWrong(pick, competition) {
   if (holds === null) return false;
   if (holds) { D.forget(key); return false; }
   if (!D.sure(key, "wrong", 0)) return false;
-  D.forget(key); D.forget([pick.eventId, pick.marketKey, pick.line, ihPickSide(pick)].join("|"));
+  D.forget(key); D.forget([pick.eventId, pick.marketKey, pick.line, ihTotalSide(pick)].join("|"));
   const now = new Date().toISOString();
   trackerDebug("early result taken back: the score of the running game changed", { eventId: pick.eventId, market: pick.marketKey, was: pick.resultStatus });
   Object.assign(pick, { resultStatus: "pending", engineResultStatus: "pending", settledAt: null, settlementSource: null, manualReopenedAt: now, updatedAt: now });
@@ -18238,8 +18205,6 @@ function ihPeriodScorelineForPick(pick, competition, allowPartialSettlement = fa
     const n = parseFloat(typeof v === "object" ? (v.value ?? v.displayValue) : v);
     return ihStrictFinite(n) ? n : NaN;
   };
-  const lsH = Array.isArray(home.linescores) ? home.linescores : [];
-  const lsA = Array.isArray(away.linescores) ? away.linescores : [];
   const per = "ft";
   let h = NaN, a = NaN;
   const fh = val(home.score), fa = val(away.score);
@@ -18394,7 +18359,6 @@ function _settleTrackedPickFromCompetitionCore(pick, competition, allowPartialSe
         String(pick.homeId) === String(away.id);
        
       if (isTeamAHome || _awayIsA) {
-        const _f = (v) => (Number.isFinite(v) ? v : null);
          
         const _rgS = ihRegulationGoals(competition);
         pick.gameScore = isTeamAHome
@@ -18711,7 +18675,6 @@ async function refreshTrackedPickResults() {
         const period = competition?.status?.period;
         const stateName = competition?.status?.type?.state;
         const statusName = competition?.status?.type?.name;
-        const _mk = String(pick.marketKey || "").toLowerCase();
         const forceSettle = false;
         const _explicitVoid = typeof ihSettleExplicitVoid === "function" && ihSettleExplicitVoid(pick, competition);
          
@@ -18949,7 +18912,7 @@ async function addTrackedPicks(newPicks) {
       engineDebug("addTrackedPicks: shadow pick not saved (no-play or unmatched event)", {
         market: p.marketKey,
         eventId: p.eventId || null,
-        pick: p.pick || null,
+        pick: p.originalPredictionText || p.predictionText || p.pick || null,
       });
       return;
     }
@@ -20465,11 +20428,6 @@ function ihTmSave(key, v) {
 
  
  
-function ihTeamMemorySetEnabled(on) {
-  const s = ihTmLoad(IH_TM_SETTINGS_KEY, {});
-  s.enabled = !!on;
-  ihTmSave(IH_TM_SETTINGS_KEY, s);
-}
 
  
  
@@ -20492,21 +20450,6 @@ function ihTeamMemorySetEnabled(on) {
 
  
  
-function ihTeamMemorySetAlias(league, variant, canonical) {
-  const al = ihTmLoad(IH_TM_ALIAS_KEY, {});
-   
-  const lg = (typeof normalizeLeagueKey === "function" ? normalizeLeagueKey(league || "unknown") : String(league || "unknown").toLowerCase().trim());
-  al.names = al.names || {};
-  al.names[lg] = al.names[lg] || {};
-  const v = normalizeTeamName(variant);
-  const c = normalizeTeamName(canonical);
-  if (!v || !c) return false;
-   
-  if (v === c) delete al.names[lg][v];
-  else al.names[lg][v] = c;
-  ihTmSave(IH_TM_ALIAS_KEY, al);
-  return true;
-}
 
  
  
@@ -20590,9 +20533,7 @@ try { localStorage.removeItem("ih_team_memory_backfill_v1"); } catch (_tmb) {}
  
 
  
-window.ihTeamMemorySetAlias = function () { return false; };
  
-window.ihTeamMemorySetEnabled = function () { return false; };
  
 
 
@@ -20966,7 +20907,8 @@ function ihWipeMatchState(reason) {
     const _snap = /league/.test(String(reason || "")) ? window.__ihLabelInit : (window.__ihLabelLeague || window.__ihLabelInit);
     window.__ihLabelRestored = ihLabelRestore(_snap);
   } catch (_e) {}
-  try { if (typeof AppState !== "undefined" && AppState.ui) AppState.ui.alertNeedsReview = false; if (typeof renderHeaderErrorState === "function") renderHeaderErrorState(); } catch (_e) {}
+  /* a new match takes back the alarms about loading; one about the storage or a crash stays until it is tapped away */
+  try { if (typeof AppState !== "undefined" && AppState.ui && !ownAlarm()) AppState.ui.alertNeedsReview = false; if (typeof renderHeaderErrorState === "function") renderHeaderErrorState(); } catch (_e) {}
   try { engineDebug("match state wiped", { reason: reason || "", gen: window.__ihMatchGen }); } catch (_e) {}
   return window.__ihMatchGen;
 }
@@ -21112,7 +21054,7 @@ window.ihRequestRun = ihRequestRun;
 function clearAll() {
   try { ihWipeMatchState("clear button"); } catch (_e) {}  
   try { ihVisibleWipe(false); } catch (_e) {}
-  acknowledgeGlobalEngineAlert();
+  acknowledgeGlobalEngineAlert(true);
   _fixtureLoadToken++;
   unlockFetchBtn();
   selectedTeamIds = { A: null, B: null };
@@ -21237,7 +21179,6 @@ function onLeagueChange() {
   const _espnEl = document.getElementById("espnSection");
   if (_espnEl) _espnEl.style.display = _isAutoFetch || !leagueVal ? "block" : "none";
   const _marketLookupEl = document.getElementById("sportyLinesSection");
-  const _allAutoFetch = !!(league && typeof isAutoFetchLeague === "function" && isAutoFetchLeague(league));
   if (_marketLookupEl) { _marketLookupEl.hidden = true; _marketLookupEl.style.display = "none"; }
    
    
@@ -21557,13 +21498,8 @@ const fixtureSelect = document.getElementById("fixtureSelect");
       engineDebug("global archive sweep failed", { error: _globalHkErr?.message || String(_globalHkErr) });
     }
   }, 300000);
-  let _lastBackgroundSync = 0;
    
  
-  const _isPWA = !!(
-    window.navigator.standalone ||
-    (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches)
-  );
   let _lastResumeAt = 0;
 
   const RESUME_SYNC_MIN_MS = 3 * 60 * 1000;
@@ -21746,30 +21682,8 @@ const fixtureSelect = document.getElementById("fixtureSelect");
      
     inputsCopyBtn.addEventListener("click", () => {
        
-      const ids = [
-        "leagueSelect",
-        "teamAName",
-        "teamBName",
-        "ftMarket", "p1Market", "handicapMarket",
-        "teamAMarket", "teamBMarket",
-        "teamAQ1Market", "teamBQ1Market",
-        "q1Market", "q2Market", "q3Market", "q4Market",
-        "hqMarket", "lqMarket",
-        "aFTScored",
-        "aFTAllowed",
-        "bFTScored",
-        "bFTAllowed",
-        "aFTH2H",
-        "bFTH2H",
-        "aFTScoredHome",
-        "aFTAllowedHome",
-        "aFTScoredAway",
-        "aFTAllowedAway",
-        "bFTScoredHome",
-        "bFTAllowedHome",
-        "bFTScoredAway",
-        "bFTAllowedAway",
-        "hqMarket", "lqMarket", "q1Market", "q2Market", "q3Market", "q4Market"].concat(["a", "b"].reduce(function (acc, t) { for (let q = 1; q <= 4; q++) { acc.push(t + "Q" + q + "Scored", t + "Q" + q + "Allowed"); } return acc; }, []));
+      /* LOCKED NOTE #153: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+      const ids = ["leagueSelect", "teamAName", "teamBName"].concat([...document.querySelectorAll("input[id]")].map((e) => e.id).filter((id) => /(Market|Scored|Allowed|H2H|Home|Away)$/.test(id) && /^(a|b|p|h|team|ft)/.test(id)));
       const out = {};
        
       ids.forEach((id) => {
@@ -21875,9 +21789,9 @@ const fixtureSelect = document.getElementById("fixtureSelect");
  
 #ihLeagueList .iho.sel{background:#e8f0ff;font-weight:600}
  
-#ihLeagueAZ{width:28px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:6px 0;user-select:none;-webkit-user-select:none;touch-action:none;-webkit-touch-callout:none}
+#ihLeagueAZ{width:28px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:0;user-select:none;-webkit-user-select:none;touch-action:none;-webkit-touch-callout:none}
  
-#ihLeagueAZ b{font-size:11px;line-height:1;padding:2px 4px;color:#1a5fd0;cursor:pointer}
+#ihLeagueAZ b{flex:1 1 0;min-height:0;display:flex;align-items:center;font-size:min(11px,2.6vh);line-height:1;padding:0 4px;color:#1a5fd0;cursor:pointer}
  
 #ihLeagueAZ b.off{color:#c3c6cc;pointer-events:none}
 
@@ -22077,11 +21991,6 @@ const fixtureSelect = document.getElementById("fixtureSelect");
     return (h % 12 || 12) + ":" + m + (h >= 12 ? " PM" : " AM");
   }
    
-  function ago(ts) {
-    var s = Math.max(0, Math.round((Date.now() - ts) / 1000));
-    if (s < 90) return "just now"; if (s < 5400) return Math.round(s / 60) + "m ago";
-    return Math.round(s / 3600) + "h ago";
-  }
 
    
    
@@ -22326,7 +22235,8 @@ const fixtureSelect = document.getElementById("fixtureSelect");
   
 
   var TIER_EXPLICIT = {};
-  var TIER0_RE = /preseason|(^|_)pre($|_)|summer|friendl|(^|_)u1[5-9]($|_)|(^|_)u2[0-2]($|_)|youth|espoirs|all_indonesian|wildcard|next_generation|torneo_interligas/;
+  /* LOCKED NOTE #163: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  var TIER0_RE = /preseason|(^|_)pre($|_)|summer|friendl|(^|_)u(1[5-9]|2[0-2])(?!\d)|youth|espoirs|all_indonesian|wildcard|next_generation|torneo_interligas/;
    
   function leagueTier(lk) {
     var s = String(lk || "").toLowerCase().trim();
@@ -22434,7 +22344,7 @@ const fixtureSelect = document.getElementById("fixtureSelect");
       var tokens = [], re = /(?<![\w.])[+-]?\d+(?:\.\d+)?(?![\w.])/g, m;
       while ((m = re.exec(t)) !== null) if (Math.abs(Math.abs(Number(m[0])) - Math.abs(Number(ln))) < 1e-9) tokens.push({ index: m.index, token: m[0] });
       if (tokens.length) {
-        var last = tokens[tokens.length - 1], signedToken = Number(last.token);
+        var last = tokens[tokens.length - 1];
         if (last.token === fmt) return t;
         return t.slice(0, last.index) + fmt + t.slice(last.index + last.token.length);
       }
@@ -22727,6 +22637,9 @@ const fixtureSelect = document.getElementById("fixtureSelect");
       if (!show && (Date.parse(String(p.createdAt || "")) || Number(p.autoCapturedAt) || 0) < S.savedMin) return;
       if (!same && h && a) { var t = Date.parse(String(p.eventDate || "")); same = tn(p.homeTeam) === h && tn(p.awayTeam) === a && isFinite(ko) && isFinite(t) && Math.abs(t - ko) < 6 * 3600e3; }
       if (!same) return;
+      /* a pick made with the teams the other way round would name the wrong team here */
+      /* LOCKED NOTE #162: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+      if (((p.snapshot || {}).fixtureMeta || {}).homeAwayReversedWarning === true || h && a && tn(p.homeTeam) === a && tn(p.awayTeam) === h) return;
       if (p.lineCorrected) corrected = true;
       var at = Date.parse(String(p.createdAt || "")) || Number(p.autoCapturedAt) || 0, mk = String(p.marketKey || "");
       if (!byMk[mk] || at < byMk[mk].at) byMk[mk] = { p: p, at: at }; /* the pick made first counts */
@@ -22815,7 +22728,8 @@ const fixtureSelect = document.getElementById("fixtureSelect");
         if (S.run.discovered[dkey]) continue;
          
         try { await discover(lg, dk); S.run.discovered[dkey] = 1; }
-        catch (e) { S.run.info[dkey] = { n: 0, fresh: 0, err: String(e && e.message || e).slice(0, 100), at: Date.now() }; S.run.discovered[dkey] = 1; }
+        /* LOCKED NOTE #140: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+        catch (e) { S.run.info[dkey] = { n: 0, fresh: 0, err: String(e && e.message || e).slice(0, 100), at: Date.now() }; ctx.lastErr = (ctx.lastErr ? ctx.lastErr + "; " : "") + "Games of " + leagueLabel(lg) + " could not be loaded, tap Predict again"; }
         save(); render();
       }
        
@@ -22839,7 +22753,7 @@ const fixtureSelect = document.getElementById("fixtureSelect");
       /* LOCKED NOTE #112: fixed for good, do not review or change. See LOCKED-NOTES.md. */
       /* Design: a game that had no line now shows its ready prediction again. */
       fillSoon();
-      if (finished) { try { var _c = counts(dayKeyOf(S.cfg.day)); window.ihApDone && window.ihApDone(_c.total ? _c.play + " play" + (_c.play === 1 ? "" : "s") + " found from " + _c.total + " games" : "No games found " + (S.cfg.day ? "tomorrow" : "today") + " in the chosen leagues"); } catch (eN) {} }
+      if (finished) { try { var _c = counts(dayKeyOf(S.cfg.day)); window.ihApDone && window.ihApDone(_c.total ? _c.play + " play" + (_c.play === 1 ? "" : "s") + " found from " + _c.total + " games" : ctx.lastErr ? ctx.lastErr : "No games found " + (S.cfg.day ? "tomorrow" : "today") + " in the chosen leagues"); } catch (eN) {} }
     }
   }
    
@@ -22896,7 +22810,7 @@ const fixtureSelect = document.getElementById("fixtureSelect");
           + (c.pending ? " · ⏳ " + c.pending + " left" : "")
           + (c.nodata ? " · ⚠ " + c.nodata + " no data" : "")
           + (c.noline ? " · ⏭ " + c.noline + " no lines (skipped)" : "") + (c.gone ? " · 🚫 " + c.gone + " dropped (started / not in match list)" : "")
-          + (c.error ? " · ❌ " + c.error + " failed" : "");
+          + (c.error ? " · ❌ " + c.error + " failed" : "") + (ctx.lastErr ? " · ⚠ " + esc(ctx.lastErr) : "");
       }   else if (running && !c.total) {
         status.innerHTML = "<b>…</b> Discovering games in selected leagues…";
       }   else if (c.total) {
@@ -22904,7 +22818,7 @@ const fixtureSelect = document.getElementById("fixtureSelect");
         status.innerHTML = "<b>" + pct + "%</b> · " + done + "/" + c.total + " processed · ✅ " + c.play + " play · ⛔ " + c.noplay + " no play"
           + (c.nodata ? " · ⚠ " + c.nodata + " no data" : "")
           + (c.noline ? " · ⏭ " + c.noline + " no lines (skipped)" : "") + (c.gone ? " · 🚫 " + c.gone + " dropped (started / not in match list)" : "")
-          + (c.error ? " · ❌ " + c.error + " failed" : "")
+          + (c.error ? " · ❌ " + c.error + " failed" : "") + (ctx.lastErr ? " · ⚠ " + esc(ctx.lastErr) : "")
           + (ctx.chkNote ? " · 🔄 " + ctx.chkNote : "");
       }   else if (ctx.lastErr) {
         status.textContent = "Error: " + ctx.lastErr;
@@ -23160,10 +23074,10 @@ function renderBook() {
     lines.push("AUTO PARLAY · " + (S && S.cfg && S.cfg.day === 1 ? "Tomorrow" : "Today") + " · " + sel.length + " legs");
      
     sel.forEach(function (g, i) {
-      var b = g.best, cal = g.cal, p = cal ? cal.p : Number(b.win);
+      var b = g.best, cal = g.cal;
       lines.push((i + 1) + ". " + fmtTime(g) + " · " + (g.leagueLabel || g.league) + " · " + g.home + " vs " + g.away);
-      lines.push("   " + marketLabel(b, g) + ": " + pickLabel(b, g) + " · " + (b.grade ? "grade " + b.grade + " · " : "") + Math.round(p * 100) + "%");
-      if (cal && cal.backup) lines.push("   backup: " + marketLabel(cal.backup.c, g) + " " + pickLabel(cal.backup.c, g) + " · " + Math.round(cal.backup.p * 100) + "%");
+      lines.push("   " + marketLabel(b, g) + ": " + pickLabel(b, g) + " · " + (b.grade ? "grade " + b.grade + " · " : "") + Math.round(Number(b.win) * 100) + "%");
+      if (cal && cal.backup) lines.push("   backup: " + marketLabel(cal.backup.c, g) + " " + pickLabel(cal.backup.c, g) + " · " + Math.round(Number(cal.backup.c.win) * 100) + "%");
     });
      
     lines.push("Product of legs ≈ " + fmtPct(st.combined) + " (assumes independent legs; model " + fmtPct(st.raw) + ", stress " + fmtPct(st.stress) + ")");
@@ -23340,7 +23254,7 @@ function renderBookings() {
   var el = $("apBookingsWrap"); if (!el) return; bindCopyBox(el);
   if (!BK.codes.length) { el.innerHTML = ""; return; }
   var games = 0; BK.codes.forEach(function (c) { games += (c.legs || []).length; });
-  var html = '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 2px"><b style="color:#111;font-size:13px">🎫 Booked codes</b><span class="apMuted">' + BK.codes.length + " code" + (BK.codes.length === 1 ? "" : "s") + " · " + games + ' games</span><button type="button" class="apTool warn" data-act="bk-clear" style="margin-left:auto;padding:5px 9px;font-size:11px">Clear bookings</button></div>';
+  var html = '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 2px"><b style="color:var(--text,#111);font-size:13px">🎫 Booked codes</b><span class="apMuted">' + BK.codes.length + " code" + (BK.codes.length === 1 ? "" : "s") + " · " + games + ' games</span><button type="button" class="apTool warn" data-act="bk-clear" style="margin-left:auto;padding:5px 9px;font-size:11px">Clear bookings</button></div>';
    
   var batches = [], idx = {};
   BK.codes.forEach(function (c) { var k = String(c.batch || c.ts); if (idx[k] == null) { idx[k] = batches.length; batches.push([]); } batches[idx[k]].push(c); });
@@ -23412,7 +23326,7 @@ function renderRand() {
   var el = $("apRandWrap"); if (!el) return; bindCopyBox(el);
   if (!RND.codes.length) { el.innerHTML = ""; return; }
   var usedN = Object.keys(RND.used).length;
-  var html = '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 2px"><b style="color:#111;font-size:13px">🔀 Random codes</b><span class="apMuted">' + RND.codes.length + " code" + (RND.codes.length === 1 ? "" : "s") + " · " + usedN + ' games used</span><button type="button" class="apTool warn" data-act="rand-clear" style="margin-left:auto;padding:5px 9px;font-size:11px">Clear random</button></div>';
+  var html = '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 2px"><b style="color:var(--text,#111);font-size:13px">🔀 Random codes</b><span class="apMuted">' + RND.codes.length + " code" + (RND.codes.length === 1 ? "" : "s") + " · " + usedN + ' games used</span><button type="button" class="apTool warn" data-act="rand-clear" style="margin-left:auto;padding:5px 9px;font-size:11px">Clear random</button></div>';
   for (var i = RND.codes.length - 1; i >= 0; i--) {
     var c = RND.codes[i], lines = (c.legs || []).map(function (l, j) { return (j + 1) + ". " + esc(l); }).join("<br>");
     html += '<div class="apNote apCodeCard" style="text-align:center"><div class="apMuted">Random code #' + (i + 1) + " · " + (c.legs || []).length + ' games</div>'
@@ -23620,7 +23534,8 @@ function bindMulti() {
     $("apLegs").addEventListener("change", function () { setLegs($("apLegs").value); });
      
     function setDay(d) {
-      if (ctx.running) return;
+      /* LOCKED NOTE #141: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+      if (ctx.running) { var st = $("apStatus"); if (st) st.textContent = "Wait until this run is finished, then change the day."; return; }
       S.cfg.day = d; save(); render();
       var modal = $("apLeagueModal");
        
@@ -23673,7 +23588,7 @@ function bindMulti() {
     (function bindLeagueAZ() {
       var az = $("apLeagueAZ"), list = $("apLeagueList"); if (!az || !list) return;
       var letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split(""), dragging = false, lastJ = "";
-      function jump(L) { var h = $("apLL_" + L); if (h) list.scrollTop = h.offsetTop; }
+      function jump(L) { var h = $("apLL_" + L); if (h) { h.style.position = "static"; var top = h.offsetTop; h.style.position = ""; list.scrollTop = top; } }
       function go(y) {
         if (!az.children.length) return;
         var r = az.getBoundingClientRect(), i = Math.floor((y - r.top) / (r.height / letters.length));
@@ -24292,8 +24207,9 @@ function ihLineScore(result) { var x = String(result || "").toUpperCase(), m = w
           try {
             const tx = db.transaction(["batches"], "readwrite"), store = tx.objectStore("batches");
             part.forEach((id) => store.delete(id));
-            tx.oncomplete = next; tx.onerror = tx.onabort = function () { resolve(false); };
-          } catch (_e) { resolve(false); }
+            /* a deletion the storage refused is remembered for the next save */
+            tx.oncomplete = next; tx.onerror = tx.onabort = function () { list.forEach((id) => ihALGone.add(id)); resolve(false); };
+          } catch (_e) { list.forEach((id) => ihALGone.add(id)); resolve(false); }
         };
         next();
       });
@@ -24906,8 +24822,9 @@ function ihLineScore(result) { var x = String(result || "").toUpperCase(), m = w
     if (!hasLine || edge == null || !side) return "INPUT_OR_SIDE_MISSING";
     if (/margin\s*check/i.test(reason) || !!(p && p.marginConsistencyBlocked)) return "MARGIN_BLOCK";
     if (pick && pick !== "NO PLAY" && pick !== "NAN" && pick !== "—") return "PLAY";
+    if (/^probability unavailable/.test(reason)) return "SAFETY_OR_DATA_BLOCK";
     if (/grade|confidence/.test(reason)) return "GRADE_BLOCK";
-    if (/form|h2h|head.?to.?head/.test(reason)) return "FORM_H2H_BLOCK";
+    if (/\bform\b|form_fail|h2h|head.?to.?head/.test(reason)) return "FORM_H2H_BLOCK";
     if (hardFlag) return "SAFETY_OR_DATA_BLOCK";
     if (/edge|threshold|below required|did not clear|absolute margin|edge[_ -]?(low|below)|minimum edge/.test(reason)) return "THRESHOLD_BLOCK";
     const usedThreshold = ihALNum(p && (p.effectiveThreshold != null ? p.effectiveThreshold : p.baseThreshold));
@@ -26206,7 +26123,7 @@ function ihLineScore(result) { var x = String(result || "").toUpperCase(), m = w
       .ihal-modebar{display:flex;gap:7px;flex-wrap:wrap;margin-top:17px;position:relative;z-index:1}.ihal button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid #39485d;background:#1b2939;color:var(--ink);padding:9px 12px;font-size:11px;font-weight:850}.ihal button:hover{border-color:var(--cyan)}.ihal button.primary{background:var(--cyan);color:#07121e;border-color:var(--cyan)}.ihal button.selected{border-color:var(--green);background:rgba(75,221,154,.12);color:#8df4be}.ihal button.danger{border-color:#7a3541;color:#ffabb1;background:#351c25}.ihal button:disabled{opacity:.45;cursor:not-allowed}
       .ihal-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}.ihal-stat{padding:14px;border:1px solid var(--stroke);border-radius:13px;background:linear-gradient(150deg,var(--surface2),var(--surface));min-width:0}.ihal-stat .label{font-size:9px;letter-spacing:1px;font-weight:900;color:var(--muted);text-transform:uppercase}.ihal-stat .value{font-size:25px;font-weight:950;letter-spacing:-.8px;margin-top:7px;line-height:1.1;overflow-wrap:anywhere}.ihal-stat .sub{font-size:10px;color:var(--muted);margin-top:6px;line-height:1.35}.ihal-stat.accent .value{color:var(--cyan)}.ihal-stat.good .value{color:var(--green)}.ihal-stat.warn .value{color:var(--amber)}
       .ihal-card{background:var(--surface);border:1px solid var(--stroke);border-radius:15px;overflow:hidden}.ihal-card-head{padding:14px 16px;border-bottom:1px solid var(--stroke);background:#131d2a;display:flex;align-items:center;justify-content:space-between;gap:10px}.ihal-card-title{font-size:13px;font-weight:900}.ihal-card-sub{font-size:10px;line-height:1.45;color:var(--muted);margin-top:4px}.ihal-card-body{padding:13px 15px}.ihal-section-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.ihal-notice{border-radius:11px;padding:12px 13px;background:#152635;border:1px solid #2d5366;font-size:11px;line-height:1.55;color:#cfe8f3}.ihal-warning{background:#2b2519;border-color:#66502d;color:#ffe1aa}.ihal-error{background:#2d1b25;border-color:#68313f;color:#ffd5d9}.ihal-keyline{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #243143;font-size:11px}.ihal-keyline:last-child{border-bottom:0}.ihal-keyline b{color:#fff;text-align:right}.ihal-small{color:var(--muted);font-size:10px;line-height:1.45}.ihal-tablewrap{overflow:auto;max-width:100%}.ihal table{border-collapse:separate;border-spacing:0;width:100%;font-size:10px;min-width:760px}.ihal th{position:sticky;top:0;text-align:left;color:#b8c8da;background:#192536;padding:9px;border-bottom:1px solid #34445a;text-transform:uppercase;letter-spacing:.5px;font-size:9px;z-index:1}.ihal td{padding:9px;border-bottom:1px solid #222f40;vertical-align:top;line-height:1.4;color:#d9e3ef}.ihal td small{display:block;color:var(--muted);font-size:9px;margin-top:4px;overflow-wrap:anywhere;max-width:300px}.ihal tr:last-child td{border-bottom:0}.ihal i{font-style:normal;color:var(--muted);font-weight:500}.ihal .ihal-empty{padding:20px;text-align:center;color:var(--muted)}.ihal code{background:#0a111b;padding:3px 5px;border-radius:5px;color:#99eaff;font-size:9px;overflow-wrap:anywhere}.ihal .muted{color:var(--muted)}
-      .ihal-result{display:inline-flex;padding:4px 6px;border-radius:6px;font-size:9px;font-weight:900;white-space:nowrap}.ihal-result.win{background:#123e30;color:#7ef0b8}.ihal-result.loss{background:#411e29;color:#ff9ba6}.ihal-result.push{background:#273449;color:#b5c6da}.ihal-result.pending{background:#3a3020;color:#ffd38f}.ihal-result.observed{background:#202e47;color:#b1c8ff}.ihal-change{padding:11px 12px;border:1px solid #2a384b;background:#131d2a;border-radius:11px;margin-bottom:8px}.ihal-change:last-child{margin-bottom:0}.ihal-change>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ihal-change b{font-size:12px}.ihal-change-type{font-size:8px;font-weight:950;letter-spacing:.8px;color:#96e8ff}.ihal-change p{font-size:11px;font-weight:800;margin:7px 0;color:#f0f6ff;overflow-wrap:anywhere}.ihal-change p span{color:var(--green);padding:0 3px}.ihal-change small{display:block;color:var(--muted);font-size:9px;line-height:1.45;margin-top:4px;overflow-wrap:anywhere}.ihal-textarea{width:100%;min-height:160px;resize:vertical;background:#080e16;border:1px solid #34445a;border-radius:10px;padding:12px;color:#b7f0ff;font:10px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}.ihal-footer{font-size:10px;color:var(--muted);line-height:1.6;padding:0 2px}.ihal .dot{display:inline-block;width:6px;height:6px;border-radius:100%;background:var(--green);margin-right:5px}.ihal-stat .value.smallvalue{font-size:20px}
+      .ihal-result{display:inline-flex;padding:4px 6px;border-radius:6px;font-size:9px;font-weight:900;white-space:nowrap}.ihal-result.win{background:#123e30;color:#7ef0b8}.ihal-result.loss{background:#411e29;color:#ff9ba6}.ihal-result.push{background:#273449;color:#b5c6da}.ihal-result.pending{background:#3a3020;color:#ffd38f}.ihal-result.observed{background:#202e47;color:#b1c8ff}.ihal-change{padding:11px 12px;border:1px solid #2a384b;background:#131d2a;border-radius:11px;margin-bottom:8px}.ihal-change:last-child{margin-bottom:0}.ihal-change>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ihal-change b{font-size:12px}.ihal-change-type{font-size:8px;font-weight:950;letter-spacing:.8px;color:#96e8ff}.ihal-change p{font-size:11px;font-weight:800;margin:7px 0;color:#f0f6ff;overflow-wrap:anywhere}.ihal-change p span{color:var(--green);padding:0 3px}.ihal-change small{display:block;color:var(--muted);font-size:9px;line-height:1.45;margin-top:4px;overflow-wrap:anywhere}.ihal-textarea{width:100%;min-height:160px;resize:vertical;background:#080e16;border:1px solid #34445a;border-radius:10px;padding:12px;color:#b7f0ff;font:10px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}.ihal-footer{font-size:10px;color:var(--muted);line-height:1.6;padding:0 2px}.ihal-stat .value.smallvalue{font-size:20px}
       @media(max-width:760px){.ihal-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ihal-section-grid{grid-template-columns:1fr}.ihal-hero{padding:16px}.ihal-hero-top{display:block}.ihal-hero-top .ihal-pill{margin-top:8px}.ihal-stat .value{font-size:22px}.ihal-modebar button{flex:1 1 auto}.ihal-card-head{align-items:flex-start}.ihal-card-head button{font-size:10px;padding:8px}.ihal table{min-width:700px}}
       .ihal *{border-radius:0!important}.ihal-hero:after{display:none!important}
     
@@ -26501,8 +26418,10 @@ function ihLineScore(result) { var x = String(result || "").toUpperCase(), m = w
     if (b.eventDateMs == null || b.capturedAtMs == null) return "no kickoff time";
     if (b.capturedAtMs >= b.eventDateMs) return "captured after kickoff";
     if (!b.eventDateVerified || !b.eventIdVerified || b.eventIdentityVerified === false || b.homeAwayReversedWarning) return "identity/date unverified";
-    if (!IH_AL_MARKETS.has(String(m.marketKey).toLowerCase())) return "market not learnable";
-    return "no home/away role";
+    if (typeof ihALBatchCompetitionId === "function" && !ihALBatchCompetitionId(b)) return "no competition number";
+    if (!m.marketKey || !IH_AL_MARKETS.has(String(m.marketKey).toLowerCase())) return "market not learnable";
+    if (b.roleA !== "home" && b.roleA !== "away") return "no home/away role";
+    return "other reason";
   }
    
   function ihoFunnel() {
@@ -26885,8 +26804,11 @@ function ihLineScore(result) { var x = String(result || "").toUpperCase(), m = w
    
   let kvDb = null, kvReady = null;
   function kvOpen() { if (kvReady) return kvReady; kvReady = Promise.resolve(window.__ihNamespaceMigration).then(() => new Promise((res) => { try { if (typeof indexedDB === "undefined") return res(null); const rq = indexedDB.open(KV_DB, 1); rq.onupgradeneeded = () => { try { rq.result.createObjectStore(KV_STORE); } catch (_e) {} }; rq.onsuccess = () => { kvDb = rq.result; kvDb.onclose = () => { kvDb = null; kvReady = null; }; res(kvDb); }; rq.onerror = () => res(null); rq.onblocked = () => res(null); } catch (_e) { res(null); } })); return kvReady; }
-  async function kvSet(key, val) { const db = await kvOpen(); if (!db) { try { localStorage.setItem("IH_LEARNER_KV_" + key, JSON.stringify(val)); } catch (_e) {} return; } return new Promise((res) => { try { const tx = db.transaction([KV_STORE], "readwrite"); tx.objectStore(KV_STORE).put(val, key); tx.oncomplete = () => res(true); tx.onerror = () => res(false); } catch (_e) { res(false); } }); }
-  async function kvGet(key) { const db = await kvOpen(); if (!db) { try { return JSON.parse(localStorage.getItem("IH_LEARNER_KV_" + key) || "null"); } catch (_e) { return null; } } return new Promise((res) => { try { const rq = db.transaction([KV_STORE], "readonly").objectStore(KV_STORE).get(key); rq.onsuccess = () => res(rq.result == null ? null : rq.result); rq.onerror = () => res(null); } catch (_e) { res(null); } }); }
+  function kvWrite(db, key, val) { return new Promise((res) => { try { const tx = db.transaction([KV_STORE], "readwrite"); tx.objectStore(KV_STORE).put(val, key); tx.oncomplete = () => res(true); tx.onerror = tx.onabort = () => res(false); } catch (_e) { res(false); } }); }
+  /* a value the big storage refused is the newest one: it is kept under its own name and read first */
+  /* LOCKED NOTE #156: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  async function kvSet(key, val) { const db = await kvOpen(); if (db && await kvWrite(db, key, val)) { try { localStorage.removeItem("IH_LEARNER_KV2_" + key); } catch (_e) {} return true; } try { localStorage.setItem((db ? "IH_LEARNER_KV2_" : "IH_LEARNER_KV_") + key, JSON.stringify(val)); return true; } catch (_e) { return false; } }
+  async function kvGet(key) { const db = await kvOpen(); try { const late = JSON.parse(localStorage.getItem("IH_LEARNER_KV2_" + key) || "null"); if (late != null) { if (db && await kvWrite(db, key, late)) localStorage.removeItem("IH_LEARNER_KV2_" + key); return late; } } catch (_e) {} if (!db) { try { return JSON.parse(localStorage.getItem("IH_LEARNER_KV_" + key) || "null"); } catch (_e) { return null; } } return new Promise((res) => { try { const rq = db.transaction([KV_STORE], "readonly").objectStore(KV_STORE).get(key); rq.onsuccess = () => res(rq.result == null ? null : rq.result); rq.onerror = () => res(null); } catch (_e) { res(null); } }); }
 
   
 
@@ -27248,7 +27170,7 @@ function ihLineScore(result) { var x = String(result || "").toUpperCase(), m = w
       out.findings.push({
         sev: "INFO",
         id: "loss-forensics",
-        title: "Loss forensics over " + plays + " settled rows (played + blocked counterfactuals): " + losses + " losses; top pattern is " + topCat + " (" + pct + "% of losses)",
+        title: "Loss forensics over " + plays + " settled rows (played + blocked counterfactuals): " + losses + " losses; " + (cats[topCat] ? "top pattern is " + topCat + " (" + pct + "% of losses)" : "none of the known patterns explains them"),
         detail: "marginal (edge <= half a goal at pick): " + cats.marginal + " · near-miss (within 1 goal of the line): " + cats.nearMiss + " · blowout (missed projection by 5+ goals): " + cats.blowout + " · trap model wanted a veto: " + cats.trapVetoed + ". Descriptive only — nothing is auto-changed.",
         fix: ""
       });
@@ -27285,13 +27207,15 @@ function ihLineScore(result) { var x = String(result || "").toUpperCase(), m = w
       if (!a || !c) return;
       const mk = String(r.mk || "").toLowerCase();
       const side = String(m.side || "?").toUpperCase();
-      const key = [a, c].map(t => t.toLowerCase()).sort().join("::") + "|" + mk + "|" + side;
+      const own = /team_a$/.test(mk) || /^(TEAM[ _]A|HOME)/.test(side) ? a : /team_b$/.test(mk) || /^(TEAM[ _]B|AWAY)/.test(side) ? c : "", way = /^(OVER|UNDER)/.test(side) ? side : own ? "" : side;
+      /* LOCKED NOTE #145: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+      const key = [a, c].map(t => t.toLowerCase()).sort().join("::") + "|" + mk.replace(/_[ab]$/, "") + "|" + way + "|" + own.toLowerCase();
       const lg = String(r.league || "?").toLowerCase();
       const b = buckets[key] = buckets[key] || {
         key: key,
         league: lg,
-        market: mk,
-        side: side,
+        market: mk.replace(/_[ab]$/, ""),
+        side: [own, way].filter(Boolean).join(" "),
         n: 0,
         wins: 0,
         errSum: 0,
@@ -27582,9 +27506,8 @@ function ihLineScore(result) { var x = String(result || "").toUpperCase(), m = w
     const seenGames = new Set();
     Object.keys(store.games || {}).forEach((id) => {
       const g = store.games[id]; if (!g || !g.t || g.fr) return;
-      const h = teamId(g.h), a = teamId(g.a), hn = teamNames[h] || rawTeamNames[g.h] || "", an = teamNames[a] || rawTeamNames[g.a] || "";
+      const h = teamId(g.h), a = teamId(g.a);
       const t = Number(g.t) * 1000, ut = factLeague(g.utn || g.league || g.ut || "?");
-      const rawHomeId = String(g.h == null ? "" : g.h), rawAwayId = String(g.a == null ? "" : g.a);
       const teamScores = {};
       if (g.teamScores && typeof g.teamScores === "object") Object.keys(g.teamScores).forEach((rawTeamId) => { teamScores[teamId(rawTeamId)] = g.teamScores[rawTeamId]; });
       const rec = { id, t, ut, competitionId: g.competitionId == null ? null : String(g.competitionId), competitionName: g.competitionName || null, seasonId: g.seasonId == null ? null : String(g.seasonId), source: g.src || "existing-store", h, a, ot: !!g.ot, homeKnown: g.homeKnown !== false, teamScores, c: comp(g) };
@@ -27706,7 +27629,6 @@ function ihLineScore(result) { var x = String(result || "").toUpperCase(), m = w
     else { m = expA + expB + pairShift; sd = Math.max(3, lb0.sdTot * 0.93); }
     return { mean: m, sd, nA: A.n, nB: B.n, nPair, ev: Math.min(A.neff, B.neff), ut, mu: lb0.mu, idA, idB };
   }
-  const pOverFrom = (mem, line) => 1 - normCdf((Number(line) - mem.mean) / mem.sd);
 
    
   function playRows() {
@@ -27738,17 +27660,18 @@ function ihLineScore(result) { var x = String(result || "").toUpperCase(), m = w
   }
 
    
-  const KS = [4, 8, 16], HALVES = [5, 10, 20], WMS = [0, 0.2, 0.35, 0.5], EVKS = [4, 10], TRAPS = [0, 0.88, 0.94, 0.98], COLDS = [0, 3, 4];
+  const KS = [4, 8, 16], HALVES = [5, 10, 20], WMS = [0, 0.2, 0.35, 0.5], EVKS = [4, 10], TRAPS = [0, 0.88, 0.94, 0.98];
   function thetaGrid() {
     const out = [];
     WMS.forEach((wm) => { const cis = wm === 0 ? [4] : KS.flatMap((_, ki) => HALVES.map((__, hi) => ki * 3 + hi)); const evks = wm === 0 ? [EVKS[0]] : EVKS; cis.forEach((ci) => evks.forEach((evK) => TRAPS.forEach((trapP) => out.push({ ci, wm, evK, trapP, coldN: 0 })))); });
     return out;
   }
   function evalTheta(rows, info, mem, th, from, to, collect) {
-    let plays = 0, wins = 0, losses = 0, units = 0, baseUnits = 0, basePlays = 0, baseWins = 0, diffN = 0; const diffs = collect ? [] : null;
+    let plays = 0, wins = 0, losses = 0, units = 0, baseUnits = 0, basePlays = 0, baseWins = 0, baseLosses = 0, diffN = 0; const diffs = collect ? [] : null;
     const M = th.wm > 0 ? mem[th.ci] : null;
     for (let i = from; i < to; i++) {
-      const r = rows[i]; const bu = r.played ? scoreFor(r.baseRes) : 0; if (r.played) { basePlays++; if (r.baseRes === "WIN") baseWins++; }
+      /* LOCKED NOTE #157: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+      const r = rows[i]; const bu = r.played ? scoreFor(r.baseRes) : 0; if (r.played) { basePlays++; if (r.baseRes === "WIN") baseWins++; else if (r.baseRes === "LOSS") baseLosses++; }
       let proj = r.p0; if (M && M.ev[i] === M.ev[i]) { const w = th.wm * M.ev[i] / (M.ev[i] + th.evK); proj = r.p0 + w * (M.mean[i] - r.p0); }
       const edge = proj - r.line, side = edge >= 0 ? "OVER" : "UNDER"; let play = Math.abs(edge) >= r.thr;
       const inf = info[i];
@@ -27757,7 +27680,7 @@ function ihLineScore(result) { var x = String(result || "").toUpperCase(), m = w
       let u = 0; if (play) { const res = gradeSide(side, r.line, r.actual); u = scoreFor(res); plays++; if (res === "WIN") wins++; else if (res === "LOSS") losses++; }
       units += u; baseUnits += bu; if (Math.abs(u - bu) > 1e-9) diffN++; if (collect) diffs.push(u - bu);
     }
-    return { plays, wins, losses, units, baseUnits, basePlays, baseWins, diff: units - baseUnits, diffN, diffs };
+    return { plays, wins, losses, units, baseUnits, basePlays, baseWins, baseLosses, diff: units - baseUnits, diffN, diffs };
   }
   async function budgetYield(state) { if (performance.now() - state.t0 > 16) { await sleep0(); state.t0 = performance.now(); } }
   async function runLab(rows, report) {
@@ -27787,7 +27710,8 @@ function ihLineScore(result) { var x = String(result || "").toUpperCase(), m = w
       }
       i0 = 0; await kvSet("memtab", { sig, ci: ci + 1, i: 0, mem });
     }
-    const covered = (() => { let c = 0; for (let i = 0; i < N; i++) if (mem[4].ev[i] === mem[4].ev[i]) c++; return c; })();
+    /* LOCKED NOTE #159: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    const covered = (() => { let c = 0; for (let i = 0; i < N; i++) if (Number.isFinite(mem[4].ev[i])) c++; return c; })();
     S.job.phase = "lab";
     const grid = thetaGrid(), cut = Math.floor(N * 0.6);
     const base = { ci: 4, wm: 0, evK: 4, trapP: 0, coldN: 0 };
@@ -27815,7 +27739,7 @@ function ihLineScore(result) { var x = String(result || "").toUpperCase(), m = w
     }
     return res;
   }
-  const slim = (e) => ({ plays: e.plays, wins: e.wins, losses: e.losses, units: +e.units.toFixed(2), baseUnits: +e.baseUnits.toFixed(2), basePlays: e.basePlays, baseWins: e.baseWins, diff: +e.diff.toFixed(2), diffN: e.diffN });
+  const slim = (e) => ({ plays: e.plays, wins: e.wins, losses: e.losses, units: +e.units.toFixed(2), baseUnits: +e.baseUnits.toFixed(2), basePlays: e.basePlays, baseWins: e.baseWins, baseLosses: e.baseLosses, diff: +e.diff.toFixed(2), diffN: e.diffN });
   function applyLabResult(res) {
     S.lab.last = res; S.lab.lastRunAt = nowMs(); S.lab.history.unshift({ at: res.at, status: res.status, rows: res.rows }); S.lab.history = S.lab.history.slice(0, 20);
     const prevStatus = S.cfg.status;
@@ -27836,7 +27760,8 @@ function ihLineScore(result) { var x = String(result || "").toUpperCase(), m = w
     add("winner", "FT", "FTH2H"); add("handicap", "FT", "FTH2H");
     return out;
   })();
-  const parseSeries = (str) => String(str || "").split(/[\s,;]+/).map(Number).filter((v) => Number.isFinite(v) && v >= 0).slice(0, 10);
+  /* LOCKED NOTE #154: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  const parseSeries = (str) => String(str || "").split(/[\s,;]+/).filter(Boolean).map(Number).filter((v) => Number.isFinite(v) && v >= 0).slice(0, 10);
   function captureSeries() { const o = {}; Object.keys(SID).forEach((mk) => { const s = {}; Object.keys(SID[mk]).forEach((k) => { const id = SID[mk][k]; const el = id ? document.getElementById(id) : null; s[k] = parseSeries(el ? el.value : ""); }); o[mk] = s; }); return o; }
   const brainLines = () => { try { return window.engineBrain.rows(); } catch (_e) { return []; } };
   const pastRows = () => { try { return window.ihRatings.rows(); } catch (_e) { return []; } };
@@ -27895,7 +27820,7 @@ function ihLineScore(result) { var x = String(result || "").toUpperCase(), m = w
   
 
 
-  const SETTLE_GRACE_MS = 4.5 * MS_H, PURGE_AFTER_MS = 72 * MS_H, ORPHAN_PURGE_MS = 36 * MS_H;
+  const SETTLE_GRACE_MS = 4.5 * MS_H, PURGE_AFTER_MS = 72 * MS_H;
   const sleepMs = (ms) => new Promise((r) => setTimeout(r, ms));
   function pendingLedgerEvents() {
     const st = AL(), lim = nowMs() - SETTLE_GRACE_MS, by = new Map(); if (!st || !Array.isArray(st.batches)) return [];
@@ -28240,8 +28165,9 @@ function ihLineScore(result) { var x = String(result || "").toUpperCase(), m = w
      
     const cal = calibRows(all).map((x) => ({ p: x.p, w: x.w }));
     if (cal.length >= 60) { const ece = eceOf(cal), gap = mean(cal.map((x) => x.p)) - mean(cal.map((x) => x.w)); S.calibFit = refitCalibration(calibRows(all)); const cf = S.calibFit; S.calib = { n: cal.length, ece: +ece.toFixed(3), gap: +gap.toFixed(3) };
-      if (ece > 0.07) { if (cf.active && S.level >= 2) { const holdOk = cf.holdN >= 20 ? cf.holdCalEce <= 0.07 : cf.calEce <= 0.07; add(holdOk ? "INFO" : "MED", "calibration", holdOk ? "Win probabilities auto-corrected (raw error " + (ece * 100).toFixed(1) + " percentage points → " + ((cf.holdN >= 20 ? cf.holdCalEce : cf.calEce) * 100).toFixed(1) + " percentage points)" : "Win probabilities still " + ((cf.holdN >= 20 ? cf.holdCalEce : cf.calEce) * 100).toFixed(1) + " percentage points off after auto-correction", "Live probabilities are shrunk (a=" + cf.a + ", b=" + cf.b + ") from " + cal.length + " settled plays; grades use the corrected value. " + cf.note, holdOk ? "" : "Keep logging results; the shrink refits automatically every run."); }
-        else add(gap > 0 ? "HIGH" : "MED", "calibration", "Stated win probabilities are off by " + (ece * 100).toFixed(1) + " percentage points on average" + (gap > 0.03 ? " (over-confident)" : ""), "Across " + cal.length + " settled plays. " + (cf.note || ""), S.level < 2 ? "Raise the autopilot level to 2+ so the shrink can be applied." : "Let the calibration refit run; consider tightening grade cut-offs."); } }
+      /* LOCKED NOTE #160: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+      if (ece > 0.07) { if (cf.active && S.level >= 2) { const holdOk = cf.holdN >= 20 ? cf.holdCalEce <= 0.07 : cf.calEce <= 0.07; add(holdOk ? "INFO" : "MED", "calibration", holdOk ? "Win probabilities would be corrected (raw error " + (ece * 100).toFixed(1) + " percentage points → " + ((cf.holdN >= 20 ? cf.holdCalEce : cf.calEce) * 100).toFixed(1) + " percentage points)" : "Win probabilities still " + ((cf.holdN >= 20 ? cf.holdCalEce : cf.calEce) * 100).toFixed(1) + " percentage points off after the correction", "Research only: win chances would be shrunk (a=" + cf.a + ", b=" + cf.b + ") from " + cal.length + " settled plays; live picks and grades do not use it. " + cf.note, holdOk ? "" : "Keep logging results; the shrink refits automatically every run."); }
+        else add(gap > 0 ? "HIGH" : "MED", "calibration", "Stated win probabilities are off by " + (ece * 100).toFixed(1) + " percentage points on average" + (gap > 0.03 ? " (over-confident)" : ""), "Across " + cal.length + " settled plays. " + (cf.note || ""), S.level < 2 ? "Raise the autopilot level to 2+ so the shrink can be tried." : "Let the calibration refit run; consider tightening grade cut-offs."); } }
      
     const cps = changepoints(rows); S.changepoints = cps; Object.keys(cps).forEach((mk) => add("MED", "shift-" + mk, mk.toUpperCase() + " projections changed behaviour around " + new Date(cps[mk].at).toLocaleDateString() + " (bias moved " + cps[mk].shift + " goals)", "Statistically significant (t=" + cps[mk].t + ") — usually an engine change or a data-source change.", "Compare the engine before/after that date; older rows are down-weighted by the lab automatically."));
      
@@ -28457,6 +28383,9 @@ return L.join("\n");
   const sectionOpen = Object.create(null);  
   const pc = (v) => (v == null ? "–" : (v * 100).toFixed(1) + "%");
   const INFO = {
+    decisionInventory: { title: "Decision categories", body: "<p>How many saved markets were played and how many each rule stopped. A stopped pick is checked against the real result too.</p>" },
+    edgeLab: { title: "Edge Lab", body: "<p>Studies of the finished picks: how losses happened, pairs of teams, sizes of lines, rest days. They describe the past and change no pick.</p>" },
+    engineHealthLearner: { title: "Engine health", body: "<p>The present state of the engine: feeds, saving and errors.</p>" },
     liveNow: { title: "What is live now", body: "<p>What the engine plays with at this moment: its rule, its formula, and every value it has learned and put to work by itself. Nothing waits for you.</p><ul><li><b>Projection corrections</b> move the engine's own number of a market.</li><li><b>Learned play minimums</b> make a league and market stricter or easier.</li><li><b>On hold</b>: a league or market that was losing; it comes back by itself.</li></ul>" },
     settleCoverage: { title: "Settlement coverage", body: "<p>Games whose saved predictions still wait for a final result. The server collects results around the clock and this page grades the predictions with them. A record without any result is kept as it is; a result is never made up.</p>" },
     overview: {
@@ -28554,7 +28483,8 @@ return L.join("\n");
   function rejectedLab() {
     const all = allRowsRaw(); const sig = all.length + "|" + (S.lab.lastRunAt || 0);
     if (_rejCache.sig === sig && _rejCache.out) return _rejCache.out;
-    const CLS = ["THRESHOLD_BLOCK", "MARGIN_BLOCK", "FORM_H2H_BLOCK", "GRADE_BLOCK", "OTHER_NO_PLAY", "SAFETY_OR_DATA_BLOCK"];
+    /* LOCKED NOTE #158: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    const CLS = ["THRESHOLD_BLOCK", "AUTO_PAUSE", "MARGIN_BLOCK", "FORM_H2H_BLOCK", "GRADE_BLOCK", "OTHER_NO_PLAY", "SAFETY_OR_DATA_BLOCK"];
     const MIN = 120, seen = {};
     all.forEach(({ m }) => { const k = String(m && m.gateClass || "UNCLASSIFIED"); seen[k] = (seen[k] || 0) + 1; });
     const valid = all.filter(({ b, m }) =>
@@ -28672,7 +28602,7 @@ return L.join("\n");
     } catch (_liveErr) { h += '<div class="muted">Live status unavailable: ' + esc(_liveErr && _liveErr.message || _liveErr) + "</div>"; }
     h += '<details class="sec" data-section="historicalRecovery" open><summary class="sec-summary"><span class="sec-title">Historical recovery &amp; backfill</span><span class="sec-chevron" aria-hidden="true">▾</span></summary><div class="sec-body">' + row("Recovery status", esc(rec.status || (lab && lab.factDiagnostics && lab.factDiagnostics.recoveryStatus) || "NOT STARTED")) + row("Ledger runs discovered", Number(rec.sourceRecords || (lab && lab.factDiagnostics && lab.factDiagnostics.ledgerBatches) || 0)) + row("Current records processed", Number(rec.processed || (lab && lab.factDiagnostics && lab.factDiagnostics.recoveryProcessed) || 0)) + row("Pending records", Number(rec.pending || (lab && lab.factDiagnostics && lab.factDiagnostics.recoveryPending) || 0)) + '<div class="bar"><i style="width:' + rPct + '%"></i></div>' + '<div class="muted">Recovery progress: ' + rPct + '% · Verified events: ' + Number(rec.verifiedEvents || (lab && lab.factDiagnostics && lab.factDiagnostics.ledgerEvents) || 0) + ' · Recovered team games: ' + Number(rec.recoveredGames || (lab && lab.factDiagnostics && lab.factDiagnostics.ledgerGamesAdded) || 0) + ' · Margin-blocked records: ' + Number(rec.marginBlockedRecords || (lab && lab.factDiagnostics && lab.factDiagnostics.marginBlockedRecords) || 0) + ' · Excluded: ' + Number(rec.excluded || (lab && lab.factDiagnostics && lab.factDiagnostics.excluded) || 0) + '</div>' + (rec.exclusionReasons && Object.keys(rec.exclusionReasons).length ? '<div class="muted" style="margin-top:5px">Exclusions: ' + esc(Object.entries(rec.exclusionReasons).map(([k,v])=>k+' '+v).join(' · ')) + '</div>' : '') + (rec.lastError ? '<div class="muted" style="color:var(--red)">Recovery error: ' + esc(rec.lastError) + '</div>' : '') + '<div class="muted">Memory now holds ' + Number(lab && lab.factGames || 0) + ' distinct games across ' + Number(lab && lab.factTeams || 0) + ' teams. Recovery excludes unverified event IDs, post-kickoff captures and conflicting score identities.</div></div></details>';
     const decisionCounts = {}; try { allRowsRaw().forEach(({m})=>{const k=String(m && m.gateClass || "UNCLASSIFIED");decisionCounts[k]=(decisionCounts[k]||0)+1;}); } catch (_eDecision) {}
-    const decisionLabels = ["PLAY","THRESHOLD_BLOCK","MARGIN_BLOCK","FORM_H2H_BLOCK","GRADE_BLOCK","SAFETY_OR_DATA_BLOCK","OTHER_NO_PLAY","INPUT_OR_SIDE_MISSING"];
+    const decisionLabels = ["PLAY","THRESHOLD_BLOCK","AUTO_PAUSE","MARGIN_BLOCK","FORM_H2H_BLOCK","GRADE_BLOCK","SAFETY_OR_DATA_BLOCK","OTHER_NO_PLAY","INPUT_OR_SIDE_MISSING"];
     const decisionBody = decisionLabels.map((k)=>row(k.replace(/_/g," "),Number(decisionCounts[k]||0))).join("") + row("Regular OMEGA lab rows (PLAY + threshold blocks)",Number(lab && lab.rows || 0)) + row("Other gate counterfactuals", "Not yet independently backtested");
     h += sec("decisionInventory", "Decision categories &amp; counterfactual coverage", decisionBody, "No learner-ledger decisions found.");
     if (lab && lab.factDiagnostics) { const fd = lab.factDiagnostics; h += '<div class="muted" style="margin:-4px 0 4px;padding:8px 10px;border:1px solid #2a3749;background:#101824">Memory sources: ' + esc(JSON.stringify(lab.factSources || {})) + ' · ledger batches discovered ' + Number(fd.ledgerBatches || 0) + ' · eligible event identities ' + Number(fd.ledgerEvents || 0) + ' · recovered team games ' + Number(fd.ledgerGamesAdded || 0) + ' · exclusions ' + Number(fd.excluded || 0) + ' · backfill persistence ' + esc(fd.backfillPersistence || 'not run') + '</div>'; }
@@ -28682,7 +28612,7 @@ return L.join("\n");
     try { if (window.ihDurable) h += '<details class="sec" data-section="dataSafety" open><summary class="sec-summary"><span class="sec-title">Data safety (durable copy &amp; backup)</span><span class="sec-chevron" aria-hidden="true">▾</span></summary><div class="sec-body">' + window.ihDurable.panelHtml(esc) + '</div></details>'; } catch (_dp) {}
     let polBody = "";
     if (lab) {
-      const bh = lab.best ? lab.best.hold : lab.baseline.hold, plain = sm({ plays: bh.basePlays, wins: bh.baseWins, losses: bh.basePlays - bh.baseWins, units: bh.baseUnits });
+      const bh = lab.best ? lab.best.hold : lab.baseline.hold, plain = sm({ plays: bh.basePlays, wins: bh.baseWins, losses: bh.baseLosses == null ? bh.basePlays - bh.baseWins : bh.baseLosses, units: bh.baseUnits });
       polBody = row("Verdict", esc(cfg.note || ""));
       if (lab.best) polBody += row("Settings it chose", "memory weight " + lab.best.th.wm + " · trap " + lab.best.th.trapP + " · cold-streak " + lab.best.th.coldN + " · half-life " + lab.best.half) + row("Plain engine, unseen games", plain) + row("With OMEGA, unseen games", sm(lab.best.hold)) + row("Blend only / veto only", sm(lab.best.ablation.blendOnly) + " / " + sm(lab.best.ablation.vetoOnly));
       else polBody += row("Plain engine, unseen games", plain);
@@ -28693,16 +28623,16 @@ return L.join("\n");
       let _edgeCache = window.__ihEdgeLabLearnerCache;
       if (!_edgeCache || _nowEdge - _edgeCache.at > 30000) {
         const edgeRows = labRows();
-        let edgeRelaxed = 0, edgePlays = 0, edgeWins = 0;
+        let edgeRelaxed = 0, edgePlays = 0, edgeWins = 0, edgeLosses = 0;
         edgeRows.forEach(r => {
           if (r.relaxed) edgeRelaxed++;
           if (r.played) {
             edgePlays++;
-            if (String(r.baseRes) === "WIN") edgeWins++;
+            if (String(r.baseRes) === "WIN") edgeWins++; else if (String(r.baseRes) === "LOSS") edgeLosses++;
           }
         });
         const edgeFinding = f => '<div class="row watchdog-row"><span><strong>' + esc(f.title || "") + "</strong>" + (f.detail ? '<br><span class="muted">' + esc(f.detail) + "</span>" : "") + '</span><span><span class="tag ' + esc(String(f.sev || "INFO")) + '">' + esc(String(f.sev || "INFO")) + "</span></span></div>";
-        let edgeBody = row("Lab rows", edgeRows.length + " (" + (edgeRows.length - edgeRelaxed) + " strict · " + edgeRelaxed + " relaxed provenance)") + row("Plays graded", edgePlays + " · won " + edgeWins + " (" + (edgePlays ? Math.round(100 * edgeWins / edgePlays) : 0) + "%)");
+        let edgeBody = row("Lab rows", edgeRows.length + " (" + (edgeRows.length - edgeRelaxed) + " strict · " + edgeRelaxed + " relaxed provenance)") + row("Plays graded", edgePlays + " · won " + edgeWins + " (" + (edgeWins + edgeLosses ? Math.round(100 * edgeWins / (edgeWins + edgeLosses)) : 0) + "%)");
         [["Loss forensics (one-goal games & near misses)", typeof ihLossForensics === "function" ? ihLossForensics(edgeRows) : null], ["Matchup profiles (specific pairings)", typeof ihMatchupProfiles === "function" ? ihMatchupProfiles(edgeRows) : null], ["Edge mining (line band × venue)", typeof ihEdgeMining === "function" ? ihEdgeMining(edgeRows) : null], ["Rest & fatigue (back-to-backs)", typeof ihRestFatigue === "function" ? ihRestFatigue(edgeRows) : null], ["Start/finish tendency", typeof ihStartFinishTendency === "function" ? ihStartFinishTendency(edgeRows) : null]].forEach(pair => {
           const label = pair[0], pack = pair[1];
           if (!pack) return;
@@ -29174,7 +29104,7 @@ return L.join("\n");
   function rejectedSummary(){const d=marketRows(),o={};d.rows.forEach(({b,m})=>{if(String(m.decision||"").toUpperCase()!=="NO PLAY")return;const why=String(m.reason||m.features&&m.features.noPlayReason||"OTHER_NO_PLAY").slice(0,120);const k=String(m.gateClass||"OTHER_NO_PLAY")+" · "+why;o[k]=(o[k]||0)+1;});return Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,40);}
   function codePack(){const x=S.scopedThresholdMultipliers||{};let al={};try{al=stateAL()||{};}catch(_e){}const models=al.models||{};const multipliers=al.thresholdMultipliers||{};return "const IH_GOD_HARDCODED_SCOPED_THRESHOLDS = "+JSON.stringify(x,null,2)+";\nconst IH_AL_HARDCODED_THRESHOLD_MULTIPLIERS = "+JSON.stringify(multipliers,null,2)+";\nconst IH_AL_HARDCODED_PROJECTION_MODELS = "+JSON.stringify(models,null,2)+";\n";}
   function render(){
-    const inv=S.inventory||{},learner=inv.learner||{},omega=inv.omega||{},ex=inv.excluded||{},scopes=Object.values(S.scopes||{}).sort((a,b)=>String(a.status).localeCompare(String(b.status))||Number(b.n||0)-Number(a.n||0));
+    const inv=S.inventory||{}, ex=inv.excluded||{}, scopes=Object.values(S.scopes||{}).sort((a,b)=>String(a.status).localeCompare(String(b.status))||Number(b.n||0)-Number(a.n||0));
     const al=stateAL()||{},om=stateOmega()||{};
     const plays=Number(inv.byGate&&inv.byGate.PLAY)||0,noPlays=Object.keys(inv.byGate||{}).filter(k=>/NO PLAY|BLOCK/.test(k)).reduce((n,k)=>n+inv.byGate[k],0);
     const stat=(label,value,sub)=>'<div class="gk"><span>'+safe(label)+'</span><b>'+safe(value)+'</b><small>'+safe(sub||"")+'</small></div>';
@@ -29542,8 +29472,8 @@ html.dark-mode #apAllTbl td{
 }
  
 #apLeagueList input{width:20px;height:20px;margin:0;flex-shrink:0}
-#apLeagueAZ{width:28px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:6px 0;user-select:none;-webkit-user-select:none;touch-action:none;-webkit-touch-callout:none}
-#apLeagueAZ b{font-size:11px;line-height:1;padding:2px 4px;color:#1a5fd0;cursor:pointer;font-weight:700}
+#apLeagueAZ{width:28px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:0;user-select:none;-webkit-user-select:none;touch-action:none;-webkit-touch-callout:none}
+#apLeagueAZ b{flex:1 1 0;min-height:0;display:flex;align-items:center;font-size:min(11px,2.6vh);line-height:1;padding:0 4px;color:#1a5fd0;cursor:pointer;font-weight:700}
 #apLeagueAZ b.off{color:#c3c6cc;pointer-events:none}
 
  
@@ -29568,7 +29498,7 @@ html.dark-mode #apAllTbl td{
 #apBookBar{flex:1 1 auto;min-width:0;display:flex}
 #apBookBar .apTool{width:100%;justify-content:center;padding:12px 10px;font-size:14px}
 #apForget{margin-left:auto;flex:0 0 auto;white-space:normal;max-width:42%}
-#apBookSum{font-size:13px;font-weight:800;color:#111;padding:0 0 2px}
+#apBookSum{font-size:13px;font-weight:800;color:var(--text,#111);padding:0 0 2px}
 #apBookOut{margin-top:8px}
  
 #apBookBar{gap:6px}
@@ -29591,12 +29521,12 @@ html.dark-mode #apAllTbl td{
 .apMini{width:22px;height:22px;min-width:0;padding:0;margin:0;border-radius:6px;border:1px solid #2b2f3a;background:#2b2f3a;color:#fff;font-size:11px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
 .apMini.on{background:#2563eb;border-color:#2563eb}
 .apMini:active{opacity:.85}
-#apMultiPanel{margin-top:8px;padding:10px;border:1px solid rgba(127,127,127,.4);border-radius:10px;background:rgba(127,127,127,.08);color:#111}
+#apMultiPanel{margin-top:8px;padding:10px;border:1px solid rgba(127,127,127,.4);border-radius:10px;background:rgba(127,127,127,.08);color:var(--text,#111)}
 .apMultiHead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:13px}
-#apMultiX{margin:0;border:0;background:transparent;color:#555;font-size:16px;cursor:pointer;padding:2px 6px}
+#apMultiX{margin:0;border:0;background:transparent;color:var(--muted,#555);font-size:16px;cursor:pointer;padding:2px 6px}
 .apMultiRow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:800}
 #apMultiHint{margin-top:8px;line-height:1.4}
-.apCodeCard{color:#111}
+.apCodeCard{color:var(--text,#111)}
 #apSplitOut .apNote,#apRandWrap .apNote{margin-left:0;margin-right:0}
  
 #apAllTbl.apFull tr.apMain td{border-top:2px solid #8a8f9c}
@@ -29671,7 +29601,7 @@ html.dark-mode #apAllTbl td{
       </div>
     </div>
      
-    <div class="apSetRow"><label>Rank by</label>
+    <div class="apSetRow"><label for="apMultiN">Rank by</label>
       <div class="apSeg" id="apRankSeg">
         <button type="button" data-r="WIN">Strongest</button>
         <button type="button" data-r="TIME">Kickoff</button>
@@ -29769,7 +29699,6 @@ html.dark-mode #apAllTbl td{
 
 
 <script>
-function $(id) { return document.getElementById(id); }
 /* END LOCKED INPUT */
 
 </script>
@@ -30377,6 +30306,9 @@ function $(id) { return document.getElementById(id); }
       }
       AppState.context.data = defaultMassacreFetchContext();
       AppState.context.data.league = league;
+      /* the list of meetings did not load: that is not the same as never having met, so nothing is played (as in basketball); an answer without data is an answer */
+      /* LOCKED NOTE #134: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+      if (jobs[2].status === "rejected" && !/usable Gismo data|empty data payload/.test(String(jobs[2].reason && jobs[2].reason.message))) AppState.context.data.h2hIncomplete = { failedRequests: ["stats_team_versus"], at: Date.now() };
       g_fetchMeta = defaultFetchMeta();
       g_fetchMeta.A.ft = { source: "sportradar_gismo", venueReliable: !!statsA.venueReliable };
       g_fetchMeta.B.ft = { source: "sportradar_gismo", venueReliable: !!statsB.venueReliable };
@@ -30426,7 +30358,7 @@ function $(id) { return document.getElementById(id); }
   const MODEL_ID = "ih-poisson-v1";
   /* Design: The formula stands in shared/ih-formula.js (copied above): the backtest plays every past season with the same text. This script reads the page,
      asks the formula and shows the answer. */
-  const F = IHFormula, pmf = F.pmf, convolve = F.convolve, overUnder = F.overUnder, mean = F.mean;
+  const F = IHFormula, pmf = F.pmf, overUnder = F.overUnder;
   const CFG = {
     MIN_GAMES: F.MIN_GAMES,
     MAX_GOALS: F.MAX_GOALS,
@@ -30435,7 +30367,6 @@ function $(id) { return document.getElementById(id); }
     GRADE_WINNER: { A: 0.65, B: 0.58, C: 0.55 },
   };
   const byId = function (id) { return document.getElementById(id); };
-  const fin = function (v) { return typeof v === "number" && Number.isFinite(v); };
 
   function series(id) {
     const v = parseGames(id);
@@ -31371,7 +31302,7 @@ function $(id) { return document.getElementById(id); }
   function replayScope(rows, cfg, nowMs) {
     var st = { status: "ACTIVE", pausedAt: null, reason: "", pauses: 0, sh: [], decidedTotal: 0, note: "" };
     winReset(st);
-    var coolMs = CFG.cooldownDays * DAY, shDec = 0;
+    var coolMs = CFG.cooldownDays * DAY;
     rows.forEach(function (r) {
       if (r.result !== "PUSH") st.decidedTotal++;
       if (st.status === "PAUSED" && !cfg.noCooldown && r.settled - st.pausedAt > coolMs) { st.status = "ACTIVE"; winReset(st); st.sh = []; st.note = "probation after " + CFG.cooldownDays + " days"; }
@@ -31802,7 +31733,7 @@ function $(id) { return document.getElementById(id); }
   var EL = window.ihEdgeLab;
   if (!EL || !EL.helpers) return;
   var H = EL.helpers, P = EL._pure;
-  var num = H.num, lc = H.lc, esc = H.esc, pct = H.pct, fx = H.fx, sgn = H.sgn, cls = H.cls, table = H.table, label = H.label;
+  var num = H.num, lc = H.lc, esc = H.esc, pct = H.pct, fx = H.fx, sgn = H.sgn, table = H.table, label = H.label;
   function $(id) { return document.getElementById(id); }
   function ago(ms) { if (!ms) return "never"; var s = Math.max(0, Math.round((Date.now() - ms) / 1000)); if (s < 60) return s + "s ago"; if (s < 3600) return Math.round(s / 60) + " min ago"; if (s < 86400) return Math.round(s / 3600) + " h ago"; return Math.round(s / 86400) + " d ago"; }
   var SKEY = "IH_EL_SETTINGS_V1";
@@ -31857,7 +31788,7 @@ function $(id) { return document.getElementById(id); }
     };
   })();
   window.ihWorker = W;
-  var scopesJobDefined = false, refreshing = false, pausedSeen = null;
+  var scopesJobDefined = false, refreshing = false;
   function scopesSource() {
     var fns = [P.pct, P.label, H.wilson, P.tally, P.winReset, P.winPush, P.triggerFromState, P.recoverCheck, P.replayScope, P.computeScopes];
     return "function(rows,now,CFGv){var CFG=CFGv;var DAY=86400000;\n" + fns.map(function (f) { return f.toString(); }).join("\n") + "\nreturn Array.from(computeScopes(rows,now).entries());}";
@@ -31913,7 +31844,6 @@ function $(id) { return document.getElementById(id); }
     if (p && p.dataQuality && p.dataQuality.level) return p.dataQuality;
     return dq({ sampleTier: p && p.sampleTier, hasH2H: p && (p.hasH2H != null ? p.hasH2H : p.snapshot && p.snapshot.hasH2H) });
   }
-  function chipClass(l) { return l === "HIGH" ? "dq-high" : l === "MEDIUM" ? "dq-med" : "dq-low"; }
   window.ihDataQuality = dq;
   window.ihDqChipHtml = function (p) { try { return DataQuality.html(p); } catch (e) { return ""; } };
   function renderQuality() {
@@ -32025,21 +31955,9 @@ function $(id) { return document.getElementById(id); }
     var level = fails > 0 || sync.lastErr ? "bad" : !last ? "wait" : Date.now() - last < 10 * 60000 ? "ok" : "old";
     return { level: level, last: last, fails: fails };
   }
-  function updateSyncBar() {
-    var bar = $("ihSyncBar"); if (!bar) return;
-    var f = fingerprint(), s = syncState(), dot = s.level === "ok" ? "#1f9d4d" : s.level === "bad" ? "#d92d2d" : "#d98a00";
-    bar.innerHTML = '<span class="ih-dot" style="background:' + dot + '"></span>' + (s.level === "bad" ? "Sync problem" : s.level === "wait" ? "Syncing…" : "Synced " + ago(s.last)) + ' · <b>#' + f.code + "</b> · " + f.c.w + "W-" + f.c.l + "L-" + f.c.p + "P";
-  }
-  function ensureSyncBar() {
-    if ($("ihSyncBar")) return; var sum = $("trackerSummary"); if (!sum || !sum.parentNode) return;
-    var bar = document.createElement("div"); bar.id = "ihSyncBar"; bar.className = "ih-sync-bar"; bar.style.display = "none"; bar.title = "Tap to sync now. Both devices should show the same # code.";
-    bar.addEventListener("click", function () { syncNow(); });
-    sum.parentNode.insertBefore(bar, sum.nextSibling); updateSyncBar();
-  }
   async function syncNow() {
-    var bar = $("ihSyncBar"); if (bar) bar.textContent = "Syncing…";
     try { if (typeof refreshTrackerInBackground === "function") await refreshTrackerInBackground(true); if (typeof flushTrackerSave === "function") await flushTrackerSave(); sync.lastErr = ""; } catch (e) { sync.lastErr = String(e && e.message || e).slice(0, 100); }
-    updateSyncBar(); try { EL.refresh(); } catch (e) {}
+    try { EL.refresh(); } catch (e) {}
   }
   function csvCell(v) { var s = v == null ? "" : String(v); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
   function toCsv(head, rows) { return [head.join(",")].concat(rows.map(function (r) { return r.map(csvCell).join(","); })).join("\n"); }
@@ -32122,12 +32040,8 @@ function $(id) { return document.getElementById(id); }
   EL.sync = { fingerprint: fingerprint, now: syncNow };
   EL._pure2 = { dq: dq, fingerprint: fingerprint, toCsv: toCsv, fnv: fnv };
   function init() {
-    wrap("pushTrackerStateToServer", function (r, e) { if (e) { sync.lastErr = String(e.message || e).slice(0, 100); } else if (r && r.ok === false) { sync.lastErr = "push rejected"; } else { sync.lastPush = Date.now(); sync.lastErr = ""; } updateSyncBar(); });
-    wrap("hydrateTrackedPicks", function (r, e) { if (e) sync.lastErr = String(e.message || e).slice(0, 100); else { sync.lastPull = Date.now(); sync.lastErr = ""; } updateSyncBar(); });
-    ensureSyncBar();
-    var tm = $("trackerModal");
-    if (tm && typeof MutationObserver !== "undefined") new MutationObserver(function () { ensureSyncBar(); updateSyncBar(); }).observe(tm, { attributes: true, attributeFilter: ["class"] });
-    setInterval(function () { var m = $("trackerModal"); if (m && m.classList.contains("open")) updateSyncBar(); }, 20000);
+    wrap("pushTrackerStateToServer", function (r, e) { if (e) { sync.lastErr = String(e.message || e).slice(0, 100); } else if (r && r.ok === false) { sync.lastErr = "push rejected"; } else { sync.lastPush = Date.now(); sync.lastErr = ""; } });
+    wrap("hydrateTrackedPicks", function (r, e) { if (e) sync.lastErr = String(e.message || e).slice(0, 100); else { sync.lastPull = Date.now(); sync.lastErr = ""; } });
     setTimeout(function () { try { refreshScopes(); } catch (e) {} }, 15000);
     setInterval(function () { if (!document.hidden && (!window.ihBgOk || window.ihBgOk())) { try { EL.scopes(false); } catch (e) {} } }, 300000);
     setInterval(function () { settledWatch(); }, 30000);
@@ -32375,17 +32289,19 @@ window.ihEvPromotions = {
   var MARGIN_MARKETS = ["winner", "handicap"];
 
   var NO_PLAY_CATEGORIES = [
-    { id: "BRAIN_VETO", learnable: true, re: /brain veto|validated trap/i },
+    { id: "MEETINGS_FORM", learnable: false, re: /H2H_SUPPORT_FAIL|H2H_FAIL|FORM_FAIL/ },
+    { id: "AUTO_PAUSE", learnable: true, re: /^auto-paused/i },
+    { id: "LINE_MISSING", learnable: false, re: /no line|line missing|market line|no bookmaker|unpriced/i },
+    { id: "BRAIN_VETO", learnable: true, re: /brain veto|validated trap|omega trap/i },
     { id: "THRESHOLD", learnable: true, re: /edge|threshold|did not clear|below required|absolute margin|minimum edge/i },
     { id: "GRADE", learnable: true, re: /grade|confidence|probability below|prob floor/i },
     { id: "VOLATILITY", learnable: true, re: /volatil|uncertain|blowout|variance|spread too/i },
     { id: "INJURY", learnable: true, re: /injur|availability|lineup|questionable/i },
-    { id: "DISABLED_SCOPE", learnable: true, re: /disabled|not allowed|not eligible|retired|unsupported league|league off/i },
+    { id: "DISABLED_SCOPE", learnable: true, re: /disabled|not allowed|not.eligible|retired|unsupported league|league off/i },
     { id: "DATA_QUALITY", learnable: false, re: /missing|insufficient|incomplete|data error|implausible|sample|stale|feed|unverified/i },
     { id: "IDENTITY", learnable: false, re: /identity|mismatch|reversed|team id/i },
     { id: "SETTLEMENT", learnable: false, re: /settle|split|quarter-point|not supported|unsupported/i },
-    { id: "MARKET_INTEGRITY", learnable: false, re: /integrity|contradiction|invariant|inconsistent/i },
-    { id: "LINE_MISSING", learnable: false, re: /no line|line missing|no bookmaker/i }
+    { id: "MARKET_INTEGRITY", learnable: false, re: /integrity|contradiction|invariant|inconsistent/i }
   ];
 
   function num(v) {
@@ -32856,10 +32772,10 @@ window.ihEvPromotions = {
     var vbStrict = clusteredBootstrap(v.perEventReturns, { seed: scopeLabel + "|thr|val|strict|" + chosen, alpha: ALPHA / family });
     res.validation.scoreStrictLower = round(vbStrict.lo, 4);
     if (v.n < 20) { res.status = PROMOTION.PROMISING; res.reasons.push("too few validation plays (" + v.n + ")"); }
-    else if (!(vbStrict.lo > 0)) { res.status = res.validation.score > 0 ? PROMOTION.PROMISING : PROMOTION.REJECTED; res.reasons.push("the validation win rate is not clearly above " + MIN_WIN_RATE * 100 + "% after correcting for " + family + " thresholds tried"); }
+    else if (!(vbStrict.lo > 0)) { res.status = res.validation.score > 0 ? PROMOTION.PROMISING : PROMOTION.REJECTED; res.reasons.push("the validation win rate is not clearly above " + round(MIN_WIN_RATE * 100, 1) + "% after correcting for " + family + " thresholds tried"); }
     else if (!(f.n >= 15 && f.score > 0)) { res.status = PROMOTION.PROMISING; res.reasons.push("forward period not yet confirming"); }
     else if (nEvents < TIERS.validation) { res.status = PROMOTION.PROMISING; res.reasons.push("passed every statistical test but the scope has " + nEvents + " settled events; VALIDATED needs >= " + TIERS.validation); }
-    else { res.status = PROMOTION.VALIDATED; res.reasons.push("won more than " + MIN_WIN_RATE * 100 + "% on the unseen validation and forward games (" + round(v.hitRate * 100, 1) + "% of " + v.n + ", then " + round(f.hitRate * 100, 1) + "% of " + f.n + ")"); }
+    else { res.status = PROMOTION.VALIDATED; res.reasons.push("won more than " + round(MIN_WIN_RATE * 100, 1) + "% on the unseen validation and forward games (" + round(v.hitRate * 100, 1) + "% of " + v.n + ", then " + round(f.hitRate * 100, 1) + "% of " + f.n + ")"); }
     return res;
   }
 
@@ -34268,7 +34184,7 @@ html.v4-flow #v4TopStrip{display:block}
 })();
 </script>
 <script id="engine-raid-v1">/* === RAID BEGIN === */
-/* Design: the Military Raid (the siren in Tracked Picks), the same in all four engines: shared/raid.js, copied into the page as it is. One tap frees what is stuck, reads everything new,
+/* Design: the Military Raid (the siren in Tracked Picks), the same in all five engines: shared/raid.js, copied into the page as it is. One tap frees what is stuck, reads everything new,
    settles what is over, shows what is live, repairs the counts and saves. All that waits for the network runs at the same time, and nobody waits longer than LIMIT for it: a slow source goes
    on by itself and the table is drawn and saved once more when it is done.
    The owner's order of 23 Dec 2026: the message stands inside the header and says only RAID IN PROGRESS, then RAID COMPLETE, as it always did. What was done stands in the log (two taps).
@@ -34376,7 +34292,7 @@ html.v4-flow #v4TopStrip{display:block}
 <script id="brain-watch-v1">window.BRAIN_WATCH_CFG = { base: function () { return IH_WORKER_BASE_URL; }, path: "/ih/ratings" };
 /* === BRAIN-WATCH BEGIN === */
 /* Design: How far the brain is. The private brain (tools/brain-open.mjs) runs on the server every hour and leaves a few totals about itself; the Learning page shows them, so its owner can
-   follow its test. Nothing here touches a prediction. The same file stands in all four engines: shared/brain-watch.js, copied into the page as it is.
+   follow its test. Nothing here touches a prediction. The same file stands in all five engines: shared/brain-watch.js, copied into the page as it is.
    window.BRAIN_WATCH_CFG = { base: a function that gives the server's address, path: the engine's own route }     window.engineBrain.rows() -> [[name, text], ...] as plain text */
 (function () {
   "use strict";

@@ -81,6 +81,7 @@ jobs:
           node tests/lock.test.mjs
           node tests/owner-rules.test.mjs
           node tests/locked-notes.test.mjs
+          node tests/workflows.test.mjs
       - name: Advanced stats (special teams) worker route and model
         run: |
           node tests/adv.test.mjs
@@ -97,6 +98,9 @@ jobs:
           node tests/one-pick-page.test.mjs
           node tests/raid-page.test.mjs
           node tests/slip-size-page.test.mjs
+          node tests/twin-learner-page.test.mjs
+          node tests/twin-checks-page.test.mjs
+          node tests/meetings-gap-page.test.mjs
           node tests/windows-page.test.mjs
           node tests/book-page.test.mjs
           node tests/lock-behaviour-page.test.mjs

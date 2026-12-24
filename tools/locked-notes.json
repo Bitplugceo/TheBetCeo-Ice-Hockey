@@ -1500,5 +1500,317 @@
   "has": [
    "The worker is locked for this run"
   ]
+ },
+ {
+  "n": 133,
+  "title": "Meetings that did not load are not missing meetings",
+  "was": "When the list of past meetings could not be loaded, the engine took it for two teams that never met and let the last ten games decide alone. Basketball stopped such picks already.",
+  "now": "There is no pick until the list is there. An answer without a meeting is an answer.",
+  "file": "shared/one-rule.js",
+  "has": [
+   "met.status === \"GAP\" ? \"meetings\""
+  ]
+ },
+ {
+  "n": 134,
+  "title": "The load of the meetings tells a gap",
+  "was": "The check for an incomplete list was there, but nothing ever set its mark.",
+  "now": "A failed request for the meetings sets it.",
+  "file": "index.html",
+  "has": [
+   "AppState.context.data.h2hIncomplete = { failedRequests: [\"stats_team_versus\"]"
+  ]
+ },
+ {
+  "n": 135,
+  "title": "An alarm stays until it is solved",
+  "was": "A new match, a new run or a load took away the alarm that picks could not be saved.",
+  "now": "It goes when a save works again or Clear is tapped. Alarms about loading go as before.",
+  "file": "index.html",
+  "has": [
+   "function ownAlarm()"
+  ]
+ },
+ {
+  "n": 136,
+  "title": "The health page tells a sync problem",
+  "was": "It said nominal while the server refused the picks.",
+  "now": "A failed save on the phone or a refusal of the server comes before every other word.",
+  "file": "index.html",
+  "has": [
+   "\"sync problem\""
+  ]
+ },
+ {
+  "n": 137,
+  "title": "The letters beside the league list fit",
+  "was": "On a low screen the last letters could not be reached, and a letter could jump to the wrong place from the end of the list.",
+  "now": "The letters share the height, and the head of a group is measured where it really stands.",
+  "file": "index.html",
+  "has": [
+   "#apLeagueAZ b{flex:1 1 0;min-height:0",
+   "h.style.position = \"static\"; var top = h.offsetTop;"
+  ]
+ },
+ {
+  "n": 138,
+  "title": "The slip can be read in dark mode",
+  "was": "Texts of the slip and of the codes were black on black.",
+  "now": "They follow the theme.",
+  "file": "index.html",
+  "has": [
+   "#apBookSum{font-size:13px;font-weight:800;color:var(--text"
+  ]
+ },
+ {
+  "n": 139,
+  "title": "The copied slip shows the chance of the table",
+  "was": "The copied text showed another percentage than the table.",
+  "now": "Both show the same win chance.",
+  "file": "index.html",
+  "has": [
+   "Math.round(Number(b.win) * 100)"
+  ]
+ },
+ {
+  "n": 140,
+  "title": "A league that does not load is told",
+  "was": "A match list that failed to load looked like a day without games.",
+  "now": "The page names the league and asks to tap Predict again.",
+  "file": "index.html",
+  "has": [
+   "\" could not be loaded, tap Predict again\""
+  ]
+ },
+ {
+  "n": 141,
+  "title": "A day change waits for the run",
+  "was": "Another day chosen during a run did nothing, without a word.",
+  "now": "The page says that the run must finish first.",
+  "file": "index.html",
+  "has": [
+   "\"Wait until this run is finished, then change the day.\""
+  ]
+ },
+ {
+  "n": 142,
+  "title": "A tap on a label opens its box",
+  "was": "Labels were not tied to their boxes, so a tap did nothing and a screen reader did not name the box.",
+  "now": "Every label belongs to its box.",
+  "file": "tests/twin-checks-page.test.mjs",
+  "has": [
+   "a tap on a label opens its box"
+  ]
+ },
+ {
+  "n": 143,
+  "title": "No code that nothing uses",
+  "was": "Functions and variables that nothing calls were loaded by every phone.",
+  "now": "They are deleted.",
+  "file": "tests/twin-checks-page.test.mjs",
+  "has": [
+   "what basketball had too"
+  ]
+ },
+ {
+  "n": 144,
+  "title": "A handicap keeps its side",
+  "was": "Two functions had the same name; the second one replaced the first, so a handicap pick lost its team.",
+  "now": "Each has its own name.",
+  "file": "index.html",
+  "has": [
+   "function ihTotalSide(pick)"
+  ]
+ },
+ {
+  "n": 145,
+  "title": "Pairs of teams are studied for the right team",
+  "was": "The study of pairs mixed the picks for one team with the ones for the other.",
+  "now": "Each team has its own row.",
+  "file": "index.html",
+  "has": [
+   "+ way + \"|\" + own.toLowerCase()"
+  ]
+ },
+ {
+  "n": 146,
+  "title": "An open pick is never cut off",
+  "was": "The limit of 500 picks could drop a pick that still waited for its result.",
+  "now": "Only settled picks count against the limit.",
+  "file": "index.html",
+  "has": [
+   "function ihKeepActive(list)"
+  ]
+ },
+ {
+  "n": 147,
+  "title": "A deleted last pick stays deleted",
+  "was": "With an empty tracker the deletion was not sent, and the pick came back from the server.",
+  "now": "Deletions are sent even when no pick is left.",
+  "file": "index.html",
+  "has": [
+   "if (_empty && !ihTk3ReadDeleteQueue().length) return { ok: true };"
+  ]
+ },
+ {
+  "n": 148,
+  "title": "A partial upload is finished later",
+  "was": "When only a part of the picks went up, the rest was forgotten until the next change; one large pick could block the rest.",
+  "now": "The rest is sent again, and one pick always fits.",
+  "file": "index.html",
+  "has": [
+   "retryNeeded: runBatches.length < batches.length"
+  ]
+ },
+ {
+  "n": 149,
+  "title": "The tracker counts what it shows",
+  "was": "The button for more picks counted hidden double picks.",
+  "now": "It counts the picks of the list.",
+  "file": "index.html",
+  "has": [
+   "const _shownPicks = "
+  ]
+ },
+ {
+  "n": 150,
+  "title": "A closing line must be a number",
+  "was": "A typing error in the closing line was saved as a line.",
+  "now": "It is refused with an example.",
+  "file": "index.html",
+  "has": [
+   "The closing line must be a number, for example 5.5."
+  ]
+ },
+ {
+  "n": 151,
+  "title": "No edge is not an edge of zero",
+  "was": "A pick without a saved edge was shown with 0 goals.",
+  "now": "It shows a dash.",
+  "file": "index.html",
+  "has": [
+   "const _e = p && (p.edgeGoals != null ? p.edgeGoals : p.edge);"
+  ]
+ },
+ {
+  "n": 152,
+  "title": "The red line about the boxes goes away",
+  "was": "It stayed after the boxes were right again.",
+  "now": "It goes with the fault, and says how many fields need a look.",
+  "file": "index.html",
+  "has": [
+   "Last-10 input validation: \" + list.length"
+  ]
+ },
+ {
+  "n": 153,
+  "title": "The copy of the inputs is complete",
+  "was": "The handicap line and the meetings were missing in the copy.",
+  "now": "All boxes are in it.",
+  "file": "index.html",
+  "has": [
+   "(Market|Scored|Allowed|H2H|Home|Away)$"
+  ]
+ },
+ {
+  "n": 154,
+  "title": "A comma at the end is no game",
+  "was": "A comma at the end of a box counted as a game with 0 goals.",
+  "now": "Empty places are left out.",
+  "file": "index.html",
+  "has": [
+   "filter(Boolean).map(Number).filter((v) => Number.isFinite(v) && v >= 0).slice(0, 10)"
+  ]
+ },
+ {
+  "n": 155,
+  "title": "The learner's second copy is really counted",
+  "was": "The page said that the second copy was complete although a write had failed.",
+  "now": "A failed write stops it, and the number is read from the storage.",
+  "file": "index.html",
+  "has": [
+   "function countLedger()"
+  ]
+ },
+ {
+  "n": 156,
+  "title": "What the big storage refused is kept",
+  "was": "A value the storage of the phone refused was lost, and a deleted record came back.",
+  "now": "The value is kept aside and read first; the deletion is remembered.",
+  "file": "index.html",
+  "has": [
+   "IH_LEARNER_KV2_"
+  ]
+ },
+ {
+  "n": 157,
+  "title": "A returned pick is no lost pick",
+  "was": "Two win rates of the Learning page counted a returned stake as a loss.",
+  "now": "Won and lost picks are counted on their own.",
+  "file": "index.html",
+  "has": [
+   "baseLosses++"
+  ]
+ },
+ {
+  "n": 158,
+  "title": "The Learning page names the real reasons",
+  "was": "Picks stopped by the 60% rule or by a pause stood under the wrong reason or were missing in the tables.",
+  "now": "Meetings and form, pause and missing line have their own names.",
+  "file": "index.html",
+  "has": [
+   "\"THRESHOLD_BLOCK\", \"AUTO_PAUSE\",",
+   "id: \"MEETINGS_FORM\""
+  ]
+ },
+ {
+  "n": 159,
+  "title": "An interrupted test of the learner counts right",
+  "was": "It said that it covered all picks.",
+  "now": "Only rows with a value count.",
+  "file": "index.html",
+  "has": [
+   "if (Number.isFinite(mem[4].ev[i])) c++;"
+  ]
+ },
+ {
+  "n": 160,
+  "title": "Texts of the Learning page say what the engine does",
+  "was": "Some said that live picks were corrected although that part only researches, three information buttons had no text, and a percentage had 14 decimals.",
+  "now": "The texts are right, each button has its text, numbers are rounded.",
+  "file": "index.html",
+  "has": [
+   "Win probabilities would be corrected"
+  ]
+ },
+ {
+  "n": 161,
+  "title": "The clean-up counts what was there",
+  "was": "It always said that it removed eight things.",
+  "now": "It looks first and counts what it deletes.",
+  "file": "index.html",
+  "has": [
+   "if (q.result === undefined) return; store.delete(key); purged++;"
+  ]
+ },
+ {
+  "n": 162,
+  "title": "A pick made the other way round is left out of the list",
+  "was": "A saved pick with the teams turned could name the wrong team in Auto Parlay.",
+  "now": "It is not taken over.",
+  "file": "index.html",
+  "has": [
+   "homeAwayReversedWarning === true || h && a"
+  ]
+ },
+ {
+  "n": 163,
+  "title": "Youth leagues have their rank",
+  "was": "A youth league with a letter behind the age got the rank of a senior league.",
+  "now": "The age alone decides.",
+  "file": "index.html",
+  "has": [
+   "(^|_)u(1[5-9]|2[0-2])(?!\\d)"
+  ]
  }
 ]
