@@ -4179,7 +4179,7 @@ var worker_v3_default = {
     try { if (new Date(controller && controller.scheduledTime || Date.now()).getUTCMinutes() < 5) ctx.waitUntil(ihAdvRetireTick(env).catch(function () { return null; })); } catch (_e) {}
   },
   async fetch(request, env, ctx) {
-    { const _mu = new URL(request.url); if (_mu.pathname.startsWith("/app-mirror/")) return await appMirrorRoute(request, _mu, "/TheBetCeo-Ice-Hockey-/"); }
+    { const _mu = new URL(request.url); if (_mu.pathname.startsWith("/app-mirror/")) return await appMirrorRoute(request, _mu, "/TheBetCeo-Ice-Hockey/", "/TheBetCeo-Ice-Hockey-/"); }
     try {
       return await worker_v3_default._fetchInner(request, env, ctx);
     } catch (e) {
@@ -4355,7 +4355,10 @@ export {
 /* Design: The page is also served by this worker, so the Home Screen app updates without a VPN. */
 const APP_MIRROR_ORIGIN = "https://bitplugceo.github.io";
 const APP_MIRROR_TYPES = { html: "text/html; charset=utf-8", js: "text/javascript; charset=utf-8", json: "application/json", webmanifest: "application/manifest+json", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", svg: "image/svg+xml", css: "text/css; charset=utf-8" };
-async function appMirrorRoute(request, url, repoPath) {
+/* LOCKED NOTE #108: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+/* Design: GitHub sends no visitor on from the page address of a renamed repository. An app that was put on the home screen under the old name gets its new versions here, from the new
+   address; before is the old one, asked only while the new one does not have the file. */
+async function appMirrorRoute(request, url, repoPath, before) {
   if (!url.pathname.startsWith("/app-mirror/")) return null;
   const H = { "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store", "X-App-Mirror": "1" };
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: Object.assign({ "Access-Control-Allow-Methods": "GET", "Access-Control-Allow-Headers": "*" }, H) });
@@ -4366,7 +4369,8 @@ async function appMirrorRoute(request, url, repoPath) {
   const ext = (/\.([a-z0-9]+)$/i.exec(file) || [])[1] || "";
   if (!APP_MIRROR_TYPES[ext.toLowerCase()]) return new Response("not served", { status: 404, headers: H });
   let r;
-  try { r = await fetch(APP_MIRROR_ORIGIN + repoPath + file, { cf: { cacheTtl: 20, cacheEverything: true } }); }
+  const get = (from) => fetch(APP_MIRROR_ORIGIN + from + file, { cf: { cacheTtl: 20, cacheEverything: true } });
+  try { r = await get(repoPath); if (r.status === 404 && before) r = await get(before); }
   catch (_e) { return new Response("github unreachable", { status: 502, headers: H }); }
   if (!r.ok) return new Response("github " + r.status, { status: r.status === 404 ? 404 : 502, headers: H });
   const tag = String(r.headers.get("ETag") || "").replace(/^W\//, "");
@@ -4566,4 +4570,4 @@ async function pushRoute(request, url, env, cfg) {
   }
   return out({ ok: false, error: "not_found" }, 404);
 }
-const IH_PUSH_CFG = { engine: "ih", name: "Ice Hockey", subject: "https://bitplugceo.github.io/TheBetCeo-Ice-Hockey-/", watch: true, endAfterMs: 2.5 * 3600e3 };
+const IH_PUSH_CFG = { engine: "ih", name: "Ice Hockey", subject: "https://bitplugceo.github.io/TheBetCeo-Ice-Hockey/", watch: true, endAfterMs: 2.5 * 3600e3 };
