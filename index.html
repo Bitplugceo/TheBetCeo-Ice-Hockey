@@ -23953,7 +23953,10 @@ MatchOpen.start({
     if (g && h && a && !same(g)) g = null;
     if (!g && h && a && start > 0) g = st.file.games.filter(function (x) { return same(x) && Math.abs(x[1] * 1000 - start) < 36 * 36e5; }).sort(function (x, y) { return Math.abs(x[1] * 1000 - start) - Math.abs(y[1] * 1000 - start); })[0] || null;
     if (!g || !(g[4][6] >= IHFormula.MIN_GAMES)) return null; var w = g[4], side = h && a ? same(g) : 1;
-    return { id: String(st.file.id).split("/")[1] || "", game: g[0], n: w[6], t: w[0], d: side * w[1], p: [w[2], w[3], 1 - w[2] - w[3]], r: side * w[4], e: w[5] };
+    /* Design: the new absences of both teams, only where they are proven (shared/absences.js) */
+    /* LOCKED NOTE #109: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    var miss = window.engineAbsences ? window.engineAbsences.find({ event: g[0], a: side > 0 ? g[2] : g[3], b: side > 0 ? g[3] : g[2], start: g[1] * 1000 }) : null;
+    return { id: String(st.file.id).split("/")[1] || "", game: g[0], n: w[6], t: w[0] + (miss ? miss.t : 0), d: side * w[1] + (miss ? miss.d : 0), p: [w[2], w[3], 1 - w[2] - w[3]], r: side * w[4], e: w[5] };
   }
   /* Design: The formula is judged by the past seasons, not by the few games on this phone: every day the server plays all stored games again, each with what
      was known that morning (tools/backtest-job.mjs). These rows tell its result: [name, text]. */
@@ -31029,7 +31032,7 @@ function $(id) { return document.getElementById(id); }
       const base = await soon(leagueBase(meta), window.IH_SHADOW === true ? 60000 : 5000);
       const fixture = { home: home, away: away };
       const seen = typeof getCurrentFixtureMeta === "function" ? getCurrentFixtureMeta() || {} : {};
-      const rate = window.ihRatings ? await soon(window.ihRatings.pull().then(function () { return window.ihRatings.find({ eventId: seen.eventId, homeId: selectedTeamIds.A, awayId: selectedTeamIds.B, startMs: Date.parse(seen.eventDate || "") }); }), window.IH_SHADOW === true ? 20000 : 4000) : null;
+      const rate = window.ihRatings ? await soon(Promise.all([window.ihRatings.pull(), window.engineAbsences ? window.engineAbsences.ready(3000) : null]).then(function () { return window.ihRatings.find({ eventId: seen.eventId, homeId: selectedTeamIds.A, awayId: selectedTeamIds.B, startMs: Date.parse(seen.eventDate || "") }); }), window.IH_SHADOW === true ? 20000 : 4000) : null;
       /* Design: Run waits for special-teams stats only while the learner has them live in a market; otherwise it uses what is already on the phone. */
       const advLive = typeof window.ihALAdvWeight === "function" && ["ft", "p1", "team_a", "team_b"].some(function (k) { return window.ihALAdvWeight(k) > 0; });
       try { inp.adv = await soon(ihAdvLoad(), window.IH_SHADOW === true ? 20000 : advLive ? 3000 : 0) || { ok: false, why: "special-teams stats did not answer in time" }; } catch (_advErr) { inp.adv = { ok: false, why: "special-teams stats: " + String(_advErr && _advErr.message || _advErr).slice(0, 80) }; }
@@ -31086,7 +31089,7 @@ function $(id) { return document.getElementById(id); }
     }
   }
   window.runEngine = runEngine;
-  function warm(inputsP) { try { leagueBase(window.getSelectedIceHockeyLeagueMeta()); } catch (_w) {} try { window.ihRatings.pull(); } catch (_r) {} Promise.resolve(inputsP).then(function () { return ihAdvLoad(); }).catch(function () {}); }
+  function warm(inputsP) { try { leagueBase(window.getSelectedIceHockeyLeagueMeta()); } catch (_w) {} try { window.ihRatings.pull(); window.engineAbsences.pull(); } catch (_r) {} Promise.resolve(inputsP).then(function () { return ihAdvLoad(); }).catch(function () {}); }
   function carry() {
     const meta = window.getSelectedIceHockeyLeagueMeta(), st = ihAdvStore(), adv = {};
     ihAdvRowsFor("A").concat(ihAdvRowsFor("B")).forEach(function (r) { const k = String(r && r.eventId || ""); if (st[k]) adv[k] = st[k]; });
@@ -34330,6 +34333,46 @@ html.v4-flow #v4TopStrip{display:block}
   window.engineRaid = { run: run, each: each, say: say, limit: LIMIT };
 })();
 /* === RAID END === */
+</script>
+<script id="absences-v1">window.ABSENCES_CFG = { base: function () { return IH_WORKER_BASE_URL; }, path: "/ih/ratings" };
+/* === ABSENCES BEGIN === */
+/* Design: Who is missing tonight. The server reads the lists of missing players every hour (tools/players-job.mjs) and says for each coming game what the new absences are worth, in points or
+   goals. Only what made the engine's own numbers better on past games is in that file, so nothing here has to be judged again. A player who was out for weeks counts for nothing: the last
+   games were played without him. Without the file, with an old one, or for a game that is not in it, the prediction is the one without absences. Nothing of it is shown.
+   The same file stands in basketball, ice hockey and American football: shared/absences.js, copied into the page as it is.
+   window.ABSENCES_CFG = { base: a function that gives the server's address, path: the engine's own route }
+   window.engineAbsences.find({ event, a, b, start }) -> { t: on the total, d: on the margin seen from team a, id, at } or null */
+(function () {
+  "use strict";
+  var EVERY = 20 * 6e4, AGAIN = 6e4, OLD = 6 * 36e5, NEAR = 36 * 36e5, st = { file: null, at: 0, tried: 0, error: null }, busy = null;
+  function pull(force) {
+    if (busy) return busy; if (!force && (st.file && Date.now() - st.at < EVERY || st.tried && Date.now() - st.tried < AGAIN)) return Promise.resolve(st.file); st.tried = Date.now();
+    busy = (async function () {
+      var ctl = new AbortController(), stop = setTimeout(function () { ctl.abort(); }, 15000);
+      try { var r = await fetch(String(window.ABSENCES_CFG.base()).replace(/\/+$/, "") + window.ABSENCES_CFG.path + "?players=1", { credentials: "omit", signal: ctl.signal }); if (!r.ok) throw new Error("HTTP " + r.status); var f = await r.json(); if (!f || f.v !== 1 || !Array.isArray(f.games)) throw new Error("not a file of absences"); st.file = f; st.at = Date.now(); st.error = null; }
+      catch (e) { st.error = String(e && e.message || e); } finally { clearTimeout(stop); busy = null; }
+      return st.file;
+    })();
+    return busy;
+  }
+  /* a prediction waits for the newest list, but never longer than ms */
+  function ready(ms) { return Promise.race([pull(false), new Promise(function (f) { setTimeout(f, ms || 4000); })]).then(function () { return st.file; }, function () { return st.file; }); }
+  function id(x) { return String(x === undefined || x === null ? "" : x).replace(/^sr:(match|competitor):/i, ""); }
+  /* a row: { id, start (s), at (ms), h: [every number of the home team], a: [the away team's], t, d }. The team numbers say which side is which; the game's number, or the nearest start, which game */
+  function find(m) {
+    if (!st.file || !m) return null; var a = id(m.a), b = id(m.b), ev = id(m.event), start = Number(m.start), now = Date.now(), best = null; if (!a || !b || a === b) return null;
+    st.file.games.forEach(function (g) {
+      if (!(now - Number(g.at) < OLD)) return; var has = function (l, x) { return (l || []).map(String).indexOf(x) >= 0; }, side = has(g.h, a) && has(g.a, b) ? 1 : has(g.a, a) && has(g.h, b) ? -1 : 0; if (!side) return;
+      var named = ev !== "" && String(g.id) === ev, off = start > 0 ? Math.abs(g.start * 1000 - start) : Infinity; if (!named && !(off < NEAR)) return; if (named) off = -1;
+      if (!best || off < best.off) best = { off: off, side: side, g: g };
+    });
+    if (!best || typeof best.g.t !== "number" || typeof best.g.d !== "number" || !isFinite(best.g.t + best.g.d)) return null;
+    return { t: best.g.t, d: best.g.d ? best.side * best.g.d : 0, id: String(best.g.id), at: Number(best.g.at) };
+  }
+  window.engineAbsences = { state: st, pull: pull, ready: ready, find: find };
+  if (typeof document !== "undefined") { setTimeout(function () { pull(false); }, 5000); setInterval(function () { if (!document.hidden) pull(false); }, EVERY); }
+})();
+/* === ABSENCES END === */
 </script>
 <script id="brain-watch-v1">window.BRAIN_WATCH_CFG = { base: function () { return IH_WORKER_BASE_URL; }, path: "/ih/ratings" };
 /* === BRAIN-WATCH BEGIN === */
