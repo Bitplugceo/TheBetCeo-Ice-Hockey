@@ -156,7 +156,7 @@ Where: `new-worker.js`
 
 **#31 Old SportyBet line or fresh Cloudbet line**  
 Before: Old SportyBet lines take the place of Cloudbet's fresh line.  
-Now: A SportyBet line older than 90 minutes is used only when Cloudbet has none.  
+Now: A SportyBet line never takes the place of a Cloudbet line. It is used when Cloudbet has none, and for 90 minutes for a market Cloudbet does not list (see note #111).  
 Where: `new-worker.js`
 
 **#32 Left-over parts in the tracker, the error page and the pick checks**  
@@ -553,3 +553,13 @@ Where: `index.html`
 Before: A saved prediction was made once more when a line moved, a team had played or 200 minutes had passed, so a player ruled out late could come too late.  
 Now: The hourly job notes when the absences last moved the numbers of a game by a real step (0.1 of a goal), a player who comes back too. The next background run makes the prediction once more, also when the lines stand still. Nothing changes while no absence is proven to help in ice hockey. It is made once per change, not every hour. Not in tennis and baseball, which have no such list (see the note before this one).  
 Where: `tools/again.mjs`
+
+**#111 Cloudbet's line first, SportyBet asked less often**  
+Before: SportyBet's copy took the place of Cloudbet's line while it was at most 45 minutes old, in the list 90.  
+Now: By the owner's order of 24 Dec 2026 Cloudbet's line stands before SportyBet's in all five engines, whatever number a game is asked by. The main line is the pair closest to 50/50; where Cloudbet shows no price it is the line it lists first. SportyBet's stored copy gives the games Cloudbet does not list, and for 90 minutes a market Cloudbet does not list. SportyBet is asked for one page every 30 minutes, not every 10, because it refused about every second read. Booking has its own lane and does not wait for it.  
+Where: `new-worker.js`
+
+**#112 A game without a line shows its ready prediction again after Predict**  
+Before: After Forget and Predict a game that had no market line stayed at "no lines", though the background run had a prediction for it. Every other game was looked up again by itself.  
+Now: At the end of every run the table is filled again with what is ready, so such a game shows its ready prediction, as in basketball. The fault of basketball itself (a late fetch emptied the lines and the game was called no play) cannot happen here: this engine asks for the lines first and says so when none came. American football, tennis and baseball look at the ready predictions first and do not need this.  
+Where: `index.html`

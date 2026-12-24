@@ -22838,6 +22838,9 @@ const fixtureSelect = document.getElementById("fixtureSelect");
     } finally {
       var finished = ctx.want;  
       ctx.running = false; if (S.run.forgot) S.games = {}; ctx.want = false; S.run.active = false; save(); releaseWake(); render();
+      /* LOCKED NOTE #112: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+      /* Design: a game that had no line now shows its ready prediction again. */
+      fillSoon();
       if (finished) { try { var _c = counts(dayKeyOf(S.cfg.day)); window.ihApDone && window.ihApDone(_c.total ? _c.play + " play" + (_c.play === 1 ? "" : "s") + " found from " + _c.total + " games" : "No games found " + (S.cfg.day ? "tomorrow" : "today") + " in the chosen leagues"); } catch (eN) {} }
     }
   }

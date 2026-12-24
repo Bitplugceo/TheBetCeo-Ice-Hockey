@@ -26,7 +26,7 @@ const ctx = { waitUntil: (p) => ctx.ps.push(p), ps: [] };
   ok(idx.n === 1 && !idx.partial, "one real match stored, simulated skipped: " + JSON.stringify({ n: idx.n, partial: idx.partial }));
   ok(idx.marketIds.map((m) => m.id).sort().join(",") === "16,18,19,406,410,412,446", "SportyBet's own market ids kept: " + JSON.stringify(idx.marketIds.map((m) => m.id)));
   ctx.ps = []; await W.scheduled({}, env, ctx); await Promise.all(ctx.ps);
-  ok(g.seen.length === 1, "no second request inside the 10-min gap (" + g.seen.length + ")");
+  ok(g.seen.length === 1, "no second request inside the 30-min gap (" + g.seen.length + ")");
   const r = await W.fetch(new Request("https://ih.local/sporty/snapshot-status?id=sr:match:111"), Object.assign({}, env), ctx); const b = await r.json();
   ok(r.status === 200 && b.snapshot && b.snapshot.n === 1 && b.event && b.event.markets.length === 7, "status route shows the snapshot and one match (" + r.status + ")");
   /* IH-SB-SNAPSHOT-V2: the page's line routes read the snapshot; no SportyBet or Cloudbet request (fetch throws) */
@@ -73,7 +73,7 @@ const ctx = { waitUntil: (p) => ctx.ps.push(p), ps: [] };
 /* the page read next is the one whose last try is the longest ago: a refused page never keeps the others waiting */
 { const real = Date.now; let T = real(); Date.now = () => T; const B = bucket(), env = { BRAIN_BUCKET: B, IH_GATE: null }, asked = [], full = (p) => { const x = JSON.parse(JSON.stringify(page)); x.data.totalNum = 250; x.data.tournaments[0].events = Array.from({ length: p < 3 ? 100 : 50 }, (_, i) => Object.assign({}, page.data.tournaments[0].events[0], { eventId: "sr:match:" + (p * 1000 + i), estimateStartTime: T + 2 * 86400e3 })); return x; };
   env.SB_SHARED_GATE = { idFromName: (n) => n, get: () => ({ fetch: async (_u, init) => { const p = Number(/pageNum=(\d+)/.exec(JSON.parse(init.body).path)[1]); asked.push(p); const text = p === 2 ? '{"bizCode":19411,"message":"rate limit exceeded"}' : JSON.stringify(full(p)); return new Response(text, { headers: { "X-Gate": JSON.stringify(p === 2 ? { gate: "limited", status: 200 } : { gate: "ok", status: 200, at: T }) } }); } }) };
-  for (let i = 0; i < 7; i++) { ctx.ps = []; await W.scheduled({}, env, ctx); await Promise.all(ctx.ps); T += 11 * 60e3; }
+  for (let i = 0; i < 7; i++) { ctx.ps = []; await W.scheduled({}, env, ctx); await Promise.all(ctx.ps); T += 31 * 60e3; }
   ok(asked.join() === "1,2,3,1,2,3,1", "page 2 is refused each time, pages 1 and 3 are still read in turn: " + asked.join());
   Date.now = real; }
 console.log("ice hockey snapshot tests: " + pass + " passed, " + fail + " failed"); if (fail) process.exit(1);

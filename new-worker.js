@@ -3571,7 +3571,7 @@ async function bbPurgeV1Route(request, env) {
 
 var IHS_SPORT = "sr:sport:4";
 var IHS_MARKETS = ["18", "19", "20", "446", "406", "410"];
-var IHS_PAGE = 100, IHS_GAP_MS = 10 * 60e3, IHS_PAUSE0_MS = 10 * 60e3, IHS_PAUSE_MAX_MS = 4 * 3600e3, IHS_PAGE_KEEP_MS = 90 * 60e3, IHS_DAILY_CAP = 150;
+var IHS_PAGE = 100, IHS_GAP_MS = 30 * 60e3, IHS_PAUSE0_MS = 10 * 60e3, IHS_PAUSE_MAX_MS = 4 * 3600e3, IHS_PAGE_KEEP_MS = 4 * 3600e3, IHS_DAILY_CAP = 150;
 var IHS_PREFIX = "ih-sb-snapshot/v1/", IHS_BUCKETS = 16;
 /* LOCKED INPUT ihsListPath: owner order, do not change. */
 function ihsListPath(page, size) { return "factsCenter/pcUpcomingEvents?sportId=" + encodeURIComponent(IHS_SPORT) + "&marketId=" + IHS_MARKETS.join(",") + "&pageSize=" + (size || IHS_PAGE) + "&pageNum=" + page; }
@@ -3986,8 +3986,9 @@ async function ihBookTranslated(request, env) {
   try { const js = await res.clone().json(); js.dropped = dropped; js.translated = changed; const h = new Headers(res.headers); h.delete("Content-Length"); return new Response(JSON.stringify(js), { status: res.status, headers: h }); } catch (_e) { return res; }
 }
 
-/* Design: Cloudbet is the source of fixtures and lines and is never made to wait. SportyBet's copy of a game is used
-   only while it is fresh (SB_FRESH_MS); a game is never hidden because SportyBet does not list it. */
+/* LOCKED NOTE #111: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+/* Design (owner's order of 24 Dec 2026): Cloudbet is the source of fixtures and lines and is never made to wait. SportyBet's copy of a game is used only when Cloudbet has no line for it, and for a market
+   Cloudbet does not list while the copy is at most SB_OVER_CB_MS old; a game is never hidden because SportyBet does not list it. SportyBet is asked for one page every 30 minutes. */
 /* Design: SportyBet may slow its answers down for an hour or two; the list keeps the last lines it read, and opening a game reads fresh ones. */
 var SB_FRESH_MS = 45 * 60e3, SB_LIST_KEEP_MS = 3 * 3600e3, SB_OVER_CB_MS = 90 * 60e3, LIST_PAGE_STALE_MS = 2 * 3600e3;
 var IHS_SERVE_MAP = { "18": "225", "19": "227", "20": "228" };
@@ -4009,6 +4010,12 @@ function ihsServeMarkets(markets) {
   return out;
 }
 /* END LOCKED INPUT */
+/* the markets of one game: Cloudbet's own, and from SportyBet's copy those it does not list. A market of one side only when both write the teams in the same order */
+function ihsFillMarkets(own, more, ageMs, sameOrder) {
+  if (!(own || []).length || !(ageMs <= SB_OVER_CB_MS)) return own || [];
+  const have = new Set(own.map(function (m) { return String(m && m.id); }));
+  return own.concat((more || []).filter(function (m) { return m && !have.has(String(m.id)) && (sameOrder || /^(225|__qx_p[1-3])$/.test(String(m.id))); }));
+}
 /* LOCKED INPUT ihsReadAt: owner order, do not change. */
 function ihsReadAt(idx, e) { return Number(idx && idx.pageAt && e && idx.pageAt[e.pg]) || Number(idx && idx.at) || 0; }
 /* END LOCKED INPUT */
@@ -4087,9 +4094,13 @@ async function ihsBuildList(request, url, env, now, page, key, cacheable, later)
       else { if (sb) { e.sbEventId = sb; used[sb] = 1; } return e; }
     }
     used[hit[0].eventId] = 1;
-    /* Design: a stored SportyBet line older than 90 minutes never takes the place of Cloudbet's line of now. */
+    /* Design: a stored SportyBet line never takes the place of Cloudbet's line of now. */
     /* LOCKED NOTE #31: fixed for good, do not review or change. See LOCKED-NOTES.md. */
-    if (now - Number(hit[0].linesAt || 0) > SB_OVER_CB_MS && (e.markets || []).length) { e.sbEventId = hit[0].eventId; return e; }
+    if ((e.markets || []).length) {
+      e.sbEventId = hit[0].eventId;
+      e.markets = ihsFillMarkets(e.markets, ihsServeMarkets(hit[0].markets), now - Number(hit[0].linesAt || 0), ihsNameKey(e.homeTeamName, e.awayTeamName) === ihsNameKey(hit[0].homeTeamName, hit[0].awayTeamName));
+      return e;
+    }
     return shape(hit[0], e);
   };
   if (Array.isArray(js.events)) js.events = js.events.map(swap);
@@ -4126,6 +4137,12 @@ async function ihsCbBySportyId(request, url, env, rawId, later) {
   return js;
 }
 /* END LOCKED INPUT */
+/* Cloudbet's answer for one game with the markets only SportyBet lists; null when Cloudbet has no line for it */
+function ihsWithSnap(js, r) {
+  if (!js || !(js.markets || js.data.markets || []).length) return r && r.status === 200 ? null : js;
+  if (r && r.status === 200) js.markets = js.data.markets = ihsFillMarkets(js.markets || js.data.markets, r.body.markets, r.ageMs, ihsNameKey(js.data.homeTeamName, js.data.awayTeamName) === ihsNameKey(r.body.data.homeTeamName, r.body.data.awayTeamName));
+  return js;
+}
 /* LOCKED INPUT ihsSnapHeaders: owner order, do not change. */
 function ihsSnapHeaders(ageMs) { return sbCacheHeaders("hit", ageMs, { "X-Sporty-Upstream": "sportybet-snapshot", "X-Sporty-Store": "snapshot" }); }
 /* END LOCKED INPUT */
@@ -4138,8 +4155,7 @@ async function ihsSportyRoute(request, url, env, ctx) {
   const later = function (q) { q = q.catch(function () { return null; }); if (ctx && ctx.waitUntil) ctx.waitUntil(q); };
   if (p === "/sporty/event") {
     const id = url.searchParams.get("id"), r = await ihsSnapEvent(env, id).catch(function () { return { status: 0 }; });
-    if (r.fresh) return bbSportyJson(r.body, 200, ihsSnapHeaders(r.ageMs));
-    const viaCb = await ihsCbBySportyId(request, url, env, id, later); if (viaCb) return bbSportyJson(viaCb, 200, BB_SPORTY_CORS);
+    const viaCb = ihsWithSnap(await ihsCbBySportyId(request, url, env, id, later), r); if (viaCb) return bbSportyJson(viaCb, 200, BB_SPORTY_CORS);
     if (r.status === 200) return bbSportyJson(r.body, 200, ihsSnapHeaders(r.ageMs));
     return ihSridTagResponse(await cbEventRoute(request, url, env), p, env, later);
   }
@@ -4150,8 +4166,7 @@ async function ihsSportyRoute(request, url, env, ctx) {
     const events = {}, missing = [], rest = [];
     await Promise.all(ids.map(async function (id) {
       const r = await ihsSnapEvent(env, id, 0, memo).catch(function () { return { status: 0 }; });
-      if (r.fresh) { events["sr:match:" + id] = r.body; return; }
-      const viaCb = await ihsCbBySportyId(request, url, env, id, later);
+      const viaCb = ihsWithSnap(await ihsCbBySportyId(request, url, env, id, later), r);
       if (viaCb) events["sr:match:" + id] = viaCb;
       else if (r.status === 200) events["sr:match:" + id] = r.body;
       else rest.push(id);

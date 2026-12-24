@@ -98,6 +98,21 @@ for (const tab of ["clv", "rec", "cal", "pause", "lines", "dq", "tools"]) {
   ok("Edge Lab " + tab + " opens without prices", h.length > 40 && !/Could not build|undefined|NaN|\bROI\b|\bodds\b|price|stake/i.test(h), h);
 }
 ok("the learner pages draw without prices", await page.evaluate(() => { const h = String(window.ihGODRender()) + String(window.ihOmega && window.ihOmega.render ? window.ihOmega.render() : ""); return h.length > 500 && !/ROI|undefined|captured price|reference price/i.test(h.replace(/<style[\s\S]*?<\/style>/g, "")); }));
+/* 4. Forget, Predict, and the game has no line any more: its ready prediction stands again */
+savedRows = { [SR]: base };
+const F = await page.evaluate(async ({ SR, row }) => {
+  const AP = window.IHAutoParlay, $ = (id) => document.getElementById(id), S = AP._state(), seen = [], g = () => Object.values(S.games)[0], wait = async (f, ms) => { const t = Date.now(); while (Date.now() - t < ms) { if (f()) return true; await new Promise((r) => setTimeout(r, 5)); } return false; };
+  window.confirm = () => true;  AP.saved.rows = { [SR]: row }; AP.saved.at = Date.now(); try { ihFixtureCacheClear && ihFixtureCacheClear(); } catch (_e) {}
+  $("trackerAutoParlayBtn").click(); S.cfg.day = new Date(row.start).getDate() === new Date().getDate() ? 0 : 1; S.cfg.leagues = ["ih_77"]; $("apLeagueDone").click();
+  const first = await wait(() => g() && g().status === "play", 9000), pick = first && [g().best.marketKey, g().best.pick, g().best.line].join(" ");
+  $("apForget").click(); await new Promise((r) => setTimeout(r, 1500)); /* a redraw still due from the first look must not do the work */ const empty = !Object.keys(S.games).length;
+  _ihSpListCache = Object.assign({}, _ihSpListCache, { events: _ihSpListCache.events.map((e) => Object.assign({}, e, { markets: [] })), complete: true });
+  let last = ""; const iv = setInterval(() => { const x = g(); if (x && x.status !== last) { last = x.status; seen.push(last); } }, 1);
+  $("apStart").click(); await wait(() => S.run.active, 2000); await wait(() => !S.run.active, 60000); await wait(() => g() && g().status === "play", 9000); clearInterval(iv);
+  return { first, pick, empty, seen, end: g() && g().status, again: g() && g().best && [g().best.marketKey, g().best.pick, g().best.line].join(" "), src: g() && g().src };
+}, { SR, row: base });
+ok("chosen leagues show the ready pick", F.first && !!F.pick && F.empty, F);
+ok("a game without a line: the ready pick stands again, not an empty row", F.end === "play" && F.again === F.pick && F.src === "saved", F);
 ok("no page errors", errors.length === 0, errors.slice(0, 3));
 await browser.close();
 console.log((fail ? "FAIL" : "PASS") + " ih instant page: " + pass + " passed, " + fail + " failed");

@@ -42,11 +42,14 @@ ok(e2.js.events && e2.js.events["sr:match:72734420"] && (e2.js.missing || []).le
 { const real = Date.now; Date.now = () => real() + 10 * 60e3; const c1 = cb.length, l3 = await get("/sporty/list?page=1");
   ok(l3.h.get("X-List-Store") === "memory" && cb.length === c1 + (ctx.ps.length ? cb.length - c1 : 0) && ctx.ps.length > 0, "an old page is answered at once, the rebuild runs behind it"); await settle();
   const l4 = await get("/sporty/list?page=1"); ok(Number(l4.h.get("X-List-Built-Age")) < 60, "the next request gets the rebuilt page (" + l4.h.get("X-List-Built-Age") + " s)"); await settle(); Date.now = real; }
-/* SportyBet's copy: used while fresh, dropped for Cloudbet's once older than 45 minutes */
+/* Cloudbet's line stands before SportyBet's copy of any age; the copy gives the markets Cloudbet does not list, for 90 minutes */
 { const own = { eventId: "sr:match:72734420", homeTeamName: "Manitoba Moose", awayTeamName: "Rockford IceHogs", estimateStartTime: start, pg: 1, sport: { category: { id: "c", name: "USA" } }, __tn: "AHL", __tid: "t1", __tcat: "USA", markets: [{ id: "18", name: "O/U", desc: "O/U", specifier: "total=6.5", status: 0, cbMain: true, outcomes: [{ id: "12", odds: "1.9", isActive: 1 }, { id: "13", odds: "1.9", isActive: 1 }] }] };
   const put = (ageMin) => { const at = Date.now() - ageMin * 60e3; store.set("ih-sb-snapshot/v1/index.json", JSON.stringify({ at, n: 1, pages: 1, nPages: 1, partial: false, pageAt: { 1: at } })); store.set("ih-sb-snapshot/v1/ev-" + (72734420 % 1000000 % 16) + ".json", JSON.stringify({ "sr:match:72734420": own })); };
-  put(5); const a = await get("/sporty/event?id=sr:match:72734420"); ok(a.js.provider === "sportybet-snapshot" && /6\.5/.test(JSON.stringify(a.js.markets)), "fresh SportyBet copy used: " + a.js.provider);
-  put(60); const b = await get("/sporty/event?id=sr:match:72734420"); ok(/37749293/.test(b.js.data.eventId) && /5\.5/.test(JSON.stringify(b.js.markets)), "60 min old SportyBet copy: Cloudbet's line at once");
+  own.markets.push({ id: "446", name: "1st period - total", desc: "1st period - total", specifier: "total=1.5|periodnr=1", status: 0, outcomes: [{ id: "12", odds: "1.9", isActive: 1 }, { id: "13", odds: "1.9", isActive: 1 }] });
+  const at225 = (x) => x.js.markets.filter((m) => m.id === "225").map((m) => m.specifier).join(), p1 = (x) => x.js.markets.filter((m) => m.id === "__qx_p1").length;
+  put(5); const a = await get("/sporty/event?id=sr:match:72734420"); ok(/37749293/.test(a.js.data.eventId) && /5\.5/.test(at225(a)) && !/6\.5/.test(at225(a)), "Cloudbet's line, also beside a SportyBet copy of 5 minutes: " + at225(a));
+  const a2 = await get("/sporty/events?ids=sr:match:72734420"); ok(p1(a) === 1 && a2.js.events["sr:match:72734420"].markets.some((m) => m.id === "__qx_p1") && a.js.data.markets.length === a.js.markets.length, "the period total only SportyBet lists is added");
+  put(100); const b = await get("/sporty/event?id=sr:match:72734420"); ok(/37749293/.test(b.js.data.eventId) && /5\.5/.test(at225(b)) && p1(b) === 0, "a copy of 100 minutes adds nothing");
   ok(!/"odds"|"price"/.test(JSON.stringify([a.js, b.js, l1.js])), "no price in any answer"); }
 /* the main line is the most balanced open pair, not simply the first */
 { const P = (o, t, p) => ({ outcome: o, params: "total=" + t, price: p, status: "SELECTION_ENABLED" });
@@ -64,15 +67,15 @@ ok(e2.js.events && e2.js.events["sr:match:72734420"] && (e2.js.missing || []).le
   [...store.keys()].filter((k) => k !== mapKey && !/^ih-sb-snapshot/.test(k)).forEach((k) => store.delete(k));
   const W2 = (await import("../new-worker.js?names=1")).default, r = await W2.fetch(new Request("https://ih.local/sporty/list?page=1&fresh=1"), env, ctx), js = await r.json(); await settle();
   const fl = js.events.filter((e) => /Panthers/.test(e.homeTeamName));
-  ok(fl.length === 1 && fl[0].eventId === "sr:match:900001" && fl[0].markets.length > 0 && /37800001/.test(fl[0].cloudbetEventId), "an NHL game with another spelling gets its lines, once: " + JSON.stringify(js.events.map((e) => [e.eventId, e.homeTeamName, e.cloudbetEventId])));
+  ok(fl.length === 1 && /37800001/.test(fl[0].eventId) && fl[0].sbEventId === "sr:match:900001" && fl[0].markets.length > 0, "an NHL game with another spelling stands once, with Cloudbet's line and its SportyBet number: " + JSON.stringify(js.events.map((e) => [e.eventId, e.homeTeamName, e.cloudbetEventId])));
 }
-/* SportyBet slowed down: lines read 80 minutes ago stay in the list; older ones never take the place of Cloudbet's line of now, and the game itself stays, with its SportyBet number */
-for (const [min, want] of [[80, true], [100, false], [240, false]]) {
-  const at = Date.now() - min * 60e3, s = JSON.parse(store.get("ih-sb-snapshot/v1/snap.json")); s.at = at; delete s.pageAt; store.set("ih-sb-snapshot/v1/snap.json", JSON.stringify(s));
+/* a market only SportyBet lists comes into the list while its copy is at most 90 minutes old; Cloudbet's own line and the SportyBet number of the game stand at any age */
+for (const [min, want] of [[5, true], [80, true], [100, false], [240, false]]) {
+  const at = Date.now() - min * 60e3, s = JSON.parse(store.get("ih-sb-snapshot/v1/snap.json")); s.at = at; delete s.pageAt; s.events[0].markets = s.events[0].markets.filter((m) => m.id !== "446").concat([{ id: "446", specifier: "total=1.5|periodnr=2", status: 0, outcomes: [{ id: "12", isActive: 1 }, { id: "13", isActive: 1 }] }]); store.set("ih-sb-snapshot/v1/snap.json", JSON.stringify(s));
   store.set("ih-sb-snapshot/v1/index.json", JSON.stringify({ at, n: 1, pages: 1, nPages: 1, partial: false, totalNum: 1 }));
   const W3 = (await import("../new-worker.js?age=" + min)).default, r = await W3.fetch(new Request("https://ih.local/sporty/list?page=1&fresh=1"), env, ctx), js = await r.json(); await settle();
-  ok(js.events.some((e) => /Panthers/.test(e.homeTeamName) && e.provider === "sportybet-snapshot" && Math.abs(e.linesAt - at) < 5) === want, "lines read " + min + " minutes ago: " + (want ? "kept" : "not used"));
-  if (min === 100) { const g = js.events.find((e) => /Panthers/.test(e.homeTeamName)); ok(!!g && g.sbEventId === "sr:match:900001" && g.markets.length > 0, "the game stays, with Cloudbet's line and its SportyBet number"); }
+  const g = js.events.find((e) => /Panthers/.test(e.homeTeamName));
+  ok(!!g && g.sbEventId === "sr:match:900001" && g.provider !== "sportybet-snapshot" && g.markets.length > 0 && g.markets.some((m) => m.id === "__qx_p2") === want, "lines read " + min + " minutes ago: Cloudbet's stand, the extra market is " + (want ? "added" : "left out"));
 }
 { const h = (await import("node:fs")).readFileSync(new URL("../index.html", import.meta.url), "utf8"), i = h.indexOf("const fromList = (list, hit, maxAgeMs) => {"), src = h.slice(i, h.indexOf("};", i) + 2), now = Date.now();
   const f = new Function("now", "verify", "ihSportyPageEvent", "IH_SP_LIST_TTL", src + "\nreturn fromList;")(now, (r) => ({ q: r.quoteAgeMs, stale: r.stale }), (x) => x, 6e5);
