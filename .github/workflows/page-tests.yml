@@ -116,6 +116,8 @@ jobs:
           node tests/decided.test.mjs
           node tests/pin-own-page.test.mjs
           node tests/match-open-page.test.mjs
+          node tests/table-view.test.mjs
+          node tests/same-look-page.test.mjs
           node tests/live-now-page.test.mjs
       - name: App learner-record sync
         run: node tests/learn-sync-page.test.mjs

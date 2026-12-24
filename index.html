@@ -1448,6 +1448,69 @@ try {
   return { make: make, count: count, pack: pack, level: function (p) { return level(pack(p)); }, why: why, html: html };
 });
 /* === DATA-QUALITY END === */
+/* === TABLE-VIEW BEGIN === */
+/* the same text in all five engines: shared/table-view.js */
+/* Design (owner's order of 24 Dec 2026): the engines look the same. What stands in the cells of the output table, of Tracked Picks, of the report and in the "why" box
+   is written here once; an engine only gives its own numbers, names and unit. Basketball is the model. */
+(function (root, make) { var m = make(root); if (typeof module === "object" && module.exports) module.exports = m; root.TableView = m; })(typeof window !== "undefined" ? window : globalThis, function (root) {
+  "use strict";
+  var fin = function (v) { return v !== null && v !== undefined && v !== "" && typeof v !== "boolean" && Number.isFinite(Number(v)); };
+  var esc = function (v) { return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  var plus = function (t) { return /^-0(\.0+)?$/.test(t) ? t.slice(1) : Number(t) > 0 ? "+" + t : t; };
+  function num(v) { return fin(v) ? Number(v).toFixed(1).replace(/^-(0\.0)$/, "$1") : "NaN"; }
+  /* one decimal; two only where one would read the same as the needed edge although it is not the same */
+  function edge(v, need) {
+    if (!fin(v)) return "NaN"; var x = Number(v), n = fin(need) ? Math.abs(Number(need)) : NaN, a = Math.abs(x);
+    return plus(x.toFixed(a.toFixed(1) === n.toFixed(1) && a.toFixed(2) !== n.toFixed(2) ? 2 : 1));
+  }
+  /* a handicap line with its sign, "-5.5" or "+5.5" */
+  function hcp(v) { return fin(v) ? plus(String(Math.round(Number(v) * 100) / 100)) : ""; }
+  function team(name, line) { return String(name || "") + (fin(line) ? " " + hcp(line) : ""); }
+  /* a handicap pick with the name of the team. line = the line from the home side */
+  function hcpPick(side, home, away, line) { var h = /^(home|a|team_a)$/i.test(String(side || "")); return team(h ? home || "Home" : away || "Away", fin(line) ? (h ? 1 : -1) * Number(line) : null); }
+  /* the side a handicap or a winner is played on, HOME or AWAY; in brackets the side it leans to while it is no play. By how much stands in the "why" box. */
+  function side(home, noPlay) { var w = home ? "HOME" : "AWAY"; return noPlay ? "(" + w + ")" : w; }
+  function margin(v, home, away) { if (!fin(v)) return "NaN"; var x = Number(v); return Math.abs(x) < 0.05 ? "level" : (x > 0 ? home : away) + " by " + Math.abs(x).toFixed(1); }
+  /* the score of a settled pick, always "110 - 98"; what an older version saved in its own words is read too */
+  function score(t) {
+    var s = String(t == null ? "" : t).trim(); if (!s || /^(void|nan)$/i.test(s)) return "";
+    var m = /^(?:Team [AB] covers|Push)\s*\((\d+)\s*-\s*(\d+)/i.exec(s) || /^(\d+)\s*[-:]\s*(\d+)(?:\s*\(.*\))?$/.exec(s);
+    return m ? m[1] + " - " + m[2] : s;
+  }
+  function isVoid(p) { var st = String(p && p.resultStatus || "").toLowerCase(); return st === "void" || st === "push" && /^void$/i.test(String(p.actualScore || "").trim()); }
+  function word(p) { return isVoid(p) ? "VOID" : String(p && p.resultStatus || "pending").toUpperCase(); }
+  function scoreHtml(t) { t = score(t); return t ? '<div class="tracker-status-score" style="font-size:9px; font-weight:800; line-height:1.15; margin-top:2px; color:inherit; opacity:0.95;">' + esc(t) + "</div>" : ""; }
+  /* the line above Tracked Picks. c = { live, pending, wins, losses, pushes, voids, waiting (open, but no longer in the table) } */
+  function counts(c) {
+    var n = function (v, one, more) { return " • " + v + " " + (v === 1 ? one : more); };
+    return c.live + " live • " + c.pending + " pending" + n(c.wins, "win", "wins") + n(c.losses, "loss", "losses") + (c.pushes ? n(c.pushes, "push", "pushes") : "") + (c.voids ? n(c.voids, "void", "voids") : "") + (c.waiting ? " • " + c.waiting + " awaiting final score" : "");
+  }
+  /* a pick stands in the table until ten hours after the start of its game, open or settled; the report, the archive and the counts keep it */
+  var STAY = 10 * 36e5;
+  function onPage(start, now) { return !(Number(start) > 0) || (now || Date.now()) - Number(start) < STAY; }
+  function empty(saved, kind) { return !saved ? "No tracked picks saved yet." : kind && kind !== "all" ? "No picks of this kind. Tap All to see the others." : "No live/recent picks in this window. Older picks are still saved: tap 📊 to see them."; }
+  /* the lines of the "why" box. x = { lockWhy, grade, noPlay (why it is no play), chance (0 to 1), h2h, form, games, projection, line, edge, unit, required, more } */
+  function why(x) {
+    var out = [], r = String(x.noPlay || "").split(/(?<=[.])\s+(?=[A-Z])/)[0].trim().replace(/\.$/, "").replace(/^NO PLAY\s*—\s*/, ""), h = x.h2h;
+    if (x.lockWhy) out.push(String(x.lockWhy));
+    out.push("Grade: " + (x.grade ? (/^[ABC]$/.test(String(x.grade)) ? x.grade : "—") + (fin(x.chance) && Number(x.chance) > 0 ? " · win chance " + (Number(x.chance) * 100).toFixed(1) + "%" : "") : "NO PLAY" + (r ? " — " + r : "")));
+    out.push("H2H check: " + (!h || h === "NONE" ? "no meetings to check, the form decides alone" : h === "GAP" ? "the list of past meetings did not load completely, no pick" : h === "OFF" ? "not checked"
+      : Number(h.hits) + "/" + Number(h.used) + " same-market meetings" + (h.need ? " (needed " + Number(h.need) + ")" : "") + " — " + h.result));
+    if (x.form && x.form.text) out.push("Form check: last ten " + (x.games || "games") + ", " + x.form.text + " — " + (x.form.status === "PASS" ? "passed" : "failed"));
+    var t = x.projection && x.projection !== "NaN" ? "Projection " + x.projection : ""; if (x.line) t += (t ? " vs line " : "Line ") + x.line; if (x.edge && x.edge !== "NaN") t += (t ? " · edge " : "Edge ") + x.edge + (x.unit || "");
+    if (t) out.push(t);
+    out.push("Required: " + (x.required || "—"));
+    return out.concat(x.more || []).filter(Boolean);
+  }
+  /* a tap, Enter or Space on the prediction opens and closes its box */
+  function toggle(el, box) {
+    el.style.cursor = "pointer"; el.tabIndex = 0; el.setAttribute("role", "button"); el.setAttribute("aria-expanded", "false");
+    var go = function (e) { e.stopPropagation(); box.open = !box.open; el.setAttribute("aria-expanded", box.open ? "true" : "false"); };
+    el.addEventListener("click", go); el.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(e); } });
+  }
+  return { num: num, edge: edge, hcp: hcp, team: team, hcpPick: hcpPick, side: side, margin: margin, score: score, isVoid: isVoid, word: word, scoreHtml: scoreHtml, counts: counts, onPage: onPage, empty: empty, why: why, toggle: toggle };
+});
+/* === TABLE-VIEW END === */
 /* === MATCH-OPEN BEGIN === */
 /* the same text in all five engines: shared/match-open.js */
 /* Design (owner's order of 24 Dec 2026): a tap on the name of a match, in Auto Parlay or in Tracked Picks, opens its full prediction page: the home page with that match chosen and its table.
@@ -4579,43 +4642,45 @@ body.dark-mode .tracker-analytics-section-head {
 }
  
 #trackedPicksTable th:nth-child(1) {
-  width: 12%;
+  width: 11.5%;
 }
  
 #trackedPicksTable th:nth-child(2) {
-  width: 12%;
+  width: 15%;
 }
  
 #trackedPicksTable th:nth-child(3) {
-  width: 12%;
+  width: 16%;
 }
  
 #trackedPicksTable th:nth-child(4) {
-  width: 12%;
+  width: 13.5%;
 }
  
 #trackedPicksTable th:nth-child(5) {
-  width: 12%;
+  width: 9%;
 }
  
 #trackedPicksTable th:nth-child(6) {
-  width: 12%;
+  width: 11%;
 }
  
 #trackedPicksTable th:nth-child(7) {
-  width: 12%;
+  width: 9.6%;
 }
  
 #trackedPicksTable th:nth-child(8) {
-  width: 12%;
+  width: 14.4%;
 }
  
 #trackedPicksTable td:nth-child(2) {
   font-weight: 800;
+  font-size: 9px !important;
 }
  
 #trackedPicksTable td:nth-child(3) {
   font-weight: 900;
+  font-size: 9px !important;
   text-transform: uppercase;
   padding: 10px 1px !important;
 }
@@ -9421,11 +9486,13 @@ function ihTrackerPickOutcome(pick) {
  
  
 function ihTrackerRecord(items) {
-  const base = { settled: 0, wins: 0, losses: 0, pushes: 0, winPct: NaN, netWins: 0 };
+  const base = { settled: 0, wins: 0, losses: 0, pushes: 0, voids: 0, winPct: NaN, netWins: 0 };
    
   (Array.isArray(items) ? items : []).forEach((pick) => {
     const s = ihTrackerPickOutcome(pick);
     if (!s) return;
+    /* Design: a bet that was given back is no result; it is counted apart, as in every engine */
+    if (TableView.isVoid(pick)) { base.voids++; return; }
     base.settled++;
      
     if (s === "win") base.wins++;
@@ -9683,7 +9750,8 @@ function buildTrackerDerivedStateFromPicks(inputPicks = []) {
 }
  
 function _ihRdBuildTrackerDerivedStateFromPicks(inputPicks = []) {
-  const all = Array.isArray(inputPicks) ? inputPicks.map((p) => ensureTrackedPickKeys(p)) : [];
+  /* Design: a void bet was given back, it is no settled pick */
+  const all = Array.isArray(inputPicks) ? inputPicks.filter((p) => !TableView.isVoid(p)).map((p) => ensureTrackedPickKeys(p)) : [];
   const priorPicks = all.filter((p) => ["win", "loss"].includes(ihTrackerPickOutcome(p)));
   const priorWins = priorPicks.filter((p) => ihTrackerPickOutcome(p) === "win").length;
    
@@ -12015,9 +12083,11 @@ function displayLine(val) {
  
  
 /* Design: a settled handicap reads "3-1 · Test Bears covered", with the team's own name. */
-function ihScoreText(p) {
-  const raw = String(p && p.actualScore), m = /^Team ([AB]) covers \((\d+-\d+)/.exec(raw);
-  return m ? m[2] + " · " + String((m[1] === "A" ? p.homeTeam : p.awayTeam) || "Team " + m[1]) + " covered" : raw;
+/* Design: a handicap pick reads "Toronto Bears -1.5" on every screen, with the name of the team and the sign of the line */
+function ihTableText(p) {
+  const line = p.lineAtPick != null ? p.lineAtPick : p.line, raw = String(p.predictionText || p.pick || "—"), m = String(p.marketKey || "").toLowerCase() === "handicap" ? /^(HOME|AWAY|TEAM A|TEAM B)\b/i.exec(raw.trim()) : null;
+  return m ? TableView.hcpPick(/^(HOME|TEAM A)$/i.test(m[1]) ? "home" : "away", p.homeTeam && p.homeTeam !== "—" ? p.homeTeam : "Team A", p.awayTeam && p.awayTeam !== "—" ? p.awayTeam : "Team B", line)
+    : formatMarginPickForDisplay(formatTotalsPickWithLine(raw, p.marketKey, line), p.marketKey, p.homeTeam, p.awayTeam, p.line);
 }
 function formatPickLine(p) {
    
@@ -14988,23 +15058,8 @@ function ihSortTrackedPicksByStatusAndStartTime(picks) {
 }
  
 function isTrackedPickVisibleOnPage(pick) {
-  if (!pick) return false;
-  const now = Date.now();
-   
-  const gameTs =
-    safeParseDate(pick.eventDate) || safeParseDate(pick.createdAt) || safeParseDate(pick.settledAt);
-  if (!gameTs) return false;
-  if ((now - gameTs) / (1000 * 60 * 60 * 24) > 7) return false;
-   
-  if (status === "pending") {
-    return (now - gameTs) / (1000 * 60 * 60) < 48;
-  }
-   
-  const settledTs =
-    safeParseDate(pick.settledAt) ||
-    safeParseDate(pick.manualSettledAt) ||
-    gameTs;
-  return now - settledTs < TRACKER_SETTLED_VISIBLE_MS;
+  const gameTs = pick && (safeParseDate(pick.eventDate) || safeParseDate(pick.createdAt) || safeParseDate(pick.settledAt));
+  return !!gameTs && TableView.onPage(gameTs);
 }
 
  
@@ -15253,7 +15308,7 @@ function ihIsAutoPick(p) { return !!(p && (p.auto === true || /^auto\|/.test(Str
 function ihTrkSrcOk(p) { const src = window.__ihTrkSrc || "all"; return src === "all" || (src === "auto") === ihIsAutoPick(p); }
 function ihSrcFilterHtml() {
   const src = window.__ihTrkSrc || "all";
-  const b = (k, t) => `<button type="button" data-ih-src="${k}" style="font-size:11px;font-weight:800;padding:3px 10px;border-radius:12px;border:1px solid var(--muted);cursor:pointer;${src === k ? "background:var(--tracker-strong, #333);color:#fff;" : "background:transparent;color:inherit;"}">${t}</button>`;
+  const b = (k, t) => `<button type="button" data-ih-src="${k}" style="font-size:11px;font-weight:800;padding:3px 10px;border-radius:12px;border:1px solid var(--muted);cursor:pointer;${src === k ? "background:var(--tracker-strong, #333);color:var(--panel, #fff);" : "background:transparent;color:inherit;"}">${t}</button>`;
   return `<div id="ihAutoFilterBar" style="display:flex;gap:6px;margin:6px 0 2px;flex-wrap:wrap;">${b("all", "All")}${b("my", "My picks")}${b("auto", "Auto")}</div>`;
 }
 if (typeof document !== "undefined") document.addEventListener("click", (e) => { const t = e.target && e.target.closest && e.target.closest("[data-ih-src]"); if (!t) return; window.__ihTrkSrc = t.getAttribute("data-ih-src"); try { renderTrackedPicks(); } catch (_e) {} });
@@ -15377,7 +15432,7 @@ function renderTrackedPicks() {
     if (!cur || (!_phPending(cur) && _phPending(p))) _phLive.set(k, p);
   });
   /* Design (owner's order of 23 Dec 2026): a pick that turned to NO PLAY leaves the table at once. It stays saved until its game starts, so it is back when its line is playable again. */
-  const _phPendingRows = [..._phLive.values()].filter((p) => p.nowOff !== true);
+  const _phPendingRows = [..._phLive.values()].filter((p) => p.nowOff !== true && TableView.onPage(safeParseDate(p.eventDate) || safeParseDate(p.createdAt)));
    
   const visiblePicks = [
     ..._phPendingRows,
@@ -15413,11 +15468,7 @@ function renderTrackedPicks() {
   if (!displayPicks.length) {
     emptyEl.style.display = isTrackerPicksView() ? "block" : "none";
      
-    emptyEl.textContent = (window.__ihTrkSrc && window.__ihTrkSrc !== "all" && visiblePicks.length)
-      ? (window.__ihTrkSrc === "auto" ? "No automatic picks in this window." : "None of your own picks in this window.")
-      : savedCount
-      ? "No live/recent picks in this window. Older picks are still saved — check Record / wait for game window."
-      : "No tracked picks saved yet.";
+    emptyEl.textContent = TableView.empty(savedCount || visiblePicks.length, window.__ihTrkSrc);
     wrapEl.style.display = "block";
     g_trackerRenderToken++;  
     bodyEl.innerHTML = "";
@@ -15539,13 +15590,9 @@ function renderTrackedPicks() {
         </div>`;
         }   else {
           const encSig = encodeURIComponent(p.signature || makeTrackedSignature(p) || "");
-          statusHtml = `<div class="tracker-settled-edit-btn" data-sig="${encSig}" style="cursor:pointer;" title="Click to edit or revert">${status.toUpperCase()}</div>`;
+          statusHtml = `<div class="tracker-settled-edit-btn" data-sig="${encSig}" style="cursor:pointer;" title="Click to edit or revert">${TableView.word(p)}</div>`;
            
-          if (p.actualScore) {
-            statusHtml += `<div class="tracker-status-score" style="font-size:9px; font-weight:800; line-height:1.15; margin-top:2px; color:inherit; opacity:0.95;">${safeText(ihScoreText(p))}</div>`;
-          } else if (p.soFar && ihEarlySettled(p)) {
-            statusHtml += `<div class="tracker-status-score" style="font-size:9px; font-weight:800; line-height:1.15; margin-top:2px; color:inherit; opacity:0.95;">${safeText(String(p.soFar))}</div>`;
-          }
+          if (p.actualScore) statusHtml += TableView.scoreHtml(p.actualScore); else if (p.soFar && ihEarlySettled(p)) statusHtml += TableView.scoreHtml(p.soFar);
            
           /* LOCKED NOTE #44: fixed for good, do not review or change. See LOCKED-NOTES.md. */
           if ([ "win", "loss", "push" ].includes(p.engineResultStatus) && p.engineResultStatus !== status) {
@@ -15564,7 +15611,7 @@ function renderTrackedPicks() {
             .trim(),
         )}</td>
         <td>${safeText(formatPickLine(p.nowOff && p.nowLine != null ? { ...p, line: p.nowLine, lineAtPick: p.nowLine, displayLineUsed: p.nowLine } : p))}</td>
-        <td style="white-space: nowrap; font-size: 11px;"><span class="tracker-delete-pick-btn" data-sig="${encSig}" style="cursor:pointer;" title="Click to permanently delete this pick">${p.nowOff ? "NO PLAY" : safeText(formatMarginPickForDisplay(formatTotalsPickWithLine(p.predictionText || p.pick || "—", p.marketKey, p.lineAtPick != null ? p.lineAtPick : p.line), p.marketKey, p.homeTeam, p.awayTeam, p.line))}</span>${ihOnePick.locked(p) ? ' <span class="lock">🔒</span>' : ""}${ihIsAutoPick(p) ? ' <span class="bb-auto-badge" title="Predicted automatically by the whole-slate job" style="font-size:9px;font-weight:900;padding:1px 5px;border-radius:8px;border:1px solid currentColor;opacity:0.8;">AUTO</span>' : ""}${ihOnePick.html(p)}</td>
+        <td style="white-space: nowrap; font-size: 11px;"><span class="tracker-delete-pick-btn" data-sig="${encSig}" style="cursor:pointer;" title="Click to permanently delete this pick">${p.nowOff ? "NO PLAY" : safeText(ihTableText(p))}</span>${ihOnePick.locked(p) ? ' <span class="lock">🔒</span>' : ""}${ihIsAutoPick(p) ? ' <span class="bb-auto-badge" title="Predicted automatically by the whole-slate job" style="font-size:9px;font-weight:900;padding:1px 5px;border-radius:8px;border:1px solid currentColor;opacity:0.8;">AUTO</span>' : ""}${ihOnePick.html(p)}</td>
         <td class="conf-none">${safeText(grade)}${typeof window.ihDqChipHtml === "function" ? window.ihDqChipHtml(p) : ""}</td>
         <td class="${statusClass}"><div class="tracker-status-stack">${statusHtml}</div></td>
       </tr>
@@ -15897,7 +15944,8 @@ function ihTrackerSummarySnapshot() {
   const live = pendingPicks.filter(
     (p) => p?.eventId && typeof g_liveGameStatus !== "undefined" && g_liveGameStatus && g_liveGameStatus.has(p.eventId),
   ).length;
-  return { ...rec, total: pool.length, pending: pendingPicks.length, live };
+  const waiting = pendingPicks.filter((p) => !TableView.onPage(safeParseDate(p.eventDate) || safeParseDate(p.createdAt))).length;
+  return { ...rec, total: pool.length, pending: pendingPicks.length - waiting, waiting, live };
 }
  
 function ihRenderTrackerSummaryHeader() {
@@ -15913,7 +15961,7 @@ function ihRenderTrackerSummaryHeader() {
     }
     const s = ihTrackerSummarySnapshot();
      
-    el.textContent = `${s.live} live • ${s.pending} pending • ${s.wins} ${s.wins === 1 ? "win" : "wins"} • ${s.losses} ${s.losses === 1 ? "loss" : "losses"}` + (s.pushes ? ` • ${s.pushes} ${s.pushes === 1 ? "push" : "pushes"}` : "") +
+    el.textContent = TableView.counts(s) +
       (g_ihTrackerSyncError ? ` • ⚠ server sync: ${g_ihTrackerSyncError.msg}` : "");
     return s;
   } catch (_eHdr) {
@@ -16746,7 +16794,7 @@ function renderTrackerAnalytics() {
       <div class="tracker-analytics-card" style="margin-top: 10px; border-color: #2a2a2a;">
         <div class="tracker-analytics-card-head" style="background: linear-gradient(90deg, #333 0%, #111 100%);">
           <div class="tracker-analytics-card-title" style="color: #ffd700;">👁️ GOD'S EYE: POST-MORTEM LOG</div>
-          <div class="tracker-analytics-card-meta">Game-by-game diagnostic archive</div>
+          <div class="tracker-analytics-card-meta">Match-by-match diagnostic archive</div>
         </div>
         <div class="tracker-analytics-card-body">
           <div class="table-wrap tracker-report-table-wrap">
@@ -16801,10 +16849,10 @@ function renderTrackerAnalytics() {
                         <strong>${safeText(p.fixtureLabel || p.homeTeam + " vs " + p.awayTeam)}</strong><br>
                         <span style="color: var(--muted); font-size: 9px;">${safeText(p.marketName)} (Line: ${safeText(formatPickLine(p))})</span>
                       </td>
-                      <td style="font-weight:bold; white-space: nowrap;">${safeText(p.predictionText)}</td>
+                      <td style="font-weight:bold;">${safeText(ihTableText(p))}</td>
                       <td onclick="settleTrackedPickManualFull(decodeURIComponent('${_geSig}'))" style="font-weight:900; text-transform:uppercase; cursor:pointer; ${statusClass}" title="Click to edit or revert mistake">
-                        ${safeText(engineStatus)}
-                        ${p.actualScore ? `<br><span style="font-size:9px; color:var(--muted);">Score: ${p.actualScore}</span>` : ""}
+                        ${TableView.isVoid(p) ? "void" : safeText(engineStatus)}
+                        ${TableView.score(p.actualScore) ? `<br><span style="font-size:9px; color:var(--muted);">Score: ${safeText(TableView.score(p.actualScore))}</span>` : ""}
                       </td>
                                     <td style="font-size: 9px; color: var(--muted); line-height: 1.4;">
                         <strong>Edge:</strong> <span style="color:var(--text)">${edge}</span> | <strong>Grade:</strong> <span style="color:var(--text)">${p.confidenceGrade}</span><br>
@@ -18221,11 +18269,12 @@ function ihPeriodScorelineForPick(pick, competition, allowPartialSettlement = fa
    
   else if (hid && String(away.id ?? "") === hid) { aIsHome = false; orientation = "id"; }
    
-  else if (!hid) {
+  else {
     const teamAName = String(pick.homeTeam || pick.teamAName || pick.teamA || "").trim();
     const teamBName = String(pick.awayTeam || pick.teamBName || pick.teamB || "").trim();
     const aHome = !!teamAName && ihScNameMatch(teamAName, home), aAway = !!teamAName && ihScNameMatch(teamAName, away);
     const bHome = !!teamBName && ihScNameMatch(teamBName, home), bAway = !!teamBName && ihScNameMatch(teamBName, away);
+    /* LOCKED NOTE #170: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     const direct = aHome && bAway && !aAway && !bHome;
     const reversed = aAway && bHome && !aHome && !bAway;
     if (direct !== reversed) { aIsHome = direct; orientation = "name"; }
@@ -18460,7 +18509,7 @@ function _settleTrackedPickFromCompetitionCore(pick, competition, allowPartialSe
     if (Math.abs(coverMargin) < 1e-9) { pick.actualScore = "Push (" + sHome + "-" + sAway + ")"; pick.engineResultStatus = "push"; return "push"; }
     const teamACovers = coverMargin > 0;
     const isWin = teamACovers === choseTeamA;
-    /* Design: the stored text keeps the score first in brackets, the readers need it; ihScoreText shows it with the teams' names */
+    /* Design: the stored text keeps the score first in brackets, the readers need it; TableView.score shows it as "3 - 1" */
     pick.actualScore = (teamACovers ? "Team A covers" : "Team B covers") + " (" + sHome + "-" + sAway + "; Team A margin " + teamAMargin + ", line " + marketLine + ")";
     pick.engineResultStatus = isWin ? "win" : "loss";
     return isWin ? "win" : "loss";
@@ -28574,13 +28623,13 @@ return L.join("\n");
     const ch = [].concat((g.changes || []).slice(-6).reverse().map((c) => ({ at: Date.parse(c.at) || 0, txt: String(c.type || "").replace(/_/g, " ").toLowerCase() + " · " + String(c.scope || "") + (c.reason ? " · " + String(c.reason).slice(0, 90) : "") }))).sort((a, b) => b.at - a.at).slice(0, 8);
     body += ch.length ? ch.map((c) => row('<span class="muted">' + esc(when(c.at)) + "</span>", esc(c.txt))).join("") : row("No automatic changes yet", "—");
     body += '<div class="muted" style="margin-top:6px">Rejected by the learner so far: ' + (((g.lastTrainingSummary && g.lastTrainingSummary.thresholdAnalyses) || []).filter((t) => t.status === "HOLDOUT_FAILED").map((t) => esc(t.bucket)).join(", ") || "none") + " (threshold)</div>";
-    return '<details class="sec" data-section="learningHub" open><summary class="sec-summary"><span class="sec-title">Learning Hub · progress &amp; everything it has learned</span><span class="sec-chevron" aria-hidden="true">▾</span></summary><div class="sec-body">' + body + '</div></details>';
+    return '<details class="sec" data-section="learningHub"' + (sectionOpen.learningHub === true ? " open" : "") + ' ontoggle="window.ihOmega&&window.ihOmega.rememberSection(\'learningHub\',this.open)"><summary class="sec-summary"><span class="sec-title">Learning Hub · progress &amp; everything it has learned</span><span class="sec-chevron" aria-hidden="true">▾</span></summary><div class="sec-body">' + body + '</div></details>';
   }
   function render() {
     const j = S.job || {}, rec = window.__ihOmegaHistoricalRecoveryState || {}, pct = j.running ? (j.total ? Math.min(99, Math.round(100 * (j.i || 0) / j.total)) : 0) : j.error ? 0 : j.completedAt || S.lab.lastRunAt ? 100 : 0, rPct = String(rec.status || "").toUpperCase() === "COMPLETE" ? 100 : rec.sourceRecords ? Math.min(99, Math.floor(100 * (Number(rec.processed)||0) / rec.sourceRecords)) : 0, lab = S.lab.last, cfg = S.cfg, er = S.eras[S.eras.length - 1];
     const row = (a, b) => '<div class="row"><span>' + a + "</span><span>" + b + "</span></div>";
     const infoBtn = (key, label) => '<button class="ihom-info-btn" type="button" aria-label="Information about ' + esc(label) + '" title="Information about ' + esc(label) + '" onclick="window.ihOmega.showInfo(\'' + key + '\')">ℹ️</button>';
-    const sec = (key, t, body, empty) => '<details class="sec" data-section="' + esc(key) + '" ' + (sectionOpen[key] !== false ? 'open' : '') + ' ontoggle="window.ihOmega&&window.ihOmega.rememberSection(\'' + esc(key) + '\',this.open)">' + infoBtn(key, t.replace(/<[^>]*>/g, "")) + '<summary class="sec-summary"><span class="sec-title">' + t + '</span><span class="sec-chevron" aria-hidden="true">▾</span></summary><div class="sec-body">' + (body || '<div class="muted">' + empty + '</div>') + '</div></details>';
+    const sec = (key, t, body, empty) => '<details class="sec" data-section="' + esc(key) + '" ' + (sectionOpen[key] === true ? 'open' : '') + ' ontoggle="window.ihOmega&&window.ihOmega.rememberSection(\'' + esc(key) + '\',this.open)">' + infoBtn(key, t.replace(/<[^>]*>/g, "")) + '<summary class="sec-summary"><span class="sec-title">' + t + '</span><span class="sec-chevron" aria-hidden="true">▾</span></summary><div class="sec-body">' + (body || '<div class="muted">' + empty + '</div>') + '</div></details>';
     const metric = (key, label, value) => '<div class="k">' + infoBtn(key, label) + '<span class="k-label">' + esc(label) + '</span><b>' + value + '</b></div>';
     const sm = (e) => e ? e.plays + " plays · " + (e.plays ? Math.round(100 * e.wins / Math.max(1, e.wins + e.losses)) : 0) + "% · " + (e.units >= 0 ? "+" : "") + e.units + "u" : "–";
     const statusClass = String(cfg.status || "OFF").replace(/[^A-Za-z0-9_-]/g, "");
@@ -28600,7 +28649,7 @@ return L.join("\n");
       const byLeague = new Map(); wait.forEach((x) => { if (x.t > now) { later++; return; } if (now - x.t < 4 * 3600e3) { grace++; return; } late++; records += x.open; const l = byLeague.get(x.league) || { n: 0, r: 0 }; l.n++; l.r += x.open; byLeague.set(x.league, l); });
       h += sec("settleCoverage", "Settlement coverage (waiting games)", wait.size || notes ? row("Games over and still waiting for a result", late) + row("Market records waiting", records) + row("Started less than 4 hours ago", grace) + row("Not started yet", later) + row("No result can be had (kept, never faked)", notes) + Array.from(byLeague.entries()).sort((a, b) => b[1].r - a[1].r).slice(0, 12).map((x) => row(esc(x[0]), x[1].n + " game(s) \u00b7 " + x[1].r + " record(s)")).join("") : "", "Nothing is waiting for settlement.");
     } catch (_liveErr) { h += '<div class="muted">Live status unavailable: ' + esc(_liveErr && _liveErr.message || _liveErr) + "</div>"; }
-    h += '<details class="sec" data-section="historicalRecovery" open><summary class="sec-summary"><span class="sec-title">Historical recovery &amp; backfill</span><span class="sec-chevron" aria-hidden="true">▾</span></summary><div class="sec-body">' + row("Recovery status", esc(rec.status || (lab && lab.factDiagnostics && lab.factDiagnostics.recoveryStatus) || "NOT STARTED")) + row("Ledger runs discovered", Number(rec.sourceRecords || (lab && lab.factDiagnostics && lab.factDiagnostics.ledgerBatches) || 0)) + row("Current records processed", Number(rec.processed || (lab && lab.factDiagnostics && lab.factDiagnostics.recoveryProcessed) || 0)) + row("Pending records", Number(rec.pending || (lab && lab.factDiagnostics && lab.factDiagnostics.recoveryPending) || 0)) + '<div class="bar"><i style="width:' + rPct + '%"></i></div>' + '<div class="muted">Recovery progress: ' + rPct + '% · Verified events: ' + Number(rec.verifiedEvents || (lab && lab.factDiagnostics && lab.factDiagnostics.ledgerEvents) || 0) + ' · Recovered team games: ' + Number(rec.recoveredGames || (lab && lab.factDiagnostics && lab.factDiagnostics.ledgerGamesAdded) || 0) + ' · Margin-blocked records: ' + Number(rec.marginBlockedRecords || (lab && lab.factDiagnostics && lab.factDiagnostics.marginBlockedRecords) || 0) + ' · Excluded: ' + Number(rec.excluded || (lab && lab.factDiagnostics && lab.factDiagnostics.excluded) || 0) + '</div>' + (rec.exclusionReasons && Object.keys(rec.exclusionReasons).length ? '<div class="muted" style="margin-top:5px">Exclusions: ' + esc(Object.entries(rec.exclusionReasons).map(([k,v])=>k+' '+v).join(' · ')) + '</div>' : '') + (rec.lastError ? '<div class="muted" style="color:var(--red)">Recovery error: ' + esc(rec.lastError) + '</div>' : '') + '<div class="muted">Memory now holds ' + Number(lab && lab.factGames || 0) + ' distinct games across ' + Number(lab && lab.factTeams || 0) + ' teams. Recovery excludes unverified event IDs, post-kickoff captures and conflicting score identities.</div></div></details>';
+    h += '<details class="sec" data-section="historicalRecovery"' + (sectionOpen.historicalRecovery === true ? " open" : "") + ' ontoggle="window.ihOmega&&window.ihOmega.rememberSection(\'historicalRecovery\',this.open)"><summary class="sec-summary"><span class="sec-title">Historical recovery &amp; backfill</span><span class="sec-chevron" aria-hidden="true">▾</span></summary><div class="sec-body">' + row("Recovery status", esc(rec.status || (lab && lab.factDiagnostics && lab.factDiagnostics.recoveryStatus) || "NOT STARTED")) + row("Ledger runs discovered", Number(rec.sourceRecords || (lab && lab.factDiagnostics && lab.factDiagnostics.ledgerBatches) || 0)) + row("Current records processed", Number(rec.processed || (lab && lab.factDiagnostics && lab.factDiagnostics.recoveryProcessed) || 0)) + row("Pending records", Number(rec.pending || (lab && lab.factDiagnostics && lab.factDiagnostics.recoveryPending) || 0)) + '<div class="bar"><i style="width:' + rPct + '%"></i></div>' + '<div class="muted">Recovery progress: ' + rPct + '% · Verified events: ' + Number(rec.verifiedEvents || (lab && lab.factDiagnostics && lab.factDiagnostics.ledgerEvents) || 0) + ' · Recovered team games: ' + Number(rec.recoveredGames || (lab && lab.factDiagnostics && lab.factDiagnostics.ledgerGamesAdded) || 0) + ' · Margin-blocked records: ' + Number(rec.marginBlockedRecords || (lab && lab.factDiagnostics && lab.factDiagnostics.marginBlockedRecords) || 0) + ' · Excluded: ' + Number(rec.excluded || (lab && lab.factDiagnostics && lab.factDiagnostics.excluded) || 0) + '</div>' + (rec.exclusionReasons && Object.keys(rec.exclusionReasons).length ? '<div class="muted" style="margin-top:5px">Exclusions: ' + esc(Object.entries(rec.exclusionReasons).map(([k,v])=>k+' '+v).join(' · ')) + '</div>' : '') + (rec.lastError ? '<div class="muted" style="color:var(--red)">Recovery error: ' + esc(rec.lastError) + '</div>' : '') + '<div class="muted">Memory now holds ' + Number(lab && lab.factGames || 0) + ' distinct games across ' + Number(lab && lab.factTeams || 0) + ' teams. Recovery excludes unverified event IDs, post-kickoff captures and conflicting score identities.</div></div></details>';
     const decisionCounts = {}; try { allRowsRaw().forEach(({m})=>{const k=String(m && m.gateClass || "UNCLASSIFIED");decisionCounts[k]=(decisionCounts[k]||0)+1;}); } catch (_eDecision) {}
     const decisionLabels = ["PLAY","THRESHOLD_BLOCK","AUTO_PAUSE","MARGIN_BLOCK","FORM_H2H_BLOCK","GRADE_BLOCK","SAFETY_OR_DATA_BLOCK","OTHER_NO_PLAY","INPUT_OR_SIDE_MISSING"];
     const decisionBody = decisionLabels.map((k)=>row(k.replace(/_/g," "),Number(decisionCounts[k]||0))).join("") + row("Regular OMEGA lab rows (PLAY + threshold blocks)",Number(lab && lab.rows || 0)) + row("Other gate counterfactuals", "Not yet independently backtested");
@@ -28609,7 +28658,7 @@ return L.join("\n");
     const unmatchedNames = Object.keys(S.unresolved || {}).sort((a,b)=>(S.unresolved[b]||0)-(S.unresolved[a]||0)).slice(0,8);
     const srFetchDiag = window.__ihSrFetchDiag || {}, srQuarterDiag = window.__srQuarterEnrich || {};
     if (unmatchedNames.length || (Array.isArray(srFetchDiag.errors) && srFetchDiag.errors.length) || Number(srQuarterDiag.failed||0)) h += '<div class="muted" style="margin:-4px 0 4px;padding:8px 10px;border:1px solid #2a3749;background:#101824">Unmatched OMEGA names: ' + esc(unmatchedNames.join(', ') || 'none') + ' · last Sportradar period enrichment: ' + Number(srQuarterDiag.need||0) + ' needed / ' + Number(srQuarterDiag.filled||0) + ' filled / ' + Number(srQuarterDiag.failed||0) + ' failed · request errors: ' + esc((srFetchDiag.errors||[]).join('; ') || 'none recorded') + '</div>';
-    try { if (window.ihDurable) h += '<details class="sec" data-section="dataSafety" open><summary class="sec-summary"><span class="sec-title">Data safety (durable copy &amp; backup)</span><span class="sec-chevron" aria-hidden="true">▾</span></summary><div class="sec-body">' + window.ihDurable.panelHtml(esc) + '</div></details>'; } catch (_dp) {}
+    try { if (window.ihDurable) h += '<details class="sec" data-section="dataSafety"' + (sectionOpen.dataSafety === true ? " open" : "") + ' ontoggle="window.ihOmega&&window.ihOmega.rememberSection(\'dataSafety\',this.open)"><summary class="sec-summary"><span class="sec-title">Data safety (durable copy &amp; backup)</span><span class="sec-chevron" aria-hidden="true">▾</span></summary><div class="sec-body">' + window.ihDurable.panelHtml(esc) + '</div></details>'; } catch (_dp) {}
     let polBody = "";
     if (lab) {
       const bh = lab.best ? lab.best.hold : lab.baseline.hold, plain = sm({ plays: bh.basePlays, wins: bh.baseWins, losses: bh.baseLosses == null ? bh.basePlays - bh.baseWins : bh.baseLosses, units: bh.baseUnits });
@@ -30430,7 +30479,6 @@ html.dark-mode #apAllTbl td{
   const pct = function (x) { return (x * 100).toFixed(1) + "%"; };
   /* Design: a handicap reads like the bookmaker writes it, from the side that is picked: "Mock Wolves +2.5". The projected margin names the team that is ahead. */
   const hcpText = function (x) { const v = Math.round(Number(x) * 100) / 100 || 0; return (v > 0 ? "+" : "") + v; };
-  const marginText = function (x, a, b) { const v = Number(x); return Math.abs(v) < 0.05 ? "Level" : (v > 0 ? a || "Team A" : b || "Team B") + " by " + Math.abs(v).toFixed(1); };
 
   function totalPick(key, name, dist, line, proj, model, extra) {
     const r = overUnder(dist, line);
@@ -30699,39 +30747,30 @@ html.dark-mode #apAllTbl td{
     if (lr.idx >= 0) { elig[lr.idx].isLock = true; elig[lr.idx].lockWhy = window.LockRankV1 ? window.LockRankV1.describe(lr) : ""; }
     picks.forEach(function (p) {
       const play = !!p.confidence;
-      const projTxt = p.marketKey === "winner_total" ? (Number.isFinite(Number(p.projGoals)) ? f1(p.projGoals) : "—") : Number.isFinite(Number(p.proj)) ? (p.marketKey === "winner" || p.marketKey === "handicap" ? marginText(p.proj, fixture && fixture.home, fixture && fixture.away) : f1(p.proj)) : "—";
-      const pctEdge = p.marketKey === "winner" || p.marketKey === "handicap" || p.marketKey === "winner_total";
-      const edgeV = pctEdge ? Number(p.edgeGoals) : Number(p.edge);
-      const edgeTxt = Number.isFinite(edgeV) ? ((edgeV >= 0 ? "+" : "") + edgeV.toFixed(1) + " goals") : "—";
-      const cls = !play ? "pred-noplay" : (p.marketKey === "winner" ? (p.side === "home" ? "pred-home" : "pred-away") : p.marketKey === "handicap" ? (p.side === "TEAM_A" ? "pred-home" : "pred-away") : p.marketKey === "winner_total" ? (String(p.side).startsWith("HOME") ? "pred-home" : "pred-away") : (p.side === "Over" ? "pred-over" : "pred-under"));
-      html += "<tr><td>" + esc(p.name) + "</td><td>" + projTxt + "</td><td>" + edgeTxt + "</td><td class=\"" + (play ? getConfidenceClass(p.confidence) : "conf-none") + "\">" + esc(p.confidence || "—") + "</td>" +
-        "<td class=\"" + cls + "\" title=\"" + esc((p.isLock ? (p.lockWhy || "🔒 Lock pick: strongest qualifying pick of this match.") + " " : "") + (play ? p.whyPick : p.noPlayReason)) + "\"><span class=\"ih-why-toggle\" style=\"cursor:pointer\">" + esc(play ? p.pick : "NO PLAY ⓘ") + (p.isLock ? " <span class=\"lock\">🔒</span>" : "") + "</span>" + (play ? "<small class=\"muted-note\">" + pct(p.winProbability) + "</small>" : "") +
+      const mk = p.marketKey, sided = mk === "winner" || mk === "handicap", both = mk === "winner_total", A = fixture && fixture.home || "Team A", B = fixture && fixture.away || "Team B";
+      const proj = Number(both ? p.projGoals : p.proj), edgeV = sided || both ? p.edgeGoals : p.edge, sideA = p.side === "TEAM_A" || /^home/i.test(String(p.side || ""));
+      const projTxt = !Number.isFinite(proj) ? "NaN" : sided ? (play ? TableView.side(sideA) : Number(edgeV) ? TableView.side(Number(edgeV) > 0, true) : "NaN") : TableView.num(proj);
+      const cls = !play ? "pred-noplay" : sided || both ? (sideA ? "pred-home" : "pred-away") : (p.side === "Over" ? "pred-over" : "pred-under");
+      html += "<tr><td>" + esc(p.name) + "</td><td>" + projTxt + "</td><td>" + TableView.edge(edgeV) + "</td><td class=\"" + (play ? getConfidenceClass(p.confidence) : "conf-none") + "\">" + esc(p.confidence || "NaN") + "</td>" +
+        "<td class=\"" + cls + "\" style=\"white-space:nowrap;font-size:11px;" + (play ? "" : "opacity:0.85;") + "\" title=\"" + esc((p.isLock ? (p.lockWhy || "🔒 Lock pick: strongest qualifying pick of this match.") + " " : "") + (play ? p.whyPick : p.noPlayReason)) + "\"><div style=\"display:inline-block\"><span class=\"ih-why-toggle\">" + esc(play ? (mk === "handicap" ? TableView.hcpPick(sideA ? "home" : "away", A, B, p.line) : p.pick) : "NO PLAY ⓘ") + (p.isLock ? " <span class=\"lock\">🔒</span>" : "") + "</span>" +
         "<details class=\"why-pick-details\"><summary style=\"display:none\"></summary><div class=\"why-pick-body\"><ul class=\"why-pick-list\">" +
-        (p.isLock && p.lockWhy ? [p.lockWhy] : []).concat(shortWhy(p, play, fixture)).map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul></div></details></td></tr>";
+        shortWhy(p, play, fixture).map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul></div></details></div></td></tr>";
     });
     t.innerHTML = html;
     t.style.display = "table";
-    t.querySelectorAll(".ih-why-toggle").forEach(function (sp) { sp.addEventListener("click", function (ev) { ev.stopPropagation(); const d = sp.parentNode.querySelector("details"); if (d) d.open = !d.open; }); });
+    t.querySelectorAll(".ih-why-toggle").forEach(function (sp) { TableView.toggle(sp, sp.parentNode.querySelector("details")); });
   }
   /* Design: "Why this pick" shows only the grade, the H2H check, projection vs edge, and Required. */
   function shortWhy(p, play, fixture) {
-    const out = [], why1 = String(p.noPlayReason || p.whyPick || "").split(/(?<=[.])\s+(?=[A-Z])/)[0].trim().replace(/\.$/, "");
-    out.push("Grade: " + (play ? String(p.confidence) : "NO PLAY" + (why1 ? " — " + why1 : "")));
-    const st = p.sevenTen, h = st && st.h2h;
-    out.push("H2H check: " + (h && Number(h.used) > 0 && h.requiredHits != null ? Number(h.hits) + "/" + Number(h.used) + " same-market meetings (needed " + Number(h.requiredHits) + ") — " + (h.status === "FAIL" ? "failed" : "passed") : "no meetings to check, the form decides alone"));
-    if (st && st.form && st.form.text) out.push("Form check: last ten games, " + st.form.text + " — " + (st.form.status === "PASS" ? "passed" : "failed"));
-    const mk = String(p.marketKey || ""), margin = mk === "winner" || mk === "handicap" || mk === "winner_total";
-    const pr = Number(mk === "winner_total" ? p.projGoals : p.proj), ln = Number(p.line), ed = Number(margin ? p.edgeGoals : p.edge);
-    const bits = [];
-    const A = fixture && fixture.home || "Team A", B = fixture && fixture.away || "Team B", sideB = p.side === "TEAM_B";
-    if (Number.isFinite(pr)) bits.push(mk === "winner" || mk === "handicap" ? "Projected: " + marginText(pr, A, B) : "Projection " + f1(pr) + " goals");
-    if (p.line != null && p.line !== "" && Number.isFinite(ln)) bits.push(mk === "handicap" ? "line " + (p.side ? (sideB ? B : A) + " " + hcpText(sideB ? -ln : ln) : A + " " + hcpText(ln)) : "line " + ln);
-    let t = bits.join(" vs "); if (Number.isFinite(ed)) t += (t ? " · " : "") + "edge " + (ed >= 0 ? "+" : "") + ed.toFixed(1) + " goals";
-    if (t) out.push(t);
-    const band = mk === "winner" || mk === "handicap" || mk === "winner_total" ? CFG.GRADE_WINNER : CFG.GRADE_TOTAL, wp = Number(p.winProbability), push = Number(p.pushProbability) || 0;
-    out.push("Required: model probability " + pct(Number(p.effectiveThreshold) > 0 ? Number(p.effectiveThreshold) : band.C) + " or more" + (Number.isFinite(wp) && wp > 0 ? " (this pick " + pct(wp / Math.max(1e-9, 1 - push)) + ")" : ""));
-    if (window.IH_SHADOW !== true) { const fm = typeof getCurrentFixtureMeta === "function" ? getCurrentFixtureMeta() || {} : {}, ids = [fm.eventId, byId("fixtureSelect") && byId("fixtureSelect").value].filter(Boolean); let ln = ""; try { ln = ids.length ? window.ihOnePick.boxLine(p, ids) : ""; } catch (_ln) {} if (ln) out.push(ln); }
-    return out;
+    const more = [], st = p.sevenTen, h = st && st.h2h, mk = String(p.marketKey || ""), sided = mk === "winner" || mk === "handicap", margin = sided || mk === "winner_total";
+    const pr = mk === "winner_total" ? p.projGoals : p.proj, ln0 = p.line != null && p.line !== "" ? Number(p.line) : NaN, ed = margin ? p.edgeGoals : p.edge;
+    const A = fixture && fixture.home || "Team A", B = fixture && fixture.away || "Team B", sideB = p.side === "TEAM_B" || !p.side && Number(ed) < 0;
+    const need = Number(p.effectiveThreshold) > 0 ? Number(p.effectiveThreshold) : (margin ? CFG.GRADE_WINNER : CFG.GRADE_TOTAL).C, wp = Number(p.winProbability), push = Number(p.pushProbability) || 0, chance = wp > 0 ? wp / Math.max(1e-9, 1 - push) : null;
+    if (window.IH_SHADOW !== true) { const fm = typeof getCurrentFixtureMeta === "function" ? getCurrentFixtureMeta() || {} : {}, ids = [fm.eventId, byId("fixtureSelect") && byId("fixtureSelect").value].filter(Boolean); let ln = ""; try { ln = ids.length ? window.ihOnePick.boxLine(p, ids) : ""; } catch (_ln) {} if (ln) more.push(ln); }
+    return TableView.why({ lockWhy: p.isLock ? p.lockWhy : "", grade: play ? String(p.confidence) : "", noPlay: p.noPlayReason || p.whyPick, chance: chance,
+      h2h: h && Number(h.used) > 0 && h.requiredHits != null ? { hits: h.hits, used: h.used, need: h.requiredHits, result: h.status === "FAIL" ? "failed" : h.status === "PASS" ? "passed" : "too few, the form decides alone" } : "NONE", form: st && st.form,
+      projection: sided ? TableView.margin(pr, A, B) : TableView.num(pr), line: !Number.isFinite(ln0) || mk === "winner" ? "" : mk === "handicap" ? TableView.hcpPick(sideB ? "away" : "home", A, B, ln0) : String(ln0),
+      edge: TableView.edge(ed), unit: " goals", required: "win chance " + pct(need) + (chance ? " (this pick " + pct(chance) + ")" : ""), more: more });
   }
 
   var IH_UNIFIED_SIM_CONFIG = Object.freeze({ version: "unified_full_market_sim_v4_regulation_periods_ot_inclusive_ft_hockey", simulations: 6000, minValid: 5000, probabilityTolerance: 1e-9, directionConfidenceZ: 1.96 });
@@ -33384,6 +33423,8 @@ if (window.__ihShadowRun !== true) {
 })();</script>
 <style id="ih-l10-css">.last5-label-note{font-size:10px;color:#777;font-weight:600;margin-left:3px;white-space:nowrap;}.l10-count-short{color:#e02020;}</style>
 <style id="ih-glance-css">
+#trackerAnalyticsPanel details{border-radius:12px;margin:8px 0}
+#trackerAnalyticsPanel details>summary{cursor:pointer;padding-top:12px;padding-bottom:12px}
 #ihLearnGlance{margin:10px 0 12px;padding:14px;border-radius:14px;background:#0f1724;border:1px solid #23324a;color:#e8eef7}
 #ihLearnGlance .bbg-h{font-size:12px;font-weight:900;letter-spacing:.6px;text-transform:uppercase;color:#55d6ff;margin-bottom:10px}
 #ihLearnGlance .bbg-g{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -34137,7 +34178,7 @@ html.v4-flow #v4TopStrip{display:block}
   function margin(h, a, home, away) { var d = h - a; return (d === 0 ? "Level" : (d > 0 ? home : away) + " won by " + Math.abs(d)) + " : " + h + " - " + a; }
   function actualText(p, home, away) {
     var mk = String(p.marketKey || "").toLowerCase(), raw = p.actualScore;
-    if (raw == null || raw === "") return "";
+    if (raw == null || raw === "" || !(raw = TableView.score(raw))) return "";
     var fs = typeof parseFinalScore === "function" ? parseFinalScore(String(raw)) : { home: NaN, away: NaN, total: NaN };
     if (mk === "winner" || mk === "handicap" || mk === "winner_total" || mk.indexOf("margin") === 0) {
       if (!Number.isFinite(fs.home) || !Number.isFinite(fs.away)) return String(raw);
@@ -34154,7 +34195,7 @@ html.v4-flow #v4TopStrip{display:block}
     var mk = String(p.marketKey || "").toLowerCase(), line = p.lineAtPick != null ? p.lineAtPick : p.line;
     var raw = p.predictionText || p.pick || "";
     var t = /^(winner|handicap)$/.test(mk) && typeof formatMarginPickForDisplay === "function"
-      ? formatMarginPickForDisplay(raw, mk, home, away, line) : formatTotalsPickWithLine(raw, mk, line);
+      ? (mk === "handicap" ? ihTableText(p) : formatMarginPickForDisplay(raw, mk, home, away, line)) : formatTotalsPickWithLine(raw, mk, line);
     t = String(t || "").replace(/^TEAM A\b/i, home).replace(/^TEAM B\b/i, away);
     var mn = String(p.marketName || "").split("<")[0].trim();
     return (mn ? mn + " · " : "") + t;
@@ -34175,7 +34216,7 @@ html.v4-flow #v4TopStrip{display:block}
         matchKey: String(p.eventId || (home + "|" + away + "|" + new Date(t || 0).toISOString().slice(0, 10))),
         t: t, league: String(p.league || ""), leagueLabel: p.league ? niceLeague(p.league) : "Other",
         match: home + " vs " + away, pick: pickText(p, home, away), actual: act,
-        status: /^(win|loss|push|void)$/.test(st) ? st : lv ? "live" : "pending",
+        status: TableView.isVoid(p) ? "void" : /^(win|loss|push|void)$/.test(st) ? st : lv ? "live" : "pending",
         grade: p.confidenceGrade || p.confidence, edge: p.edgePct, isLock: !!(window.ihOnePick && window.ihOnePick.locked(p)), win: winPct(p)
       };
     });

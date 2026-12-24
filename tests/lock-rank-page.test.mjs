@@ -14,7 +14,7 @@ const lockSrc = html.match(/<script id="lock-rank-v1">([\s\S]*?)<\/script>/)[1];
 
 function page(history) {
   const els = { results: { innerHTML: "", style: {}, querySelectorAll: () => [], addEventListener: () => {} }, leagueSelect: { value: "nhl" } };
-  const sandbox = { console, IHFormula: F, ihOwnFormula: (m) => String(m.formula || "").split("/")[0] === F.ID };
+  const sandbox = { console, IHFormula: F, TableView: createRequire(import.meta.url)("../shared/table-view.js"), ihOwnFormula: (m) => String(m.formula || "").split("/")[0] === F.ID };
   sandbox.window = sandbox; sandbox.globalThis = sandbox;
   sandbox.document = { getElementById: (id) => els[id] || null };
   vm.createContext(sandbox);

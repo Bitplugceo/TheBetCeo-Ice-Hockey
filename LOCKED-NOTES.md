@@ -823,3 +823,33 @@ Where: `index.html`
 Before: A run that predicted games and could save none of them, or one in which every game broke, ended green.  
 Now: It ends red with the reason. A quiet day and a dry run stay green, and the next run starts in every case.  
 Where: `tools/run-end.js`
+
+**#165 The five engines write their tables with the same words**  
+Before: Each engine had its own code for the cells of the output table, Tracked Picks, the report and the box behind a prediction. Only the headings and colours were shared, so a handicap, a score, an edge or an empty table looked different in each.  
+Now: shared/table-view.js writes them once for all five, with basketball as the model: an edge with its sign and one decimal, a handicap with the name of the team and its own signed line, the side it is played on in Projection, the same lines in the same order in the box, W, L and P by hand, the same widths, a chosen filter that can be read. Personal to ice hockey: the names of its markets and its own report cards.  
+Where: `shared/table-view.js`
+
+**#166 A settled pick shows the score of the game**  
+Before: Under WIN or LOSS a handicap showed "3-1 · the team covered", other bets another form.  
+Now: Under WIN or LOSS stands the score, "110 - 98", home side first, in every engine. What an older version saved in its own words is read too.  
+Where: `shared/table-view.js`
+
+**#167 A stake given back is counted apart**  
+Before: A game that was called off stood as PUSH among the ties, or was in no count at all.  
+Now: It says VOID, has its own number in the line above the table, and is no win, no loss and no tie in any count.  
+Where: `shared/table-view.js`
+
+**#168 Ten hours in Tracked Picks, open or settled**  
+Before: How long a pick stood in the table differed: ice hockey and tennis kept open ones without end, the others for ten hours after the start.  
+Now: In all five a pick stands there until ten hours after the start of its game. An open one that has left the table is counted above it as "awaiting final score", is still settled by itself, and is in the report. Nothing is deleted by this.  
+Where: `shared/table-view.js`
+
+**#169 Report, learning page and logs in one form**  
+Before: The tiles, the order of the cards, the team table, the boxes of the learning page and the clock in the logs differed from engine to engine.  
+Now: The same tiles, the same order (confidence, edge, markets, leagues, teams or players one by one, then the log of settled matches), every box of the learning page closed until it is tapped, two cards in the logs with a 12-hour clock, nothing wider than the phone. A card that only one engine has the numbers for stays in that engine.  
+Where: `tests/same-look-page.test.mjs`
+
+**#170 A game is recognised by its names when its number does not match**  
+Before: A pick whose saved team number fitted neither team of the result showed no score and stayed open.  
+Now: The names of the two teams then say which is which, as basketball does already. When they are not clear nothing is settled. The other engines get the home side from the bookmaker number and never need this.  
+Where: `index.html`
