@@ -51,7 +51,7 @@ jobs:
       - name: The middle line only, and how a handicap reads
         run: node tests/mid-line-page.test.mjs && node tests/trial-page.test.mjs && node tests/meetings-all-page.test.mjs && node tests/handicap-view.test.mjs && node tests/early-settle-page.test.mjs && node tests/one-pick-page.test.mjs && node tests/raid-page.test.mjs && node tests/lock-ended-page.test.mjs && node tests/backup-page.test.mjs && node tests/storage-closed-page.test.mjs
       - name: The PIN by itself, a tap on a match name, what is live now
-        run: node tests/pin-own-page.test.mjs && node tests/match-open-page.test.mjs && node tests/live-now-page.test.mjs
+        run: node tests/decided.test.mjs && node tests/pin-own-page.test.mjs && node tests/match-open-page.test.mjs && node tests/live-now-page.test.mjs
       - name: App learner-record sync
         run: node tests/learn-sync-page.test.mjs
       - name: Whole-slate run learner base, imported picks, replay check

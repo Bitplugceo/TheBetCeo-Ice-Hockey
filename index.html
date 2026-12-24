@@ -1484,6 +1484,71 @@ try {
   return { start: start, open: open, link: link, choose: choose, say: say };
 });
 /* === MATCH-OPEN END === */
+/* === DECIDED BEGIN === */
+/* the same text in all four engines: shared/decided.js */
+/* Design (owner's order of 24 Dec 2026): a bet is settled as soon as its market is decided, not only when the whole game is over, and never wrongly.
+   Decided means: (1) the count has gone past the line (points, goals and games only go up, so OVER has won and UNDER has lost), or (2) the part of the game the bet is on has ended.
+   One look at a live score is not enough, because a score can be taken back or read wrongly: the same must stand in a second look a minute later. Only a part that has ended,
+   with points in the next part already and all part scores adding up to the total, counts at the first look.
+   After that the pick is still followed: when two looks a minute apart say it was wrong it is open again, and the final score checks every such result once more. */
+(function (root, make) { var m = make(); if (typeof module === "object" && module.exports) module.exports = m; root.Decided = m; })(typeof window !== "undefined" ? window : globalThis, function () {
+  var GAP = 60000, KEEP = 900, seen = new Map(), due = [];
+  function num(v) {
+    var x = v && typeof v === "object" ? (v.value != null ? v.value : v.displayValue) : v;
+    if (typeof x === "string" ? !/^\s*\d+(\.0+)?\s*$/.test(x) : typeof x !== "number") return NaN;
+    x = Number(x); return Number.isInteger(x) && x >= 0 ? x : NaN;
+  }
+  /* what the count n says about a bet: "" while it is open. over = the part is over, so nothing more is added */
+  function grade(side, line, n, over) {
+    var s = String(side || "").trim().toUpperCase(), l = line === null || line === undefined || line === "" || typeof line === "boolean" ? NaN : Number(line);
+    if ((s !== "OVER" && s !== "UNDER") || !Number.isFinite(l) || !Number.isFinite(n) || n < 0) return "";
+    if (n > l) return s === "OVER" ? "win" : "loss";
+    if (!over) return "";
+    return n === l ? "push" : s === "UNDER" ? "win" : "loss";
+  }
+  /* two looks at least a minute apart that say the same (what); n = a count that may only grow in between */
+  function sure(key, what, n, at) {
+    var now = Number(at) || Date.now(), s = seen.get(key);
+    if (!s || s.what !== what || (Number.isFinite(n) && n < s.n)) {
+      seen.delete(key); if (seen.size >= KEEP) seen.delete(seen.keys().next().value);
+      seen.set(key, { what: what, n: Number.isFinite(n) ? n : 0, at: now }); again(now + GAP); return false;
+    }
+    if (Number.isFinite(n)) s.n = n;
+    return now - s.at >= GAP;
+  }
+  function forget(key) { seen.delete(key); }
+  /* the next look is made as soon as the minute is over, not at the next usual time */
+  function again(at) { due.push(at); if (due.length > 200) due.shift(); }
+  function wait(usual, at) {
+    var now = Number(at) || Date.now(), w = Number(usual);
+    due = due.filter(function (t) { return t + 400 > now; });
+    due.forEach(function (t) { w = Math.min(w, Math.max(1000, t + 500 - now)); });
+    return w;
+  }
+  /* the scores of a running game: h and a are the points of each part, H and A the totals, part = the part being played, of = the regular parts.
+     read(from, to) counts the parts from..to (1 = the first): { h, a, n, over, firm } or null when the numbers do not fit together. Parts not started count as nothing. */
+  function game(g) {
+    var part = Number(g && g.part) || 0, h = (g && g.h || []).map(num), a = (g && g.a || []).map(num), H = num(g && g.H), A = num(g && g.A), of = Number(g && g.of) || 0;
+    var add = function (x, i, j) { return x.slice(i, j).reduce(function (p, c) { return p + c; }, 0); };
+    if (part < 1 || h.length !== a.length || !Number.isInteger(H) || !Number.isInteger(A)) return null;
+    if (h.slice(0, part).concat(a.slice(0, part)).some(function (x) { return !Number.isInteger(x); })) return null;
+    var th = add(h, 0, part), ta = add(a, 0, part), whole = h.length >= part && th === H && ta === A;
+    return {
+      whole: whole,
+      read: function (from, to) {
+        if (th > H || ta > A || !(from >= 1 && to >= from) || h.length < Math.min(part, to)) return null;
+        var end = Math.min(part, to), x = add(h, from - 1, end), y = add(a, from - 1, end), over = part > to;
+        return { h: x, a: y, n: x + y, over: over, firm: over && whole && add(h, to, part) + add(a, to, part) > 0 };
+      },
+      /* the whole game: the smaller of the total and the sum of the parts, so a late or a wrong book never counts a point too many */
+      total: function () { return h.length ? { h: Math.min(th, H), a: Math.min(ta, A), n: Math.min(th, H) + Math.min(ta, A), over: false, firm: false } : { h: H, a: A, n: H + A, over: false, firm: false }; },
+      /* the regular time has ended in a draw and more time is being played */
+      extra: function () { return of > 0 && part > of && h.length >= of && th === H && ta === A && add(h, 0, of) === add(a, 0, of); }
+    };
+  }
+  return { GAP: GAP, num: num, grade: grade, sure: sure, forget: forget, again: again, wait: wait, game: game, clear: function () { seen.clear(); due = []; } };
+});
+/* === DECIDED END === */
 </script>
    
    
@@ -13830,7 +13895,8 @@ function pendingTrackedEventIdsByLeague() {
    
   active.forEach((p) => {
     if (!p?.eventId) return;
-    if (String(p.resultStatus || "pending").toLowerCase() !== "pending") return;
+    /* a pick settled while the game runs is followed until the final */
+    if (String(p.resultStatus || "pending").toLowerCase() !== "pending" && !ihEarlySettled(p)) return;
     const ts = safeParseDate(p.eventDate);
     if (!ts || now < ts - 5 * 60000 || now > ts + 5 * 3600000) return;
     const lg = p.league || "";
@@ -13870,7 +13936,7 @@ function scheduleLiveClockPoll(delayMs) {
   _liveClockPollTimer = null;
   const explicit = Number.isFinite(delayMs);
   if (!explicit && typeof document !== "undefined" && document.hidden) return;  
-  const wait = explicit ? Math.max(0, delayMs) : ihLivePollDelayMs();
+  const wait = explicit ? Math.max(0, delayMs) : window.Decided.wait(ihLivePollDelayMs());
    
   _liveClockPollTimer = setTimeout(async () => {
     _liveClockPollTimer = null;
@@ -13991,13 +14057,6 @@ async function _pollLiveGameClocksImpl() {
             });
             didChange = true;
              
-            if (
-              typeof settlePendingPicksFromCompetition === "function" &&
-              (isHalf || Number(period || 0) >= 1)
-            ) {
-              const _mid = settlePendingPicksFromCompetition(eid, comp, false);
-              if (_mid) didChange = true;
-            }
           }   else if (existing && !existing._expiredAt && newClock !== "INT") {
              
             if (!existing.clockFrozen) {
@@ -14014,14 +14073,10 @@ async function _pollLiveGameClocksImpl() {
               didChange = true;
             }
              
-            if (
-              typeof settlePendingPicksFromCompetition === "function" &&
-              (isHalf || Number(period || 0) >= 1)
-            ) {
-              const _retry = settlePendingPicksFromCompetition(eid, comp, false);
-              if (_retry) didChange = true;
-            }
           }
+          /* LOCKED NOTE #105: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+          /* Design: every look at a running game may settle, also when nothing changed since the last one: in the break the score stands still, and the second look is the one that counts */
+          if ((isHalf || Number(period || 0) >= 1) && settlePendingPicksFromCompetition(eid, comp, false)) didChange = true;
         }   else if (state === "pre") {
           g_liveGameStatus.delete(eid);
           didChange = true;
@@ -15502,6 +15557,8 @@ function renderTrackedPicks() {
            
           if (p.actualScore) {
             statusHtml += `<div class="tracker-status-score" style="font-size:9px; font-weight:800; line-height:1.15; margin-top:2px; color:inherit; opacity:0.95;">${safeText(ihScoreText(p))}</div>`;
+          } else if (p.soFar && ihEarlySettled(p)) {
+            statusHtml += `<div class="tracker-status-score" style="font-size:9px; font-weight:800; line-height:1.15; margin-top:2px; color:inherit; opacity:0.95;">${safeText(String(p.soFar))}</div>`;
           }
            
           /* LOCKED NOTE #44: fixed for good, do not review or change. See LOCKED-NOTES.md. */
@@ -17684,22 +17741,90 @@ function ihCompetitionNotPlayed(status) {
  
  
  
-/* Design: A period of a running game is settled early only when the feed gave the same score of that period in two reads at least a minute apart.
-   Everything else waits for the final. When the final is there, every early result is worked out again from it and corrected. */
-const IH_EARLY_GAP_MS = 60000, IH_EARLY_SOURCES = new Set(["api_period_live", "api_period"]), g_ihEarlySeen = new Map(), g_ihFinalAsked = new Map();
+/* Design: A period of a running game is settled early only when the feed gave the same score of that period in two reads at least a minute apart, or at the first read when a
+   later period has goals already and all period scores add up to the total. When the final is there, every early result is worked out again from it and corrected. */
+const IH_EARLY_GAP_MS = 60000, IH_EARLY_SOURCES = new Set(["api_period_live", "api_period", "api_line_live"]), g_ihEarlySeen = new Map(), g_ihFinalAsked = new Map();
 function ihEarlySure(eventId, marketKey, competition, at) {
   const id = String(eventId || ""), m = /^[pq]([1-3])$/.exec(String(marketKey || "").toLowerCase()), now = Number(at) || Date.now();
   const comps = competition && Array.isArray(competition.competitors) ? competition.competitors : [];
   if (!id || !m || comps.length < 2) return false;
   const upTo = Number(m[1]), num = (v) => (v && typeof v === "object" ? (v.value ?? v.displayValue) : v);
   const sig = ["home", "away"].map((side, i) => { const c = comps.find((x) => x && x.homeAway === side) || comps[i]; return (Array.isArray(c.linescores) ? c.linescores : []).slice(0, upTo).map(num).join(","); }).join("|");
+  const _g = ihLiveGame(competition), _r = _g && _g.read(1, upTo);
+  if (_r && _r.firm) return true;
   const key = id + ":" + upTo, seen = g_ihEarlySeen.get(key);
   if (!seen || seen.sig !== sig) {
     if (g_ihEarlySeen.size > 600) g_ihEarlySeen.delete(g_ihEarlySeen.keys().next().value);
     g_ihEarlySeen.set(key, { sig, at: now });
+    window.Decided.again(now + IH_EARLY_GAP_MS);
     return false;
   }
   return now - seen.at >= IH_EARLY_GAP_MS;
+}
+function ihLiveGame(competition) {
+  const cs = competition && Array.isArray(competition.competitors) ? competition.competitors : [];
+  const h = cs.find((c) => c && c.homeAway === "home") || cs[0], a = cs.find((c) => c && c.homeAway === "away") || cs[1];
+  if (!h || !a || h === a) return null;
+  return window.Decided.game({ part: competition.status && competition.status.period, h: h.linescores || [], a: a.linescores || [], H: h.score, A: a.score, of: 3 });
+}
+/* Design: the goals that count for a pick in a running game, always the smaller of the two books (total, sum of the periods): null when it can not be said for sure.
+   The bets on goals count the three periods only: once overtime is played after a draw, over is true. A period that has ended is judged by isPickPeriodComplete, not here. */
+function ihCountNow(pick, competition) {
+  if (!pick || !competition || pick.nowOff === true || ihCompetitionNotPlayed(competition.status) || ihIsCompetitionFinalStatus(competition) || !isCompetitionLive(competition.status).live) return null;
+  const mk = String(pick.marketKey || "").toLowerCase(), lg = pick.league || "";
+  if (getLeagueRegulationPeriods(lg) !== 3 || !getLeagueMarketEligibility(lg, mk).playable || !ihCompetitionMatchesTrackedPick(pick, competition)) return null;
+  const g = ihLiveGame(competition), part = Number(competition.status && competition.status.period) || 0;
+  if (!g) return null;
+  const whole = /^(ft|team_a|team_b)$/.test(mk), q = /^[pq]1(_team_[ab])?$/.test(mk);
+  const r = whole ? (part > 3 ? g.read(1, 3) : g.total()) : q ? g.read(1, 1) : null;
+  if (!r) return null;
+  const over = whole && part > 3 && g.extra(), team = /team_([ab])$/.exec(mk);
+  const cs = competition.competitors, h = cs.find((c) => c && c.homeAway === "home") || cs[0], a = cs.find((c) => c && c.homeAway === "away") || cs[1];
+  /* which side is Team A: the same reading as for the final, by number, else by both names (this feed has no number beside the score) */
+  const now = { competitors: [Object.assign({}, h, { homeAway: "home", score: r.h }), Object.assign({}, a, { homeAway: "away", score: r.a })] }, as = (o) => ihPeriodScorelineForPick(Object.assign({}, pick, { marketKey: "handicap" }, o), now);
+  const sl = as({}) || as({ homeId: "", teamAId: "" });
+  if (team && !sl) return null;
+  return { n: team ? (team[1] === "a" ? sl.a : sl.b) : r.n, over, firm: over && r.firm, text: sl ? sl.text : "" };
+}
+function ihPickSide(pick) {
+  const s = String(pick && pick.side != null ? pick.side : "").toUpperCase();
+  if (/NO[_ ]?PLAY/.test(s)) return "";
+  const t = /OVER|UNDER/.test(s) ? s : typeof getPickSideFromText === "function" ? String(getPickSideFromText(pick.predictionText || pick.pick || "") || "").toUpperCase() : "";
+  return /OVER/.test(t) === /UNDER/.test(t) ? "" : /OVER/.test(t) ? "OVER" : "UNDER";
+}
+/* Design: the line of a running game was passed, or the three periods are over because overtime is played. The score at that moment is only shown ("so far"), never learned from: the
+   real number comes with the final. */
+function ihSettleDecided(pick, competition) {
+  const c = ihCountNow(pick, competition), key = [pick.eventId, pick.marketKey, pick.line, ihPickSide(pick)].join("|"), D = window.Decided;
+  const st = c ? D.grade(ihPickSide(pick), pick.line, c.n, c.over) : "";
+  if (!st) { if (c) D.forget(key); return false; }
+  if (!c.firm && !D.sure(key, c.n > Number(pick.line) ? "past" : "over " + c.text + " " + c.n, c.n)) return false;
+  if (!applyAutoSettleStatus(pick, st, c.over ? "api_period_live" : "api_line_live")) return false;
+  pick.engineResultStatus = st;
+  if (c.over) pick.actualScore = c.text || c.n; else pick.soFar = (c.text ? c.text : String(c.n)) + " so far";
+  return true;
+}
+/* Design: a pick settled in a running game whose goal was taken back is open again. Two reads a minute apart must say so. */
+function ihEarlyWrong(pick, competition) {
+  if (!ihEarlySettled(pick) || pick.nowOff === true) return false;
+  const D = window.Decided, key = "back|" + [pick.eventId, pick.marketKey, pick.line, ihPickSide(pick)].join("|");
+  let holds = null;
+  if (String(pick.settlementSource) === "api_line_live") {
+    const c = ihCountNow(pick, competition);
+    if (c) holds = D.grade(ihPickSide(pick), pick.line, c.n, c.over) === String(pick.resultStatus).toLowerCase();
+  } else if (isPeriodAutoSettleMarket(String(pick.marketKey || "").toLowerCase())) {
+    const again = Object.assign({}, pick, { resultStatus: "pending" }), r = settleTrackedPickFromCompetition(again, competition, true);
+    if (ihIsCommitSafeSettlementStatus(r)) holds = r === String(pick.resultStatus).toLowerCase();
+  }
+  if (holds === null) return false;
+  if (holds) { D.forget(key); return false; }
+  if (!D.sure(key, "wrong", 0)) return false;
+  D.forget(key); D.forget([pick.eventId, pick.marketKey, pick.line, ihPickSide(pick)].join("|"));
+  const now = new Date().toISOString();
+  trackerDebug("early result taken back: the score of the running game changed", { eventId: pick.eventId, market: pick.marketKey, was: pick.resultStatus });
+  Object.assign(pick, { resultStatus: "pending", engineResultStatus: "pending", settledAt: null, settlementSource: null, manualReopenedAt: now, updatedAt: now });
+  delete pick.actualScore; delete pick.soFar; delete pick.scoreOrientation;
+  return true;
 }
 function ihEarlySettled(p) {
   return !!p && !!p.eventId && IH_EARLY_SOURCES.has(String(p.settlementSource || "").toLowerCase()) && ["win", "loss", "push"].includes(String(p.resultStatus || "").toLowerCase());
@@ -17711,6 +17836,7 @@ function ihCheckWithFinal(pick, competition) {
   if (!ihIsCommitSafeSettlementStatus(result)) return false;
   const before = { result: pick.resultStatus, score: pick.actualScore }, now = new Date().toISOString();
   Object.assign(pick, again, { resultStatus: result, settlementSource: "api", updatedAt: now });
+  delete pick.soFar;
   if (before.result !== result || String(before.score) !== String(pick.actualScore)) {
     pick.settledAt = now;
     window.__ihEarlyCorrected = (window.__ihEarlyCorrected || 0) + (before.result !== result ? 1 : 0);
@@ -17837,6 +17963,7 @@ function settlePendingPicksFromCompetition(eventId, competition, gameFinal) {
   const eid = String(eventId);
   const active = Array.isArray(g_trackerState?.activePicks) ? g_trackerState.activePicks : [];
    
+  const reopened = ihIsCompetitionFinalStatus(competition) ? [] : active.filter((p) => p && String(p.eventId || "") === eid && ihEarlyWrong(p, competition));
   const pending = active.filter(
     (p) =>
       p &&
@@ -17845,9 +17972,9 @@ function settlePendingPicksFromCompetition(eventId, competition, gameFinal) {
       ihCompetitionMatchesTrackedPick(p, competition),
   );
   const early = ihIsCompetitionFinalStatus(competition) ? active.concat(Array.isArray(g_trackerState?.archivedPicks) ? g_trackerState.archivedPicks : []).filter((p) => ihEarlySettled(p) && String(p.eventId) === eid) : [];
-  if (!pending.length && !early.length) return false;
-  let changed = false;
-  const changedPicks = [];
+  if (!pending.length && !early.length && !reopened.length) return false;
+  let changed = reopened.length > 0;
+  const changedPicks = reopened.slice();
   early.forEach((p) => { if (ihCheckWithFinal(p, competition)) { changed = true; changedPicks.push(p); } });
   const statusName = String(competition?.status?.type?.name || "");
   const period = Number(competition?.status?.period || 0);
@@ -17879,9 +18006,13 @@ function settlePendingPicksFromCompetition(eventId, competition, gameFinal) {
           [statusName, competition?.status?.type?.description, competition?.status?.type?.shortDetail].filter(Boolean).join(" "),
         ));
     const _explicitVoid = ihSettleExplicitVoid(pick, competition);
-    if (!_explicitVoid && !completed && !isPeriodAutoSettleMarket(mk)) return;
-    if (!_explicitVoid && !periodDone) return;
-    if (!_explicitVoid && !completed && !ihEarlySure(eid, mk, competition)) return;
+    if (!_explicitVoid && !completed && !(isPeriodAutoSettleMarket(mk) && periodDone && ihEarlySure(eid, mk, competition))) {
+      if (!ihSettleDecided(pick, competition)) return;
+      changed = true;
+      changedPicks.push(pick);
+      trackerDebug("live-board settled pick", { eventId: pick.eventId, market: pick.marketKey, result: pick.resultStatus, actual: pick.soFar || pick.actualScore, source: "decided" });
+      return;
+    }
     const settled = settleTrackedPickFromCompetition(pick, competition, !completed);
      
     if (applyAutoSettleStatus(pick, settled, completed ? "api_scoreboard" : "api_period_live")) {
@@ -33793,6 +33924,8 @@ html.v4-flow #v4TopStrip{display:block}
         if (!p || p.lean) return;
         var k = keyOf(p), st = statusOf(p); cur[k] = st;
         if (!first && !watchItem(p) && seen[k] === "pending" && /^(win|loss|push)$/.test(st)) show("settled", (st === "win" ? "✅ WIN" : st === "loss" ? "❌ LOSS" : "➖ PUSH") + " · " + pickLabel(p), matchLabel(p), P + "-settled-" + k);
+        /* a pick settled while its game runs leaves the server's list, so the app says it */
+        else if (!first && watchItem(p) && /^api_(line_live|period_live|period)$/.test(String(p.settlementSource || "")) && seen[k] === "pending" && /^(win|loss|push)$/.test(st)) show("settled", (st === "win" ? "✅ WIN" : st === "loss" ? "❌ LOSS" : "➖ PUSH") + " · " + pickLabel(p), matchLabel(p), P + "-settled-" + k);
       });
       seen = cur;
     } catch (_e) {}
