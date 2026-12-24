@@ -39,23 +39,79 @@ jobs:
         with:
           node-version: 22
       - name: Model, gate and simulation
-        run: node tools/sync-formula.mjs --check && node tests/model.test.mjs && node tests/ratings-page.test.mjs
+        run: |
+          node tools/sync-formula.mjs --check
+          node tests/model.test.mjs
+          node tests/ratings-page.test.mjs
       - name: Pooled learner evidence test
         run: node tests/evidence-pooled.test.mjs
       - name: Worker learner-record store (learn-sync)
         run: node tests/learn-sync.test.mjs
       - name: Lock choice (LOCK-RANK-V1)
-        run: node tests/lock-rank.test.mjs && node tests/lock-rank-page.test.mjs
+        run: |
+          node tests/lock-rank.test.mjs
+          node tests/lock-rank-page.test.mjs
       - name: Worker tests
-        run: node tests/absences.test.mjs && node tests/app-light-open.test.mjs && node tests/shared-gate.test.mjs && node tests/money.test.mjs && node tests/fast.test.mjs && node tests/usage.test.mjs && node tests/snapshot.test.mjs && node tests/lines.test.mjs && node tests/team-names.test.mjs && node tests/again.test.mjs && node tests/season-store.test.mjs && node tests/past-lines.test.mjs && node tests/record.test.mjs && node tests/honest.test.mjs && node tests/room.test.mjs && node tests/brain-open.test.mjs && node tests/brain-watch.test.mjs && node tests/slip-book.test.mjs && node tests/reach.test.mjs && node tests/players.test.mjs && node tests/own.test.mjs && node tests/backtest.test.mjs && node tests/settings.test.mjs && node tests/srid.test.mjs && node tests/list-light.test.mjs && node tests/lock.test.mjs && node tests/owner-rules.test.mjs && node tests/locked-notes.test.mjs
+        run: |
+          node tests/absences.test.mjs
+          node tests/app-light-open.test.mjs
+          node tests/shared-gate.test.mjs
+          node tests/money.test.mjs
+          node tests/fast.test.mjs
+          node tests/usage.test.mjs
+          node tests/snapshot.test.mjs
+          node tests/lines.test.mjs
+          node tests/team-names.test.mjs
+          node tests/again.test.mjs
+          node tests/season-store.test.mjs
+          node tests/past-lines.test.mjs
+          node tests/record.test.mjs
+          node tests/honest.test.mjs
+          node tests/room.test.mjs
+          node tests/brain-open.test.mjs
+          node tests/brain-watch.test.mjs
+          node tests/slip-book.test.mjs
+          node tests/reach.test.mjs
+          node tests/players.test.mjs
+          node tests/own.test.mjs
+          node tests/backtest.test.mjs
+          node tests/settings.test.mjs
+          node tests/srid.test.mjs
+          node tests/list-light.test.mjs
+          node tests/lock.test.mjs
+          node tests/owner-rules.test.mjs
+          node tests/locked-notes.test.mjs
       - name: Advanced stats (special teams) worker route and model
-        run: node tests/adv.test.mjs && node tests/adv-model.test.mjs
+        run: |
+          node tests/adv.test.mjs
+          node tests/adv-model.test.mjs
       - name: Install a headless browser for the page tests
         run: npm i --no-save --no-package-lock playwright@1 && npx playwright install --with-deps chromium
       - name: The middle line only, and how a handicap reads
-        run: node tests/mid-line-page.test.mjs && node tests/trial-page.test.mjs && node tests/meetings-all-page.test.mjs && node tests/handicap-view.test.mjs && node tests/early-settle-page.test.mjs && node tests/one-pick-page.test.mjs && node tests/raid-page.test.mjs && node tests/slip-size-page.test.mjs && node tests/book-page.test.mjs && node tests/lock-behaviour-page.test.mjs && node tests/audit-fixes-page.test.mjs && node tests/results-view.test.mjs && node tests/tracker-light-page.test.mjs && node tests/lock-ended-page.test.mjs && node tests/backup-page.test.mjs && node tests/storage-closed-page.test.mjs
+        run: |
+          node tests/mid-line-page.test.mjs
+          node tests/trial-page.test.mjs
+          node tests/meetings-all-page.test.mjs
+          node tests/handicap-view.test.mjs
+          node tests/early-settle-page.test.mjs
+          node tests/one-pick-page.test.mjs
+          node tests/raid-page.test.mjs
+          node tests/slip-size-page.test.mjs
+          node tests/windows-page.test.mjs
+          node tests/book-page.test.mjs
+          node tests/lock-behaviour-page.test.mjs
+          node tests/audit-fixes-page.test.mjs
+          node tests/results-view.test.mjs
+          node tests/tracker-light-page.test.mjs
+          node tests/lock-ended-page.test.mjs
+          node tests/backup-page.test.mjs
+          node tests/storage-closed-page.test.mjs
       - name: The PIN by itself, a tap on a match name, what is live now
-        run: node tests/decided.test.mjs && node tests/pin-own-page.test.mjs && node tests/match-open-page.test.mjs && node tests/live-now-page.test.mjs
+        run: |
+          node tests/decided.test.mjs
+          node tests/pin-own-page.test.mjs
+          node tests/match-open-page.test.mjs
+          node tests/live-now-page.test.mjs
       - name: App learner-record sync
         run: node tests/learn-sync-page.test.mjs
       - name: Whole-slate run learner base, imported picks, replay check

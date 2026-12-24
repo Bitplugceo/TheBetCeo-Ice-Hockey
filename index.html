@@ -354,14 +354,27 @@
   if (typeof module === "object" && module.exports) module.exports = factory(); else root.SlipBook = factory();
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
-  var MAX = 20, OTHERS = 3, KEEP_MS = 30 * 6e4, bad = new Map(), WHY = "SportyBet does not take this selection now", LATE = "not checked in time, tap Book again";
+  var MAX = 20, OTHERS = 3, KEEP_MS = 30 * 6e4, bad = new Map(), WHY = "SportyBet does not take this selection now", LATE = "not checked in time, tap Book again",
+    LIMIT = 50, FULL = "one code holds at most " + LIMIT + " games. Use Split into codes; nothing was sent";
   /* did SportyBet say no to a selection? Not when it asked for a pause, when nobody answered or when the engine is locked. */
   function refused(js, status) {
     if (!js || js.ok === true) return false; if (js.error === "no_sportybet_id") return true;
     if (js.bizCode == null || Number(js.bizCode) === 19411 || Number(js.bizCode) === 10000 || status === 429) return false;
     return !/^(rate_limited|auth_required|stake_limit)$/.test(String(js.reason || ""));
   }
-  function no(message, js, status) { var e = new Error(message); e.refused = refused(js, status); return e; }
+  function no(message, js, status) { var e = new Error(say(js, status) || message); e.refused = refused(js, status); return e; }
+  /* the server's reason in plain words, the same in every engine: who stopped the booking and when it goes on */
+  function say(js, status) {
+    if (!js || js.ok === true) return ""; var e = String(js.error || ""), r = String(js.reason || ""), s = Number(js.retryAfter), at = Number(js.retryAt) || Date.parse(js.retryAt) || (s > 0 ? Date.now() + s * 1e3 : 0);
+    var when = at > Date.now() ? " after " + new Date(at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : " in a minute";
+    if (e === "locked") return "PIN required: unlock the engine, then book again";
+    if (/_must_be_1_to_/.test(e)) return FULL;
+    if (/^(gate_)?cap$/.test(r) || /request ceiling/.test(String(js.detail || js.message || ""))) return "the engine's own daily limit for SportyBet is reached; booking works again after midnight UTC. Nothing was sent";
+    if (/^(gate_)?busy$/.test(r)) return "many SportyBet requests are waiting; try again" + when + ". Nothing was sent";
+    return e === "rate_limited" ? "SportyBet asked us to slow down; try again" + when + ". No code was made" : "";
+  }
+  /* the page stopped waiting: the server may have made the code all the same */
+  function noAnswer(e) { return e && e.refused !== true && (e.name === "AbortError" || /abort|timed out/i.test(String(e.message || ""))) ? new Error("the server did not answer in time, so it is not known whether a code was made") : e; }
   function keyOf(v) { var k = v && v.book || {}; return [k.eventId, k.marketId, k.specifier, k.outcomeId].join("|"); }
   function digits(v) { return (/(\d+)$/.exec(String(v || "")) || [])[1] || ""; }
   /* === the line has moved === */
@@ -420,10 +433,11 @@
     var others = function (v) { var l = []; try { l = o.others && o.others(v) || []; } catch (_o) {} return l.filter(function (x) { return !bad.has(keyOf(x)); }).slice(0, OTHERS); };
     var legs = list.map(function (v) { if (!bad.has(keyOf(v))) return v; var x = others(v)[0]; if (!x) leave(v, WHY); return x; }).filter(Boolean);
     if (!legs.length) throw new Error("SportyBet does not take any of these selections now");
+    if (legs.length > LIMIT) throw new Error(FULL + " (this slip has " + legs.length + ")");
     var ask = async function (part) {
       tries++; if (tries > 1 && o.say) o.say("SportyBet refused a game in this slip. Looking for it: " + tries + " of at most " + MAX + "…");
       try { var r = await o.send(part); r = r && r.code ? r : { code: r }; best = { code: String(r.code), legs: part, dropped: r.dropped || [] }; return true; }
-      catch (e) { if (!e || e.refused !== true) throw e; first = first || e; return false; }
+      catch (e) { if (!e || e.refused !== true) throw noAnswer(e); first = first || e; return false; }
     };
     if (!await ask(legs)) {
       var not = function (l) { return function (v) { return l.indexOf(v) < 0; }; }, sure = legs.filter(function (v) { return !!(o.sure && o.sure(v)); }), found = [], good = [], late = false;
@@ -456,7 +470,7 @@
     var gone = {}; best.dropped.forEach(function (d) { var n = digits(d && d.eventId); if (n) gone[n] = 1; });
     return { code: best.code, tries: tries, out: out, legs: best.legs.filter(function (v) { if (!gone[digits(v.book && v.book.eventId)]) return true; leave(v, "SportyBet has no number for this game yet"); return false; }) };
   }
-  return { run: run, lines: lines, shift: shift, others: others, moved: moved, refused: refused, no: no, MAX: MAX, forget: function () { bad.clear(); } };
+  return { run: run, lines: lines, shift: shift, others: others, moved: moved, refused: refused, no: no, say: say, noAnswer: noAnswer, MAX: MAX, LIMIT: LIMIT, forget: function () { bad.clear(); } };
 });
 /* === SLIP-BOOK END === */
 </script>
@@ -2789,7 +2803,7 @@ body::before {
   text-transform: uppercase;
 }
 
-.header-icon-btn, .theme-toggle {
+.header-icon-btn{
   background: none !important;
   border: none !important;
   box-shadow: none !important;
@@ -3947,12 +3961,8 @@ body.dark-mode .tracker-analytics-panel {
   overflow-x: auto;
 }
 
-.tracker-report-table th,
-.tracker-report-table td,
 .tracker-analytics-table th,
-.tracker-analytics-table td,
-.tracker-rate-table th,
-.tracker-rate-table td {
+.tracker-analytics-table td{
   max-width: none;
 }
 
@@ -4494,19 +4504,13 @@ body.dark-mode .tracker-analytics-section-head {
 }
 
 @media (max-width: 560px) {
-  .tracker-report-table,
-  .tracker-analytics-table,
-  .tracker-rate-table {
+  .tracker-analytics-table{
     font-size: 7.5px;
     line-height: 1.1;
   }
 
-  .tracker-report-table th,
-  .tracker-report-table td,
   .tracker-analytics-table th,
-  .tracker-analytics-table td,
-  .tracker-rate-table th,
-  .tracker-rate-table td {
+  .tracker-analytics-table td{
     padding: 3px 2px;
   }
 
@@ -4824,9 +4828,9 @@ body.dark-mode .tracker-analytics-section-head {
 .dq-high { background: rgba(31, 157, 77, 0.18); color: #1f9d4d; }
 .dq-med { background: rgba(217, 138, 0, 0.18); color: #b37400; }
 .dq-low { background: rgba(217, 45, 45, 0.16); color: #d92d2d; }
-#ihEdgeLab .el-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0; }
-#ihEdgeLab .el-form label { font-size: 11px; color: var(--muted); display: flex; flex-direction: column; gap: 3px; }
-#ihEdgeLab .el-form input { font-size: 15px; padding: 7px; border: 1px solid var(--panel-border); border-radius: 6px; background: var(--panel); color: var(--text); width: 100%; box-sizing: border-box; }
+
+
+
 #ihEdgeLab .el-chk { display: block; font-size: 13px; margin: 6px 0; }
 #ihEdgeLab .el-btn { margin-right: 6px; }
 </style>
@@ -15547,7 +15551,7 @@ function renderTrackedPicks() {
           <button class="tracker-manual-btn tracker-settle-btn" data-manual-settle="win" data-sig="${encSig}" style="padding:0 !important; width:28px !important; min-width:28px !important; height:16px !important; min-height:16px !important; font-size:9px !important; line-height:16px !important;">W</button>
           <button class="tracker-manual-btn tracker-settle-btn" data-manual-settle="loss" data-sig="${encSig}" style="padding:0 !important; width:28px !important; min-width:28px !important; height:16px !important; min-height:16px !important; font-size:9px !important; line-height:16px !important;">L</button>
           <button class="tracker-manual-btn tracker-settle-btn" data-manual-settle="push" data-sig="${encSig}" style="padding:0 !important; width:28px !important; min-width:28px !important; height:16px !important; min-height:16px !important; font-size:9px !important; line-height:16px !important;">P</button>
-          <div class="tracker-custom-settle-btn" data-sig="${encSig}" style="font-size:8px; text-decoration:underline; cursor:pointer; margin-top:2px; font-weight:800; opacity:0.7;">CUSTOM</div>
+          <div class="tracker-custom-settle-btn" data-sig="${encSig}" style="font-size:8px; text-decoration:underline; cursor:pointer; margin-top:8px; padding:8px 6px; font-weight:800; opacity:0.7;">CUSTOM</div>
         </div>`;
         }   else {
           const encSig = encodeURIComponent(p.signature || makeTrackedSignature(p) || "");
@@ -23234,7 +23238,7 @@ async function bookSafe(accepted, skipped, say) {
 async function postBook(accepted) {
   /* sr: the number was read from SportyBet itself. Without it the server looks the game up by its teams and start. */
   var legs = accepted.map(function (v) { return Object.assign({ sr: v.sr === true, home: String(v.game.home || ""), away: String(v.game.away || ""), start: startMs(v.game) || null }, v.book); });
-  var res = await ihFetchT(bookBaseUrl() + "/sporty/book", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ selections: legs }), cache: "no-store" }, 20000);
+  var res = await ihFetchT(bookBaseUrl() + "/sporty/book", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ selections: legs }), cache: "no-store" }, 45000);
   var js = await res.json().catch(function () { return null; });
   var code = js && (js.bookingCode || js.code || js.shareCode || (js.data && js.data.shareCode));
   if (!res.ok || !code) throw root.SlipBook.no((js && (js.error || js.message)) || ("worker answered " + res.status), js, res.status);
@@ -23271,6 +23275,13 @@ function bindCopyBox(el) {
   });
 }
 async function bookSlip(sel, btn, out, expectedKey) {
+/* the running booking is remembered here, not in its button: the button is made anew when the list changes */
+if (!out) return;
+if (ctx.bookBusy) { out.innerHTML = '<div class="apNote">A booking is still running. Wait for its code.</div>'; return; }
+ctx.bookBusy = true;
+try { return await bookSlipNow(sel, btn, out, expectedKey); } finally { ctx.bookBusy = false; }
+}
+async function bookSlipNow(sel, btn, out, expectedKey) {
   if (!out) return;
   var snapshot = Object.freeze((Array.isArray(sel) ? sel : []).slice());
   var snapshotKey = expectedKey || slipSnapshotKey(snapshot);
@@ -23747,7 +23758,7 @@ MatchOpen.start({
   },
   run: function () { $("runBtn").click(); }
 });
-  root.IHAutoParlay = { _dayKey: dayKeyOf, _render: function () { render(); }, _book: { preflightLegs: preflightLegs, validateLegs: validateLegs, bookSafe: bookSafe }, _state: function () { return S; }, attachSportyBook: apAttachSportyBook, drawLeagues: drawLeagues, leagueTier: leagueTier, linesOfGame: linesOfGame, savedResultFor: savedResultFor, saved: SV, pullSaved: pullSaved, fillReady: fillReady, fields: AP_FIELD, validate: ihBookmakerValidateLiveSelection, buildTrackRecord: buildTrackRecord, calibrate: calibrate, candKey: candKey, parlayText: parlayText, slipStats: slipStats, CAL: CAL, open: openPanel, isFullPlay: isFullPlay, bestOfGame: bestOfGame, pickLabel: pickLabel, marketLabel: marketLabel, _t: { load: function () { S = load(); return S; }, state: function () { return S; }, runLoop: runLoop, ctx: ctx, predictOne: predictOne, discover: discover, pendingFor: pendingFor, dayKeyOf: dayKeyOf, clearAll: clearAll, forgetAll: forgetAll, recheckSaved: recheckSaved, sigOfLines: sigOfLines, sigChanged: sigChanged, renderBook: renderBook } };
+  root.IHAutoParlay = { _dayKey: dayKeyOf, _render: function () { render(); }, _book: { preflightLegs: preflightLegs, validateLegs: validateLegs, bookSafe: bookSafe, bookSlip: bookSlip, snapKey: function () { return slipSnapshotKey(makeSlipSnapshot(slipSel())); } }, _state: function () { return S; }, attachSportyBook: apAttachSportyBook, drawLeagues: drawLeagues, leagueTier: leagueTier, linesOfGame: linesOfGame, savedResultFor: savedResultFor, saved: SV, pullSaved: pullSaved, fillReady: fillReady, fields: AP_FIELD, validate: ihBookmakerValidateLiveSelection, buildTrackRecord: buildTrackRecord, calibrate: calibrate, candKey: candKey, parlayText: parlayText, slipStats: slipStats, CAL: CAL, open: openPanel, isFullPlay: isFullPlay, bestOfGame: bestOfGame, pickLabel: pickLabel, marketLabel: marketLabel, _t: { load: function () { S = load(); return S; }, state: function () { return S; }, runLoop: runLoop, ctx: ctx, predictOne: predictOne, discover: discover, pendingFor: pendingFor, dayKeyOf: dayKeyOf, clearAll: clearAll, forgetAll: forgetAll, recheckSaved: recheckSaved, sigOfLines: sigOfLines, sigChanged: sigChanged, renderBook: renderBook } };
   if (typeof document !== "undefined" && document.addEventListener) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init(); }
 })(typeof window !== "undefined" ? window : globalThis);
 </script>
@@ -26195,7 +26206,7 @@ function ihLineScore(result) { var x = String(result || "").toUpperCase(), m = w
       .ihal-modebar{display:flex;gap:7px;flex-wrap:wrap;margin-top:17px;position:relative;z-index:1}.ihal button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid #39485d;background:#1b2939;color:var(--ink);padding:9px 12px;font-size:11px;font-weight:850}.ihal button:hover{border-color:var(--cyan)}.ihal button.primary{background:var(--cyan);color:#07121e;border-color:var(--cyan)}.ihal button.selected{border-color:var(--green);background:rgba(75,221,154,.12);color:#8df4be}.ihal button.danger{border-color:#7a3541;color:#ffabb1;background:#351c25}.ihal button:disabled{opacity:.45;cursor:not-allowed}
       .ihal-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}.ihal-stat{padding:14px;border:1px solid var(--stroke);border-radius:13px;background:linear-gradient(150deg,var(--surface2),var(--surface));min-width:0}.ihal-stat .label{font-size:9px;letter-spacing:1px;font-weight:900;color:var(--muted);text-transform:uppercase}.ihal-stat .value{font-size:25px;font-weight:950;letter-spacing:-.8px;margin-top:7px;line-height:1.1;overflow-wrap:anywhere}.ihal-stat .sub{font-size:10px;color:var(--muted);margin-top:6px;line-height:1.35}.ihal-stat.accent .value{color:var(--cyan)}.ihal-stat.good .value{color:var(--green)}.ihal-stat.warn .value{color:var(--amber)}
       .ihal-card{background:var(--surface);border:1px solid var(--stroke);border-radius:15px;overflow:hidden}.ihal-card-head{padding:14px 16px;border-bottom:1px solid var(--stroke);background:#131d2a;display:flex;align-items:center;justify-content:space-between;gap:10px}.ihal-card-title{font-size:13px;font-weight:900}.ihal-card-sub{font-size:10px;line-height:1.45;color:var(--muted);margin-top:4px}.ihal-card-body{padding:13px 15px}.ihal-section-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.ihal-notice{border-radius:11px;padding:12px 13px;background:#152635;border:1px solid #2d5366;font-size:11px;line-height:1.55;color:#cfe8f3}.ihal-warning{background:#2b2519;border-color:#66502d;color:#ffe1aa}.ihal-error{background:#2d1b25;border-color:#68313f;color:#ffd5d9}.ihal-keyline{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #243143;font-size:11px}.ihal-keyline:last-child{border-bottom:0}.ihal-keyline b{color:#fff;text-align:right}.ihal-small{color:var(--muted);font-size:10px;line-height:1.45}.ihal-tablewrap{overflow:auto;max-width:100%}.ihal table{border-collapse:separate;border-spacing:0;width:100%;font-size:10px;min-width:760px}.ihal th{position:sticky;top:0;text-align:left;color:#b8c8da;background:#192536;padding:9px;border-bottom:1px solid #34445a;text-transform:uppercase;letter-spacing:.5px;font-size:9px;z-index:1}.ihal td{padding:9px;border-bottom:1px solid #222f40;vertical-align:top;line-height:1.4;color:#d9e3ef}.ihal td small{display:block;color:var(--muted);font-size:9px;margin-top:4px;overflow-wrap:anywhere;max-width:300px}.ihal tr:last-child td{border-bottom:0}.ihal i{font-style:normal;color:var(--muted);font-weight:500}.ihal .ihal-empty{padding:20px;text-align:center;color:var(--muted)}.ihal code{background:#0a111b;padding:3px 5px;border-radius:5px;color:#99eaff;font-size:9px;overflow-wrap:anywhere}.ihal .muted{color:var(--muted)}
-      .ihal-result{display:inline-flex;padding:4px 6px;border-radius:6px;font-size:9px;font-weight:900;white-space:nowrap}.ihal-result.win{background:#123e30;color:#7ef0b8}.ihal-result.loss{background:#411e29;color:#ff9ba6}.ihal-result.push{background:#273449;color:#b5c6da}.ihal-result.pending{background:#3a3020;color:#ffd38f}.ihal-result.observed{background:#202e47;color:#b1c8ff}.ihal-mini{padding:5px 7px!important;font-size:9px!important}.ihal-change{padding:11px 12px;border:1px solid #2a384b;background:#131d2a;border-radius:11px;margin-bottom:8px}.ihal-change:last-child{margin-bottom:0}.ihal-change>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ihal-change b{font-size:12px}.ihal-change-type{font-size:8px;font-weight:950;letter-spacing:.8px;color:#96e8ff}.ihal-change p{font-size:11px;font-weight:800;margin:7px 0;color:#f0f6ff;overflow-wrap:anywhere}.ihal-change p span{color:var(--green);padding:0 3px}.ihal-change small{display:block;color:var(--muted);font-size:9px;line-height:1.45;margin-top:4px;overflow-wrap:anywhere}.ihal-textarea{width:100%;min-height:160px;resize:vertical;background:#080e16;border:1px solid #34445a;border-radius:10px;padding:12px;color:#b7f0ff;font:10px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}.ihal-footer{font-size:10px;color:var(--muted);line-height:1.6;padding:0 2px}.ihal .dot{display:inline-block;width:6px;height:6px;border-radius:100%;background:var(--green);margin-right:5px}.ihal-stat .value.smallvalue{font-size:20px}
+      .ihal-result{display:inline-flex;padding:4px 6px;border-radius:6px;font-size:9px;font-weight:900;white-space:nowrap}.ihal-result.win{background:#123e30;color:#7ef0b8}.ihal-result.loss{background:#411e29;color:#ff9ba6}.ihal-result.push{background:#273449;color:#b5c6da}.ihal-result.pending{background:#3a3020;color:#ffd38f}.ihal-result.observed{background:#202e47;color:#b1c8ff}.ihal-change{padding:11px 12px;border:1px solid #2a384b;background:#131d2a;border-radius:11px;margin-bottom:8px}.ihal-change:last-child{margin-bottom:0}.ihal-change>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ihal-change b{font-size:12px}.ihal-change-type{font-size:8px;font-weight:950;letter-spacing:.8px;color:#96e8ff}.ihal-change p{font-size:11px;font-weight:800;margin:7px 0;color:#f0f6ff;overflow-wrap:anywhere}.ihal-change p span{color:var(--green);padding:0 3px}.ihal-change small{display:block;color:var(--muted);font-size:9px;line-height:1.45;margin-top:4px;overflow-wrap:anywhere}.ihal-textarea{width:100%;min-height:160px;resize:vertical;background:#080e16;border:1px solid #34445a;border-radius:10px;padding:12px;color:#b7f0ff;font:10px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}.ihal-footer{font-size:10px;color:var(--muted);line-height:1.6;padding:0 2px}.ihal .dot{display:inline-block;width:6px;height:6px;border-radius:100%;background:var(--green);margin-right:5px}.ihal-stat .value.smallvalue{font-size:20px}
       @media(max-width:760px){.ihal-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ihal-section-grid{grid-template-columns:1fr}.ihal-hero{padding:16px}.ihal-hero-top{display:block}.ihal-hero-top .ihal-pill{margin-top:8px}.ihal-stat .value{font-size:22px}.ihal-modebar button{flex:1 1 auto}.ihal-card-head{align-items:flex-start}.ihal-card-head button{font-size:10px;padding:8px}.ihal table{min-width:700px}}
       .ihal *{border-radius:0!important}.ihal-hero:after{display:none!important}
     
@@ -29322,6 +29333,8 @@ return L.join("\n");
 }
  
 #apDayMenu.open{display:block}
+/* the bar with the day menu lies above the status row that sticks below it */
+#apToolbar.v4-stick{z-index:21!important}
  
 #apDayMenu button{
   display:block;width:100%;margin:0;padding:11px 14px;border:0;
@@ -29386,8 +29399,7 @@ cursor:pointer;white-space:nowrap;box-shadow:none;-webkit-appearance:none;appear
 }
  
 .apSeg button.on{background:#e41827;border-color:#e41827;color:#fff}
- 
-.apHint{font-size:10px;color:#777;margin:2px 0 8px;line-height:1.35}
+
 
  
  
@@ -29455,18 +29467,11 @@ html.dark-mode #apAllTbl td{
  
  
 #apAllTbl .apMk{display:block;font-size:9px;opacity:.65;font-weight:700;margin-top:2px}
- 
-#apAllTbl td.apSt-play{background:#1f9d55!important;color:#fff!important;font-weight:900}
- 
-#apAllTbl td.apSt-noplay{opacity:.7}
- 
-#apAllTbl td.apSt-pending{background:#eceff3;color:#2a2f38;font-weight:800}
- 
-body.dark-mode #apAllTbl td.apSt-pending,html.dark-mode #apAllTbl td.apSt-pending{
-  background:#2a2a2a;color:#ddd;
-}
- 
-#apAllTbl td.apSt-err{background:#c62828!important;color:#fff!important}
+
+
+
+
+
 
  
 .apEmpty{
@@ -29477,10 +29482,7 @@ body.dark-mode #apAllTbl td.apSt-pending,html.dark-mode #apAllTbl td.apSt-pendin
   margin:8px 12px;padding:10px 12px;border-radius:8px;font-size:12px;
   background:rgba(228,24,39,.08);border:1px solid rgba(228,24,39,.28);line-height:1.4;
 }
- 
-.apSum{
-  padding:10px 12px 4px;font-size:13px;font-weight:800;
-}
+
  
 .apMuted{font-size:11px;opacity:.65}
  
@@ -29556,11 +29558,7 @@ body.dark-mode #apAllTbl td.apSt-pending,html.dark-mode #apAllTbl td.apSt-pendin
  
 #apPill.show{display:block}
 
- 
- 
-.apEdgePos{color:#1f9d55;font-weight:800;font-size:9px}
- 
-.apEdgeNeg{color:#c62828;font-weight:800;font-size:9px}
+
  
 #apChips{display:none}  
  
@@ -29576,9 +29574,9 @@ body.dark-mode #apAllTbl td.apSt-pending,html.dark-mode #apAllTbl td.apSt-pendin
 #apBookBar{gap:6px}
 #apBookBar #apBook{flex:1 1 auto}
 #apBookBar #apCopySlip{flex:0 0 34%;width:auto;background:#2b2f3a;border-color:#2b2f3a;color:#fff;padding:12px 6px;font-size:13px}
-#apAllTbl tr.apBench td{opacity:.62}
+
 #apAllTbl .apTop td:first-child{box-shadow:inset 3px 0 0 #1f9d55}
-#apAllTbl .apWarn{color:#b45309}
+
 .apSectionTitle .apTool{padding:4px 10px;font-size:11px;margin-left:6px}
  
 #apBookBar .apTool{line-height:1.15}
@@ -33619,21 +33617,23 @@ if (window.__ihShadowRun !== true) {
   function save(pos) { try { localStorage.setItem(KEY, JSON.stringify({ x: pos.x, y: pos.y })); } catch (_e) {} }
   function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   async function refreshToNewest(btn) {
-    btn.disabled = true; btn.classList.add("fabSpin");
+    btn.disabled = true; btn.classList.add("fabSpin"); var got = true;
     try {
       var sw = navigator.serviceWorker, ctl = sw && sw.controller;
       if (ctl) {
         await Promise.race([new Promise(function (res) {
-          var on = function (e) { if (e && e.data && e.data.type === "APP_REFRESHED") { sw.removeEventListener("message", on); res(); } };
+          var on = function (e) { if (e && e.data && e.data.type === "APP_REFRESHED") { sw.removeEventListener("message", on); got = e.data.ok !== false; res(); } };
           sw.addEventListener("message", on);
           try { ctl.postMessage({ type: "APP_REFRESH" }); } catch (_p) { res(); }
         }), wait(20000)]);
       } else {
-        try { await Promise.race([fetch(location.pathname, { cache: "reload", credentials: "same-origin" }), wait(8000)]); } catch (_f) {}
+        try { await Promise.race([fetch(location.pathname, { cache: "reload", credentials: "same-origin" }), wait(8000)]); } catch (_f) { got = false; }
       }
       var reg = sw && sw.getRegistration ? await sw.getRegistration() : null;
       if (reg) { try { await Promise.race([reg.update(), wait(5000)]); } catch (_u) {} var w = reg.waiting || reg.installing; if (w) { try { w.postMessage({ type: "SKIP_WAITING" }); } catch (_s) {} await wait(1500); } }
     } catch (_e) {}
+    /* Design: without a connection nothing was fetched, and that is said instead of loading the old copy again without a word */
+    if (!got) { btn.disabled = false; btn.classList.remove("fabSpin"); alert("No connection: the newest version could not be fetched. You stay on the saved version."); return; }
     location.reload();
   }
   function install() {
@@ -33711,7 +33711,7 @@ html.v4-flow #v4TopStrip{display:block}
 </style>
 <script id="tracker-fullscreen-v4-js">(function () {
   "use strict";
-  var doc = document, root = doc.documentElement, stack = [], savedY = 0, busy = false, queued = false, strip = null, mo = null, pending = [], cur = { ov: null, sc: null }, zOf = new WeakMap();
+  var doc = document, root = doc.documentElement, stack = [], savedY = 0, busy = false, queued = false, strip = null, mo = null, pending = [], cur = { ov: null, sc: null }, zOf = new WeakMap(), yOf = new WeakMap();
   var MARKS = ["v4-park", "v4-anc", "v4-flow-on", "v4-chain", "v4-scroller", "v4-stick", "v4-pad", "v4-fix"];
   var NAMED = '[id$="Modal"],[id$="Overlay"],[id$="Sheet"],[id$="Lab"],[id$="Page"],[class*="modal"],[class*="overlay"]';
   function cs(el) { try { return getComputedStyle(el); } catch (_e) { return null; } }
@@ -33824,13 +33824,13 @@ html.v4-flow #v4TopStrip{display:block}
       var named = doc.querySelectorAll(NAMED); for (var n = 0; n < named.length; n++) consider(named[n]);
       pending.forEach(consider); pending = [];
       if (found.length) {
-        if (!stack.length) savedY = lockedY();
+        if (!stack.length) savedY = lockedY(); else yOf.set(stack[stack.length - 1], window.scrollY || 0);
         found.forEach(function (el) { zOf.set(el, parseInt((cs(el) || {}).zIndex, 10) || 0); stack.push(el); });
         stack = stack.map(function (el, i) { return { el: el, i: i }; }).sort(function (a, b) { return ((zOf.get(a.el) || 0) - (zOf.get(b.el) || 0)) || (a.i - b.i); }).map(function (o) { return o.el; });
       }
       apply();
       var topNow = stack[stack.length - 1];
-      if (topNow && topNow !== top0) window.scrollTo(0, 0);
+      if (topNow && topNow !== top0) { window.scrollTo(0, yOf.get(topNow) || 0); yOf.delete(topNow); }
       if (!topNow && before) { var y = savedY; window.scrollTo(0, y); [80, 300, 700].forEach(function (ms) { setTimeout(function () { if (!stack.length && y > 2 && (window.scrollY || 0) < 2) window.scrollTo(0, y); }, ms); }); }
     } catch (_e) {}
     if (mo) mo.takeRecords();

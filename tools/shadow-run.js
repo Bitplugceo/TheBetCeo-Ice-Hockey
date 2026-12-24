@@ -66,6 +66,8 @@ function serve() {
     return r.abort(); });
   await page.addInitScript(() => { window.IH_SHADOW = true; });
   await page.goto(`http://127.0.0.1:${port}/index.html`, { waitUntil: "domcontentloaded" }); await page.waitForTimeout(8000);
+  /* Design: a page that stays locked answers nothing: every request would wait for the PIN and the run would end green without a game. It stops at once with a red sign */
+  if (await page.evaluate(() => { const L = window.__engineLock; return !!L && L.mode() !== "legacy" && !L.token(); })) { console.log("::error::The worker is locked for this run, so no game can be predicted."); await browser.close(); srv.close(); process.exit(1); }
   await page.evaluate(() => { const o = document.getElementById("engineLockOverlay"); if (o) o.remove(); });
   let saved = {}; try { const j = await (await fetch(workerBase + "/ih/fast")).json(); count(workerBase + "/ih/fast"); saved = (j && j.rows) || {}; } catch (_e) {}
   /* Design: a prediction saved less than RESAVE_MS ago is left alone while the formula that plays now made it, its lines stand still, its teams have not played and nobody was ruled out (tools/again.mjs) */
