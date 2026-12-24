@@ -68,6 +68,7 @@ jobs:
           node tests/record.test.mjs
           node tests/honest.test.mjs
           node tests/room.test.mjs
+          node tests/run-end.test.mjs
           node tests/brain-open.test.mjs
           node tests/brain-watch.test.mjs
           node tests/slip-book.test.mjs

@@ -1,6 +1,7 @@
 "use strict";
 const http = require("http"), fs = require("fs"), path = require("path"), zlib = require("zlib");
 const { chromium } = require("playwright");
+const { endRun } = require("./run-end.js");
 const ROOT = path.join(__dirname, ".."), MAX = Number(process.env.SHADOW_MAX) || 120, DRY = !!process.env.SHADOW_DRY;
 const HORIZON_H = Number(process.env.SHADOW_HORIZON_H) || 48, RESAVE_MS = (Number(process.env.SHADOW_RESAVE_MIN) || 200) * 60e3;
 /* today and tomorrow, not the day after: the end is midnight in Lagos (one hour ahead of UTC, all year) */
@@ -226,4 +227,5 @@ function serve() {
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, "## Ice hockey whole-slate run\n\n```json\n" + JSON.stringify(summary, null, 1) + "\n```\n\n" + out.map((x) => `- ${x.match} (${x.league}): ${x.error ? "error " + x.error : x.skipped ? "skipped (" + x.skipped + ")" : "stats " + x.stats + "; lines " + x.lines + (x.plays && x.plays.length ? "; AUTO picks: " + x.plays.join(", ") : "; no pick") + "; saved stats " + (x.verified ? "yes" : "no (" + x.why + ")")}`).join("\n") + "\n");
   await browser.close(); srv.close();
   if (!out.length && slates.every((s) => !s.listed)) process.exitCode = 1;
+  const up = learner.upload || {}; if (endRun({ dry: DRY, games: summary.ran, errors: summary.errors, saves: [{ what: "loaded statistics", made: fast.verified, kept: fast.saved, why: fast.error }, { what: "learner records", made: up.error ? 1 : up.left, kept: up.uploaded, why: up.error }, { what: "picks", made: tracker.error || tracker.syncError ? 1 : 0, kept: 0, why: tracker.error || tracker.syncError }] })) process.exitCode = 1;
 })().catch((e) => { console.error(e); process.exit(1); });
