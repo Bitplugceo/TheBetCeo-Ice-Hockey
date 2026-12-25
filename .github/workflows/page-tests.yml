@@ -83,7 +83,9 @@ jobs:
           node tests/lock.test.mjs
           node tests/owner-rules.test.mjs
           node tests/locked-notes.test.mjs
+          node tests/phase5-locked-behaviour.test.mjs
           node tests/workflows.test.mjs
+          node tests/ih-phase5-f.test.mjs
       - name: Advanced stats (special teams) worker route and model
         run: |
           node tests/adv.test.mjs
@@ -119,6 +121,7 @@ jobs:
           node tests/pin-own-page.test.mjs
           node tests/match-open-page.test.mjs
           node tests/table-view.test.mjs
+          node tests/phase5-ih-a.test.mjs
           node tests/same-look-page.test.mjs
           node tests/live-now-page.test.mjs
       - name: App learner-record sync
