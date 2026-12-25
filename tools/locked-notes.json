@@ -3406,7 +3406,7 @@
   "now": "Fixed in ice hockey: IH is the foreign engine here: 'var P = \"ih\"' (~'33757') made the generic basketball recipe below the IH block in 'recipe(p)' ('33851'), including 'noOt', unreachable. Simplified 'recipe' to the IH rules only and removed 'noOt' from worker 'pushCleanWatch'/'pushVerdict' ('new-worker.js:4511,4534'); an old page's 'noOt' mark is now dropped (proven). Gap flagged below: team-total side ignores 'turned(p)'. Checked in all five engines in Phase 5 (basketball audit round 1); fixed wherever present.",
   "file": "index.html",
   "has": [
-   "var mk = String(p.marketKey || \"\").toLowerCase(), reg = [\"p1\", \"p2\", \"p3\"];"
+   "reg = [\"p1\", \"p2\", \"p3\"], A = turned(p) ? \"away\" : \"home\", B = A === \"home\" ? \"away\" : \"home\";"
   ],
   "test": "tests/ih-phase5-f.test.mjs",
   "gone": [
@@ -3687,5 +3687,27 @@
    "if (flushP) return flushP.then(function (ok) { return ok && Object.keys(todo).length ? flush() : ok; });",
    "later(Math.min(30000, 2000 * ++tries)); return false;"
   ]
+ },
+ {
+  "n": 332,
+  "title": "A team total of a game with the teams turned round is counted from the right team",
+  "was": "For a game opened with Team A as the away team, the server that sends the notifications took the goals of the home team for a Team A total. Basketball already looked at it; the first check of ice hockey named it as an open point.",
+  "now": "The same rule as in basketball: the real side of Team A is looked up first, so a team total and a handicap are both counted from the right team. American football, tennis and baseball always work with the real home and away side.",
+  "file": "index.html",
+  "has": [
+   "if (mk === \"team_a\") return { s: A, p: reg };"
+  ],
+  "test": "tests/verified-fixes.test.mjs"
+ },
+ {
+  "n": 333,
+  "title": "A NO PLAY for want of a line is counted as a missing line",
+  "was": "The learner counted \"line unavailable from the line feed\" and \"line has not been supplied\" as bad data, because of the word \"feed\". Those are hockey's own words; the other engines use words that were already counted right.",
+  "now": "Both are counted as a missing line of the bookmaker.",
+  "file": "index.html",
+  "has": [
+   "re: /no line|line missing|market line|line has not been supplied|line unavailable|no bookmaker|unpriced/i }"
+  ],
+  "test": "tests/verified-fixes.test.mjs"
  }
 ]

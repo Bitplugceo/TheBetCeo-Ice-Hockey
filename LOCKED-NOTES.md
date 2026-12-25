@@ -1698,3 +1698,15 @@ Behaviour test: `tests/pin-full-phone.test.mjs`
 Before: The audit fixes went into ice hockey's own storage part only. The shared file phone-room.js, which looks after a full phone, still had the old faults: a failed save was given up after six tries, a second save said it was done while the first was running, and a deleted value could come back.  
 Now: Ice hockey has the same phone-room.js as the other engines: a failed save is tried again until it succeeds, a second save waits for the first, and a deletion is written down until the large storage has carried it out.  
 Where: `shared/phone-room.js`
+
+**#332 A team total of a game with the teams turned round is counted from the right team**  
+Before: For a game opened with Team A as the away team, the server that sends the notifications took the goals of the home team for a Team A total. Basketball already looked at it; the first check of ice hockey named it as an open point.  
+Now: The same rule as in basketball: the real side of Team A is looked up first, so a team total and a handicap are both counted from the right team. American football, tennis and baseball always work with the real home and away side.  
+Where: `index.html`  
+Behaviour test: `tests/verified-fixes.test.mjs`
+
+**#333 A NO PLAY for want of a line is counted as a missing line**  
+Before: The learner counted "line unavailable from the line feed" and "line has not been supplied" as bad data, because of the word "feed". Those are hockey's own words; the other engines use words that were already counted right.  
+Now: Both are counted as a missing line of the bookmaker.  
+Where: `index.html`  
+Behaviour test: `tests/verified-fixes.test.mjs`

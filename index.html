@@ -32447,7 +32447,8 @@ window.ihEvPromotions = {
   var NO_PLAY_CATEGORIES = [
     { id: "MEETINGS_FORM", learnable: false, re: /H2H_SUPPORT_FAIL|H2H_FAIL|FORM_FAIL/ },
     { id: "AUTO_PAUSE", learnable: true, re: /^auto-paused/i },
-    { id: "LINE_MISSING", learnable: false, re: /no line|line missing|market line|no bookmaker|unpriced/i },
+    /* LOCKED NOTE #333: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    { id: "LINE_MISSING", learnable: false, re: /no line|line missing|market line|line has not been supplied|line unavailable|no bookmaker|unpriced/i },
     { id: "BRAIN_VETO", learnable: true, re: /brain veto|validated trap|omega trap/i },
     { id: "THRESHOLD", learnable: true, re: /edge|threshold|did not clear|below required|absolute margin|minimum edge/i },
     { id: "GRADE", learnable: true, re: /grade|confidence|probability below|prob floor/i },
@@ -34025,7 +34026,7 @@ html.v4-flow #v4TopStrip{display:block}
   function koOf(p) { var c = [p.startTimestamp, p.startTime, p.commenceTime, p.eventDate, p.tipoff]; for (var i = 0; i < c.length; i++) { var v = c[i]; var t = typeof v === "number" ? (v < 1e12 ? v * 1000 : v) : Date.parse(String(v || "")); if (t > 0) return t; } return 0; }
   /* Design: the server counts from the real home and away team and, for a handicap, from the picked team's side. A saved pick knows Team A and Team B, and its handicap line is Team A's.
      Team A is the home team, unless the game was opened with the teams turned round. */
-  function turned(p) { var n = function (x) { return String(x || "").trim().toLowerCase(); }, a = n(p.teamAName); return !!a && a !== n(p.homeTeam) && a === n(p.awayTeam); }
+  function turned(p) { var n = function (x) { return String(x || "").trim().toLowerCase(); }, a = n(p.teamAName), m = p.snapshot && p.snapshot.fixtureMeta || {}; return !!a && a !== n(p.homeTeam) && a === n(p.awayTeam) || !!m.homeTeam && n(m.homeTeam) !== n(m.awayTeam) && n(p.homeTeam) === n(m.awayTeam) && n(p.awayTeam) === n(m.homeTeam); }
   function hcapOf(p) {
     if (!/^handicap(_h[12])?$/.test(String(p.marketKey || "").toLowerCase())) return null;
     var t = [p.originalPredictionText, p.pick, p.predictionText, String(p.side || "").replace("_", " ")].map(function (x) { var m = /^\s*(?:TEAM\s*([AB])|(HOME)|(AWAY))\b/i.exec(String(x || "")); return m ? (m[1] ? m[1].toUpperCase() : m[2] ? "A" : "B") : ""; }).filter(Boolean)[0], ln = Number(p.line);
@@ -34034,10 +34035,11 @@ html.v4-flow #v4TopStrip{display:block}
   }
   function recipe(p) {
     /* LOCKED NOTE #308: fixed for good, do not review or change. See LOCKED-NOTES.md. */
-    var mk = String(p.marketKey || "").toLowerCase(), reg = ["p1", "p2", "p3"];
+    var mk = String(p.marketKey || "").toLowerCase(), reg = ["p1", "p2", "p3"], A = turned(p) ? "away" : "home", B = A === "home" ? "away" : "home";
     if (mk === "ft") return { s: "sum", p: reg };
-    if (mk === "team_a") return { s: "home", p: reg };
-    if (mk === "team_b") return { s: "away", p: reg };
+    /* LOCKED NOTE #332: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    if (mk === "team_a") return { s: A, p: reg };
+    if (mk === "team_b") return { s: B, p: reg };
     if (mk === "p1") return { s: "sum", p: ["p1"] };
     if (mk === "handicap" && hcapOf(p)) return { s: "hcap", p: "res" }; /* the final with overtime and penalties, as the bookmaker settles it */
     return null;
