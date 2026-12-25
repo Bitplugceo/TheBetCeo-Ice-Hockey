@@ -57,7 +57,13 @@ jobs:
           CF_ACC: ${{ secrets.TT_CLOUDFLARE_ACCOUNT_ID }}
           R2_BUCKET: thebetceo-icehockey
           IH_ENGINE_PIN: ${{ secrets.IH_ENGINE_PIN || secrets.BB_ENGINE_PIN || secrets.ENGINE_PIN || secrets.PIN || secrets.ENGINE_LOCK_PIN || secrets.LOCK_PIN || secrets.APP_PIN }}
+          SLATE_FILE: /tmp/slate.json
         run: node tools/shadow-run.js
+      - name: What lies ready (red when a tenth of the games failed for a technical reason)
+        if: ${{ !cancelled() && steps.cf.outputs.over != '1' }}
+        env:
+          SLATE_FILE: /tmp/slate.json
+        run: node tools/slate-report.mjs
       - name: Start the next run in about an hour
         if: ${{ !cancelled() && github.event.inputs.now != '1' }}
         env:

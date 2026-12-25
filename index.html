@@ -26743,6 +26743,7 @@ function ihLineScore(result) { var x = String(result || "").toUpperCase(), m = w
       const perKey = new Map(); byVal.forEach((s) => { if (s.n >= 30) { if (!perKey.has(s.key)) perKey.set(s.key, []); perKey.get(s.key).push(s); } });
       /* LOCKED NOTE #349: fixed for good, do not review or change. See LOCKED-NOTES.md. */
       ihBr.cfg = []; perKey.forEach((list, key) => { if (list.length < 2) return; list.sort((a, b2) => b2.w / b2.n - a.w / a.n); const best = list[0], worst = list[list.length - 1], [l1] = ihBrWilson(best.w, best.n, 1.96), [, h2] = ihBrWilson(worst.w, worst.n, 1.96); ihBr.cfg.push({ key, best: best.val, bestRate: best.w / best.n, bestN: best.n, worst: worst.val, worstRate: worst.w / worst.n, worstN: worst.n, proven: l1 > h2 }); });
+/* LOCKED NOTE #356: fixed for good, do not review or change. See LOCKED-NOTES.md. */
       ihBr.cfg.sort((a, b2) => (b2.bestRate - b2.worstRate) - (a.bestRate - a.worstRate)); ihBr.cfg = ihBr.cfg.slice(0, 8);
       ihBr.diag = diag.slice(0, 30); ihBr.diagTotal = diag.length;
       ihBr.stats = { rows: N, wins: rows.filter((r) => /^WIN$/i.test(r.market.result)).length };

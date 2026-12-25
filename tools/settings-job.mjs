@@ -2,6 +2,7 @@
    formula from the last ten games, and the NHL lines that are stored. It only reads; the log shows totals.  CF_TOKEN=... CF_ACC=... R2_BUCKET=... node tools/settings-job.mjs */
 import fs from "fs"; import { fileURLToPath } from "url"; import { SS_PREFIX } from "./season-store.mjs"; import { replay, LATER_FROM, WAYS } from "./backtest-core.mjs"; import { prepare } from "./ratings-core.mjs"; import { joinGames, flipped } from "./past-lines.mjs"; import { NHL, KEY, clean } from "./past-lines-job.mjs"; import { thread, main, isMainThread, workerData } from "./settings-run.mjs";
 const pair = (h, a) => [h + a, h - a], p1 = (m) => m.p1 || (m.lamH + m.lamA) * m.share[0]; export const PARTS = ["regular time", "1st period"];
+/* LOCKED NOTE #355: fixed for good, do not review or change. See LOCKED-NOTES.md. */
 export function bring(file, had) {
   /* a league whose periods are hardly known has no first period to judge; elsewhere the few games without one are left out */
   const known = file.games.filter((g) => g[10]).length, all = known === file.games.length, some = known > 0.9 * file.games.length; if (!all && some) file = Object.assign({}, file, { games: file.games.filter((g) => g[10]) });

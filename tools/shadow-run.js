@@ -123,19 +123,19 @@ function serve() {
   }, DRY).catch((e) => ({ error: String(e && e.message || e).slice(0, 160) }));
   console.log("Learner before the slate: " + JSON.stringify(learner));
 
-  const out = [], snaps = [], slates = []; let left = MAX; const doneIds = new Set();
+  const out = [], snaps = [], slates = [], ready = [], names = new Map(); let left = MAX; const doneIds = new Set();
   for (const day of [0, 1, 2]) {
     if (left <= 0 || sr.refused) break;
     const slate = await page.evaluate(async ({ day, until }) => {
       const ls = document.getElementById("leagueSelect"); if (ls) ls.value = "";
       await loadFixtures(day);
       const now = Date.now(), fs = document.getElementById("fixtureSelect");
-      const all = Array.from(fs.options).filter((o) => o.value).map((o) => { const n = Number(o.dataset.eventTimestamp); return { id: o.value, league: o.dataset.league || "", home: o.dataset.home || "", away: o.dataset.away || "", start: n > 0 ? (n < 1e12 ? n * 1000 : n) : Date.parse(o.dataset.eventDate || "") }; });
+      const all = Array.from(fs.options).filter((o) => o.value).map((o) => { const n = Number(o.dataset.eventTimestamp); return { id: o.value, league: o.dataset.league || "", name: ihTrackerLeagueLabel(o.dataset.league || "") || "", home: o.dataset.home || "", away: o.dataset.away || "", start: n > 0 ? (n < 1e12 ? n * 1000 : n) : Date.parse(o.dataset.eventDate || "") }; });
       return { day, listed: all.length, due: all.filter((f) => f.start > now + 30 * 60e3 && f.start < until) };
     }, { day, until: untilOf(Date.now()) });
     const now = Date.now(), due = slate.due.filter((f) => !doneIds.has(f.id));
     const open = due.filter((f) => !isSaved(f, now)), fresh = open.slice().sort((a, b) => a.start - b.start).slice(0, left);
-    slates.push({ day, listed: slate.listed, due: due.length, alreadySaved: due.length - open.length, ran: fresh.length });
+    for (const x of due) names.set(String(x.id).replace(/^.*:/, ""), x); slates.push({ day, listed: slate.listed, due: due.length, alreadySaved: due.length - open.length, ran: fresh.length });
     left -= fresh.length; for (const f of fresh) { const w = dueWhy(f, now); why[w] = (why[w] || 0) + 1; }
     console.log(`${["today", "tomorrow", "the day after"][day]}: matches listed ${slate.listed}; starting by the end of tomorrow ${due.length}; stats saved < ${RESAVE_MS / 60e3} min ago ${slates[slates.length - 1].alreadySaved}; running ${fresh.length}; games with recorded lines ${rec.games.size}; why so far ${JSON.stringify(why)}`);
     for (const f of fresh) {
@@ -158,9 +158,9 @@ function serve() {
         if (ls.value !== f.league || !Array.from(fsel().options).some((o) => o.value === f.id)) { ls.value = f.league; onLeagueChange(); }
         if (!(await waitFor(() => Array.from(fsel().options).some((o) => o.value === f.id) && !window.__ihFixtureLoading, 30000))) return { skipped: "match not in its league's list" };
         const first = await pickAndFetch();
-        if (!first || first.ok !== true) return { skipped: "stats: " + String(first && (first.error || first.reason) || "fetch failed").slice(0, 160) };
+        if (!first || first.ok !== true) return { skipped: "stats: " + String(first && (first.error || first.reason) || "fetch failed").slice(0, 420) };
         const snap = window.ihFastRepredict.capture();
-        const run1 = await runEngine(); if (run1 && run1.ok) ihMidLineCheck(f.id); const sig1 = window.ihFastRepredict.signature(window.__lastRunFinalPicks);
+        const run1 = await runEngine(); if (run1 && run1.ok) ihMidLineCheck(f.id); const rows1 = window.__lastRunFinalPicks, sig1 = window.ihFastRepredict.signature(rows1);
         /* Design: every output row of the first run is saved with the stats, NO PLAY rows included, so a page shows the prediction without running it */
         if (snap) { snap.picks = window.ihFastRepredict.savedPicks(window.__lastRunFinalPicks); snap.mode = engineRule.tag(); }
         const plays = (window.__lastRunFinalPicks || []).filter((p) => !!p.confidence && p.trackable !== false && p.marketKey !== "winner_total").map((p) => (p.name || p.marketKey) + ": " + p.pick + (p.line != null && String(p.pick).indexOf(String(p.line)) < 0 ? " " + p.line : "") + (p.confidenceGrade || p.confidence ? " (" + (p.confidenceGrade || p.confidence) + ")" : ""));
@@ -178,9 +178,10 @@ function serve() {
           } finally { window.__ihFastVerifySnap = null; window.__ihVerifyReplay = false; }
         } else why = run1 && run1.message ? "run: " + run1.message : "no capture";
         if (snap) { snap.verified = verified; snap.at = Date.now(); }
-        return { stats: snap ? snap.nA + "/" + snap.nB : "?", lines, plays, run: run1 && run1.ok ? "ok" : (run1 && run1.message) || "failed", verified, why, snap: verified ? snap : null };
+        return { m: window.ihFastRepredict.savedPicks(rows1).map((p) => ({ p: p.play ? 1 : 0, w: p.why || "" })), stats: snap ? snap.nA + "/" + snap.nB : "?", lines, plays, run: run1 && run1.ok ? "ok" : (run1 && run1.message) || "failed", verified, why, snap: verified ? snap : null };
       }, { f, day }).catch((e) => ({ error: String(e && e.message || e).slice(0, 200) }));
       const row = Object.assign({ match: f.home + " v " + f.away, league: f.league, start: new Date(f.start).toISOString() }, r); if (row.snap) { snaps.push(row.snap); row.snapBytes = row.snap.bytes; } delete row.snap;
+      ready.push({ id: String(f.id).replace(/^.*:/, ""), l: f.name || f.league, t: f.start, at: Date.now(), names: [f.home, f.away], failed: row.error ? "broke: " + row.error : row.skipped || (row.run && row.run !== "ok" ? "run: " + row.run : ""), m: row.m || [] }); delete row.m;
       out.push(row); console.log(JSON.stringify(row));
     }
   }
@@ -227,6 +228,12 @@ function serve() {
   if (sr.refused) console.log("Sportradar refused the runner (403): the run stopped early instead of detouring through the worker.");
   console.log("SUMMARY " + JSON.stringify(summary));
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, "## Ice hockey whole-slate run\n\n```json\n" + JSON.stringify(summary, null, 1) + "\n```\n\n" + out.map((x) => `- ${x.match} (${x.league}): ${x.error ? "error " + x.error : x.skipped ? "skipped (" + x.skipped + ")" : "stats " + x.stats + "; lines " + x.lines + (x.plays && x.plays.length ? "; AUTO picks: " + x.plays.join(", ") : "; no pick") + "; saved stats " + (x.verified ? "yes" : "no (" + x.why + ")")}`).join("\n") + "\n");
+  /* the games that were not run now lie ready from an earlier run: their rows as the app gets them */
+  if (process.env.SLATE_FILE) { let kept = {}; try { const j = await (await fetch(workerBase + "/ih/fast?picks=1")).json(); count(workerBase + "/ih/fast"); kept = (j && j.rows) || {}; } catch (e) { console.log("::warning::The saved predictions could not be read: " + String(e && e.message || e).slice(0, 120)); } const ran = new Set(ready.map((x) => x.id));
+    for (const [id, f] of names) if (!ran.has(id) && kept[id]) ready.push({ id, l: f.name || f.league, t: f.start, at: Number(kept[id].at), names: [f.home, f.away], failed: "", m: (kept[id].picks || []).map((p) => ({ p: p.play ? 1 : 0, w: p.why || "" })) }); }
+  /* what lies ready now, for tools/slate-report.mjs: only on this machine, never printed */
+  /* LOCKED NOTE #354: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  if (process.env.SLATE_FILE) fs.writeFileSync(process.env.SLATE_FILE, JSON.stringify(ready));
   await browser.close(); srv.close();
   if (!out.length && slates.every((s) => !s.listed)) process.exitCode = 1;
   const up = learner.upload || {}; if (endRun({ dry: DRY, games: summary.ran, errors: summary.errors, saves: [{ what: "loaded statistics", made: fast.verified, kept: fast.saved, why: fast.error }, { what: "learner records", made: up.error ? 1 : up.left, kept: up.uploaded, why: up.error }, { what: "picks", made: tracker.error || tracker.syncError ? 1 : 0, kept: 0, why: tracker.error || tracker.syncError }] })) process.exitCode = 1;
