@@ -853,3 +853,88 @@ Where: `tests/same-look-page.test.mjs`
 Before: A pick whose saved team number fitted neither team of the result showed no score and stayed open.  
 Now: The names of the two teams then say which is which, as basketball does already. When they are not clear nothing is settled. The other engines get the home side from the bookmaker number and never need this.  
 Where: `index.html`
+
+**#171 Words on the closing-line page**  
+Before: "When you did not" promised every pick that did not beat the closing line, but counted only those whose line moved against them.  
+Now: The sentence says what it counts: "When the line moved against you". Fixed in all five engines.  
+Where: `index.html`
+
+**#172 A refused pull of the saved picks**  
+Before: The Military Raid said that all went well when the server refused or did not answer.  
+Now: The raid lists the failed step. Fixed in all five engines.  
+Where: `index.html`
+
+**#173 Usage badge**  
+Before: The badge named two engines, but its number is the whole account.  
+Now: It says that all five engines share the number. Fixed in all five engines.  
+Where: `index.html`
+
+**#174 Label of "Rank by"**  
+Before: "Rank by" was the label of another box.  
+Now: The choice has its own name. Fixed in all five engines.  
+Where: `index.html`
+
+**#175 Auto Parlay keeps the chosen leagues**  
+Before: After a restart all leagues were chosen again.  
+Now: The saved choice stays. Only a new phone starts with all. Fixed in ice hockey, American football and baseball. Basketball and tennis: it has no such choice.  
+Where: `index.html`
+
+**#176 Old Auto Parlay code**  
+Before: Code of an older engine that nothing called stood in the page.  
+Now: It is gone. Fixed in ice hockey, American football, tennis and baseball. Basketball: that code is in use there.  
+Where: `index.html`
+
+**#177 Leftovers of other engines**  
+Before: Buttons, functions, styles and values that nothing uses.  
+Now: They are gone. A test guards the names. Fixed in all five engines.  
+Where: `index.html`
+
+**#178 Many PIN guesses at the same moment**  
+Before: Guesses that arrived together were all checked, so the wait after five wrong ones did not hold.  
+Now: A try is counted before the PIN is looked at, and only one of several at the same moment gets its place. Tests guard the door: no token 401, wrong PIN 403, then 429. Fixed in all five engines.  
+Where: `new-worker.js`
+
+**#179 Secret without a purpose**  
+Before: The deploy handed the worker a key that nothing read.  
+Now: It is gone. A test checks that every secret handed over is read. Fixed in basketball, ice hockey, American football and baseball. Tennis: it uses every secret.  
+Where: `tests/proven-fixes.test.mjs`
+
+**#180 A read that breaks off**  
+Before: When the reading of a stored file broke off, the server took it for an empty file and wrote over it: the list of phones, the list of game numbers or the copy of the bookmaker's lines was lost.  
+Now: A broken read is tried again and then is an error. Nothing is written over. Fixed in all five engines.  
+Where: `new-worker.js`
+
+**#181 Update of the seasons without answers**  
+Before: The daily update ended green although the source had not answered.  
+Now: It ends red when a running season could not be read whole. Fixed in all five engines.  
+Where: `tools/season-fill.mjs`
+
+**#182 Last run of the server**  
+Before: The page blamed the server for standing still when only its own copy was old.  
+Now: It says that its copy is old, and why. The server is blamed only when it really stood still. Fixed in all five engines.  
+Where: `shared/brain-watch.js`
+
+**#183 Refresh every 30 and 20 minutes**  
+Before: The timer passed over every second time.  
+Now: The lists are read in the rhythm that is written in the code. Fixed in all five engines.  
+Where: `shared/brain-watch.js`
+
+**#184 Two open windows on a full phone**  
+Before: The window that wrote last took the other one's newer values out of the note, and the old value came back.  
+Now: Each window keeps what the other one has saved. Fixed in ice hockey, American football, tennis and baseball. Basketball: it keeps its data in another way.  
+Where: `shared/phone-room.js`
+
+**#185 Test of the settings backtest**  
+Before: It stayed green with the side turned, the wrong seasons judged or first and last line swapped.  
+Now: Each of the three makes a check fail. Fixed in basketball, ice hockey, American football and tennis. Baseball: it has no such test.  
+Where: `tests/settings.test.mjs`
+
+**#186 Open picks**  
+Before: A pick that became NO PLAY was still counted as open.  
+Now: All pages count the same open picks. Fixed in all five engines.  
+Where: `index.html`
+
+**#187 What is not on a code**  
+Before: Split and random codes forgot which games were left out and which lines had moved.  
+Now: Every code keeps both, also after a reload. Fixed in all five engines.  
+Where: `index.html`

@@ -62,8 +62,11 @@
   if (mine && newest(mine) >= newest(note)) note = mine;
   else { try { lost = document.cookie.indexOf(NAME + "=1") >= 0; } catch (_e) {} if (!lost && small == null) try { set.call(ls, NAME, "{}" + new Array(1499).join(" ")); } catch (_f) { lost = true; } }
   note = note || { k: {}, r: 0 };
+  var gone = {};
   function mark() {
-    if (!hold) { note.k = {}; Object.keys(over).forEach(function (k) { note.k[k] = at[k]; }); } var txt = JSON.stringify(note);
+    if (!hold) { var theirs = null; try { theirs = read(get.call(ls, NAME)); } catch (_e) {} note.k = {}; Object.keys(over).forEach(function (k) { note.k[k] = at[k]; });
+      /* another open window has values of its own in the large storage: they stay in the note */
+      if (theirs) Object.keys(theirs.k).forEach(function (k) { if (!gone[k] && !(Number(note.k[k]) >= Number(theirs.k[k]))) note.k[k] = theirs.k[k]; }); } var txt = JSON.stringify(note);
     var ok = write(txt); missing(!ok); noted(ok ? null : txt); return ok;
   }
   function write(txt) {
@@ -74,8 +77,8 @@
   }
   /* the tab's own storage has the values too, so only the first start of a tab has to wait */
   function tab(k, v) { try { if (!ss) return; rem.call(ss, NAME + "|" + k); if (v != null) set.call(ss, NAME + "|" + k, at[k] + "|" + v); } catch (_e) {} }
-  function keep(k, v, t) { over[k] = v; at[k] = t || Math.max(Date.now(), (at[k] || 0) + 1); tab(k, v); }
-  function drop(k) { delete over[k]; delete safe[k]; todo[k] = 1; tab(k, null); }
+  function keep(k, v, t) { delete gone[k]; over[k] = v; at[k] = t || Math.max(Date.now(), (at[k] || 0) + 1); tab(k, v); }
+  function drop(k) { gone[k] = 1; delete over[k]; delete safe[k]; todo[k] = 1; tab(k, null); }
   function later(ms) { if (!timer) timer = setTimeout(flush, ms || 60); }
   function flush() {
     if (timer) clearTimeout(timer); timer = null;
@@ -4412,7 +4415,6 @@ body.dark-mode .tracker-analytics-card-head {
 }
 
 .tracker-panel.health-view #trackerMilitaryRaidBtn,
-.tracker-panel.health-view #trackerHealthBtn,
 .tracker-panel.health-view #trackerConfigBtn,
 .tracker-panel.health-view #trackerCopyDataBtn {
   display: none !important;
@@ -5880,7 +5882,8 @@ function ihUsageFmt(n) { n = Number(n) || 0; return n >= 1000 ? (n / 1000).toFix
 function ihUsageBadgeHtml() {
   const u = g_ihUsage; const txt = u && u.ok ? ihUsageFmt(u.used) + "/100k" : "…/100k";
   const pct = u && u.ok ? u.used / (u.cap || 100000) : 0; const col = pct >= 0.9 ? "#ff5c61" : pct >= 0.7 ? "#ffcf73" : "#7d8590";
-  return '<span id="ihUsageBadge" title="Cloudflare worker requests today (the account it shares with American football; UTC day)" style="position:absolute;top:3px;right:8px;font-size:9px;font-weight:800;color:' + col + ';letter-spacing:.3px;">' + txt + "</span>";
+  /* LOCKED NOTE #173: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  return '<span id="ihUsageBadge" title="Cloudflare worker requests today (whole account: all five engines, UTC day)" style="position:absolute;top:3px;right:8px;font-size:9px;font-weight:800;color:' + col + ';letter-spacing:.3px;">' + txt + "</span>";
 }
 async function ihUsageRefresh() {
   if (g_ihUsageTimer) clearTimeout(g_ihUsageTimer);
@@ -10873,7 +10876,7 @@ async function triggerTrackerMilitaryRaid() {
         ["results", () => refreshTrackedPickResults()],
         ["live games", () => freshLiveGameClocks()],
         ["picks saved on the server", async () => {
-          await hydrateTrackedPicks(false);
+          await hydrateTrackedPicks(false); if (g_ihHydrateMiss) throw new Error("the server did not hand out the picks");
           if (![...games()].some((g) => !known.has(g))) return;
           await Promise.resolve(_liveClockPollPromise).catch(() => {});
           await Promise.all([refreshTrackedPickResults(), pollLiveGameClocks()]);
@@ -11075,7 +11078,6 @@ function updateTrackerInsightsButton() {
   const copyBtn = document.getElementById("trackerCopyDataBtn");
   const configBtn = document.getElementById("trackerConfigBtn");
   const militaryBtn = document.getElementById("trackerMilitaryRaidBtn");
-  const healthBtn = document.getElementById("trackerHealthBtn");
   const titleEl = document.getElementById("trackerHeadTitle");
    
   if (titleEl) {
@@ -11093,9 +11095,6 @@ function updateTrackerInsightsButton() {
     militaryBtn.style.display = isTrackerConfigsView() || isTrackerHealthView() ? "none" : "";
   }
    
-  if (healthBtn) {
-    healthBtn.style.display = isTrackerReportView() ? "" : "none";
-  }
    
    
    
@@ -14162,6 +14161,7 @@ async function _pollLiveGameClocksImpl() {
 
  
  
+let g_ihHydrateMiss = false; /* the server did not hand out the picks the last time */
 async function hydrateTrackedPicks(force = false) {
   if (g_trackerHydratePromise && !force) return g_trackerHydratePromise;
    
@@ -14170,6 +14170,7 @@ async function hydrateTrackedPicks(force = false) {
     await Promise.race([g_trackerHydratePromise.catch(() => {}), new Promise((r) => setTimeout(r, 25000))]);
   }
    
+  g_ihHydrateMiss = false;
   g_trackerHydratePromise = (async () => {
     trackerDebug("hydrate start", { force, key: getTrackerUserKey() });
     let localState = (await loadTrackerStateFromLocal()) || createEmptyTrackerState();
@@ -14225,7 +14226,7 @@ async function hydrateTrackedPicks(force = false) {
       }));
        
       if (!res.ok) {
-        trackerDebug("Server unavailable — using local state", { status: res.status });
+        g_ihHydrateMiss = true; trackerDebug("Server unavailable — using local state", { status: res.status });
         return localState;
       }
        
@@ -14328,6 +14329,7 @@ async function hydrateTrackedPicks(force = false) {
       }
       return g_trackerState;
     } catch (err) {
+      g_ihHydrateMiss = true;
       console.error("[IH Engine] hydrateTrackedPicks failed", err);
        
       if (hadLocalState) {
@@ -21386,8 +21388,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   const trackerConfigBtn = document.getElementById("trackerConfigBtn");
   if (trackerConfigBtn) trackerConfigBtn.addEventListener("click", toggleTrackerConfigsView);
-  const trackerHealthBtn = document.getElementById("trackerHealthBtn");
-  if (trackerHealthBtn) trackerHealthBtn.addEventListener("click", toggleTrackerHealthView);
   const trackerCloseBtn = document.getElementById("trackerCloseBtn");
   if (trackerCloseBtn) trackerCloseBtn.addEventListener("click", closeTrackerModal);
   const trackerDeleteCancelBtn = document.getElementById("trackerDeleteCancelBtn");
@@ -22054,7 +22054,8 @@ const fixtureSelect = document.getElementById("fixtureSelect");
     s.cfg.legs = clampInt(s.cfg.legs, 1, 40, 8);
     s.cfg.day = s.cfg.day === 1 ? 1 : 0;
     if (!Array.isArray(s.cfg.leagues)) s.cfg.leagues = [];
-    s.cfg.allMode = true;  
+    /* LOCKED NOTE #175: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    s.cfg.allMode = s.cfg.allMode !== false;
     s.cfg.minGrade = ["C", "B", "A"].indexOf(s.cfg.minGrade) >= 0 ? s.cfg.minGrade : "B";
      
     /* Design: saved predictions have no age limit here; a game is read again only when one of its lines moves */
@@ -22300,59 +22301,6 @@ const fixtureSelect = document.getElementById("fixtureSelect");
   
 
 
-  var CAL = { K: 30, MIN_LEVEL_N: 5, MAX_ADJ: 0.06, TIE: 0.005, TRUST_N: 40 };  
-  var TIER_PEN = { 3: 0, 2: 0.005, 1: 0.015, 0: 0.03 };
-   
-  function normLg(v) { try { if (typeof normalizeLeagueKey === "function") return normalizeLeagueKey(v); } catch (e) {} return String(v || "").toLowerCase().trim(); }
-   
-  function sideDir(s) { s = String(s || "").toLowerCase(); return s === "over" || s === "under" ? s : ""; }
-   
-   
-  function buildTrackRecord(picks) {
-    var T = { M: {}, LM: {}, LMD: {}, n: 0 };
-     
-    function add(map, key, won, mp) { var r = map[key] || (map[key] = { n: 0, w: 0, mp: 0 }); r.n++; r.w += won; r.mp += mp; }
-     
-    (Array.isArray(picks) ? picks : []).forEach(function (p) {
-      if (!p || typeof p !== "object") return;
-      var res = String(p.resultStatus || p.engineResultStatus || "").toLowerCase();
-      if (res !== "win" && res !== "loss") return;
-      if (!fin(p.winProbability)) return;
-      var pw = Number(p.winProbability); if (pw > 1 && pw < 100) pw = pw / 100;
-      if (!(pw > 0 && pw < 1)) return;
-      var push = fin(p.pushProbability) ? Number(p.pushProbability) : 0;
-      var mp = push >= 0 && push < 1 ? Math.min(1, pw / (1 - push)) : pw;
-      var mk = String(p.marketKey || "").toLowerCase(); if (!mk) return;
-      var lg = normLg(p.league), dir = sideDir(p.side), won = res === "win" ? 1 : 0;
-      add(T.M, mk, won, mp); add(T.LM, lg + "|" + mk, won, mp); add(T.LMD, lg + "|" + mk + "|" + dir, won, mp); T.n++;
-    });
-    return T;
-  }
-   
-   
-   
-   
-  function shrinkRes(st, prior) {
-    if (!st || st.n < CAL.MIN_LEVEL_N) return prior;
-    var r = st.w / st.n - st.mp / st.n;
-    return prior + (st.n / (st.n + CAL.K)) * (r - prior);
-  }
-   
-   
-  function calibrate(T, lg, mk, dir, pRaw, tier) {
-    var l = normLg(lg), m = String(mk || "").toLowerCase(), d = String(dir || "").toLowerCase(), est = 0, nLM = 0, nLMD = 0;
-     
-    if (T) {
-      est = shrinkRes(T.M[m], 0);
-      var lm = T.LM[l + "|" + m]; est = shrinkRes(lm, est); nLM = lm ? lm.n : 0;
-      var lmd = T.LMD[l + "|" + m + "|" + d]; est = shrinkRes(lmd, est); nLMD = lmd ? lmd.n : 0;
-    }
-    est = Math.max(-CAL.MAX_ADJ, Math.min(CAL.MAX_ADJ, est));
-    var pen = (TIER_PEN[tier] != null ? TIER_PEN[tier] : TIER_PEN[1]) * CAL.K / (CAL.K + nLM);  
-    return { p: Math.max(0.01, Math.min(0.99, Number(pRaw) + est - pen)), adj: est, pen: pen, n: nLM, nDir: nLMD };
-  }
-   
-   
   function candKey(c) {
     var b = c && c.book || {};
     return String(c && c.marketKey || "") + "|" + String(c && c.pick || "") + "|" + String(c && c.line) + "|" +
@@ -22915,9 +22863,6 @@ const fixtureSelect = document.getElementById("fixtureSelect");
       var stored = [];
       if (g && Array.isArray(g.alts)) stored = stored.concat(g.alts);
       if (g && g.best) stored.push(g.best);
-      if (g && g.cal && g.cal.backup) stored.push(g.cal.backup);
-      if (g && g.backup) stored.push(g.backup);
-      if (g && g.backupPick) stored.push(g.backupPick);
       return stored.some(ihH2HHides);
     }
 
@@ -22945,10 +22890,6 @@ const fixtureSelect = document.getElementById("fixtureSelect");
       }
       if (Array.isArray(g.alts)) g.alts.forEach(addCandidate);
       addCandidate(g.best);
-      addCandidate(g.cal && g.cal.backup);
-      addCandidate(g.best && g.best.backup);
-      addCandidate(g.backup);
-      addCandidate(g.backupPick);
       var seen = {};
       src = src.filter(function (x) {
         if (gradeRank(x.grade) < gradeRank(S.cfg.minGrade || "B")) return false;
@@ -22985,7 +22926,7 @@ const fixtureSelect = document.getElementById("fixtureSelect");
       var lockPick = gr.main;
       var cal = { p: fin(lockPick.win) ? Number(lockPick.win) : 0, raw: fin(lockPick.win) ? Number(lockPick.win) : 0,
         adj: 0, pen: 0, n: 0, nDir: 0, tier: leagueTier(gr.g.league), lg: String(gr.g.league || ""),
-        dir: dirOfCand(lockPick), ck: candKey(lockPick), backup: null };
+        dir: dirOfCand(lockPick), ck: candKey(lockPick) };
       return Object.assign({}, gr.g, { best: lockPick, cal: cal });
     });
 
@@ -23123,10 +23064,9 @@ function renderBook() {
     lines.push("AUTO PARLAY · " + (S && S.cfg && S.cfg.day === 1 ? "Tomorrow" : "Today") + " · " + sel.length + " legs");
      
     sel.forEach(function (g, i) {
-      var b = g.best, cal = g.cal;
+      var b = g.best;
       lines.push((i + 1) + ". " + fmtTime(g) + " · " + (g.leagueLabel || g.league) + " · " + g.home + " vs " + g.away);
       lines.push("   " + marketLabel(b, g) + ": " + pickLabel(b, g) + " · " + (b.grade ? "grade " + b.grade + " · " : "") + Math.round(Number(b.win) * 100) + "%");
-      if (cal && cal.backup) lines.push("   backup: " + marketLabel(cal.backup.c, g) + " " + pickLabel(cal.backup.c, g) + " · " + Math.round(Number(cal.backup.c.win) * 100) + "%");
     });
      
     lines.push("Product of legs ≈ " + fmtPct(st.combined) + " (assumes independent legs; model " + fmtPct(st.raw) + ", stress " + fmtPct(st.stress) + ")");
@@ -23380,7 +23320,7 @@ function renderRand() {
     var c = RND.codes[i], lines = (c.legs || []).map(function (l, j) { return (j + 1) + ". " + esc(l); }).join("<br>");
     html += '<div class="apNote apCodeCard" style="text-align:center"><div class="apMuted">Random code #' + (i + 1) + " · " + (c.legs || []).length + ' games</div>'
       + '<div style="font-size:28px;font-weight:900;letter-spacing:3px;margin:6px 0">' + esc(c.code) + '</div>'
-      + '<details style="text-align:left;margin:4px 0"><summary class="apMuted" style="cursor:pointer">Show games</summary><div class="apMuted" style="line-height:1.6;margin:6px 0">' + lines + '</div></details>'
+      + '<details style="text-align:left;margin:4px 0"><summary class="apMuted" style="cursor:pointer">Show games</summary><div class="apMuted" style="line-height:1.6;margin:6px 0">' + lines + '</div></details>' + movedHtmlOf(c.moved) + skipHtmlOf(c.out || [])
       + '<button type="button" class="apTool pri" data-copy="' + esc(c.code) + '" style="justify-content:center">📋 Copy code</button></div>';
   }
   el.innerHTML = html;
@@ -23411,14 +23351,14 @@ async function runSplit() {
     var chunks = []; for (var i = 0; i < accepted.length; i += n) chunks.push(accepted.slice(i, i + n));
     if (!splitIsCorrect(chunks, accepted.length, n)) { m.out.innerHTML = '<div class="apNote" style="color:#d92d2a">Split check failed: the codes were not in exact kickoff order, so nothing was booked.</div>' + skipHtmlOf(skipped); return; }
     var noTime = accepted.filter(function (v) { return !isFinite(startMs(v.game)); }).length;
-    var cards = [], failed = 0, okCodes = 0, batchId = "s" + Date.now() + "_" + (++bkBatchSeq);
+    var told = 0, cards = [], failed = 0, okCodes = 0, batchId = "s" + Date.now() + "_" + (++bkBatchSeq);
     for (var c = 0; c < chunks.length; c++) {
       if (m.btn) m.btn.textContent = "Booking code " + (c + 1) + "/" + chunks.length + "…";
       var ch = chunks[c], range = fmtTime(ch[0].game) + (ch.length > 1 ? " – " + fmtTime(ch[ch.length - 1].game) : "");
       try {
         var booked = await bookSafe(ch, skipped, m.out), code = booked.code; ch = booked.legs;
         okCodes++;
-        bkAdd(code, "Split code " + (c + 1) + " of " + chunks.length + " · " + range, ch.map(function (v) { return legLine(v.game); }), batchId, null, booked.moved);
+        bkAdd(code, "Split code " + (c + 1) + " of " + chunks.length + " · " + range, ch.map(function (v) { return legLine(v.game); }), batchId, skipped.slice(told), booked.moved); told = skipped.length;
       } catch (e) {
         failed++; cards.push('<div class="apNote" style="color:#d92d2a">Code ' + (c + 1) + " of " + chunks.length + " (" + ch.length + " games, " + esc(range) + ") could not be booked: " + esc(e && e.message ? e.message : e) + "</div>");
       }
@@ -23448,7 +23388,7 @@ async function runRandom(allowPartial) {
     if (m.btn) m.btn.textContent = "Booking " + pick.length + " random leg" + (pick.length === 1 ? "" : "s") + "…";
     var booked = await bookSafe(pick, skipped, m.out), code = booked.code; pick = booked.legs;
     pick.forEach(function (v) { RND.used[bookIdOf(v.game)] = Date.now(); });
-    RND.codes.push({ code: code, ts: Date.now(), legs: pick.map(function (v) { return legLine(v.game); }) });
+    RND.codes.push({ code: code, ts: Date.now(), legs: pick.map(function (v) { return legLine(v.game); }), out: skipped.slice(0, 50), moved: (booked.moved || []).slice(0, 50) });
     rndSave(); renderRand();
     var left = pool.length - pick.length;
     m.out.innerHTML = '<div class="apMuted" style="padding:4px 0">Random code booked · ' + pick.length + ' game' + (pick.length === 1 ? "" : "s") + ' · ' + left + ' unused valid game' + (left === 1 ? "" : "s") + ' left' + (skipped.length ? " · " + skipped.length + " skipped" : "") + "</div>" + movedHtmlOf(booked.moved) + skipHtmlOf(skipped);
@@ -23629,7 +23569,6 @@ function bindMulti() {
       render();
     });
     $("apLeaguesBtn").addEventListener("click", openLeagues);
-    var chips = $("apChips"); if (chips) chips.addEventListener("click", function (e) { var v = e.target && e.target.dataset && e.target.dataset.v; if (v) { setLeague(v, false); save(); render(); } });
     $("apLeagueDone").addEventListener("click", closeLeagues);
     $("apLeagueSearch").addEventListener("input", function () { drawLeagues($("apLeagueSearch").value); });
     $("apLeagueList").addEventListener("change", function (e) { var t = e.target; if (t && t.type === "checkbox") { setLeague(t.value, t.checked); save(); updateLeagueCount(); } });
@@ -23722,7 +23661,7 @@ MatchOpen.start({
   },
   run: function () { $("runBtn").click(); }
 });
-  root.IHAutoParlay = { _dayKey: dayKeyOf, _render: function () { render(); }, _book: { preflightLegs: preflightLegs, validateLegs: validateLegs, bookSafe: bookSafe, bookSlip: bookSlip, snapKey: function () { return slipSnapshotKey(makeSlipSnapshot(slipSel())); } }, _state: function () { return S; }, attachSportyBook: apAttachSportyBook, drawLeagues: drawLeagues, leagueTier: leagueTier, linesOfGame: linesOfGame, savedResultFor: savedResultFor, saved: SV, pullSaved: pullSaved, fillReady: fillReady, fields: AP_FIELD, validate: ihBookmakerValidateLiveSelection, buildTrackRecord: buildTrackRecord, calibrate: calibrate, candKey: candKey, parlayText: parlayText, slipStats: slipStats, CAL: CAL, open: openPanel, isFullPlay: isFullPlay, bestOfGame: bestOfGame, pickLabel: pickLabel, marketLabel: marketLabel, _t: { load: function () { S = load(); return S; }, state: function () { return S; }, runLoop: runLoop, ctx: ctx, predictOne: predictOne, discover: discover, pendingFor: pendingFor, dayKeyOf: dayKeyOf, clearAll: clearAll, forgetAll: forgetAll, recheckSaved: recheckSaved, sigOfLines: sigOfLines, sigChanged: sigChanged, renderBook: renderBook } };
+  root.IHAutoParlay = { _dayKey: dayKeyOf, _render: function () { render(); }, _book: { preflightLegs: preflightLegs, validateLegs: validateLegs, bookSafe: bookSafe, bookSlip: bookSlip, snapKey: function () { return slipSnapshotKey(makeSlipSnapshot(slipSel())); } }, _state: function () { return S; }, attachSportyBook: apAttachSportyBook, drawLeagues: drawLeagues, leagueTier: leagueTier, linesOfGame: linesOfGame, savedResultFor: savedResultFor, saved: SV, pullSaved: pullSaved, fillReady: fillReady, fields: AP_FIELD, validate: ihBookmakerValidateLiveSelection, candKey: candKey, parlayText: parlayText, slipStats: slipStats, open: openPanel, isFullPlay: isFullPlay, bestOfGame: bestOfGame, pickLabel: pickLabel, marketLabel: marketLabel, _t: { load: function () { S = load(); return S; }, state: function () { return S; }, runLoop: runLoop, ctx: ctx, predictOne: predictOne, discover: discover, pendingFor: pendingFor, dayKeyOf: dayKeyOf, clearAll: clearAll, forgetAll: forgetAll, recheckSaved: recheckSaved, sigOfLines: sigOfLines, sigChanged: sigChanged, renderBook: renderBook } };
   if (typeof document !== "undefined" && document.addEventListener) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init(); }
 })(typeof window !== "undefined" ? window : globalThis);
 </script>
@@ -29367,7 +29306,7 @@ cursor:pointer;white-space:nowrap;box-shadow:none;-webkit-appearance:none;appear
   margin:6px 0;
 }
  
-.apSetRow label{font-size:11px;font-weight:800;color:#aaa;margin:0}
+.apSetRow label,.apSetName{font-size:11px;font-weight:800;color:#aaa;margin:0}
  
 .apSeg{display:flex;gap:5px;flex-wrap:wrap}
  
@@ -29539,7 +29478,6 @@ html.dark-mode #apAllTbl td{
 
 
  
-#apChips{display:none}  
  
 .apFooter{display:block!important}
  
@@ -29650,8 +29588,8 @@ html.dark-mode #apAllTbl td{
       </div>
     </div>
      
-    <div class="apSetRow"><label for="apMultiN">Rank by</label>
-      <div class="apSeg" id="apRankSeg">
+    <div class="apSetRow"><b class="apSetName" id="apRankLabel">Rank by</b>
+      <div class="apSeg" id="apRankSeg" role="group" aria-labelledby="apRankLabel">
         <button type="button" data-r="WIN">Strongest</button>
         <button type="button" data-r="TIME">Kickoff</button>
       </div>
@@ -29717,7 +29655,6 @@ html.dark-mode #apAllTbl td{
  
 <div id="apPill" role="button"></div>
  
-<div id="apChips" style="display:none"></div>
 
  
 
@@ -31612,7 +31549,7 @@ html.dark-mode #apAllTbl td{
       '<div><span>Beat the close</span><b>' + pct(a.beat, 0) + '</b></div>' +
       '<div><span>Captured (≤45 min)</span><b>' + d.fresh + '</b></div>' +
       '<div><span>Positive / flat / negative</span><b>' + a.pos + ' / ' + a.zero + ' / ' + a.neg + '</b></div></div>';
-    h += '<p class="el-p">Win rate when you beat the close: <b>' + pct(a.posRec.wr) + '</b> (' + a.posRec.w + '/' + a.posRec.n + '). When you did not: <b>' + pct(a.negRec.wr) + '</b> (' + a.negRec.w + '/' + a.negRec.n + ').</p></div>';
+    h += '<p class="el-p">Win rate when you beat the close: <b>' + pct(a.posRec.wr) + '</b> (' + a.posRec.w + '/' + a.posRec.n + '). When the line moved against you: <b>' + pct(a.negRec.wr) + '</b> (' + a.negRec.w + '/' + a.negRec.n + ').</p></div>';
     h += '<div class="el-card"><div class="el-k">By market</div>' + table(["Market", "N", "Avg CLV", "Beat close"], d.markets.map(function (m) {
       return "<tr><td>" + esc(label(m.market)) + "</td><td>" + m.n + '</td><td class="' + cls(m.avg).trim() + '">' + sgn(m.avg) + "</td><td>" + pct(m.beat, 0) + "</td></tr>";
     })) + "</div>";
@@ -33448,6 +33385,8 @@ if (window.__ihShadowRun !== true) {
       if (typeof ihIsAutoPick === "function" && ihIsAutoPick(p)) auto++;
       var r = String(p && p.resultStatus || "").toLowerCase();
       if (/^(void|cancel)/.test(r)) { voided++; return; }
+      /* LOCKED NOTE #186: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+      if (p && p.nowOff === true) return; /* NO PLAY by now: not an open pick */
       if ((typeof ihTrackerPickOutcome === "function" && ihTrackerPickOutcome(p)) || (r && r !== "pending")) return;
       var t = startMs(p), key = String(p.eventId || ((p.homeTeam || "") + "|" + (p.awayTeam || "") + "|" + (p.eventDate || "")));
       if (Number.isFinite(t) && now > t) waiting[key] = 1; else upcoming[key] = 1;
@@ -33517,7 +33456,6 @@ if (window.__ihShadowRun !== true) {
       var label = h2h === "1" ? (n >= 3 ? Math.min(n, req) + "/" + req + " USED" : n + " (needs 3+)") : h2h === "2" ? Math.min(n, req) + "/" + req : n >= req ? req + "/" + req + " VERIFIED" : n + "/" + req + " INCOMPLETE";
       var short = !h2h && n > 0 && n < req;
       if (span.textContent !== label) { if (short) span.innerHTML = '<span class="l10-count-short">' + n + "</span>/" + req + " INCOMPLETE"; else span.textContent = label; updated++; }
-      span.classList.toggle("l10-incomplete", short);
     }
     return updated;
   }
@@ -34302,7 +34240,7 @@ html.v4-flow #v4TopStrip{display:block}
   "use strict";
   var EVERY = 20 * 6e4, AGAIN = 6e4, OLD = 6 * 36e5, NEAR = 36 * 36e5, st = { file: null, at: 0, tried: 0, error: null }, busy = null;
   function pull(force) {
-    if (busy) return busy; if (!force && (st.file && Date.now() - st.at < EVERY || st.tried && Date.now() - st.tried < AGAIN)) return Promise.resolve(st.file); st.tried = Date.now();
+    if (busy) return busy; if (!force && (st.file && Date.now() - st.at < EVERY - AGAIN || st.tried && Date.now() - st.tried < AGAIN)) return Promise.resolve(st.file); st.tried = Date.now();
     busy = (async function () {
       var ctl = new AbortController(), stop = setTimeout(function () { ctl.abort(); }, 15000);
       try { var r = await fetch(String(window.ABSENCES_CFG.base()).replace(/\/+$/, "") + window.ABSENCES_CFG.path + "?players=1", { credentials: "omit", signal: ctl.signal }); if (!r.ok) throw new Error("HTTP " + r.status); var f = await r.json(); if (!f || f.v !== 1 || !Array.isArray(f.games)) throw new Error("not a file of absences"); st.file = f; st.at = Date.now(); st.error = null; }
@@ -34339,7 +34277,7 @@ html.v4-flow #v4TopStrip{display:block}
   "use strict";
   var EVERY = 30 * 6e4, AGAIN = 6e4, OLD = 5 * 36e5, st = { file: null, at: 0, tried: 0, error: null }, busy = null;
   function pull(force) {
-    if (busy) return busy; if (!force && (st.file && Date.now() - st.at < EVERY || Date.now() - st.tried < AGAIN)) return Promise.resolve(st.file); st.tried = Date.now();
+    if (busy) return busy; if (!force && (st.file && Date.now() - st.at < EVERY - AGAIN || Date.now() - st.tried < AGAIN)) return Promise.resolve(st.file); st.tried = Date.now();
     busy = (async function () {
       var ctl = new AbortController(), stop = setTimeout(function () { ctl.abort(); }, 15000);
       try { var r = await fetch(String(window.BRAIN_WATCH_CFG.base()).replace(/\/+$/, "") + window.BRAIN_WATCH_CFG.path + "?brain=1", { credentials: "omit", signal: ctl.signal }); if (!r.ok) throw new Error("HTTP " + r.status); var f = await r.json(); if (!f || f.v !== 1 || !(f.at > 0)) throw new Error("not a status file"); st.file = f; st.at = Date.now(); st.error = null; }
@@ -34355,7 +34293,7 @@ html.v4-flow #v4TopStrip{display:block}
     out.push(["Games learnt with lines to the end", num(f.learnt) + (f.learnt < f.enough ? " (it needs " + num(f.enough) + " before it makes test picks)" : "")]);
     if (f.picks > 0) out.push(["Finished test picks", num(f.picks) + (f.graded > 0 ? "; won " + num(f.won) + " of " + num(f.graded) + " (" + (100 * f.won / f.graded).toFixed(1) + "%)" : "")]); if (f.gain !== null && f.gain !== undefined) out.push(["Better than the bookmaker's own chance by", pts(f.gain) + " ±" + (100 * (f.se || 0)).toFixed(1) + " points (it needs +" + (100 * f.goal).toFixed(1) + ")"]);
     out.push(["Test picks waiting for their game", num(f.waiting)]); if (f.ideas) out.push(["Patterns it looks for in past games", num(f.ideas.tried) + " tried, " + num(f.ideas.testing) + " in their last test on new games, " + num(f.ideas.live) + " proven"]);
-    out.push(["Last run", when(f.at) + (Date.now() - f.at > OLD ? ". That is long ago: it should run every hour" : "")]); return out;
+    out.push(["Last run", when(f.at) + (Date.now() - st.at > 2 * EVERY ? ". This is what the page read last, at " + when(st.at) + (st.error ? "; a newer one could not be read (" + st.error + ")" : "; a newer one is being read, open this page again in a moment") : st.at - f.at > OLD ? ". That is long ago: it should run every hour" : "")]); return out;
   }
   window.engineBrain = { state: st, pull: pull, rows: rows };
   if (typeof document !== "undefined") { setTimeout(function () { pull(false); }, 6000); setInterval(function () { if (!document.hidden) pull(false); }, EVERY); }

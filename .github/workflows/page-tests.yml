@@ -77,6 +77,7 @@ jobs:
           node tests/own.test.mjs
           node tests/backtest.test.mjs
           node tests/settings.test.mjs
+          node tests/proven-fixes.test.mjs
           node tests/srid.test.mjs
           node tests/list-light.test.mjs
           node tests/lock.test.mjs
@@ -106,6 +107,7 @@ jobs:
           node tests/book-page.test.mjs
           node tests/lock-behaviour-page.test.mjs
           node tests/audit-fixes-page.test.mjs
+          node tests/proven-fixes-page.test.mjs
           node tests/results-view.test.mjs
           node tests/tracker-light-page.test.mjs
           node tests/lock-ended-page.test.mjs
