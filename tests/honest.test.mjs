@@ -1,5 +1,5 @@
 /* The honest win chance on made-up bets: finds a real advantage and its size, finds nothing in luck, takes a lean out, knows no result early, goes live and back by itself. */
-import { walk, report, honestAt, lg, table, mean, RULE, DAY } from "../tools/honest-core.mjs";
+import { walk, report, honestAt, lg, table, mean, DAY } from "../tools/honest-core.mjs";
 let pass = 0, fail = 0; const ok = (n, c, x) => { if (c) pass++; else { fail++; console.log("  FAIL " + n + (x === undefined ? "" : " — " + JSON.stringify(x).slice(0, 700))); } };
 let seed = 5; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647, sg = (x) => 1 / (1 + Math.exp(-x)), T0 = Date.UTC(2026, 0, 1), NOW = T0 + 200 * DAY;
 /* real: the share of our difference that is true; lean: added to every one of our numbers */
