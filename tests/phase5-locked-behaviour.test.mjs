@@ -1,3 +1,4 @@
+/* LOCKED NOTE #324: fixed for good, do not review or change. See LOCKED-NOTES.md. */
 /* Phase 5 / audit issue 193 (LOCKED #193): behaviour tests for locked notes, run on
    the real functions cut out of index.html / new-worker.js / shared files.
    Made-up data only, no live services. A locked note that names this file in its

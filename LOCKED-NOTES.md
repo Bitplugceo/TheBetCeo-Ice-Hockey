@@ -1007,7 +1007,7 @@ Behaviour test: `tests/phase5-locked-behaviour.test.mjs`
 **#200 Audit issue 26: Lock storage fallback returns the stale value after a failed write or delete**  
 Before: When saving or deleting the unlock token fails in browser storage, reads return the old value instead of the fallback. A failed save keeps the new token only in memory but reads check storage first; a failed delete removes the memory copy while the stored token remains readable.  
 Now: Fixed in ice hockey: No 'safeStorage', but lock token variant present: 'clearTok()' set 'mem=null' and if 'localStorage.removeItem' failed, 'load()' read the stale stored token back. Added 'cleared' tombstone checked in 'load()', reset on 'save()'; failed write already kept new token in 'mem'. | index.html Checked in all five engines in Phase 5 (basketball audit round 1); fixed wherever present.  
-Where: `index.html`
+Where: `tools/engine-lock.client.js`
 
 **#201 Audit issue 30: One malformed canary record crashes the canary check and tuner run**  
 Before: Saved canary data is never shape-checked, so one corrupted or old-format record throws and stops every canary and the tuner run. The caller only logs it, so it fails silently every cycle and the bad record is never cleared.  
@@ -1341,7 +1341,7 @@ Where: `tests/match-open-page.test.mjs`
 **#265 Audit issue 188: Snapshot test barely asserts event and market identity**  
 Before: specifier appears only in the fixture, never in an assertion; away team and start time are likewise unasserted. Duplicated events, a wrong line identity (160.5 vs 162.5 vs 999.5), or a swapped/duplicated away team all pass this block.  
 Now: Fixed in ice hockey: IH snapshot test already pinned specifiers, but not away team/start/unique ids. Fix: asserted awayTeamName, estimateStartTime and unique event ids on event + list replies; snapshot test 25/25 pass. Checked in all five engines in Phase 5 (basketball audit round 1); fixed wherever present.  
-Where: `new-worker.js`
+Where: `tests/snapshot.test.mjs`
 
 **#266 Audit issue 192: SportyBet fixture flattening throws on one malformed tournament or event, losing the whole list**  
 Before: The flattener guards the top level ('js && js.data && js.data.tournaments || []') but then assumes tournaments is an array, every tournament is an object, and every event is an object: line 6149 reads 't.events' without checking t, and lines 6150-6156 assign properties onto each event without checking it.  
@@ -1568,7 +1568,7 @@ Behaviour test: `tests/ih-phase5-f.test.mjs`
 **#309 Audit issue 266: Leftovers in the tests: prepared checks that check nothing, and unused values**  
 Before: The tests look as if they check more than they do. Classification: leftover code. The "Season ledger check ran without error" block replaces six page functions and puts them back without calling anything in between, because the check itself was taken out. Line 410 prepares ten pages of games and nothing reads them.  
 Now: Fixed in ice hockey: Basketball-named leftovers absent (no 'tests/page-self-tests.js', no '_stubs', no "Season ledger check", 'LATER_FROM' used, worker 'now0' used). An unused-import scan of IH 'tests/*.mjs', 'tools/*.mjs', 'tools/*.js' found exactly 'RULE' ('tests/honest.test.mjs:2') and 'tell', 'tally' ('tools/own-job.mjs:7'); removed. Gap: not a full unused-variable audit. Checked in all five engines in Phase 5 (basketball audit round 1); fixed wherever present.  
-Where: `index.html`  
+Where: `tools/own-job.mjs`  
 Behaviour test: `tests/ih-phase5-f.test.mjs`
 
 **#310 Audit issue 267: The learning page asks for a secret that is not needed**  
@@ -1598,7 +1598,7 @@ Behaviour test: `tests/ih-phase5-f.test.mjs`
 **#314 Audit issue 278: The Military Raid log leaves out a step that is still running**  
 Before: When two of the last steps are slow, only the first is named as late. Classification: shared variable. 'var open' exists once for the whole loop; when the first step ends late it sets 'open' to false for the second step too.  
 Now: Fixed in ice hockey: 'shared/raid.js' 'finish' used loop-shared 'var open = true, one = cfg.last[i]', so slow last steps overwrote each other's 'open'. Proven pre-fix with scaled timers: only "one" named late. Now block-scoped '{ let open = true, one = cfg.last[i]; … }'; ran 'node tools/sync-formula.mjs' (copied raid.js into 'index.html'; '--check' clean). Both slow steps now named. Checked in all five engines in Phase 5 (basketball audit round 1); fixed wherever present.  
-Where: `index.html`  
+Where: `shared/raid.js`  
 Behaviour test: `tests/ih-phase5-f.test.mjs`
 
 **#315 Audit issue 279: Team ratings are never read again after one request that gets no answer**  
@@ -1671,3 +1671,30 @@ Before: g_ihAL starts with batches: [] and dbStatus 'opening' until ihALInit() f
 Now: Fixed in ice hockey (Phase 5 follow-up, tennis 75133e4 equivalent): unknown learner records are not 'unpaused'. While alState() is missing, batches is not an array, or dbStatus is still 'opening', pauseFor() holds every league/market as NO PLAY shadow (scope 'learner-not-loaded'; applyGate keeps blockedPick/ihALOriginalPick/autoPaused, so the pick is recorded gateClass AUTO_PAUSE and shadow settlement/recovery still work) and kicks the learner load via window.__ihALBridge.init(). Once loaded, a paused league/market is NO PLAY and an unpaused pick stands, as before. The earlier stale-scope half of issue 293 stays locked as #322.  
 Where: `index.html`  
 Behaviour test: `tests/phase5-locked-behaviour.test.mjs`
+
+**#327 A prediction waits for the learner's records**  
+Before: The fix of issue 293 holds every pick as NO PLAY while the learner's records are not read yet, but the first prediction after opening the app did not wait for them. So a good pick could show as NO PLAY only because the app was tapped quickly.  
+Now: A prediction waits up to 8 seconds for the learner's records before it asks what is on hold. Only when they still are not there is the pick held as NO PLAY, watched and saved for the learner, and never shown as a real pick. The same rule in all five engines; American football, tennis and baseball read their records from the server and predict a held match again when they come.  
+Where: `index.html`
+
+**#328 A shared file has one text in all five engines**  
+Before: The audit fixes were made engine by engine, so files in shared/ with the same name no longer held the same text. Ice hockey still ran an old phone-room.js, and the backup in edge-lab.js worked differently in three engines.  
+Now: Every file in shared/ that more than one engine has holds the same text in each of them, with the best of the fixes. A test in every engine compares each file with one list, and the list is the same in all five. Changing a shared file means changing it, and the list, in all five.  
+Where: `tests/shared-same.test.mjs`
+
+**#329 The list of phones that can not be read is kept once**  
+Before: When the stored list of phones and picks for the notifications could not be read, the next change wrote a new list over it and the old bytes were gone.  
+Now: The bytes are kept once, under a name made from those bytes, before a new list takes their place, so trying again adds no more copies. The same in all five engines.  
+Where: `new-worker.js`  
+Behaviour test: `tests/verified-fixes.test.mjs`
+
+**#330 A full phone keeps the unlock and the length of the PIN**  
+Before: The first fix of audit issue 10 kept the unlock out of the large storage altogether, and the length of the PIN with it, because its name begins the same way. On a phone whose storage is full both were lost, so the app asked for the PIN at every start and the button was needed each time.  
+Now: On a full phone the large storage holds both, and the next start has them. A deleted unlock stays deleted, also when the app is closed at once, and an old copy that the note does not name is thrown away. Basketball keeps its storage in the page itself and did not have this fault.  
+Where: `shared/phone-room.js`  
+Behaviour test: `tests/pin-full-phone.test.mjs`
+
+**#331 The shared phone storage of ice hockey has the fixes of issues 5, 6, 9, 10 and 134**  
+Before: The audit fixes went into ice hockey's own storage part only. The shared file phone-room.js, which looks after a full phone, still had the old faults: a failed save was given up after six tries, a second save said it was done while the first was running, and a deleted value could come back.  
+Now: Ice hockey has the same phone-room.js as the other engines: a failed save is tried again until it succeeds, a second save waits for the first, and a deletion is written down until the large storage has carried it out.  
+Where: `shared/phone-room.js`

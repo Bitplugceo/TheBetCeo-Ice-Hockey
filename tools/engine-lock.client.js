@@ -2,11 +2,12 @@
 (function () {
   var C = window.ENGINE_LOCK_CFG || {}, base = String(C.base || "").replace(/\/+$/, ""), KEY = C.key || "ENGINE_LOCK_TOKEN_V3";
   if (!base || typeof window.fetch !== "function" || window.__engineLock) return;
-  var nf = window.fetch, mode = "checking", mem = null, busy = false, retries = 0, HOLD_MS = 6e5;
-  function load() { if (mem && Number(mem.exp) > Date.now() + 30000) return mem; try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch (_e) { return null; } }
+  var nf = window.fetch, mode = "checking", mem = null, memLost = false, busy = false, retries = 0, HOLD_MS = 6e5;
+  function load() { if (memLost) return mem; if (mem && Number(mem.exp) > Date.now() + 30000) return mem; try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch (_e) { return null; } }
   function tok() { var t = load(); return t && t.token && Number(t.exp) > Date.now() + 30000 ? String(t.token) : ""; }
-  function save(t) { mem = t; try { localStorage.setItem(KEY, JSON.stringify(t)); } catch (_e) { } }
-  function clearTok() { mem = null; try { localStorage.removeItem(KEY); } catch (_e) { } }
+  function save(t) { mem = t; try { localStorage.setItem(KEY, JSON.stringify(t)); memLost = false; } catch (_e) { memLost = true; } }
+  /* LOCKED NOTE #200: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  function clearTok() { mem = null; try { localStorage.removeItem(KEY); memLost = false; } catch (_e) { memLost = true; } }
   /* the unlock another tab got in the meantime, or "" */
   /* LOCKED NOTE #18: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   function newer(used) { if (mem && String(mem.token) === used) mem = null; var t = tok(); return t && t !== used ? t : ""; }

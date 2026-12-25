@@ -25,7 +25,7 @@ const shut = await ask("/ih/ratings", undefined, Object.assign({}, env, { BB_ENG
 /* 2. the page's script */
 const cut = (id) => html.match(new RegExp('<script id="' + id + '">([\\s\\S]*?)</script>'))[1];
 const open = async (body, status = 200) => {
-  const asked = [], box = { console, Date, Map, JSON, Math, Number, String, Object, Array, Promise, Error, Response, DecompressionStream, isFinite, document: { hidden: false }, IH_WORKER_BASE_URL: "https://ih.test/", setTimeout: () => 0, setInterval: () => 0, fetch: async (u) => { asked.push(u); return new Response(body, { status }); } };
+  const asked = [], box = { console, Date, Map, JSON, Math, Number, String, Object, Array, Promise, Error, Response, DecompressionStream, isFinite, document: { hidden: false }, IH_WORKER_BASE_URL: "https://ih.test/", setTimeout: () => 0, clearTimeout: () => {}, AbortController, setInterval: () => 0, fetch: async (u) => { asked.push(u); return new Response(body, { status }); } };
   box.window = box; box.globalThis = box; vm.createContext(box); vm.runInContext(cut("ih-formula-v1"), box); vm.runInContext(cut("ih-ratings-v1"), box); await box.ihRatings.pull(); return { R: box.ihRatings, own: box.ihOwnFormula, F: box.IHFormula, asked };
 };
 const gz = (x) => zlib.gzipSync(JSON.stringify(x)), P = await open(gz(file())), near = (a, b) => Math.abs(a - b) < 1e-9;

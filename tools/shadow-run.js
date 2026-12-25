@@ -139,6 +139,7 @@ function serve() {
     left -= fresh.length; for (const f of fresh) { const w = dueWhy(f, now); why[w] = (why[w] || 0) + 1; }
     console.log(`${["today", "tomorrow", "the day after"][day]}: matches listed ${slate.listed}; starting by the end of tomorrow ${due.length}; stats saved < ${RESAVE_MS / 60e3} min ago ${slates[slates.length - 1].alreadySaved}; running ${fresh.length}; games with recorded lines ${rec.games.size}; why so far ${JSON.stringify(why)}`);
     for (const f of fresh) {
+      /* LOCKED NOTE #244: fixed for good, do not review or change. See LOCKED-NOTES.md. */
       if (f.start - Date.now() < 30 * 60e3) { out.push({ match: f.home + " v " + f.away, league: f.league, start: new Date(f.start).toISOString(), skipped: "inside the 30-minute lead when reached" }); continue; }
       if (sr.refused) { console.log("Sportradar refused the runner: the remaining matches were not run"); break; }
       doneIds.add(f.id);

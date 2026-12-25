@@ -2131,11 +2131,7 @@
   "now": "Fixed in ice hockey: Harness: after 'removeItem(IH_TEAM_RESULTS_V1)', 'getBig' still returned the store (bigMem/IDB untouched; 'note()' returns for BIG). Added 'deleteBig' (bigMem/bigPending/overflow/IDB) called from removeItem and clear; clear also notes overflow-only keys and both BIG keys, with tombstones. | index.html, tests Checked in all five engines in Phase 5 (basketball audit round 1); fixed wherever present.",
   "file": "index.html",
   "has": [
-   "var big = window.ihDurable && window.ihDurable.getBig(\"IH_TEAM_RESULTS_V1\"), s = big ? JSON.parse(big) : readJ(\"IH_TEAM_RESULTS_V1\", null); if (!s || !s.games) return;",
-   "function clearTok() { mem = null; cleared = true; try { localStorage.removeItem(KEY); } catch (_e) { } }"
-  ],
-  "gone": [
-   "if (window.ihDurable && typeof window.ihDurable.getBig === \"function\") {"
+   "if (BIG[key]) { addTomb(key); deleteBig(key); }"
   ]
  },
  {
@@ -2205,11 +2201,7 @@
   "now": "Fixed in ice hockey: 'trimTeamStore' read/rewrote only the localStorage copy while read path ('histStoreRead') prefers 'getBig' (bigMem/IDB). Trim now loads via 'getBig' and saves via 'setBig' when durable copy exists. | index.html Checked in all five engines in Phase 5 (basketball audit round 1); fixed wherever present.",
   "file": "index.html",
   "has": [
-   "var mem = {}; try { mem = JSON.parse(localStorage.getItem(\"IH_SPORTY_BET_MATCHES\") || \"{}\"); } catch (_m) {}",
-   "if (o && Array.isArray(o.codes)) BK.codes = o.codes.filter(function (c) { return c && typeof c.code === \"string\" && c.code; }).slice(-BK_MAX).map(bkClean);"
-  ],
-  "gone": [
-   "var mem = JSON.parse(localStorage.getItem(\"IH_SPORTY_BET_MATCHES\") || \"{}\");"
+   "window.ihDurable.setBig(\"IH_TEAM_RESULTS_V1\", JSON.stringify(s)); else writeJ(\"IH_TEAM_RESULTS_V1\", s);"
   ]
  },
  {
@@ -2229,13 +2221,9 @@
   "title": "Audit issue 26: Lock storage fallback returns the stale value after a failed write or delete",
   "was": "When saving or deleting the unlock token fails in browser storage, reads return the old value instead of the fallback. A failed save keeps the new token only in memory but reads check storage first; a failed delete removes the memory copy while the stored token remains readable.",
   "now": "Fixed in ice hockey: No 'safeStorage', but lock token variant present: 'clearTok()' set 'mem=null' and if 'localStorage.removeItem' failed, 'load()' read the stale stored token back. Added 'cleared' tombstone checked in 'load()', reset on 'save()'; failed write already kept new token in 'mem'. | index.html Checked in all five engines in Phase 5 (basketball audit round 1); fixed wherever present.",
-  "file": "index.html",
+  "file": "tools/engine-lock.client.js",
   "has": [
-   "function save(t) { mem = t; cleared = false; try { localStorage.setItem(KEY, JSON.stringify(t)); } catch (_e) { } }",
-   "localStorage.removeItem(\"IH_PURGE_BB_SHADOW_V1\");"
-  ],
-  "gone": [
-   "function clearTok() { mem = null; try { localStorage.removeItem(KEY); } catch (_e) { } }"
+   "function clearTok() { mem = null; try { localStorage.removeItem(KEY); memLost = false; } catch (_e) { memLost = true; } }"
   ]
  },
  {
@@ -2303,8 +2291,7 @@
   "now": "Fixed in ice hockey: Executed extracted 'getCurrentFixtureMeta' with blank team names and a nameless fixture option: adopted its eventId \"ev1\". Name matching (selected, search, reversed) now requires non-empty normalized names, mirroring the by-ids guard. | index.html, tests Checked in all five engines in Phase 5 (basketball audit round 1); fixed wherever present.",
   "file": "index.html",
   "has": [
-   "const own = fm && (fm.startTime || fm.tipoff || fm.gameDateTime || fm.commenceTime || fm.dateTime || fm.commence_time), kick = own || fm && fm.eventDate;",
-   "return Number.isFinite(normalized) ? normalized : null;"
+   "normA !== \"\" && normB !== \"\" && normalizeTeamName(optHome) === normA"
   ],
   "test": "tests/phase5-ih-a.test.mjs"
  },
@@ -2327,8 +2314,7 @@
   "now": "Fixed in ice hockey: ihSportyGetList joined/cache now sufficiency-checked (complete or pages>=maxPages) else fetches deeper. index.html Checked in all five engines in Phase 5 (basketball audit round 1); fixed wherever present.",
   "file": "index.html",
   "has": [
-   "if (!(ts > now) || o.startMs && Math.abs(ts - o.startMs) > (hit.exact ? 6 : 2) * 36e5) return null;",
-   "const sr = String(o.srId || \"\").replace(/^sr:match:/, \"\").trim();"
+   "(_joined.complete || Number(_joined.pages) >= maxPages)) return _joined"
   ]
  },
  {
@@ -2348,8 +2334,7 @@
   "now": "Fixed in ice hockey: ihSportyFetchEvent order stamp; older fetch cannot overwrite newer cache entry. index.html Checked in all five engines in Phase 5 (basketball audit round 1); fixed wherever present.",
   "file": "index.html",
   "has": [
-   "const dv = verify(await ihSportyFetchEvent(directHit.event, directHit.memKey), directHit);",
-   "const directHit = { event: { eventId: \"sr:match:\" + sr }, memKey: \"sr|\" + sr, exact: true };"
+   "Number(_ihSpEventCache[eventKey].order) > _order)) ihSpEventStore(eventKey"
   ]
  },
  {
@@ -2415,11 +2400,7 @@
   "now": "Fixed in ice hockey: No candidate resolver; 'formatPickLine' already strict. But AP 'usedLine'+'fin': executed 'displayLineUsed:\" \"' line -1.5 → 0; '[5.5]' → 5.5 (bool already excluded). | 'usedLine' gates with 'ihStrictFinite' (fallback 'fin'). Checked in all five engines in Phase 5 (basketball audit round 1); fixed wherever present.",
   "file": "index.html",
   "has": [
-   "const grade = lineBad ? \"\" : gradeWithMin(eff, CFG.GRADE_WINNER, hthr.min), shownLine = chooseA ? line : -line, name = chooseA ? teamA : teamB;",
-   "if (tag === engineRule.tag() || [ \"play\", \"noplay\", \"projection\" ].indexOf(g.status) < 0) return;"
-  ],
-  "gone": [
-   "function usedLine(p) { return fin(p.displayLineUsed) ? Number(p.displayLineUsed) : (fin(p.line) ? Number(p.line) : NaN); }"
+   "var ok = typeof ihStrictFinite === \"function\" ? ihStrictFinite : fin; return ok(p.displayLineUsed)"
   ],
   "test": "tests/phase5-locked-behaviour.test.mjs"
  },
@@ -2430,7 +2411,7 @@
   "now": "Fixed in ice hockey: Invalidate handlers covered FT H2H, FT+venue bucketMap, market fields only; period inputs (aQ1Scored…) only got 'applyLast10SeriesAlert'. | Market-field handler list extended with 'last10SeriesFieldIds()' minus bucketMap ids. Checked in all five engines in Phase 5 (basketball audit round 1); fixed wherever present.",
   "file": "index.html",
   "has": [
-   "const _noAuto = !!window.__ihParlaySuppressAutoload;"
+   ".concat(last10SeriesFieldIds().filter((id) => !bucketMap[id]))"
   ]
  },
  {
@@ -2440,8 +2421,7 @@
   "now": "Fixed in ice hockey: 'handleExit' returned on empty tracker; other paths gate on '!ihTk3ReadDeleteQueue().length'. Executed logic: 0 pushes with a pending deletion. | Same gate added to 'handleExit'. Checked in all five engines in Phase 5 (basketball audit round 1); fixed wherever present.",
   "file": "index.html",
   "has": [
-   "if (isTrackerStateMeaningfullyEmpty(g_trackerState) && !ihTk3ReadDeleteQueue().length) return;",
-   "if (isExit) { const _fit = items.filter((it) => it.size + 200 <= 58 * 1024); _skippedOversized = _fit.length !== items.length; items.length = 0; items.push(..._fit); }"
+   "if (isTrackerStateMeaningfullyEmpty(g_trackerState) && !ihTk3ReadDeleteQueue().length) return;"
   ]
  },
  {
@@ -2451,11 +2431,7 @@
   "now": "Fixed in ice hockey: IH 'runEngine' reads inputs, then awaits leagueBase/ratings/adv with no abandoned check; wipe re-enables Run, old run still renders/captures/tracks and its 'finally' clears in-progress/enables Run (clobbering a newer run). | Capture match-gen+run-seq; abandoned check after each await stage before side effects; 'finally' only clears when not abandoned. Checked in all five engines in Phase 5 (basketball audit round 1); fixed wherever present.",
   "file": "index.html",
   "has": [
-   "} catch (e) { st.error = String(e && e.message || e); } finally { clearTimeout(stop); busy = null; }",
-   "const _abandoned = () => Number(window.__ihMatchGen || 0) !== _runGen || Number(window.__ihRunSeq || 0) !== _runSeq;"
-  ],
-  "gone": [
-   "} catch (e) { st.error = String(e && e.message || e); } finally { busy = null; }"
+   "if (_abandoned()) return { ok: false, sport: \"ice-hockey\", reason: \"abandoned\" };"
   ]
  },
  {
@@ -2475,8 +2451,7 @@
   "now": "Fixed in ice hockey: IH resolver is list-first with no direct-fetch id list; 'srId' only matched listed events, so a list miss failed despite a known exact id. | On list miss with numeric srId, direct 'ihSportyFetchEvent({eventId:\"sr:match:\"+sr})' through the same verify (name+time), fall through to notListed on mismatch/failure. Checked in all five engines in Phase 5 (basketball audit round 1); fixed wherever present.",
   "file": "index.html",
   "has": [
-   "} catch (_directErr) { if (!same()) return superseded; }",
-   "if (dv) return Object.assign(dv, { how: \"event\" });"
+   "const dv = verify(await ihSportyFetchEvent(directHit.event, directHit.memKey), directHit);"
   ]
  },
  {
@@ -2519,8 +2494,7 @@
   "now": "Fixed in ice hockey: 'bookSafe' had no empty-legs check; callers store code + print Booked. Executed shape: code ABC123, 0 legs. | In 'bookSafe' (covers single/split/random): throw \"SportyBet left out every game; nothing is on a code\" when '!r.legs.length'. Checked in all five engines in Phase 5 (basketball audit round 1); fixed wherever present.",
   "file": "index.html",
   "has": [
-   "var list = function (a) { return Array.isArray(a) ? a.filter(function (x) { return typeof x === \"string\"; }) : []; };",
-   "return Object.assign({}, c, { legs: list(c.legs), out: list(c.out), moved: list(c.moved), batch: String(c.batch || c.ts || \"\") });"
+   "if (!r.legs.length) throw new Error(\"SportyBet left out every game; nothing is on a code\")"
   ],
   "test": "tests/phase5-locked-behaviour.test.mjs"
  },
@@ -2541,8 +2515,7 @@
   "now": "Fixed in ice hockey: 'savedResultFor' looked up only 'SV.rows[g.value]'; 'apTrackedPicksFor' already compares value/eventId/srMatchId/sbId. No 90-min guard in IH (start>now + age only), so reschedule itself doesn't reject. | Lookup by any known id (bare and 'sr:match:' forms). Checked in all five engines in Phase 5 (basketball audit round 1); fixed wherever present.",
   "file": "index.html",
   "has": [
-   "var t = shown == null ? (x ? name(x) : \"? vs ?\") : shown; if (!x || !x.league || !(x.id || x.home && x.away)) return esc(t);",
-   "let _autoTimedOut = false;"
+   "var x = [g.value, g.eventId, g.srMatchId, g.sbId].map("
   ]
  },
  {
@@ -2572,8 +2545,7 @@
   "now": "Fixed in ice hockey: '__ihParlaySuppressAutoload' was written in 2 places and read nowhere; 'onLeagueChange' unconditionally 'loadFixtures(current day)', racing the match-day load. | Capture flag synchronously at 'onLeagueChange' entry; skip both autoload 'loadFixtures' calls when suppressed. Checked in all five engines in Phase 5 (basketball audit round 1); fixed wherever present.",
   "file": "index.html",
   "has": [
-   "if (!_noAuto) loadFixtures(window.__ihFixtureDay || 0);",
-   "const _noAuto = !!window.__ihParlaySuppressAutoload;"
+   "if (!_noAuto) loadFixtures(window.__ihFixtureDay || 0)"
   ]
  },
  {
@@ -2677,7 +2649,7 @@
   "now": "Fixed in ice hockey: 'cardHtml' no-report branch returned head+pastHtml only; 'liveChangesHtml()' (with Emergency off) appended only when a report exists. | Append 'liveChangesHtml()' in no-report branch. Checked in all five engines in Phase 5 (basketball audit round 1); fixed wherever present.",
   "file": "index.html",
   "has": [
-   "No evidence report yet."
+   "every six hours on the server.</div>' + liveChangesHtml() + \"</section>\";"
   ]
  },
  {
@@ -2687,8 +2659,7 @@
   "now": "Fixed in ice hockey: 'liveChangesHtml' filtered 'e.state' unguarded (executed: null entry TypeError); render swallows throw leaving stale host. IH row uses 'history' only (no championHistory rendering). | Filter non-object entries; normalise history/championHistory/rejected to arrays of objects. Checked in all five engines in Phase 5 (basketball audit round 1); fixed wherever present.",
   "file": "index.html",
   "has": [
-   "const x = rows[cut + i], k = String(x.competitionId) + \"|\" + String(x.b && x.b.eventKey || \"row\" + i);",
-   "var merged = mergeTrackerStates(AppState.tracker.state, Object.assign({}, AppState.tracker.state, incoming, { deletedSignatures: goneList }));"
+   "api.liveEntries() : []).filter(function (e) { return e && typeof e === \"object\" && !Array.isArray(e); })"
   ]
  },
  {
@@ -2698,8 +2669,8 @@
   "now": "Fixed in ice hockey: No 'decisionType'/'policyMetrics' in IH, and no prototype pollution (numeric writes). But inventory 'byLeague/byGate/byMarket/byComp' plain objects: league '__proto__' vanished (keys []), gate 'constructor' became string; evidence/EdgeLab 'groupBy' plain object: market 'constructor' crashed '.push'. | 'Object.create(null)' for inventory maps and both 'groupBy' accumulators. Checked in all five engines in Phase 5 (basketball audit round 1); fixed wherever present.",
   "file": "index.html",
   "has": [
-   "var m = Object.create(null); rows.forEach(function (r) { var k = keyFn(r); (m[k] = m[k] || []).push(r); });",
-   "scopeSig: scopeSig, setScopeCache: function (map, sig) { scopeCache = { sig: sig || scopeSig(), at: Date.now(), map: map }; },"
+   "byMarket=Object.create(null),byLeague=Object.create(null),byGate=Object.create(null)",
+   "var m = Object.create(null); rows.forEach(function (r) {"
   ]
  },
  {
@@ -2739,8 +2710,7 @@
   "now": "Fixed in ice hockey: No BBLast10 slot, but IH_TEAM_RESULTS_V1 load accepted games/teams as strings; strict-mode record then throws \"Cannot create property\" forever (probe). Fix: sanitise to plain objects in histStoreRead, loadFacts, mergeStores. Checked in all five engines in Phase 5 (basketball audit round 1); fixed wherever present.",
   "file": "index.html",
   "has": [
-   "if (NO_COPY.test(k) || gone[k]) { stale.push(k); return; }",
-   "keys.forEach(function (k) { if (k && !BIG[k]) { addTomb(k); note(k); } });"
+   "if (!o.games || typeof o.games !== \"object\" || Array.isArray(o.games)) o.games = {}"
   ]
  },
  {
@@ -2827,11 +2797,7 @@
   "now": "Fixed in ice hockey: No book lane/bookCooldownUntil in this DO (shared gate), but eventCooldownUntil/eventNextAllowedAt existed and were hidden. Fix: both added to state and diag replies. Book-lane half absent. Checked in all five engines in Phase 5 (basketball audit round 1); fixed wherever present.",
   "file": "new-worker.js",
   "has": [
-   "return this.repairOp(Object.assign({}, body, { mode: op === \"repair\" ? \"state\" : \"cfg\" }));",
-   "if (op === \"repair\" || op === \"repaircfg\") {"
-  ],
-  "gone": [
-   "this.inflight.clear(); this.activeKey = null; this.activeSince = 0; this.nextAllowedAt = 0; this.eventNextAllowedAt = 0;"
+   "eventCooldownUntil: this.eventCooldownUntil || 0, eventNextAllowedAt: this.eventNextAllowedAt || 0"
   ]
  },
  {
@@ -2950,9 +2916,9 @@
   "title": "Audit issue 188: Snapshot test barely asserts event and market identity",
   "was": "specifier appears only in the fixture, never in an assertion; away team and start time are likewise unasserted. Duplicated events, a wrong line identity (160.5 vs 162.5 vs 999.5), or a swapped/duplicated away team all pass this block.",
   "now": "Fixed in ice hockey: IH snapshot test already pinned specifiers, but not away team/start/unique ids. Fix: asserted awayTeamName, estimateStartTime and unique event ids on event + list replies; snapshot test 25/25 pass. Checked in all five engines in Phase 5 (basketball audit round 1); fixed wherever present.",
-  "file": "new-worker.js",
+  "file": "tests/snapshot.test.mjs",
   "has": [
-   "if (!comps.length) return { tournaments: all, cached: aggCached, ageMs: aggAge, stale: staleAgeMs > 0, staleAgeMs: staleAgeMs, partial: partial, errors: aggErrors };"
+   "ev.b.data.awayTeamName === \"Rockford Icehogs\" && ev.b.data.estimateStartTime === later"
   ]
  },
  {
@@ -2984,8 +2950,8 @@
   "was": "The prune of cached snapshot days that no open pick needs only runs after the 'if (!missing.length) return 0;' early return. When every pick is settled or already has its snapshot, the function returns before ever reading or pruning the cache, so the old days stay for good.",
   "now": "Fixed in ice hockey: ihTk3LoadMissingSnapshots returned before pruning cached snapshot days when nothing missing. Fix: removed early return so prune runs (BB equivalent). Checked in all five engines in Phase 5 (basketball audit round 1); fixed wherever present.",
   "file": "index.html",
-  "has": [
-   "return { ...(localState || createEmptyTrackerState()), activePicks: st.activePicks, archivedPicks: st.archivedPicks };"
+  "gone": [
+   "    if (!missing.length) return 0;"
   ]
  },
  {
@@ -3024,9 +2990,8 @@
   "was": "The note claims the page no longer carries self-tests and that the runner runs all of them from tests/page-self-tests.js. This selfTest (normCdf, betaCdf, gradeSide, Walk, coreProj, score checks) still stands in the page, has no caller in index.html or tests/, and is not in page-self-tests.js, so nothing ever runs it.",
   "now": "Fixed in ice hockey: selfTest in page, exposed as ihOmega.selfTest, no caller in index/tests (2 occurrences → 0). | index.html: deleted selfTest() and its exposure (IH copy had no coreProj check; rest same shape) Checked in all five engines in Phase 5 (basketball audit round 1); fixed wherever present.",
   "file": "index.html",
-  "has": [
-   "const now = nowMs(), wait = new Map(), noted = new Set(); let late = 0, later = 0, grace = 0, notes = 0, records = 0;",
-   "const grade = lineBad ? \"\" : gradeWithMin(eff, CFG.GRADE_WINNER, hthr.min), shownLine = chooseA ? line : -line, name = chooseA ? teamA : teamB;"
+  "gone": [
+   "  function selfTest() {\n    const f = []"
   ]
  },
  {
@@ -3430,11 +3395,7 @@
   "now": "Fixed in ice hockey: 'ihTk3GetManifest' ('13297') treated '!res.ok' like 'notMigrated' and set 'g_ihTk3Mode = \"legacy\"' ('13304'), letting 'pushTrackerStateToServer' ('12693') fall through to the old-way push. Proven pre-fix: made-up 503 set legacy. Checked in all five engines in Phase 5 (basketball audit round 1); fixed wherever present.",
   "file": "index.html",
   "has": [
-   "if (!data || data.v !== 3 || data.notMigrated || typeof data.chunks !== \"object\") {",
-   "if (!cache) { cache = { user, manifestRev: 0, chunks: {} }; g_ihTk3Stats.fullDownloads++; }"
-  ],
-  "gone": [
-   "if (!res.ok || !data || data.v !== 3 || data.notMigrated || typeof data.chunks !== \"object\") {"
+   "if (!res.ok) throw new Error(\"fetch of the server's list of picks failed: HTTP \" + res.status);"
   ],
   "test": "tests/ih-phase5-f.test.mjs"
  },
@@ -3445,20 +3406,23 @@
   "now": "Fixed in ice hockey: IH is the foreign engine here: 'var P = \"ih\"' (~'33757') made the generic basketball recipe below the IH block in 'recipe(p)' ('33851'), including 'noOt', unreachable. Simplified 'recipe' to the IH rules only and removed 'noOt' from worker 'pushCleanWatch'/'pushVerdict' ('new-worker.js:4511,4534'); an old page's 'noOt' mark is now dropped (proven). Gap flagged below: team-total side ignores 'turned(p)'. Checked in all five engines in Phase 5 (basketball audit round 1); fixed wherever present.",
   "file": "index.html",
   "has": [
-   "if (!res.ok) throw new Error(\"fetch of the server's list of picks failed: HTTP \" + res.status);"
+   "var mk = String(p.marketKey || \"\").toLowerCase(), reg = [\"p1\", \"p2\", \"p3\"];"
   ],
-  "test": "tests/ih-phase5-f.test.mjs"
+  "test": "tests/ih-phase5-f.test.mjs",
+  "gone": [
+   "if (P === \"ih\") {"
+  ]
  },
  {
   "n": 309,
   "title": "Audit issue 266: Leftovers in the tests: prepared checks that check nothing, and unused values",
   "was": "The tests look as if they check more than they do. Classification: leftover code. The \"Season ledger check ran without error\" block replaces six page functions and puts them back without calling anything in between, because the check itself was taken out. Line 410 prepares ten pages of games and nothing reads them.",
   "now": "Fixed in ice hockey: Basketball-named leftovers absent (no 'tests/page-self-tests.js', no '_stubs', no \"Season ledger check\", 'LATER_FROM' used, worker 'now0' used). An unused-import scan of IH 'tests/*.mjs', 'tools/*.mjs', 'tools/*.js' found exactly 'RULE' ('tests/honest.test.mjs:2') and 'tell', 'tally' ('tools/own-job.mjs:7'); removed. Gap: not a full unused-variable audit. Checked in all five engines in Phase 5 (basketball audit round 1); fixed wherever present.",
-  "file": "index.html",
-  "has": [
-   "if (!force && scopeCache.at && asyncRefresher && had * 10 >= has * 9) { try { asyncRefresher(); } catch (_e) {} return scopeCache.map; }"
-  ],
-  "test": "tests/ih-phase5-f.test.mjs"
+  "file": "tools/own-job.mjs",
+  "test": "tests/ih-phase5-f.test.mjs",
+  "gone": [
+   "import { report, table, tell, tally } from \"./honest-core.mjs\";"
+  ]
  },
  {
   "n": 310,
@@ -3507,10 +3471,7 @@
   "now": "Fixed in ice hockey: 'makeTrackerActiveMergeKey' ('new-worker.js:2215') fallback key unreachable because 'makeTrackedSignature' ('2163') always returns separators, never empty; 'mergeTrackerStates' (~'2341') 'activeKeys' filter after the archived-signature filter could never remove anything. Key now returns the signature directly; dead filter deleted. (The 'lineMemory' merge in the same function is Issue 296.) Checked in all five engines in Phase 5 (basketball audit round 1); fixed wherever present.",
   "file": "new-worker.js",
   "has": [
-   "const dB = kept ? sbRepDelta(kept.bS, fB.games.map(function (g) { return g.scored; })) : null;"
-  ],
-  "gone": [
-   "const _needLM = body.lineMemory && typeof body.lineMemory === \"object\" && Object.keys(body.lineMemory).length;"
+   "  return makeTrackedSignature(safe);\n"
   ],
   "test": "tests/ih-phase5-f.test.mjs"
  },
@@ -3519,10 +3480,9 @@
   "title": "Audit issue 278: The Military Raid log leaves out a step that is still running",
   "was": "When two of the last steps are slow, only the first is named as late. Classification: shared variable. 'var open' exists once for the whole loop; when the first step ends late it sets 'open' to false for the second step too.",
   "now": "Fixed in ice hockey: 'shared/raid.js' 'finish' used loop-shared 'var open = true, one = cfg.last[i]', so slow last steps overwrote each other's 'open'. Proven pre-fix with scaled timers: only \"one\" named late. Now block-scoped '{ let open = true, one = cfg.last[i]; … }'; ran 'node tools/sync-formula.mjs' (copied raid.js into 'index.html'; '--check' clean). Both slow steps now named. Checked in all five engines in Phase 5 (basketball audit round 1); fixed wherever present.",
-  "file": "index.html",
+  "file": "shared/raid.js",
   "has": [
-   "var missing = local.filter(function (b) { return b && b.id && !mirrorIds.has(String(b.id)) && !hasOwn.call(pendNow, String(b.id)); });",
-   "var firsts = (async function () { for (var i = 0; i < cfg.first.length; i++) await step(cfg.first[i]); })(); await Promise.race([firsts, wait(LIMIT)]);"
+   "{ let open = true, one = cfg.last[i];"
   ],
   "test": "tests/ih-phase5-f.test.mjs"
  },
@@ -3533,11 +3493,7 @@
   "now": "Fixed in ice hockey: Ratings 'pull' ('index.html:23846', script 'ih-ratings-v1') fetched with no timeout; a hung request never cleared 'busy'. Added 'AbortController' with 15 s timer, 'signal' passed, 'clearTimeout' in 'finally'. Proven with made-up hanging fetch and fake timer: first pull aborts and frees 'busy', second pull fetches again. Checked in all five engines in Phase 5 (basketball audit round 1); fixed wherever present.",
   "file": "index.html",
   "has": [
-   "if (bigRetryT[k]) { clearTimeout(bigRetryT[k]); bigRetryT[k] = null; }",
-   "if (out && out.reason === \"timeout\") _autoTimedOut = true;"
-  ],
-  "gone": [
-   "root.addEventListener && root.addEventListener(\"pagehide\", function () { try { if (_idbT) { clearTimeout(_idbT); idbFlush(); } } catch (e) {} });"
+   "(gz ? \"\" : \"?plain=1\"), { credentials: \"omit\", signal: ctl.signal })"
   ],
   "test": "tests/ih-phase5-f.test.mjs"
  },
@@ -3548,11 +3504,7 @@
   "now": "Fixed in ice hockey: 'runLab' ('27674') contexts used game-start time ('t: r.t', 'fixtureUt(…, r.t - 1, …)') and 'labRows' ('27068') returned no 'cap' field although the Walk loop reads 'rows[i].cap', so Walk trap info never populated. Added 'cap: b.capturedAtMs'; contexts now use 't: Math.min(r.t, r.cap - 3.5 * MS_H)' and 'fixtureUt(…, Math.min(r.t, r.cap - 3.5 * MS_H) - 1, …)'. No IH Core Lab 'QxSeries' analogue exists. Checked in all five engines in Phase 5 (basketball audit round 1); fixed wherever present.",
   "file": "index.html",
   "has": [
-   "const hasFresh = event.records.some((r) => r.batch.capturedAtMs >= appliedMs);",
-   "return { b, m, mk, t: b.eventDateMs, cap: b.capturedAtMs, line: Number(m.line), p0, thr, actual: Number(m.actualValue), played,"
-  ],
-  "gone": [
-   "const hasFresh = event.records.some((r) => r.batch.capturedAtMs >= ihALDateMs(canary.appliedAt));"
+   "t: Math.min(r.t, r.cap - 3.5 * MS_H), competitionId:r.competitionId"
   ],
   "test": "tests/ih-phase5-f.test.mjs"
  },
@@ -3577,8 +3529,7 @@
   "now": "Fixed in ice hockey: '27725' said \"…; running in shadow and recording live\" while 'applyLabResult' sets 'wm: 0, trapP: 0' unless ARMED. Now ends '\"); not used, tested again with new results.\"' Checked in all five engines in Phase 5 (basketball audit round 1); fixed wherever present.",
   "file": "index.html",
   "has": [
-   "perGame.set(k, (perGame.get(k) || 0) + d);",
-   "hold.diffs.forEach((d, i) => {"
+   "\"); not used, tested again with new results.\""
   ],
   "test": "tests/ih-phase5-f.test.mjs"
  },
@@ -3589,7 +3540,7 @@
   "now": "Fixed in ice hockey: Edge Lab 'label(key)' map ('31193') lacked 'winner_total'/'w_ou' and returned the code. Added 'winner_total: \"Winner & Total\", w_ou: \"Winner & Total\"' (another map at '27987' already had 'w_ou'). Checked in all five engines in Phase 5 (basketball audit round 1); fixed wherever present.",
   "file": "index.html",
   "has": [
-   "const _runGen = Number(window.__ihMatchGen || 0), _runSeq = Number(window.__ihRunSeq || 0);"
+   "winner_total: \"Winner & Total\", w_ou: \"Winner & Total\" }"
   ],
   "test": "tests/ih-phase5-f.test.mjs"
  },
@@ -3683,5 +3634,58 @@
    "scope: \"learner-not-loaded\""
   ],
   "test": "tests/phase5-locked-behaviour.test.mjs"
+ },
+ {
+  "n": 327,
+  "title": "A prediction waits for the learner's records",
+  "was": "The fix of issue 293 holds every pick as NO PLAY while the learner's records are not read yet, but the first prediction after opening the app did not wait for them. So a good pick could show as NO PLAY only because the app was tapped quickly.",
+  "now": "A prediction waits up to 8 seconds for the learner's records before it asks what is on hold. Only when they still are not there is the pick held as NO PLAY, watched and saved for the learner, and never shown as a real pick. The same rule in all five engines; American football, tennis and baseball read their records from the server and predict a held match again when they come.",
+  "file": "index.html",
+  "has": [
+   "(window.ihALGetState() || {}).dbStatus === \"opening\") await soon(window.ihALInit(), 8000);"
+  ]
+ },
+ {
+  "n": 328,
+  "title": "A shared file has one text in all five engines",
+  "was": "The audit fixes were made engine by engine, so files in shared/ with the same name no longer held the same text. Ice hockey still ran an old phone-room.js, and the backup in edge-lab.js worked differently in three engines.",
+  "now": "Every file in shared/ that more than one engine has holds the same text in each of them, with the best of the fixes. A test in every engine compares each file with one list, and the list is the same in all five. Changing a shared file means changing it, and the list, in all five.",
+  "file": "tests/shared-same.test.mjs",
+  "has": [
+   "if (print(f) !== SAME[f]) { bad++;"
+  ]
+ },
+ {
+  "n": 329,
+  "title": "The list of phones that can not be read is kept once",
+  "was": "When the stored list of phones and picks for the notifications could not be read, the next change wrote a new list over it and the old bytes were gone.",
+  "now": "The bytes are kept once, under a name made from those bytes, before a new list takes their place, so trying again adds no more copies. The same in all five engines.",
+  "file": "new-worker.js",
+  "has": [
+   "await b.put(PUSH_STATE_KEY + \":unreadable-\" + h.toString(36), st.raw, { onlyIf: { etagDoesNotMatch: \"*\" } });"
+  ],
+  "test": "tests/verified-fixes.test.mjs"
+ },
+ {
+  "n": 330,
+  "title": "A full phone keeps the unlock and the length of the PIN",
+  "was": "The first fix of audit issue 10 kept the unlock out of the large storage altogether, and the length of the PIN with it, because its name begins the same way. On a phone whose storage is full both were lost, so the app asked for the PIN at every start and the button was needed each time.",
+  "now": "On a full phone the large storage holds both, and the next start has them. A deleted unlock stays deleted, also when the app is closed at once, and an old copy that the note does not name is thrown away. Basketball keeps its storage in the page itself and did not have this fault.",
+  "file": "shared/phone-room.js",
+  "has": [
+   "NO_COPY = /(LOCK_TOKEN|CLOUD_TOKEN|engineUnlock)(?!.*_LEN$)/"
+  ],
+  "test": "tests/pin-full-phone.test.mjs"
+ },
+ {
+  "n": 331,
+  "title": "The shared phone storage of ice hockey has the fixes of issues 5, 6, 9, 10 and 134",
+  "was": "The audit fixes went into ice hockey's own storage part only. The shared file phone-room.js, which looks after a full phone, still had the old faults: a failed save was given up after six tries, a second save said it was done while the first was running, and a deleted value could come back.",
+  "now": "Ice hockey has the same phone-room.js as the other engines: a failed save is tried again until it succeeds, a second save waits for the first, and a deletion is written down until the large storage has carried it out.",
+  "file": "shared/phone-room.js",
+  "has": [
+   "if (flushP) return flushP.then(function (ok) { return ok && Object.keys(todo).length ? flush() : ok; });",
+   "later(Math.min(30000, 2000 * ++tries)); return false;"
+  ]
  }
 ]

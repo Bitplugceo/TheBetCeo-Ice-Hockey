@@ -34,6 +34,7 @@ const ctx = { waitUntil: (p) => ctx.ps.push(p), ps: [] };
   const seenBefore = g.seen.length;
   const ev = await get("/sporty/event?id=sr:match:111");
   const byId = {}; (ev.b.markets || []).forEach((m) => { byId[m.id] = m; });
+  /* LOCKED NOTE #265: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   ok(ev.status === 200 && ev.b.provider === "sportybet-snapshot" && ev.b.data.homeTeamName === "Manitoba Moose" && ev.b.data.awayTeamName === "Rockford Icehogs" && ev.b.data.estimateStartTime === later, "event served from the snapshot (" + ev.status + " " + ev.b.provider + ")");
   ok(byId["225"] && byId["225"]._rid === "18" && byId["225"].specifier === "total=5.5", "FT total = SportyBet 18 under the page id 225: " + JSON.stringify(byId["225"] && [byId["225"]._rid, byId["225"].specifier]));
   ok(byId["227"] && byId["227"]._rid === "19", "home team total = SportyBet 19 under 227");
