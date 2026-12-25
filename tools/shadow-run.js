@@ -63,7 +63,7 @@ function serve() {
   await page.route(/sportybet\.com/, (r) => r.abort());
   const blocked = {};
   if (DRY) await page.route(/workers\.dev\//, (r) => { const m = r.request().method(); if (m === "GET" || m === "OPTIONS") return r.continue(); const k = m + " " + new URL(r.request().url()).pathname; blocked[k] = (blocked[k] || 0) + 1;
-    if (/\/delta/.test(k)) { try { const j = JSON.parse(r.request().postData() || "{}"); blocked.deltaContent = { picks: (j.picks || []).map((p) => (p.auto ? "AUTO " : "OWN ") + (p.signature || "").slice(0, 60)), deletes: (j.deletes || []).length, lineMemory: !!j.lineMemory }; } catch (_e) {} }
+    if (/\/delta/.test(k)) { try { const j = JSON.parse(r.request().postData() || "{}"); blocked.deltaContent = { picks: (j.picks || []).map((p) => (p.auto ? "AUTO " : "OWN ") + (p.signature || "").slice(0, 60)), deletes: (j.deletes || []).length }; } catch (_e) {} }
     return r.abort(); });
   await page.addInitScript(() => { window.IH_SHADOW = true; });
   await page.goto(`http://127.0.0.1:${port}/index.html`, { waitUntil: "domcontentloaded" }); await page.waitForTimeout(8000);
@@ -139,6 +139,7 @@ function serve() {
     left -= fresh.length; for (const f of fresh) { const w = dueWhy(f, now); why[w] = (why[w] || 0) + 1; }
     console.log(`${["today", "tomorrow", "the day after"][day]}: matches listed ${slate.listed}; starting by the end of tomorrow ${due.length}; stats saved < ${RESAVE_MS / 60e3} min ago ${slates[slates.length - 1].alreadySaved}; running ${fresh.length}; games with recorded lines ${rec.games.size}; why so far ${JSON.stringify(why)}`);
     for (const f of fresh) {
+      if (f.start - Date.now() < 30 * 60e3) { out.push({ match: f.home + " v " + f.away, league: f.league, start: new Date(f.start).toISOString(), skipped: "inside the 30-minute lead when reached" }); continue; }
       if (sr.refused) { console.log("Sportradar refused the runner: the remaining matches were not run"); break; }
       doneIds.add(f.id);
       const r = await page.evaluate(async ({ f, day }) => {
