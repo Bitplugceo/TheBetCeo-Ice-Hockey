@@ -1752,3 +1752,81 @@ Before: A list where names are expected was kept, so games already used on a ran
 Now: A wrong shape starts empty.  
 Where: `index.html`  
 Behaviour test: `tests/verified-fixes.test.mjs`
+
+**#341 No winner market**  
+Before: The owner said on 25 December 2026: no winner market in any of the five engines. Baseball still predicted the winner of the game; ice hockey only named it in its list of allowed markets; the other three had none.  
+Now: No engine predicts, plays or books a market that is only on the winner. The handicap and Winner & Total stay. Winner picks of before that day keep their name and their result. Baseball still reads the bookmaker's chance on the winner, because its formula takes the expected margin from it.  
+Where: `index.html`  
+Behaviour test: `tests/verified-fixes.test.mjs`
+
+**#342 "Codes are in Booked codes below" only when there is a code**  
+Before: After a split where every booking failed, the line still sent you to codes that did not exist.  
+Now: The words stand there only when at least one code was made. The same in all five engines.  
+Where: `index.html`  
+Behaviour test: `tests/verified-fixes.test.mjs`
+
+**#343 The old settings panel is gone**  
+Before: An old settings panel was written over by the learning page before anyone could see it.  
+Now: The unused code is gone. Basketball and ice hockey only: the others never had it.  
+Where: `index.html`  
+Behaviour test: `tests/verified-fixes.test.mjs`
+
+**#344 Timers that were never set are gone**  
+Before: The team lists cancelled close timers that nothing ever started.  
+Now: The unused code is gone. Basketball and ice hockey only: the others never had it.  
+Where: `index.html`  
+Behaviour test: `tests/verified-fixes.test.mjs`
+
+**#345 Values that nobody reads are gone**  
+Before: Some values were written and never read (the number of plays of a game; in basketball also a reset command, a counter and a margin).  
+Now: They are gone. The same in all five engines.  
+Where: `index.html`  
+Behaviour test: `tests/verified-fixes.test.mjs`
+
+**#346 No game stands in the way of the others**  
+Before: Line checks always began with the games that start first, so four games without an answer kept every later game from ever being read.  
+Now: The games asked longest ago come first. Basketball and ice hockey only: the others have no closing-line reader. The line check of ice hockey reads up to 60 games at once and was right.  
+Where: `index.html`  
+Behaviour test: `tests/verified-fixes.test.mjs`
+
+**#347 The notification panel shows the real state**  
+Before: After turning notifications on, the panel still said "off" and the button still offered to turn them on, until it was closed and opened again.  
+Now: The two texts are written anew after every change. The same in all five engines.  
+Where: `index.html`  
+Behaviour test: `tests/verified-fixes.test.mjs`
+
+**#348 The copy button answers on the button you see**  
+Before: The learning page is drawn anew while it is copied, so "Copied" was written on a button that was no longer there.  
+Now: The answer is written on the button that stands there now. Basketball and ice hockey only: the others have no such button.  
+Where: `index.html`  
+Behaviour test: `tests/verified-fixes.test.mjs`
+
+**#349 The worst setting is judged by its upper limit**  
+Before: Best and worst setting were compared by the lower limit of both, so a difference counted as proven too early.  
+Now: The worst one is judged by its upper limit. Basketball and ice hockey only: the others do not compare settings this way.  
+Where: `index.html`  
+Behaviour test: `tests/verified-fixes.test.mjs`
+
+**#350 A losing streak counts games, not picks**  
+Before: Several picks on one game counted as several games in a row, so one bad evening looked like a streak.  
+Now: One pick per game and team counts. Basketball and ice hockey only: the others have no such row.  
+Where: `index.html`  
+Behaviour test: `tests/verified-fixes.test.mjs`
+
+**#351 Best and weakest market need four picks from the start**  
+Before: A market with two picks took the first place and was then left out, so the report named nothing at all.  
+Now: Only markets and leagues with four settled picks are looked at. Basketball and ice hockey only: the others have no such report lines.  
+Where: `index.html`  
+Behaviour test: `tests/verified-fixes.test.mjs`
+
+**#352 A game moved to another day moves on the list too**  
+Before: A game that was moved to the next day stayed on the list of the old day with its old prediction and was missing on the new day.  
+Now: It goes to the list of its new day and is predicted anew. A new hour on the same day changes nothing else. The same in all five engines.  
+Where: `index.html`  
+Behaviour test: `tests/verified-fixes.test.mjs`
+
+**#353 A failed learning run is not 100%**  
+Before: The bar stood at 100% when the run had ended with an error.  
+Now: An error shows 0%. Basketball and ice hockey only: the others have no such bar.  
+Where: `index.html`  
+Behaviour test: `tests/verified-fixes.test.mjs`

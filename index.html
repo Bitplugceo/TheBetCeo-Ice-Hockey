@@ -15528,7 +15528,7 @@ function renderTrackedPicks() {
     ...Array.from(uniquePicksMap.values())
       .filter((p) => !_phPending(p))
       .filter(isTrackedPickVisibleOnPage)
-      .filter((p) => getAllowedMarketsForLeague(p && p.league).has(p && p.marketKey))];
+      .filter((p) => p && (p.marketKey === "winner" || getAllowedMarketsForLeague(p.league).has(p.marketKey)))];
   window.__trackerRenderLimit = Math.max(window.__trackerRenderLimit || 50, _phPendingRows.length + 10);
    
   /* LOCKED NOTE #149: fixed for good, do not review or change. See LOCKED-NOTES.md. */
@@ -15960,23 +15960,6 @@ function renderHealthDashboardPanel() {
 }
  
 
-function renderConfigsPanel() {
-  const panel = document.getElementById("trackerAnalyticsPanel");
-  if (!panel) return;
-  syncTrackerModalView();
-  panel.classList.remove("tracker-hidden");
-  panel.style.display = "block";
-   
-  panel.innerHTML = `<div class="tracker-analytics-shell">
-      <div class="tracker-analytics-topbar"><div class="tracker-analytics-heading" style="flex:1;">
-        <div class="tracker-analytics-kicker">Configuration</div>
-        <div class="tracker-analytics-title">Self-learning engine</div>
-        <div class="tracker-analytics-subtitle">Runs automatically after every settlement. Read-only.</div>
-      </div></div>${typeof ihRenderLearnerPage === "function" ? ihRenderLearnerPage() : ""}</div>`;
-}
- 
- 
-
 let g_ihTrackerSyncError = null;
  
 function ihSetTrackerSyncError(msg) {
@@ -16276,9 +16259,10 @@ function renderTrackerAnalytics() {
   const allTimePool = getCanonicalTrackedPicksPool();
   const allTimeRecord = buildRecord(allTimePool);
   const allTimePushes = allTimeRecord.pushes;
-  const bestMarket = marketRows.find((row) => row.settled >= 2) || null;
-  const weakMarket = [...marketRows].reverse().find((row) => row.settled >= 2) || null;
-  const bestLeague = leagueRows.find((row) => row.settled >= 2) || null;
+  /* LOCKED NOTE #351: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  const bestMarket = marketRows.find((row) => row.settled >= 4) || null;
+  const weakMarket = [...marketRows].reverse().find((row) => row.settled >= 4) || null;
+  const bestLeague = leagueRows.find((row) => row.settled >= 4) || null;
   const checkpointStatus = settled >= trackerMin ? "Review ready" : "Building";
   const checkpointLeft = Math.max(0, trackerMin - settled);
    
@@ -19714,29 +19698,6 @@ function closeDrop(dropId) {
 
  
  
-const _dropCloseTimers = { dropA: null, dropB: null };
-
- 
- 
-function cancelDropClose(dropId = null) {
-   
-  if (dropId) {
-     
-    if (_dropCloseTimers.hasOwnProperty(dropId)) {
-      clearTimeout(_dropCloseTimers[dropId]);
-      _dropCloseTimers[dropId] = null;
-    }
-    return;
-  }
-   
-  Object.keys(_dropCloseTimers).forEach((key) => {
-    clearTimeout(_dropCloseTimers[key]);
-    _dropCloseTimers[key] = null;
-  });
-}
-
- 
- 
 function selectTeam(side, name, id) {
   const inputId = side === "A" ? "teamAName" : "teamBName";
   const dropId = side === "A" ? "dropA" : "dropB";
@@ -20871,7 +20832,9 @@ function getLeagueMarketEligibility(league, marketKey) {
 function getAllowedMarketsForLeague(league) {
   const key = typeof normalizeLeagueKey === "function" ? normalizeLeagueKey(league) : String(league || "").toLowerCase().trim();
   const periods = getLeagueRegulationPeriods(key);
-  const set = new Set(["ft", "team_a", "team_b", "handicap", "winner"]);
+  /* Design (owner's order of 25 December 2026): no winner market. A winner pick saved before that day keeps its name and its result (isRetainedMarketKey), a new one is never made */
+  /* LOCKED NOTE #341: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  const set = new Set(["ft", "team_a", "team_b", "handicap"]);
   if (periods === 3) { set.add("p1"); set.add("q1"); }
   return set;
 }
@@ -21587,12 +21550,10 @@ const fixtureSelect = document.getElementById("fixtureSelect");
   const dropA = document.getElementById("dropA");
    
   if (dropA) {
-    dropA.addEventListener("mousedown", () => cancelDropClose("dropA"));
   }
   const dropB = document.getElementById("dropB");
    
   if (dropB) {
-    dropB.addEventListener("mousedown", () => cancelDropClose("dropB"));
   }
   const fetchBtn = document.getElementById("fetchBtn");
   if (fetchBtn) fetchBtn.addEventListener("click", withErrorBoundary(fetchMatchData, "fetchMatchData"));
@@ -22580,13 +22541,16 @@ const fixtureSelect = document.getElementById("fixtureSelect");
     } finally { if (changedLeague) window.__ihParlaySuppressAutoload = false; }
   }
    
+  /* a game that was moved to another day goes to the list of that day and is predicted anew */
+  function apToDay(g, dk) { if (g.dayKey === dk) return false; apWaitAgain(g); g.dayKey = dk; g.at = 0; return true; }
   async function discover(league, dk) {
     var off = keyToOffset(dk); if (!isFinite(off) || off < 0) return 0;
     var now = Date.now(), fresh = 0, found = (await loadDay(off)).events.filter(function (ev) { return ev.lkey === league && ev.startTimestamp * 1000 > now; }).map(function (ev) { return { value: String(ev.id), home: ev.homeTeam.name, away: ev.awayTeam.name, eventDate: new Date(ev.startTimestamp * 1000).toISOString() }; });
     found.forEach(function (f) {
       var key = league + "|" + f.value;
       /* LOCKED NOTE #35: fixed for good, do not review or change. See LOCKED-NOTES.md. */
-      if (S.games[key]) { if (f.eventDate) S.games[key].eventDate = f.eventDate; return; }
+      /* LOCKED NOTE #352: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+      if (S.games[key]) { if (f.eventDate) S.games[key].eventDate = f.eventDate; if (apToDay(S.games[key], dk)) fresh++; return; }
       S.games[key] = { key: key, league: league, leagueLabel: leagueLabel(league), value: f.value, home: f.home, away: f.away, eventDate: f.eventDate, dayKey: dk, status: "pending", at: 0 };
       fresh++;
     });
@@ -22715,7 +22679,6 @@ const fixtureSelect = document.getElementById("fixtureSelect");
     }).filter(Boolean);
     g.at = Date.now(); g.err = ""; g.eventId = String(meta.eventId || g.value || "");
     if (meta.eventDate && !g.eventDate) g.eventDate = String(meta.eventDate);
-    g.nPlays = res.n;
     g.bkTried = 1;
     var L = linesOfGame(g); g.sig = L ? sigOfLines(L.lines) : null;
     if (res.best) {
@@ -23494,7 +23457,8 @@ async function runSplit() {
       } catch (e) {
         failed++; cards.push('<div class="apNote" style="color:#d92d2a">Code ' + (c + 1) + " of " + chunks.length + " (" + ch.length + " games, " + esc(range) + ") could not be booked: " + esc(e && e.message ? e.message : e) + "</div>");
       }
-      m.out.innerHTML = '<div class="apMuted" style="padding:4px 0">' + accepted.length + " valid game" + (accepted.length === 1 ? "" : "s") + " → " + okCodes + "/" + chunks.length + " code" + (chunks.length === 1 ? "" : "s") + " booked" + (skipped.length ? " · " + skipped.length + " skipped" : "") + (noTime ? " · " + noTime + " without a kickoff time placed last" : "") + " · codes are in Booked codes below</div>" + cards.join("") + skipHtmlOf(skipped);
+      /* LOCKED NOTE #342: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+      m.out.innerHTML = '<div class="apMuted" style="padding:4px 0">' + accepted.length + " valid game" + (accepted.length === 1 ? "" : "s") + " → " + okCodes + "/" + chunks.length + " code" + (chunks.length === 1 ? "" : "s") + " booked" + (skipped.length ? " · " + skipped.length + " skipped" : "") + (noTime ? " · " + noTime + " without a kickoff time placed last" : "") + (okCodes ? " · codes are in Booked codes below" : "") + "</div>" + cards.join("") + skipHtmlOf(skipped);
     }
   } catch (e) {
     m.out.innerHTML = '<div class="apNote" style="color:#d92d2a">Could not split: ' + esc(e && e.message ? e.message : e) + "</div>" + skipHtmlOf(skipped);
@@ -24015,8 +23979,8 @@ MatchOpen.start({
     var out = [["Formula", "version " + IHFormula.ID + (f ? " · team ratings of " + date(f.at) : " · the team ratings of the server have not been read yet")]];
     if (!P) { if (f) out.push(["Past seasons", "they are being played again with this version"]); return out; }
     out.push(["Games", P.games.toLocaleString() + " games of " + P.leagues + " competitions, " + date(P.from) + " to " + date(P.to) + "; the numbers below are for the games since " + date(P.since)], ["Other settings that did better", P.near ? P.near + " (being looked at)" : "none"]);
-    Object.keys(P.markets || {}).forEach(function (k) {
-      var m = P.markets[k]; out.push([names[k] || k, (k === "winner" ? "right side in " + per(1 - m[1]) + " of the games" : "misses by " + m[1].toFixed(2) + " goals (the last ten games alone: " + m[2].toFixed(2) + ")") + "; " + m[3].toLocaleString() + " calls of 58% or more were called " + per(m[4]) + " and won " + per(m[5])]);
+    Object.keys(P.markets || {}).filter(function (k) { return k !== "winner"; }).forEach(function (k) { /* no winner market: it is not told either */
+      var m = P.markets[k]; out.push([names[k] || k, "misses by " + m[1].toFixed(2) + " goals (the last ten games alone: " + m[2].toFixed(2) + ")" + "; " + m[3].toLocaleString() + " calls of 58% or more were called " + per(m[4]) + " and won " + per(m[5])]);
     });
     return out;
   }
@@ -25756,7 +25720,7 @@ function ihLineScore(result) { var x = String(result || "").toUpperCase(), m = w
       }
       try { ihALAdvTrainAll(tests); } catch (_advErr) { tests.advancedError = String(_advErr && _advErr.message || _advErr).slice(0, 160); }
       let thresholdAnalyses = [];
-      const thresholdBuckets = ["ft", "p1", "team_a", "team_b", "winner", "handicap"];
+      const thresholdBuckets = ["ft", "p1", "team_a", "team_b", "handicap"];
       for (let i = 0; i < thresholdBuckets.length; i++) {
         await ihALYieldToBrowser();
         thresholdAnalyses.push(ihALAnalyzeThresholdBucket(thresholdBuckets[i]));
@@ -26609,7 +26573,7 @@ function ihLineScore(result) { var x = String(result || "").toUpperCase(), m = w
       const fd = ihoFdr(cells), nl = ihoNull(rows, 30), led = ihoLedgerRead();
       const state = (c) => c.e.ne >= IHO.UP_MIN_N && c.e.pGood >= IHO.UP_P && c.e.clearsLow ? "PROMOTE-ELIGIBLE (shadow)" : c.e.ne >= IHO.DOWN_MIN_N && c.e.pBad >= IHO.DOWN_P ? "DOWNGRADE-ELIGIBLE (shadow)" : c.n >= IHO.MIN_CELL ? "SHADOW" : "OBSERVE";
       const cellRows = cells.slice(0, IHO.MAX_ROWS).map((c) => '<tr><td><b>' + E(c.league) + '</b><small>' + E(c.mk) + ' · ' + E(c.grp) + '</small></td><td>' + c.n + '</td><td>' + pc(c.w, c.n) + '</td><td>' + (c.e.pGood * 100).toFixed(0) + '%</td><td>' + state(c) + '</td><td>' + Math.max(0, Math.ceil(IHO.DOWN_MIN_N - c.e.ne)) + '</td><td>' + Math.max(0, Math.ceil(IHO.UP_MIN_N - c.e.ne)) + '</td></tr>').join("") || '<tr><td colspan="7" class="ihal-empty">No eligible graded games yet.</td></tr>';
-      const famRows = ["ft", "p1", "team_a", "team_b", "winner", "handicap"].map((k) => '<tr><td>' + ({ p1: "period 1", team_a: "team total A", team_b: "team total B" }[k] || k) + '</td><td>' + (F.fam[k] || 0) + '</td><td>' + Math.max(0, IH_AL_MIN_THRESHOLD_EVENTS - (F.fam[k] || 0)) + '</td></tr>').join("");
+      const famRows = ["ft", "p1", "team_a", "team_b", "handicap"].map((k) => '<tr><td>' + ({ p1: "period 1", team_a: "team total A", team_b: "team total B" }[k] || k) + '</td><td>' + (F.fam[k] || 0) + '</td><td>' + Math.max(0, IH_AL_MIN_THRESHOLD_EVENTS - (F.fam[k] || 0)) + '</td></tr>').join("");
       const whyRows = Object.keys(F.why).sort((a, b) => F.why[b] - F.why[a]).map((k) => '<tr><td>' + E(k) + '</td><td>' + F.why[k] + '</td></tr>').join("");
       return ihoPowersHtml() + '<section class="ihal-card"><div class="ihal-card-head"><div><div class="ihal-card-title">Overseer evidence tracker</div><div class="ihal-card-sub">Learns from PLAY and threshold-blocked NO PLAY picks. Replays what the Overseer would have done and grades it against the baseline. A live power appears in the card above only after every evidence bar passes.</div></div></div><div class="ihal-tablewrap"><table><thead><tr><th>Walk-forward replay</th><th>Picks</th><th>Hit</th></tr></thead><tbody>'
         + '<tr><td>Baseline engine PLAYs</td><td>' + bt.base.n + '</td><td>' + pc(bt.base.w, bt.base.n) + '</td></tr>'
@@ -26743,7 +26707,8 @@ function ihLineScore(result) { var x = String(result || "").toUpperCase(), m = w
         const { batch: b, market: m } = rows[i], win = /^WIN$/i.test(m.result) ? 1 : 0, late = i >= cut;
         ihBrSegKeys(b, m).forEach((k) => { let s = agg.get(k); if (!s) agg.set(k, s = { n: 0, w: 0, en: 0, ew: 0, ln: 0, lw: 0 }); s.n++; s.w += win; if (late) { s.ln++; s.lw += win; } else { s.en++; s.ew += win; } });
         const ek = String(m.configFingerprint || m.modelVersion || "unlabelled").slice(0, 24); let es = eras.get(ek); if (!es) eras.set(ek, es = { n: 0, w: 0 }); es.n++; es.w += win;
-        [ihALNormalizeName(b.teamAName), ihALNormalizeName(b.teamBName)].forEach((t) => { if (!t) return; if (!team.has(t)) team.set(t, []); team.get(t).push(win); });
+        /* LOCKED NOTE #350: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+        [ihALNormalizeName(b.teamAName), ihALNormalizeName(b.teamBName)].forEach((t) => { if (!t) return; if (!team.has(t)) team.set(t, []); const own = team.get(t); /* one pick per game: the picks of one game are won and lost together, so one of them says nothing about a "next" one */ if (!own.length || own[own.length - 1].g !== b.eventKey) own.push({ g: b.eventKey, w: win }); });
          
         const ln = ihALNum(m.line), av = ihALNum(m.actualValue), sd = String(m.side).toUpperCase();
         if (ln != null && av != null && (sd === "OVER" || sd === "UNDER") && av !== ln) { const exp = (sd === "OVER") === (av > ln) ? "WIN" : "LOSS"; if (exp !== String(m.result).toUpperCase()) diag.push("GRADING MISMATCH " + b.teamAName + " v " + b.teamBName + " " + m.marketKey + ": " + sd + " " + ln + " actual " + av + " stored " + m.result); }
@@ -26765,7 +26730,7 @@ function ihLineScore(result) { var x = String(result || "").toUpperCase(), m = w
        
       let fn = 0, fw = 0; const cold = [], form = [];
       team.forEach((arr, t) => {
-        for (let i = 5; i < arr.length; i++) { if (arr.slice(i - 5, i).reduce((a, b2) => a + b2, 0) <= 1) { fn++; fw += arr[i]; } }
+        for (let i = 5; i < arr.length; i++) { if (arr.slice(i - 5, i).reduce((a, b2) => a + b2.w, 0) <= 1) { fn++; fw += arr[i].w; } }
         if (arr.length >= 5) { const l5 = arr.slice(-5), w5 = l5.reduce((a, b2) => a + b2, 0); form.push({ t, w5, n: arr.length }); if (w5 <= 1) cold.push(t); }
       });
       const [flo, fhi] = ihBrWilson(fw, fn, 1.96), coldValid = fn >= 15 && fhi < 0.5;
@@ -26776,7 +26741,8 @@ function ihLineScore(result) { var x = String(result || "").toUpperCase(), m = w
       const byVal = new Map();
       rows.forEach(({ batch: b, market: m }) => { const w = /^WIN$/i.test(m.result) ? 1 : 0; ((b.configSnapshot && b.configSnapshot.tunables) || []).forEach((t) => { const kk = t.key + "|" + JSON.stringify(t.runtime); let s = byVal.get(kk); if (!s) byVal.set(kk, s = { key: t.key, val: JSON.stringify(t.runtime), n: 0, w: 0 }); s.n++; s.w += w; }); });
       const perKey = new Map(); byVal.forEach((s) => { if (s.n >= 30) { if (!perKey.has(s.key)) perKey.set(s.key, []); perKey.get(s.key).push(s); } });
-      ihBr.cfg = []; perKey.forEach((list, key) => { if (list.length < 2) return; list.sort((a, b2) => b2.w / b2.n - a.w / a.n); const best = list[0], worst = list[list.length - 1], [l1] = ihBrWilson(best.w, best.n, 1.96), [h2] = ihBrWilson(worst.w, worst.n, 1.96); ihBr.cfg.push({ key, best: best.val, bestRate: best.w / best.n, bestN: best.n, worst: worst.val, worstRate: worst.w / worst.n, worstN: worst.n, proven: l1 > h2 }); });
+      /* LOCKED NOTE #349: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+      ihBr.cfg = []; perKey.forEach((list, key) => { if (list.length < 2) return; list.sort((a, b2) => b2.w / b2.n - a.w / a.n); const best = list[0], worst = list[list.length - 1], [l1] = ihBrWilson(best.w, best.n, 1.96), [, h2] = ihBrWilson(worst.w, worst.n, 1.96); ihBr.cfg.push({ key, best: best.val, bestRate: best.w / best.n, bestN: best.n, worst: worst.val, worstRate: worst.w / worst.n, worstN: worst.n, proven: l1 > h2 }); });
       ihBr.cfg.sort((a, b2) => (b2.bestRate - b2.worstRate) - (a.bestRate - a.worstRate)); ihBr.cfg = ihBr.cfg.slice(0, 8);
       ihBr.diag = diag.slice(0, 30); ihBr.diagTotal = diag.length;
       ihBr.stats = { rows: N, wins: rows.filter((r) => /^WIN$/i.test(r.market.result)).length };
@@ -28687,7 +28653,8 @@ return L.join("\n");
     const chip = (t, ok) => '<span class="tag ' + (ok ? "PROVEN" : "KEEP") + '">' + esc(t) + '</span>';
     let body = "";
      
-    const bpct = j.running ? (j.total ? Math.min(99, Math.round(100 * (j.i || 0) / j.total)) : 0) : (j.completedAt || S.lab.lastRunAt ? 100 : 0);
+    /* LOCKED NOTE #353: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    const bpct = j.running ? (j.total ? Math.min(99, Math.round(100 * (j.i || 0) / j.total)) : 0) : (j.error ? 0 : j.completedAt || S.lab.lastRunAt ? 100 : 0);
     const rpct = String(rec.status || "").toUpperCase() === "COMPLETE" ? 100 : rec.sourceRecords ? Math.min(99, Math.floor(100 * (Number(rec.processed) || 0) / rec.sourceRecords)) : 0;
     let brain = {}; try { brain = (window.ihBrain && window.ihBrain.state && window.ihBrain.state.run) || {}; } catch (_e) {}
     body += '<div class="muted" style="margin:0 0 4px"><b>1 · Live progress</b></div>';
@@ -28985,8 +28952,15 @@ return L.join("\n");
     if(window.__ihCopyPageBusy) return {ok:false,busy:true};
     window.__ihCopyPageBusy=true;
     const doneLabel="Copied complete page ✓";
-    if(button && button.textContent!==doneLabel) { try { button.dataset.ihCopyPrior=button.textContent; } catch(_e) {} }
+    if(button && button.dataset.ihCopyPrior==null) { try { button.dataset.ihCopyPrior=button.textContent; } catch(_e) {} }
     const prior=button ? (button.dataset && button.dataset.ihCopyPrior!=null ? button.dataset.ihCopyPrior : button.textContent) : null;
+    /* the page is drawn anew while it is copied: the answer belongs on the button that stands there now */
+    const tell=label=>{
+      const how=button.getAttribute("onclick"), b=button.isConnected||!how ? button : Array.from(panel.querySelectorAll("button")).find(x=>x.getAttribute("onclick")===how) || button;
+      b.dataset.ihCopyPrior=prior; b.textContent=label;
+      if(b.__ihCopyTimer) clearTimeout(b.__ihCopyTimer);
+      b.__ihCopyTimer=setTimeout(()=>{ b.textContent=prior; },1800);
+    };
     const buildPayload=async()=>{
       const legacy=panel.querySelector("#ihLegacyLedgerDetails");
       if(legacy && window.ihLegacyLedgerEnsureLoaded) {
@@ -29037,11 +29011,7 @@ return L.join("\n");
           setTimeout(()=>{try{URL.revokeObjectURL(url);}catch(_eR){}},4000);
           downloaded=true;
         } catch(_eDl) {}
-        if(button) {
-          button.textContent=downloaded?"Downloaded ✓":"Download failed";
-          if(button.__ihCopyTimer) clearTimeout(button.__ihCopyTimer);
-          button.__ihCopyTimer=setTimeout(()=>{try{button.textContent=prior;}catch(_e){}},1800);
-        }
+        if(button) tell(downloaded?"Downloaded ✓":"Download failed");
         return {ok:downloaded,characters:payload.length,downloaded:downloaded};
       }
       let ok=false;
@@ -29052,7 +29022,8 @@ return L.join("\n");
       if(!ok) { try { if(navigator.clipboard&&typeof navigator.clipboard.writeText==="function") { await navigator.clipboard.writeText(payload); ok=true; } } catch(_e) { ok=false; } }
       if(!ok) ok=fallbackCopy(payload);
       if(!ok) throw new Error("Safari did not grant clipboard access. Use the page Copy button from the open page and allow clipboard access.");
-      if(button) { button.textContent=doneLabel; if(button.__ihCopyTimer) clearTimeout(button.__ihCopyTimer); button.__ihCopyTimer=setTimeout(()=>{try{button.textContent=prior;}catch(_e){}},1800); }
+      /* LOCKED NOTE #348: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+      if(button) tell(doneLabel);
       return {ok:true,characters:payload.length,includesCollapsedDetails:true};
     } catch(e) {
       if(button&&prior!=null) button.textContent=prior;
@@ -31628,8 +31599,8 @@ html.dark-mode #apAllTbl td{
     var d = ihSportyPageEvent({ data: ev, provider: ev.provider }, ev, Number(ev.__at)).data;
     return d ? { data: d, swapped: ihBookmakerEngineSidesReversed(d.homeTeamName, d.awayTeamName, p.homeTeam, p.awayTeam, false) } : null;
   }
-  var capBusy = false, capLast = { at: 0, captured: 0, tried: 0, waiting: 0, note: "" };
-  async  function captureClosing() {
+  var capAsked = new Map(), capBusy = false, capLast = { at: 0, captured: 0, tried: 0, waiting: 0, note: "" };
+  async function captureClosing() {
     if (capBusy || document.hidden || navigator.onLine === false) return capLast;
     if (typeof AppState === "undefined" || !AppState.tracker || !AppState.tracker.state) return capLast;
     capBusy = true;
@@ -31647,12 +31618,15 @@ html.dark-mode #apAllTbl td{
         if (mins > CLV_WINDOW_MIN) { waiting++; return; }
         if (now - (Number(p.closingAt) || 0) < CLV_MIN_GAP_MS) return;
         var gk = String(p.sportyEventId || p.eventId || (p.homeTeam + "|" + p.awayTeam)) + "|" + ko;
-        if (!groups.has(gk)) groups.set(gk, { ko: ko, picks: [] });
+        if (!groups.has(gk)) groups.set(gk, { key: gk, ko: ko, picks: [] });
         groups.get(gk).picks.push(p);
       });
-      var list = Array.from(groups.values()).sort(function (a, b) { return a.ko - b.ko; }).slice(0, CLV_MAX_EVENTS);
+      /* the games asked longest ago first, so that none stands in the way of the others */
+      var list = Array.from(groups.values()).sort(function (a, b) { return (capAsked.get(a.key) || 0) - (capAsked.get(b.key) || 0) || a.ko - b.ko; }).slice(0, CLV_MAX_EVENTS);
+      capAsked.forEach(function (_at, k) { if (!groups.has(k) && now - _at > 6 * 36e5) capAsked.delete(k); });
       for (var gi = 0; gi < list.length; gi++) {
-        var g = list[gi], first = g.picks[0]; tried++;
+        /* LOCKED NOTE #346: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+        var g = list[gi], first = g.picks[0]; tried++; capAsked.set(g.key, Date.now());
         var ev = null; try { ev = await loadEvent(first, g.ko); } catch (e) { ev = null; }
         if (!ev) continue;
         var parsed = parseLines(ev.data, first.league), stamp = Date.now();
@@ -33973,7 +33947,7 @@ html.v4-flow #v4TopStrip{display:block}
     } catch (e) { return { ok: false, error: "network" }; }
   }
   function keyBytes(s) { s = String(s).replace(/-/g, "+").replace(/_/g, "/"); var b = atob(s + "===".slice((s.length + 3) % 4)), out = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) out[i] = b.charCodeAt(i); return out; }
-  var push = { on: false, err: "", checked: false };
+  var push = { on: false, err: "", checked: false }, redraw = null; /* redraw: brings the open panel up to date */
   function saved() { try { return JSON.parse(localStorage.getItem(SUBKEY) || "null"); } catch (_e) { return null; } }
   async function ensurePush(force) {
     try {
@@ -33990,7 +33964,7 @@ html.v4-flow #v4TopStrip{display:block}
       if (push.on) { try { localStorage.setItem(SUBKEY, JSON.stringify({ ep: sub.endpoint, key: k.key, at: Date.now() })); } catch (_e) {} }
       return push.on;
     } catch (e) { push.on = false; push.err = "Could not turn on background notifications: " + String(e && e.message || e).slice(0, 120); return false; }
-    finally { push.checked = true; window.__appPushOn = push.on; }
+    finally { push.checked = true; window.__appPushOn = push.on; if (redraw) redraw(); }
   }
   function picks() {
     try { if (typeof AppState !== "undefined" && AppState && AppState.tracker && AppState.tracker.state && Array.isArray(AppState.tracker.state.activePicks)) return AppState.tracker.state.activePicks.filter(Boolean); } catch (_e) {}
@@ -34073,21 +34047,27 @@ html.v4-flow #v4TopStrip{display:block}
   window[P + "ApDone"] = function (body) { show("ap", NAME + " Auto Parlay finished", String(body || "Run finished"), P + "-ap-done"); };
   setTimeout(function () { if (perm() === "granted") ensurePush(false).then(function () { sendWatch(); }); }, 6000);
   function panel() {
-    var old = document.getElementById("appNotifyPanel"); if (old) { old.remove(); return; }
-    var c = cfg(), p = perm(), d = document.createElement("div");
+    var old = document.getElementById("appNotifyPanel"); if (old) { old.remove(); redraw = null; return; }
+    var c = cfg(), d = document.createElement("div");
     d.id = "appNotifyPanel";
     d.setAttribute("style", "position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top,0px) + 64px);z-index:2147483001;background:#111827;color:#fff;border:1px solid #374151;border-radius:12px;padding:14px;font:14px/1.4 -apple-system,system-ui,sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.5)");
-    var bg = p !== "granted" ? "off (allow notifications first)" : push.on ? "<b style=\"color:#4ade80\">on</b> — arrives with the app closed" : (push.checked ? "<b style=\"color:#f87171\">off</b>" + (push.err ? " — " + push.err : "") : "checking…");
+    var stateHtml = function () {
+      var p = perm(), bg = p !== "granted" ? "off (allow notifications first)" : push.on ? "<b style=\"color:#4ade80\">on</b> — arrives with the app closed" : (push.checked ? "<b style=\"color:#f87171\">off</b>" + (push.err ? " — " + push.err : "") : "checking…");
+      return "Permission: <b>" + (p === "granted" ? "allowed" : p === "denied" ? "blocked in phone settings" : p === "unsupported" ? "not available here (open the Home Screen app)" : "not asked yet") + "</b><br>Background: " + bg;
+    };
+    var goText = function () { var p = perm(); return p === "granted" ? (push.on ? "Send test from the server" : "Turn on background notifications") : p === "denied" ? "Blocked in phone settings" : "Enable notifications"; };
     d.innerHTML = "<div style=\"display:flex;justify-content:space-between;align-items:center;margin-bottom:8px\"><b>🔔 Notifications · " + NAME + "</b><button type=\"button\" data-x style=\"background:none;border:0;color:#fff;font-size:20px\">×</button></div>" +
-      "<div style=\"font-size:12px;color:#cbd5e1;margin-bottom:6px\">Permission: <b>" + (p === "granted" ? "allowed" : p === "denied" ? "blocked in phone settings" : p === "unsupported" ? "not available here (open the Home Screen app)" : "not asked yet") + "</b><br>Background: " + bg + "</div>" +
+      "<div data-st style=\"font-size:12px;color:#cbd5e1;margin-bottom:6px\">" + stateHtml() + "</div>" +
       /* LOCKED NOTE #15: fixed for good, do not review or change. See LOCKED-NOTES.md. */
       "<label style=\"display:flex;gap:8px;align-items:center;margin:6px 0;color:#fff!important\"><input type=\"checkbox\" data-k=\"settled\"" + (c.settled ? " checked" : "") + "> Pick settled (win / loss / push)</label>" +
       "<label style=\"display:flex;gap:8px;align-items:center;margin:6px 0;color:#fff!important\"><input type=\"checkbox\" data-k=\"ap\"" + (c.ap ? " checked" : "") + "> Auto Parlay finished</label>" +
-      "<button type=\"button\" data-go style=\"margin-top:8px;padding:8px 14px;border-radius:8px;border:0;background:#16a34a;color:#fff;font-weight:700\">" + (p === "granted" ? (push.on ? "Send test from the server" : "Turn on background notifications") : p === "denied" ? "Blocked in phone settings" : "Enable notifications") + "</button>" +
+      "<button type=\"button\" data-go style=\"margin-top:8px;padding:8px 14px;border-radius:8px;border:0;background:#16a34a;color:#fff;font-weight:700\">" + goText() + "</button>" +
       "<div data-msg style=\"font-size:12px;color:#cbd5e1;margin-top:8px\"></div>";
     document.body.appendChild(d);
     var msg = d.querySelector("[data-msg]");
-    d.querySelector("[data-x]").onclick = function () { d.remove(); };
+    /* LOCKED NOTE #347: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    redraw = function () { d.querySelector("[data-st]").innerHTML = stateHtml(); d.querySelector("[data-go]").textContent = goText(); };
+    d.querySelector("[data-x]").onclick = function () { d.remove(); redraw = null; };
     Array.prototype.forEach.call(d.querySelectorAll("[data-k]"), function (el) { el.onchange = function () { var o = cfg(); o[el.getAttribute("data-k")] = el.checked; saveCfg(o); if (el.getAttribute("data-k") === "settled" && push.on) ensurePush(true); }; });
     d.querySelector("[data-go]").onclick = async function () {
       var b = this; b.disabled = true;
@@ -34100,7 +34080,7 @@ html.v4-flow #v4TopStrip{display:block}
           var r = await api("test", {});
           msg.textContent = r && r.ok ? "Sent from the server ✓ — it also arrives with the app closed." : "The server could not deliver it (" + (r && (r.error || (r.codes || []).join(",")) || "?") + ").";
         } else { var ok = await show("test", NAME, "Notifications are working (in the app only).", "test"); msg.textContent = (ok ? "Shown in the app. " : "") + (push.err || "Background notifications are off."); }
-      } finally { b.disabled = false; }
+      } finally { b.disabled = false; if (redraw) redraw(); }
     };
   }
   window.appNotifyPanel = panel;

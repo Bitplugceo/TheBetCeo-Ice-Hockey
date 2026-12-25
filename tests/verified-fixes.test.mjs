@@ -45,4 +45,42 @@ const quiet = (name) => { const i = page.search(new RegExp("(?:async )?function 
 { const src = quiet("rndLoad"), RND = { used: {}, codes: [] }; new Function("RND", "RND_KEY", "root", "BK_MAX", "bkClean", src + "; rndLoad();")(RND, "K", { localStorage: { getItem: () => JSON.stringify({ used: [1, 2], codes: [null, { code: "ABC" }] }) } }, 60, (c) => c); ok("used games are a list by name", !Array.isArray(RND.used) && RND.codes.length === 1, RND); }
 /* a blank line is no line on the Auto Parlay list */
 { const f = new Function(quiet("lineOf") + "; return lineOf;")(); ok("a blank or a yes/no value is shown as the pick says", f({ line: "", pick: "OVER 45.5" }) === "45.5" && f({ line: true, pick: "UNDER 7" }) === "7" && f({ line: 0, pick: "" }) === "0" && f({ line: "5.5" }) === "5.5"); }
+/* what was put right on 25 December 2026: the winner market, two deleted pairs of leagues and the open faults of the audit */
+/* LOCKED NOTE #341 (LOCKED #341) */
+{ const f = new Function("getLeagueRegulationPeriods", quiet("getAllowedMarketsForLeague") + "; return getAllowedMarketsForLeague;")(() => 3), a = [...f("ih_1")]; ok("no winner market, the handicap stays", !a.includes("winner") && a.includes("handicap") && a.includes("ft"), a); ok("an old winner pick keeps its place in the history", new Function("PERMANENTLY_REMOVED_MARKETS", quiet("isRetainedMarketKey") + "; return isRetainedMarketKey;")(new Set())("winner") === true); }
+/* LOCKED NOTE #342 (LOCKED #342) */
+{ const line = page.split("\n").find((l) => l.includes("codes are in Booked codes below")); ok("a split without a code does not point to codes", /\(okCodes \? " · codes are in Booked codes below" : ""\) \+ "<\/div>"/.test(line)); }
+/* LOCKED NOTE #343 (LOCKED #343) */
+/* LOCKED NOTE #344 (LOCKED #344) */
+/* LOCKED NOTE #345 (LOCKED #345) */
+{ ok("code without a use is gone", !/cancelDropClose|_dropCloseTimers|\nfunction renderConfigsPanel|g\.nPlays = /.test(page)); }
+/* LOCKED NOTE #347 (LOCKED #347) */
+{ const a = page.indexOf('  var push = { on: false, err: "", checked: false }'), z = page.indexOf("window.appNotifyPanel = panel;", a), body = page.slice(page.indexOf("  function panel() {", a), z), els = {}, made = [];
+  const el = (k) => els[k] || (els[k] = { onclick: null, innerHTML: "", textContent: "", disabled: false }), doc = { getElementById: () => null, createElement: () => ({ setAttribute() {}, querySelector: el, querySelectorAll: () => [], remove() {}, set innerHTML(v) { made.push(v); }, get innerHTML() { return made[made.length - 1]; } }), body: { appendChild() {} } };
+  const box = new Function("document", "Notification", "let allowed = 'default'; " + page.slice(a, page.indexOf("\n", a)) + " const NAME = 'X', cfg = () => ({ settled: true, ap: true }), saveCfg = () => {}, perm = () => allowed, sendWatch = () => {}, show = async () => true, api = async () => ({ ok: true }); Notification.requestPermission = async () => { allowed = 'granted'; }; const ensurePush = async () => { push.on = true; push.checked = true; if (redraw) redraw(); return true; }; " + body + "; return panel;")(doc, {});
+  box(); const before = made[0]; await els["[data-go]"].onclick.call(els["[data-go]"]);
+  ok("the panel first offers to turn notifications on", /not asked yet/.test(before) && />Enable notifications</.test(before)); ok("after turning on it says so at once", /allowed/.test(els["[data-st]"].innerHTML) && /arrives with the app closed/.test(els["[data-st]"].innerHTML) && els["[data-go]"].textContent === "Send test from the server", els); }
+/* LOCKED NOTE #352 (LOCKED #352) */
+{ const move = new Function(quiet("apWaitAgain") + "; " + quiet("apToDay") + "; return apToDay;")(), g = { dayKey: "2026-12-25", status: "play", at: 5, best: { x: 1 }, alts: [1], err: "" }, same = Object.assign({}, g, { best: g.best });
+  ok("a game on the same day stays as it is", move(same, "2026-12-25") === false && same.status === "play" && same.best === g.best); ok("a game moved to another day waits there for a new prediction", move(g, "2026-12-26") === true && g.dayKey === "2026-12-26" && g.status === "pending" && g.best === null && g.alts.length === 0 && g.at === 0, g); }
+/* LOCKED NOTE #346 (LOCKED #346) */
+{ const src = quiet("captureClosing"), asked = [], p = (i, over) => Object.assign({ marketKey: "ft", eventId: "e" + i, eventDate: Date.now() + (10 + i) * 6e4, resultStatus: "pending", line: 5 }, over || {});
+  const picks = [1, 2, 3, 4, 5].map((i) => p(i)).concat(p(6, { closingLine: 7 }), p(7, { eventDate: Date.now() + 200 * 6e4 }), p(8, { eventDate: Date.now() - 6e4 }));
+  const env = { document: { hidden: false }, navigator: { onLine: true }, AppState: { tracker: { state: { activePicks: picks } } }, ihSportyFetchEvent: () => 1, ihSportyResolveField: () => 1, lc: (x) => String(x).toLowerCase(), sideDir: () => "", pickSide: () => "OVER", CLV_FIELD: { ft: 1 }, CLV_WINDOW_MIN: 90, CLV_MIN_GAP_MS: 24e4, CLV_MAX_EVENTS: 4, num: (x) => (x == null || x === "" || !Number.isFinite(Number(x)) ? null : Number(x)), safeParseDate: Number, loadEvent: async (q) => { asked.push(q.eventId); await new Promise((r) => setTimeout(r, 2)); return null; } };
+  const run = new Function(...Object.keys(env), "var capAsked = new Map(), capBusy = false, capLast = {}; " + src + "; return captureClosing;")(...Object.values(env));
+  await run(); const first = asked.splice(0); await run(); ok("four games without an answer do not keep the fifth waiting", first.join() === "e1,e2,e3,e4" && asked[0] === "e5", [first, asked]); ok("a closing line typed by hand, a game far away and a started game are left alone", !first.concat(asked).some((x) => /e[678]/.test(x))); }
+/* LOCKED NOTE #348 (LOCKED #348) */
+{ const src = page.slice(page.search(/const tell ?= ?label ?=> ?\{/)), cut = src.slice(0, src.indexOf("1800);") + 6) + " }; return tell;", mk = (on, conn) => ({ isConnected: conn, dataset: {}, textContent: "Copy page", getAttribute: () => on }), old = mk("a()", false), now = mk("a()", true), other = mk("b()", true); let back = null;
+  const tell = new Function("button", "panel", "prior", "setTimeout", "clearTimeout", cut)(old, { querySelectorAll: () => [other, now] }, "Copy page", (f) => { back = f; return 1; }, () => {}); tell("Copied"); const said = [old, now, other].map((b) => b.textContent); back();
+  ok("the answer stands on the button that is on the screen, and goes away again", said[0] === "Copy page" && said[1] === "Copied" && said[2] === "Copy page" && now.textContent === "Copy page", said); }
+/* LOCKED NOTE #350 (LOCKED #350) */
+{ const a = page.search(/if \(!team\.has\(t\)\) team\.set\(t, \[\]\);/), put = page.slice(a, page.indexOf("w: win });", a) + 10).replace(/\/\*[^]*?\*\//g, ""), b0 = page.indexOf("if (arr.slice(i - 5, i)"), cnt = page.slice(b0, page.indexOf("}", b0) + 1);
+  const count = (rows) => new Function("rows", "const team = new Map(), t = 'x'; rows.forEach(([ev, win]) => { const b = { eventKey: ev }; " + put + " }); let fn = 0, fw = 0; const arr = team.get(t); for (let i = 5; i < arr.length; i++) { " + cnt + " } return [fn, fw];")(rows);
+  ok("six picks on one lost game are one game, not a streak", count([1, 2, 3, 4, 5, 6].map(() => ["g1", 0])).join() === "0,0"); ok("five lost games are a streak", count([1, 2, 3, 4, 5, 6].map((i) => ["g" + i, i === 6 ? 1 : 0])).join() === "1,1"); }
+/* LOCKED NOTE #349 (LOCKED #349) */
+{ ok("the worst setting is judged by its upper limit", page.includes("[, h2] = ihBrWilson(worst.w, worst.n, 1.96)")); }
+/* LOCKED NOTE #351 (LOCKED #351) */
+{ const src = ["bestMarket", "weakMarket", "bestLeague"].map((n) => page.match(new RegExp("const " + n + " = [^\\n]*"))[0]).join(" "), r = new Function("marketRows", "leagueRows", src + " return [bestMarket, weakMarket, bestLeague].map((x) => x && x.k);")([{ k: "a", settled: 3 }, { k: "b", settled: 4 }, { k: "c", settled: 9 }, { k: "d", settled: 2 }], [{ k: "l", settled: 3 }]); ok("a market with three picks does not take the place", r.join() === "b,c,", r); }
+/* LOCKED NOTE #353 (LOCKED #353) */
+{ const f = new Function("j", "S", page.match(/const bpct = [^\n]*/)[0] + " return bpct;"), S = { lab: { lastRunAt: 5 } }; ok("an error is 0%, a finished run 100%", f({ error: "x" }, S) === 0 && f({ completedAt: 1 }, S) === 100 && f({ running: true, i: 3, total: 12 }, S) === 25); }
 console.log("verified fixes: " + pass + " passed, " + fail + " failed"); process.exit(fail ? 1 : 0);
