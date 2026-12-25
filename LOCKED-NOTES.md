@@ -1710,3 +1710,45 @@ Before: The learner counted "line unavailable from the line feed" and "line has 
 Now: Both are counted as a missing line of the bookmaker.  
 Where: `index.html`  
 Behaviour test: `tests/verified-fixes.test.mjs`
+
+**#334 The live score is turned with Team A**  
+Before: For a game opened with Team A as the away team, the live score and the periods stood the wrong way round: the match is named Team A first, the score home team first. Found when the five engines were laid side by side: the audit had fixed it in a sister engine only.  
+Now: The live score, the periods and the line in the learning list are turned with the teams. The other engines always work with the real home and away side, basketball had it already.  
+Where: `index.html`  
+Behaviour test: `tests/verified-fixes.test.mjs`
+
+**#335 A yes/no value or a blank is not a number**  
+Before: Auto Parlay and the edge tables took a blank or a list for the number 0. Found when the five engines were laid side by side: the audit had fixed it in a sister engine only.  
+Now: Only a number or a text with a number counts.  
+Where: `index.html`  
+Behaviour test: `tests/verified-fixes.test.mjs`
+
+**#336 A change of mode while Auto Parlay fills the day fills it again**  
+Before: When the engine mode was changed while Auto Parlay was filling the day, the games that were put back to waiting stayed empty until the next opening. Found when the five engines were laid side by side: the audit had fixed it in a sister engine only.  
+Now: After such a change the day is filled once more in the new mode.  
+Where: `index.html`  
+Behaviour test: `tests/verified-fixes.test.mjs`
+
+**#337 A notification request over the cap is refused while it is read**  
+Before: The cap on a notification request counted letters after the whole body had been read. Found when the five engines were laid side by side: the audit had fixed it in a sister engine only.  
+Now: The bytes are counted while it is read, and a body over the cap is refused at once.  
+Where: `new-worker.js`  
+Behaviour test: `tests/verified-fixes.test.mjs`
+
+**#338 A hole in the list of injured players does not lose the rest**  
+Before: One empty place in the list of injured players stopped the reading, and a player listed twice counted twice. Found when the five engines were laid side by side: the audit had fixed it in a sister engine only.  
+Now: Empty places are passed over and a player counts once.  
+Where: `tools/players-read.mjs`  
+Behaviour test: `tests/verified-fixes.test.mjs`
+
+**#339 A hole in the bookmaker's list does not stop the daily line reading**  
+Before: One empty place in the bookmaker's list of leagues or games stopped the daily reading of the lines. Found when the five engines were laid side by side: the audit had fixed it in a sister engine only.  
+Now: An empty place is passed over and the rest is read.  
+Where: `tools/lines-core.mjs`  
+Behaviour test: `tests/verified-fixes.test.mjs`
+
+**#340 A stored list of used games in a wrong shape starts empty**  
+Before: A list where names are expected was kept, so games already used on a random slip were not remembered. Found when the five engines were laid side by side: the audit had fixed it in a sister engine only.  
+Now: A wrong shape starts empty.  
+Where: `index.html`  
+Behaviour test: `tests/verified-fixes.test.mjs`

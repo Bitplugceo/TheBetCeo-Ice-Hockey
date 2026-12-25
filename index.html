@@ -13898,6 +13898,11 @@ function ihLiveEffectivePeriod(info) {
 }
  
  
+/* the live score is saved home team first; both screens name the match Team A first */
+function ihLiveTeamAIsAway(p) {
+  const fm = p && p.snapshot && p.snapshot.fixtureMeta;
+  return !!fm && fm.homeAwayReversedWarning === true && !!p.homeId && String(p.homeId) === String(fm.awayId || "");
+}
 function ihLiveNormalizeInfo(info) {
   if (!info || typeof info !== "object") return info;
   const league = normalizeLeagueKey(info.league || "");
@@ -15642,6 +15647,7 @@ function renderTrackedPicks() {
                  
                 const _maxQ2 = Math.min(Math.max(_curP2, _qH3.length), _regP2 + 100);
                 let _qRowsHtml = "";
+                const _liveTurned = ihLiveTeamAIsAway(p);
                  
                 for (let _qi = 0; _qi < _maxQ2; _qi++) {
                   const _qHv = Number(_qH3[_qi]), _qAv = Number(_qA3[_qi]);
@@ -15650,14 +15656,15 @@ function renderTrackedPicks() {
                      
                     const _ql = ihLivePeriodRowLabel(_qi, _regP2);
                      
-                    _qRowsHtml += `<div style="font-size:7px;font-weight:900;line-height:1.25;color:var(--text);white-space:nowrap;letter-spacing:0;">${_ql}<span style="display:inline-block;min-width:13px;text-align:right;">${Math.round(_qHv)}</span>:<span style="display:inline-block;min-width:13px;">${Math.round(_qAv)}</span></div>`;
+                    _qRowsHtml += `<div style="font-size:7px;font-weight:900;line-height:1.25;color:var(--text);white-space:nowrap;letter-spacing:0;">${_ql}<span style="display:inline-block;min-width:13px;text-align:right;">${Math.round(_liveTurned ? _qAv : _qHv)}</span>:<span style="display:inline-block;min-width:13px;">${Math.round(_liveTurned ? _qHv : _qAv)}</span></div>`;
                   }
                 }
                  
                 const _hasLiveScore =
                   Number.isFinite(_liveInfo.homeScore) && Number.isFinite(_liveInfo.awayScore);
-                const homeTotal = _hasLiveScore ? Math.round(_liveInfo.homeScore) : null;
-                const awayTotal = _hasLiveScore ? Math.round(_liveInfo.awayScore) : null;
+                /* LOCKED NOTE #334: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+                const homeTotal = _hasLiveScore ? Math.round(_liveTurned ? _liveInfo.awayScore : _liveInfo.homeScore) : null;
+                const awayTotal = _hasLiveScore ? Math.round(_liveTurned ? _liveInfo.homeScore : _liveInfo.awayScore) : null;
                 return `<div style="color:var(--muted);font-size:8px;font-weight:900;line-height:1.0;letter-spacing:0.3px;margin-bottom:1px;">LIVE</div><div style="font-size:12px;font-weight:900;line-height:1.2;margin-bottom:2px;color:var(--tracker-strong);">${_hasLiveScore ? homeTotal + " : " + awayTotal : ""}</div><div style="font-size:6px;font-weight:800;line-height:1.1;margin-bottom:1px;color:var(--muted);white-space:nowrap;"><span style="font-size:5px;">⏰</span><span data-live-clk="${escapeHtml(p.eventId)}"> ${safeClock}</span></div>${_qRowsHtml}`;
               })()
             : "";
@@ -22074,7 +22081,8 @@ const fixtureSelect = document.getElementById("fixtureSelect");
    
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
    
-  function fin(x) { return x !== null && x !== undefined && x !== "" && typeof x !== "boolean" && isFinite(Number(x)); }
+  /* LOCKED NOTE #335: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  function fin(x) { return (typeof x === "number" && isFinite(x)) || (typeof x === "string" && x.trim() !== "" && isFinite(Number(x))); }
    
   function clampInt(v, lo, hi, d) { var n = parseInt(v, 10); if (!isFinite(n)) return d; return Math.max(lo, Math.min(hi, n)); }
    
@@ -22756,7 +22764,7 @@ const fixtureSelect = document.getElementById("fixtureSelect");
      anything ready waits for Predict without being shown as unfinished. */
   async function fillReady() {
     if (!S || S.run.forgot || ctx.running || ctx.filling || !S.cfg.leagues.length || !$("apModal").classList.contains("open")) return 0;
-    ctx.filling = true; var dk = dayKeyOf(S.cfg.day), n = 0, had = {}, stop = function () { return ctx.running || S.run.forgot || dk !== dayKeyOf(S.cfg.day); };
+    ctx.filling = true; var dk = dayKeyOf(S.cfg.day), n = 0, had = {}, fillTag = engineRule.tag(), stop = function () { return ctx.running || S.run.forgot || dk !== dayKeyOf(S.cfg.day); };
     try {
       await Promise.race([Promise.all([pullSaved(), ihSportyGetList(ihWorkerBase(), IH_SP_LOOKUP_PAGES, false).catch(function () {}), loadDay(S.cfg.day).catch(function () {}), typeof root.ihALInit === "function" ? root.ihALInit() : null]), sleep(8000)]);
       Object.keys(S.games).forEach(function (k) { had[k] = 1; });
@@ -22772,6 +22780,8 @@ const fixtureSelect = document.getElementById("fixtureSelect");
       }
       if (n) { save(); render(); }
     } finally { ctx.filling = false; if (S && S.run.forgot) S.games = {}; if (S) render(); }
+    /* LOCKED NOTE #336: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    if (fillTag !== engineRule.tag() && S && !S.run.forgot) fillSoon(); /* the mode changed while filling: what it reset waits to be filled in the new mode */
     return n;
   }
   function fillSoon() { fillReady().catch(function (e) { ctx.lastErr = String(e && e.message || e); }); }
@@ -22957,7 +22967,7 @@ const fixtureSelect = document.getElementById("fixtureSelect");
    
   function lineOf(b) {
     if (!b) return "—";
-    if (b.line != null && isFinite(Number(b.line))) return String(b.line);
+    if (typeof b.line === "number" && isFinite(b.line) || typeof b.line === "string" && b.line.trim() !== "" && isFinite(Number(b.line))) return String(Number(b.line));
     var t = String(b.pick || "");
     var m = t.match(/-?\d+(?:\.\d+)?/g);
     return m && m.length ? m[m.length - 1] : "—";
@@ -23386,7 +23396,8 @@ function rndLoad() {
   try {
     var raw = root.localStorage && root.localStorage.getItem(RND_KEY), o = raw ? JSON.parse(raw) : null;
     if (o && typeof o === "object") {
-      RND.used = (o.used && typeof o.used === "object") ? o.used : {};
+      /* LOCKED NOTE #340: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+      RND.used = (o.used && typeof o.used === "object" && !Array.isArray(o.used)) ? o.used : {};
       var nowMs = Date.now(); Object.keys(RND.used).forEach(function (k) { var v = RND.used[k]; if (!(typeof v === "number" && v > 1e12 && nowMs - v <= 4 * 86400000)) delete RND.used[k]; });
       RND.codes = (Array.isArray(o.codes) ? o.codes : []).filter(function (c) { return c && typeof c.code === "string" && c.code; }).slice(-BK_MAX).map(bkClean);
       RND.splitN = Math.max(1, Math.min(40, parseInt(o.splitN, 10) || 8));
@@ -31336,7 +31347,7 @@ html.dark-mode #apAllTbl td{
   var TRIAL = { ih_234: { name: "NHL", from: Date.UTC(2026, 11, 23, 4), games: 300, step: 100, won: 0.524 } };
   var CLV_FIELD = { ft: "225", p1: "__qx_p1", team_a: "227", team_b: "228", q1: "__qx_p1", q1_team_a: "__qx_p1a", q1_team_b: "__qx_p1b", q2: "__qx_p2", q3: "__qx_p3", q4: "__qx_ot", hq: "__qx_hq", lq: "__qx_lq" };
   var CLV_SWAP = { "227": "228", "228": "227", "__qx_p1a": "__qx_p1b", "__qx_p1b": "__qx_p1a" };
-  function num(v) { if (v === null || v === undefined || v === "") return null; var n = Number(v); return isFinite(n) ? n : null; }
+  function num(v) { if (typeof v === "number") return isFinite(v) ? v : null; if (typeof v === "string" && v.trim() !== "") { var n = Number(v); return isFinite(n) ? n : null; } return null; }
   function lc(v) { return String(v == null ? "" : v).toLowerCase().trim(); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function pct(x, d) { return x == null || !isFinite(x) ? "—" : (x * 100).toFixed(d == null ? 1 : d) + "%"; }
@@ -34315,7 +34326,7 @@ html.v4-flow #v4TopStrip{display:block}
       var lv = null; try { lv = st === "pending" && p.eventId && typeof g_liveGameStatus !== "undefined" && g_liveGameStatus ? g_liveGameStatus.get(p.eventId) : null; if (lv && typeof ihLiveNormalizeInfo === "function") lv = ihLiveNormalizeInfo(lv); } catch (_e) { lv = null; }
       var t = safeParseDate(p.eventDate || p.createdAt);
       var act = actualText(p, home, away);
-      if (!act && lv) { var h = Number(lv.homeScore != null ? lv.homeScore : lv.home), a = Number(lv.awayScore != null ? lv.awayScore : lv.away); act = Number.isFinite(h) && Number.isFinite(a) ? "Live : " + h + " - " + a : "Live"; }
+      if (!act && lv) { var h = Number(lv.homeScore != null ? lv.homeScore : lv.home), a = Number(lv.awayScore != null ? lv.awayScore : lv.away); if (ihLiveTeamAIsAway(p)) { var h0 = h; h = a; a = h0; } act = Number.isFinite(h) && Number.isFinite(a) ? "Live : " + h + " - " + a : "Live"; }
       return {
         matchKey: String(p.eventId || (home + "|" + away + "|" + new Date(t || 0).toISOString().slice(0, 10))),
         t: t, league: String(p.league || ""), leagueLabel: p.league ? niceLeague(p.league) : "Other",

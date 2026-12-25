@@ -3709,5 +3709,84 @@
    "re: /no line|line missing|market line|line has not been supplied|line unavailable|no bookmaker|unpriced/i }"
   ],
   "test": "tests/verified-fixes.test.mjs"
+ },
+ {
+  "n": 334,
+  "title": "The live score is turned with Team A",
+  "was": "For a game opened with Team A as the away team, the live score and the periods stood the wrong way round: the match is named Team A first, the score home team first. Found when the five engines were laid side by side: the audit had fixed it in a sister engine only.",
+  "now": "The live score, the periods and the line in the learning list are turned with the teams. The other engines always work with the real home and away side, basketball had it already.",
+  "file": "index.html",
+  "has": [
+   "const homeTotal = _hasLiveScore ? Math.round(_liveTurned ? _liveInfo.awayScore : _liveInfo.homeScore) : null;",
+   "if (ihLiveTeamAIsAway(p)) { var h0 = h; h = a; a = h0; }"
+  ],
+  "test": "tests/verified-fixes.test.mjs"
+ },
+ {
+  "n": 335,
+  "title": "A yes/no value or a blank is not a number",
+  "was": "Auto Parlay and the edge tables took a blank or a list for the number 0. Found when the five engines were laid side by side: the audit had fixed it in a sister engine only.",
+  "now": "Only a number or a text with a number counts.",
+  "file": "index.html",
+  "has": [
+   "function fin(x) { return (typeof x === \"number\" && isFinite(x)) || (typeof x === \"string\" && x.trim() !== \"\" && isFinite(Number(x))); }",
+   "if (typeof b.line === \"number\" && isFinite(b.line) || typeof b.line === \"string\" && b.line.trim() !== \"\" && isFinite(Number(b.line))) return String(Number(b.line));"
+  ],
+  "test": "tests/verified-fixes.test.mjs"
+ },
+ {
+  "n": 336,
+  "title": "A change of mode while Auto Parlay fills the day fills it again",
+  "was": "When the engine mode was changed while Auto Parlay was filling the day, the games that were put back to waiting stayed empty until the next opening. Found when the five engines were laid side by side: the audit had fixed it in a sister engine only.",
+  "now": "After such a change the day is filled once more in the new mode.",
+  "file": "index.html",
+  "has": [
+   "if (fillTag !== engineRule.tag() && S && !S.run.forgot) fillSoon();"
+  ],
+  "test": "tests/verified-fixes.test.mjs"
+ },
+ {
+  "n": 337,
+  "title": "A notification request over the cap is refused while it is read",
+  "was": "The cap on a notification request counted letters after the whole body had been read. Found when the five engines were laid side by side: the audit had fixed it in a sister engine only.",
+  "now": "The bytes are counted while it is read, and a body over the cap is refused at once.",
+  "file": "new-worker.js",
+  "has": [
+   "n += c.value.length; if (n > 200000) { tooLarge = true;"
+  ],
+  "test": "tests/verified-fixes.test.mjs"
+ },
+ {
+  "n": 338,
+  "title": "A hole in the list of injured players does not lose the rest",
+  "was": "One empty place in the list of injured players stopped the reading, and a player listed twice counted twice. Found when the five engines were laid side by side: the audit had fixed it in a sister engine only.",
+  "now": "Empty places are passed over and a player counts once.",
+  "file": "tools/players-read.mjs",
+  "has": [
+   "if (!list.includes(p)) { list.push(p); n++; }"
+  ],
+  "test": "tests/verified-fixes.test.mjs"
+ },
+ {
+  "n": 339,
+  "title": "A hole in the bookmaker's list does not stop the daily line reading",
+  "was": "One empty place in the bookmaker's list of leagues or games stopped the daily reading of the lines. Found when the five engines were laid side by side: the audit had fixed it in a sister engine only.",
+  "now": "An empty place is passed over and the rest is read.",
+  "file": "tools/lines-core.mjs",
+  "has": [
+   "for (const e of (t && Array.isArray(t.events) ? t.events : [])) {"
+  ],
+  "test": "tests/verified-fixes.test.mjs"
+ },
+ {
+  "n": 340,
+  "title": "A stored list of used games in a wrong shape starts empty",
+  "was": "A list where names are expected was kept, so games already used on a random slip were not remembered. Found when the five engines were laid side by side: the audit had fixed it in a sister engine only.",
+  "now": "A wrong shape starts empty.",
+  "file": "index.html",
+  "has": [
+   "RND.used = (o.used && typeof o.used === \"object\" && !Array.isArray(o.used)) ? o.used : {};"
+  ],
+  "test": "tests/verified-fixes.test.mjs"
  }
 ]

@@ -4576,7 +4576,17 @@ async function pushRoute(request, url, env, cfg) {
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: H });
   if (!pushBucket(env)) return out({ ok: false, error: "no_store" }, 503);
   const op = url.pathname.slice("/push-v1/".length);
-  let body = {}; if (request.method === "POST") { try { const t = await request.text(); if (t.length > 200000) return out({ ok: false, error: "too_large" }, 413); body = t ? JSON.parse(t) : {}; } catch (_e) { return out({ ok: false, error: "bad_json" }, 400); } }
+  let body = {}; if (request.method === "POST") {
+    /* the cap is bytes, counted while reading: a body over it is refused without being buffered whole */
+    const parts = []; let n = 0, tooLarge = false;
+    try { const rd = request.body && request.body.getReader ? request.body.getReader() : null;
+      /* LOCKED NOTE #337: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+      if (rd) { for (;;) { const c = await rd.read(); if (c.done) break; n += c.value.length; if (n > 200000) { tooLarge = true; try { await rd.cancel(); } catch (_c) {} break; } parts.push(c.value); } }
+      else { const buf = new Uint8Array(await request.arrayBuffer()); n = buf.length; tooLarge = n > 200000; if (!tooLarge) parts.push(buf); }
+    } catch (_e) { return out({ ok: false, error: "bad_json" }, 400); }
+    if (tooLarge) return out({ ok: false, error: "too_large" }, 413);
+    try { const buf = new Uint8Array(n); let at = 0; for (const p of parts) { buf.set(p, at); at += p.length; } const t = new TextDecoder().decode(buf); body = t ? JSON.parse(t) : {}; } catch (_e) { return out({ ok: false, error: "bad_json" }, 400); }
+  }
   let st; try { st = await pushLoad(env); } catch (_e) { return out({ ok: false, error: "store_not_readable" }, 503); }
   if (op === "key") { const v = await pushVapid(env, st); return out({ ok: true, key: v.pub }); }
   if (op === "status") return out({ ok: true, subs: (st.subs || []).length, watch: Object.keys(st.watch || {}).length, sentAt: st.sentAt || 0, watchTickAt: st.watchTickAt || 0, log: (st.log || []).slice(0, 5) });
