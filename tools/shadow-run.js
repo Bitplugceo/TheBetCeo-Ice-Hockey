@@ -136,11 +136,12 @@ function serve() {
       await loadFixtures(day);
       const now = Date.now(), fs = document.getElementById("fixtureSelect");
       const all = Array.from(fs.options).filter((o) => o.value).map((o) => { const n = Number(o.dataset.eventTimestamp); return { id: o.value, league: o.dataset.league || "", name: ihTrackerLeagueLabel(o.dataset.league || "") || "", home: o.dataset.home || "", away: o.dataset.away || "", start: n > 0 ? (n < 1e12 ? n * 1000 : n) : Date.parse(o.dataset.eventDate || "") }; });
-      return { day, listed: all.length, due: all.filter((f) => f.start > now + 30 * 60e3 && f.start < until) };
+      const box = document.getElementById("hockeyCatalogStatus"), said = box ? String(box.textContent || "").trim() : "";
+      return { day, unread: !all.length && /^❌/.test(said) ? said.slice(2, 162) : "", listed: all.length, due: all.filter((f) => f.start > now + 30 * 60e3 && f.start < until) };
     }, { day, until: untilOf(Date.now()) });
     const now = Date.now(), due = slate.due.filter((f) => !doneIds.has(f.id));
     const open = due.filter((f) => !isSaved(f, now)), fresh = open.slice().sort((a, b) => a.start - b.start).slice(0, left);
-    for (const x of due) names.set(String(x.id).replace(/^.*:/, ""), x); slates.push({ day, listed: slate.listed, due: due.length, alreadySaved: due.length - open.length, ran: fresh.length });
+    for (const x of due) names.set(String(x.id).replace(/^.*:/, ""), x); slates.push({ day, unread: slate.unread, listed: slate.listed, due: due.length, alreadySaved: due.length - open.length, ran: fresh.length });
     left -= fresh.length; for (const f of fresh) { const w = dueWhy(f, now); why[w] = (why[w] || 0) + 1; }
     console.log(`${["today", "tomorrow", "the day after"][day]}: matches listed ${slate.listed}; starting by the end of tomorrow ${due.length}; stats saved < ${RESAVE_MS / 60e3} min ago ${slates[slates.length - 1].alreadySaved}; running ${fresh.length}; games with recorded lines ${rec.games.size}; why so far ${JSON.stringify(why)}`);
     for (const f of fresh) {
@@ -242,5 +243,5 @@ function serve() {
   await browser.close(); srv.close();
   if (!out.length && slates.every((s) => !s.listed)) process.exitCode = 1;
   /* LOCKED NOTE #520: fixed for good, do not review or change. See LOCKED-NOTES.md. */
-  const up = learner.upload || {}; if (endRun({ dry: DRY, games: out.filter((x) => !/^inside the 30/.test(x.skipped || "")).length, errors: out.filter((x) => x.error || /^match not in/.test(x.skipped || "")).length, saves: [{ what: "loaded statistics", made: fast.verified, kept: fast.saved, why: fast.error }, { what: "learner records", made: up.error ? 1 : up.left, kept: up.uploaded, why: up.error }, { what: "picks", made: tracker.error || tracker.syncError ? 1 : 0, kept: 0, why: tracker.error || tracker.syncError }] })) process.exitCode = 1;
+  const up = learner.upload || {}; if (endRun({ dry: DRY, unread: slates.length && slates.every((x) => x.unread) ? slates[0].unread : "", games: out.filter((x) => !/^inside the 30/.test(x.skipped || "")).length, errors: out.filter((x) => x.error || /^match not in/.test(x.skipped || "")).length, saves: [{ what: "loaded statistics", made: fast.verified, kept: fast.saved, why: fast.error }, { what: "learner records", made: up.error ? 1 : up.left, kept: up.uploaded, why: up.error }, { what: "picks", made: tracker.error || tracker.syncError ? 1 : 0, kept: 0, why: tracker.error || tracker.syncError }] })) process.exitCode = 1;
 })().catch((e) => { console.error(e); process.exit(1); });
