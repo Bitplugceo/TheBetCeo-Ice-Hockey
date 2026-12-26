@@ -133,8 +133,8 @@ jobs:
           URL: ${{ steps.deploy.outputs.url }}
         run: |
           sleep 8
-          # an answer that is an error makes this red
-          curl -fsS --retry 6 --retry-delay 5 --retry-all-errors "$URL/ih/health"; echo
+          # an answer that is an error makes this red (the lock check is open without a PIN; the rest answers 401 here, which is right)
+          curl -fsS --retry 6 --retry-delay 5 --retry-all-errors "$URL/lock/v1/check"; echo
           curl -s "$URL/ih/gate" | head -c 900; echo
-          curl -s "$URL/lock/v1/check" | head -c 300; echo
+          curl -s "$URL/ih/health" | head -c 300; echo
           curl -s "$URL/usage/v1" | head -c 300; echo
