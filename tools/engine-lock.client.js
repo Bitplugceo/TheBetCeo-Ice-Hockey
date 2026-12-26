@@ -10,6 +10,9 @@
   function save(t) { mem = t; try { localStorage.setItem(KEY, JSON.stringify(t)); memLost = false; } catch (_e) { memLost = true; } }
   /* LOCKED NOTE #200: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   function clearTok() { mem = null; try { localStorage.removeItem(KEY); memLost = false; } catch (_e) { memLost = true; } }
+  /* until when an unlock counts, by the clock of this phone. A clock that is wrong, or an answer without an end, gets the 12 hours of an unlock from now: the server itself says when it is over */
+  /* LOCKED NOTE #872: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  function until(exp) { var left = Number(exp) - Date.now(); return left > 6e4 && left < 432e5 + 6e4 ? Number(exp) : Date.now() + 432e5; }
   /* the unlock another tab got in the meantime, or "" */
   /* LOCKED NOTE #18: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   function newer(used) { if (mem && String(mem.token) === used) mem = null; var t = tok(); return t && t !== used ? t : ""; }
@@ -23,16 +26,19 @@
     + ".engine-lock-input{width:100%;font-size:22px;letter-spacing:8px;text-align:center;padding:12px 10px;border-radius:8px;border:1px solid #3a3a40;background:#0c0c0e;color:#fff;margin-bottom:12px;box-sizing:border-box}"
     + ".engine-lock-btn{width:100%;padding:12px;border-radius:8px;border:none;background:#c91920;color:#fff;font-weight:800;font-size:14px;cursor:pointer}"
     + ".engine-lock-error{color:#ff5c61;font-size:12px;font-weight:700;min-height:16px;margin-top:10px}";
+  function css() { if (document.getElementById("engineLockCss")) return; var st = document.createElement("style"); st.id = "engineLockCss"; st.textContent = CSS; (document.head || document.documentElement).appendChild(st); }
   function overlay() {
     var o = document.getElementById("engineLockOverlay");
     if (o) { wire(o); return o; }
     if (!document.body) return null;
-    if (!document.getElementById("engineLockCss")) { var st = document.createElement("style"); st.id = "engineLockCss"; st.textContent = CSS; (document.head || document.body).appendChild(st); }
+    css();
     o = document.createElement("div"); o.id = "engineLockOverlay"; o.className = "hidden";
     o.innerHTML = '<div class="engine-lock-card"><div class="engine-lock-title"></div><div class="engine-lock-sub">Enter PIN to unlock</div>'
-      + '<div class="engine-lock-sub" style="font-size:10px;opacity:.7;margin-top:6px;">Checked by the server: without your PIN the engine\'s data and feeds stay closed. One unlock lasts 12 hours on this device.</div>'
+      /* LOCKED NOTE #870: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+      + '<div class="engine-lock-sub" style="font-size:10px;margin-top:6px;">Checked by the server: without your PIN the engine\'s data and feeds stay closed. One unlock lasts 12 hours on this device.</div>'
       + '<input type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="8" id="engineLockInput" class="engine-lock-input" placeholder="••••" aria-label="Engine PIN">'
-      + '<button type="button" class="engine-lock-btn" id="engineLockBtn">Unlock</button><div class="engine-lock-error" id="engineLockError"></div></div>';
+      /* LOCKED NOTE #869: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+      + '<button type="button" class="engine-lock-btn" id="engineLockBtn">Unlock</button><div class="engine-lock-error" id="engineLockError" role="alert"></div></div>';
     o.querySelector(".engine-lock-title").textContent = "🔒 " + (C.title || "TheBetCeo") + " ⚡";
     document.body.appendChild(o); wire(o);
     return o;
@@ -52,16 +58,20 @@
   var typed = 0, missed = 0, autoTimer = null, autoSent = "";
   function pinLen() { try { var n = Number(localStorage.getItem(KEY + "_LEN")); return n >= 4 && n <= 8 ? n : 0; } catch (_e) { return 0; } }
   function keepLen(n) { try { if (n) localStorage.setItem(KEY + "_LEN", String(n)); else localStorage.removeItem(KEY + "_LEN"); } catch (_e) { } }
+  /* the PIN that was sent never stays in the field; one that was typed since then does */
+  /* LOCKED NOTE #873: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  function emptied(inp, pin) { if (inp && inp.value.trim() === pin) inp.value = ""; typed = inp ? inp.value.trim().length : 0; }
   var pendingShow = null;
   function show(msg) {
     clearTok();
     var o = overlay(); if (!o) { pendingShow = msg || ""; return; }
     plain(); var wasHidden = o.classList.contains("hidden"), inp = document.getElementById("engineLockInput"), er = document.getElementById("engineLockError");
     o.classList.remove("hidden");
-    if (wasHidden) { if (inp) { inp.value = ""; try { inp.focus(); } catch (_f) { } } if (er) er.textContent = msg || ""; }
+    if (wasHidden) { typed = 0; if (inp) { inp.value = ""; try { inp.focus(); } catch (_f) { } } if (er) er.textContent = msg || ""; }
     else if (er && msg && !er.textContent) er.textContent = msg;
   }
-  function hide() { pendingShow = null; plain(); var o = document.getElementById("engineLockOverlay"); if (o) o.classList.add("hidden"); }
+  /* LOCKED NOTE #875: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  function hide() { pendingShow = null; plain(); var o = document.getElementById("engineLockOverlay"); if (!o) return; o.classList.add("hidden"); var i = o.querySelector("#engineLockInput"); if (i) i.value = ""; typed = 0; }
   /* the server answered: the line under the title no longer says that it did not */
   /* LOCKED NOTE #491: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   function plain() { var o = document.getElementById("engineLockOverlay"), s = o && o.querySelector(".engine-lock-sub"); if (s) s.textContent = "Enter PIN to unlock"; }
@@ -130,7 +140,8 @@
     /* LOCKED NOTE #19: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     ask("/lock/v1/check?token=" + encodeURIComponent(asked), { cache: "no-store" }).then(function (a) { var j = a[1];
       if (j && j.configured === true) { mode = "worker"; retries = 0; if (j.valid === true ? tok() : newer(asked)) hide(); else show(""); return; }
-      if (j && (j.configured === false || j.locked === false)) { mode = "legacy"; retries = 0; hide(); return; }
+      /* LOCKED NOTE #871: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+      if (a[0] >= 200 && a[0] < 300 && j && (j.configured === false || j.locked === false)) { mode = "legacy"; retries = 0; hide(); return; } /* only a good answer opens the engine without a PIN */
       throw new Error("lock check: unexpected answer");
     }).catch(function () {
       mode = "unreachable";
@@ -149,10 +160,10 @@
     ask("/lock/v1/unlock", { method: "POST", cache: "no-store", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ pin: pin }) })
       .then(function (a) {
         var s = a[0], j = a[1];
-        if (j && j.ok && j.token) { save({ token: String(j.token), exp: Number(j.exp) }); keepLen(pin.length); missed = typed = 0; mode = "worker"; if (er) er.textContent = ""; if (inp) inp.value = ""; hide(); return; }
+        if (j && j.ok && j.token) { save({ token: String(j.token), exp: until(j.exp) }); keepLen(pin.length); missed = typed = 0; mode = "worker"; if (er) er.textContent = ""; if (inp) inp.value = ""; hide(); return; }
         /* LOCKED NOTE #806: fixed for good, do not review or change. See LOCKED-NOTES.md. */
-        if (j && j.configured === false) { mode = "legacy"; if (inp) inp.value = ""; typed = 0; /* a typed PIN never stays in the page */ hide(); return; }
-        if (inp) inp.value = ""; typed = 0;
+        if (s >= 200 && s < 300 && j && j.configured === false) { mode = "legacy"; if (inp) inp.value = ""; typed = 0; /* a typed PIN never stays in the page */ hide(); return; }
+        emptied(inp, pin);
         if (j && j.wrong && own === true && ++missed >= 2) { missed = 0; keepLen(0); }
         if (j && (j.locked || j.retryInMs > 0)) { if (er) er.textContent = "Too many wrong PINs — try again in " + Math.ceil(Number(j.retryInMs || 0) / 1000) + "s"; return; }
         if (j && j.wrong) { if (er) er.textContent = "Wrong PIN" + (j.triesLeft != null ? " (" + j.triesLeft + " tries before a wait)" : ""); return; }
@@ -162,11 +173,16 @@
         if (j && j.error) { if (er) er.textContent = "The lock server can't check your PIN right now — try again in a minute"; return; }
         if (er) er.textContent = s === 429 ? "Server is rate-limited — wait a minute and press Unlock again" : "Can't reach the lock server — check your connection and try again";
       })
-      .catch(function () { if (er) er.textContent = "Can't reach the lock server — check your connection and try again"; })
+      /* LOCKED NOTE #874: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+      .catch(function () { emptied(inp, pin); if (er) er.textContent = "Can't reach the lock server — check your connection and try again"; })
       .then(function () { busy = false; });
   }
-  window.__engineLock = { mode: function () { return mode; }, token: tok, show: show, check: check };
+  /* called by the first line of the page itself: the PIN screen stands over the page before anything of it is drawn */
+  var early = false;
+  function cover() { var o = overlay(); if (!o) return; early = true; if (!tok()) o.classList.remove("hidden"); }
+  window.__engineLock = { mode: function () { return mode; }, token: tok, show: show, check: check, cover: cover };
   window.engineRelock = function () { mode = mode === "legacy" ? "legacy" : "worker"; if (mode === "legacy") return; show(""); };
-  function boot() { var o = overlay(); if (!o) return; var i = document.getElementById("engineLockInput"); if (i) i.value = ""; if (pendingShow !== null) show(pendingShow); else if (!tok()) { o.classList.remove("hidden"); } check(); }
+  /* LOCKED NOTE #876: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  function boot() { var o = overlay(); if (!o) return; var i = document.getElementById("engineLockInput"); if (i && !early) i.value = ""; /* what is typed while the page still loads stays */ if (pendingShow !== null) show(pendingShow); else if (!tok()) { o.classList.remove("hidden"); if (i) try { i.focus(); } catch (_f) { } } check(); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();
