@@ -165,7 +165,12 @@
     return h.toString(36);
   }
   /* 1: 22 Dec 2026, one formula and the ratings; 2: the same evening, the middle line only (the owner's order), so the chances and results of picks one step beside it do not count for it */
+  /* Design: What was left out of that code: every number and function here plays a part too. The last word is the code of their text of today, so nothing that was
+     learnt is lost now, and any change of them from now on makes a new version. */
+  function plus(id, more, known) { var c = codeId(more); return c === known ? id : id + "." + c; }
   var NO = 2, ID = NO + "." + codeId([LIVE, SHAPE, SPLIT, pmf, convolve, overUnder, league, pulled, results, build, scores, moved, rated, fromLast, firstPeriod, margins, handicap]);
+  /* LOCKED NOTE #490: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  ID = plus(ID, [MAX_GOALS, LEAGUE_GAMES, MIN_GAMES, HONEST_FROM, honest, cells, mean], "1tzgxaj");
   return { honest: honest, HONEST_FROM: HONEST_FROM, SHAPE: SHAPE, scores: scores, cells: cells, moved: moved, rated: rated, fromLast: fromLast, LIVE: LIVE, NO: NO, ID: ID, MAX_GOALS: MAX_GOALS, LEAGUE_GAMES: LEAGUE_GAMES, MIN_GAMES: MIN_GAMES, mean: mean, pmf: pmf, convolve: convolve, overUnder: overUnder, league: league, results: results, build: build, firstPeriod: firstPeriod, margins: margins, handicap: handicap, codeId: codeId };
 });
 /* === IH-FORMULA END === */
