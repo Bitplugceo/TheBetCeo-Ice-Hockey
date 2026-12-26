@@ -138,5 +138,7 @@ jobs:
         run: node tests/league-market-learner-page.test.mjs
       - name: Nothing waits (instant lines, queued Run, saved predictions, no prices)
         run: node tests/instant-page.test.mjs
+      - name: Close in the league list can be read
+        run: node tests/league-close-page.test.mjs
       - name: A full phone storage costs nothing (and the page tests once more on a full phone)
         run: node tests/full-phone-page.test.mjs
