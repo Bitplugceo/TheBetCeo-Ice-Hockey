@@ -6,6 +6,8 @@ import fs from "fs"; const page = new URL("../index.html", import.meta.url), FIL
 for (const [name, file] of FILES) {
   const b = "/* === " + name + " BEGIN === */", e = "/* === " + name + " END === */", text = fs.readFileSync(new URL("../shared/" + file, import.meta.url), "utf8").trimEnd(), x = html.indexOf(b), y = html.indexOf(e);
   /* LOCKED NOTE #661: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  /* LOCKED NOTE #710: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  if (/<\/script/i.test(text)) throw new Error(file + " would end the page's script");
   if (x < 0 || y < x || html.indexOf(b, x + 1) >= 0 || html.indexOf(e, y + 1) >= 0) throw new Error("index.html must hold exactly one copy of " + file);
   if (html.slice(x, y + e.length) !== text) { off.push(file); html = html.slice(0, x) + text + html.slice(y + e.length); }
 }

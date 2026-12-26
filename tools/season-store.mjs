@@ -18,7 +18,8 @@ export function packGame(m, sid) {
   /* the numbers under 100 are games that have not ended */
   if (m.status && m.status._id != null && Number(m.status._id) < 100) return null;
   const p = m.periods || {}, r = m.result || {}, t = Number(m.time && m.time.uts), hi = Number(m.teams.home.uid), ai = Number(m.teams.away.uid), end = pair(r), three = [pair(p.p1), pair(p.p2), pair(p.p3)], all = three.every(Boolean), ft = pair(p.ft), how = String(r.period || "").toLowerCase();
-  if (!end || !(t > 0) || !(hi > 0) || !(ai > 0) || hi === ai) return null;
+  /* LOCKED NOTE #733: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  if (!end || !(t > 0) || t > Date.now() / 1000 + 86400 /* played tomorrow: a wrong clock */ || !(hi > 0) || !(ai > 0) || hi === ai) return null;
   const sum = all ? [0, 1].map((k) => three[0][k] + three[1][k] + three[2][k]) : null, over = !!pair(p.ot) || !!pair(p.ap) || /^(ot|ap|aet|p)$/.test(how), reg = sum || ft || (over ? null : end); if (!reg) return null;
   const level = reg[0] === reg[1], more = end[0] !== reg[0] || end[1] !== reg[1]; if (end[0] < reg[0] || end[1] < reg[1] || end[0] > 30 || end[1] > 30 || (more && (!level || Math.abs(end[0] - end[1]) > 1)) || (all && ft && (ft[0] !== sum[0] || ft[1] !== sum[1]))) return null;
   return [Number(m._id), t, hi, ai, reg[0], reg[1], end[0], end[1], (m.neutralground === true ? 1 : 0) | (more || over ? 2 : 0) | (pair(p.ap) || how === "ap" ? 4 : 0), Number(sid), all ? three.map((x) => x[0]) : 0, all ? three.map((x) => x[1]) : 0];

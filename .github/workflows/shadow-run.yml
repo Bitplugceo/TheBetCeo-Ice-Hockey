@@ -23,6 +23,7 @@ concurrency: { group: "${{ github.event.inputs.now == '1' && 'icehockey-shadow-n
 
 jobs:
   run:
+    if: github.ref == 'refs/heads/main' # started by hand on another branch it touches nothing that is live
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -32,11 +33,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install Playwright Chromium
-        run: |
-          npm init -y >/dev/null
-          npm i --no-save playwright@1
-          npx playwright install --with-deps chromium
       - name: Check today's Cloudflare usage
         id: cf
         env:
@@ -48,6 +44,12 @@ jobs:
           if [ -z "$T" ] || [ "$V" != "ok" ]; then echo "over=1" >> "$GITHUB_OUTPUT"; echo "::warning::table tennis account token missing or refused: run skipped"; exit 0; fi
           echo "::add-mask::$T"
           CF_TOKEN="$T" CF_ACC="$A" python3 tools/cf-guard.py 90000 || echo "over=1" >> "$GITHUB_OUTPUT"
+      - name: Install Playwright Chromium
+        if: steps.cf.outputs.over != '1'
+        run: |
+          npm init -y >/dev/null
+          npm i --no-save playwright@1
+          npx playwright install --with-deps chromium
       - name: Run the slate
         if: steps.cf.outputs.over != '1'
         env:

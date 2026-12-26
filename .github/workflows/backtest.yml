@@ -1,5 +1,5 @@
 name: Backtest on past seasons
-run-name: "Backtest: ${{ github.event.inputs.what || 'daily' }}"
+run-name: "Backtest: ${{ github.event.inputs.what || 'daily' }}${{ (github.event.inputs.mode == 'dry' || github.ref != 'refs/heads/main') && ' (dry)' || '' }}"
 
 # Started every day by the clock (tools/clock-jobs.mjs), or by hand.
 on:
@@ -31,6 +31,7 @@ concurrency:
   # runs that only read may stand beside each other, runs that store wait for each other
   group: backtest-${{ contains(fromJSON('["settings","bench","facts","shape","fit","record","room","seen"]'), github.event.inputs.what) && github.run_id || 'store' }}
   cancel-in-progress: false
+  queue: max # everyone who waits gets a turn; without this the newest one pushes the others out
 
 jobs:
   run:
@@ -41,7 +42,7 @@ jobs:
       CF_ACC: ${{ secrets.TT_CLOUDFLARE_ACCOUNT_ID }}
       R2_BUCKET: thebetceo-icehockey
       WHAT: ${{ github.event.inputs.what || 'daily' }}
-      W: ${{ github.event.inputs.mode != 'dry' && '--write' || '' }}
+      W: ${{ github.event.inputs.mode != 'dry' && github.ref == 'refs/heads/main' && '--write' || '' }} # another branch stores nothing
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -49,7 +50,10 @@ jobs:
           node-version: 22
       - name: Read and store the past seasons (source and storage only, none of the Worker's daily requests)
         if: contains(fromJSON('["fill","daily"]'), env.WHAT)
-        run: node tools/season-fill.mjs $W "--max=${{ github.event.inputs.max || '0' }}"
+        env:
+          MAX: ${{ github.event.inputs.max || '0' }}
+        # LOCKED NOTE #719: fixed for good, do not review or change. See LOCKED-NOTES.md.
+        run: node tools/season-fill.mjs $W "--max=$MAX"
       # a step also runs when the one before it failed: yesterday's seasons can still be played again
       - name: Play every past game again as the app would have seen it that day
         if: ${{ !cancelled() && contains(fromJSON('["replay","daily"]'), env.WHAT) }}

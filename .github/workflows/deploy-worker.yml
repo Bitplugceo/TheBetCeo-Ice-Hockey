@@ -15,6 +15,7 @@ concurrency: { group: ih-deploy, cancel-in-progress: false }
 
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/main' # started by hand on another branch it touches nothing that is live
     runs-on: ubuntu-latest
     # LOCKED NOTE #523: fixed for good, do not review or change. See LOCKED-NOTES.md.
     timeout-minutes: 45
@@ -95,8 +96,9 @@ jobs:
         run: |
           export CLOUDFLARE_API_TOKEN="$(printf '%s' "$RAW" | tr -d '[:space:]')"
           B="$(sed -n 's/^bucket_name = "\(.*\)"/\1/p' wrangler.toml | head -1)"
-          if npx --yes "$WRANGLER" r2 bucket list 2>&1 | tee /tmp/r2.txt | grep -q "$B"; then echo "R2 bucket $B exists"; exit 0; fi
-          npx --yes "$WRANGLER" r2 bucket create "$B"
+          if [ -z "$B" ]; then echo "::error::no bucket name in wrangler.toml"; exit 1; fi
+          if npx --yes "$WRANGLER" r2 bucket list 2>&1 | tee /tmp/r2.txt | grep -Eq "(^|[[:space:]])$B([[:space:]]|\$)"; then echo "R2 bucket $B exists"; exit 0; fi
+          npx --yes "$WRANGLER" r2 bucket create "$B" > /tmp/r2c.txt 2>&1 || grep -qi "already exist" /tmp/r2c.txt || { cat /tmp/r2c.txt; exit 1; }
 
       - name: Deploy to Cloudflare
         id: deploy

@@ -23,7 +23,7 @@ const league = await p.evaluate(() => {
   g.best = bet; g.alts = [bet]; S.games = { [g.key]: g }; S.cfg.leagues = [lg]; window.__t = { lg, start, runs: 0, changes: 0, loads: [] };
   const list = async (day) => { __t.loads.push(day); const sel = document.getElementById("fixtureSelect"); if (window.AppState && AppState.fixtures !== undefined || typeof afRequestRun === "function") try { AppState.fixtures = [{ eventId: "sr:match:77", home: "Alpha Team", away: "Beta Team", start }]; } catch (_e) {}
     const v = typeof afRequestRun === "function" ? "0" : "sr:match:77"; sel.innerHTML = '<option value=""></option><option value="' + v + '" data-home="Alpha Team" data-away="Beta Team">x</option>'; };
-  window.loadFixtures = list; if (window.ihRenderDayLeagues) window.ihRenderDayLeagues = async () => {};
+  window.loadFixtures = list; if (window.ihRenderDayLeagues) window.ihRenderDayLeagues = async () => { const s = document.getElementById("leagueSelect"); if (![...s.options].some((o) => o.value === lg)) s.add(new Option(lg, lg)); }; /* as the real one: it brings the league of that day */
   document.getElementById("fixtureSelect").addEventListener("change", (e) => { e.stopImmediatePropagation(); __t.changes++; window.__bbFixtureFetchP = Promise.resolve(); }, true);
   document.getElementById("runBtn").addEventListener("click", (e) => { e.stopImmediatePropagation(); __t.runs++; const t = document.getElementById("results"); t.style.display = "table"; t.innerHTML = "<tr><th>Pick</th></tr><tr><td>OVER 41.5</td></tr>"; }, true);
   return lg;

@@ -1166,8 +1166,9 @@ async function bbSportyBookRoute(request, env) {
     diag.reason = "rate_limited";
     return bbBookJson({ ok: false, error: "rate_limited", reason: "upstream_19411", bizCode: data && data.bizCode != null ? Number(data.bizCode) : null, upstreamStatus: out.status, retryAfter: out.retryAfterSec, upstreamBody: String(out.text || "").slice(0, 200), requestId: requestId, _diag: diag }, 429, { "Retry-After": String(out.retryAfterSec || SB_GATE_DEFAULT_COOLDOWN_MS / 1000) });
   }
-  if (bizCode === 10000 && data.data && data.data.shareCode) {
-    return bbBookJson({ ok: true, bizCode: 10000, message: "Success", data: { shareCode: data.data.shareCode, shareURL: data.data.shareURL || data.data.shareUrl || "" }, requestId: requestId, _diag: diag }, 200);
+  /* LOCKED NOTE #702: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  if (bizCode === 10000 && data.data && typeof data.data.shareCode === "string" && data.data.shareCode.trim()) {
+    return bbBookJson({ ok: true, bizCode: 10000, message: "Success", data: { shareCode: data.data.shareCode.trim(), shareURL: [data.data.shareURL, data.data.shareUrl].find((x) => typeof x === "string" && x) || "" }, requestId: requestId, _diag: diag }, 200);
   }
   /* LOCKED NOTE #300: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   const status = out.res.ok && bizCode !== 10000 ? 422 : 502;
@@ -3324,18 +3325,18 @@ var ihLockSecretMemo = new WeakMap();
 async function ihLockSecret(env) {
   if (env && typeof env.LOCK_SECRET === "string" && env.LOCK_SECRET.length >= 32) return env.LOCK_SECRET;
   if (!env || !env.BRAIN_BUCKET) return null;
-  if (ihLockSecretMemo.has(env.BRAIN_BUCKET)) return ihLockSecretMemo.get(env.BRAIN_BUCKET);
+  if (ihLockSecretMemo.has(env.BRAIN_BUCKET)) return ihLockSecretMemo.get(env.BRAIN_BUCKET).k;
   try {
     const o = await env.BRAIN_BUCKET.get(IH_LOCK_SECRET_KEY);
     const t = o ? String(await o.text()).trim() : "";
-    if (/^[0-9a-f]{64}$/.test(t)) { ihLockSecretMemo.set(env.BRAIN_BUCKET, t); return t; }
+    if (/^[0-9a-f]{64}$/.test(t)) { ihLockSecretMemo.set(env.BRAIN_BUCKET, { k: t, at: Date.now() }); return t; }
     const b = new Uint8Array(32); crypto.getRandomValues(b);
     const fresh = Array.from(b).map(function (x) { return x.toString(16).padStart(2, "0"); }).join("");
     try { await env.BRAIN_BUCKET.put(IH_LOCK_SECRET_KEY, fresh, { onlyIf: { etagDoesNotMatch: "*" } }); } catch (_p) {}
     let o2 = await env.BRAIN_BUCKET.get(IH_LOCK_SECRET_KEY);
     if (!o2) { await env.BRAIN_BUCKET.put(IH_LOCK_SECRET_KEY, fresh); o2 = await env.BRAIN_BUCKET.get(IH_LOCK_SECRET_KEY); }
     const t2 = o2 ? String(await o2.text()).trim() : "";
-    if (/^[0-9a-f]{64}$/.test(t2)) { ihLockSecretMemo.set(env.BRAIN_BUCKET, t2); return t2; }
+    if (/^[0-9a-f]{64}$/.test(t2)) { ihLockSecretMemo.set(env.BRAIN_BUCKET, { k: t2, at: Date.now() }); return t2; }
   } catch (_e) {}
   return null;
 }
@@ -3355,7 +3356,11 @@ async function bbLockTokenValid(env, token, nowMs) {
   if (!m || !(Number(m[1]) > nowMs) || Number(m[1]) > nowMs + BB_LOCK_TTL_MS + 60000) return false;
   const key = await ihLockSecret(env);
   if (!key) return false;
-  return bbLockSameHex(m[2], await bbLockHmacHex("ih-lock-v3|" + key, "v2." + m[1]));
+  if (bbLockSameHex(m[2], await bbLockHmacHex("ih-lock-v3|" + key, "v2." + m[1]))) return true;
+  /* the secret may have been made anew since this copy of it: it is read again, once a minute at most */
+  /* LOCKED NOTE #705: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  const memo = env.BRAIN_BUCKET && ihLockSecretMemo.get(env.BRAIN_BUCKET); if (!memo || Date.now() - memo.at < 60e3) return false;
+  ihLockSecretMemo.delete(env.BRAIN_BUCKET); const key2 = await ihLockSecret(env); return !!key2 && key2 !== key && bbLockSameHex(m[2], await bbLockHmacHex("ih-lock-v3|" + key2, "v2." + m[1]));
 }
 /* Design: Wrong PINs are counted per caller and for everyone together; the owner is never locked out for good. */
 var BB_LOCK_FREE_TRIES_ALL = 20;
@@ -3378,7 +3383,8 @@ async function ihLockGate(request, env) {
   const u = new URL(request.url);
   if (u.pathname.startsWith("/lock/v1/")) return { request: request };
   const lk = u.searchParams.get("lk");
-  const tok = lk || request.headers.get("X-Engine-Proxy-Token") || request.headers.get("X-IH-Lock") || "";
+  /* LOCKED NOTE #724: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  const head = request.headers.get("X-Engine-Proxy-Token") || request.headers.get("X-IH-Lock") || "", tok = lk && (!head || (await bbLockTokenValid(env, lk, Date.now()))) ? lk : head; /* an old token in the address does not stand in the way of a good one beside it */
   if (!(await bbLockTokenValid(env, tok, Date.now())))
     return { response: jsonResponse({ ok: false, error: "pin_required", reason: "this engine is locked: unlock it with your PIN" }, 401, { "Cache-Control": "no-store" }) };
   if (lk === null && request.headers.get("X-IH-Lock") === tok) return { request: request };
@@ -3433,13 +3439,17 @@ async function ihReadUsage(env, fetchImpl) {
   let j = null; try { j = await r.json(); } catch (_e) {}
   const acc = j && j.data && j.data.viewer && j.data.viewer.accounts && j.data.viewer.accounts[0];
   if (!acc) return { ok: false, error: "analytics_unreadable", status: r.status };
-  const used = (acc.workersInvocationsAdaptive || []).reduce((s2, x) => s2 + (Number(x && x.sum && x.sum.requests) || 0), 0);
+  /* an answer with errors, without a list or with a count below nothing is no count */
+  /* LOCKED NOTE #701: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  const list = acc.workersInvocationsAdaptive; if (j.errors && j.errors.length || !Array.isArray(list) || list.some((x) => !(x && x.sum && Number(x.sum.requests) >= 0))) return { ok: false, error: "analytics_unreadable", status: r.status };
+  const used = list.reduce((s2, x) => s2 + (Number(x && x.sum && x.sum.requests) || 0), 0);
   return { ok: true, used: used, cap: IH_FREE_DAILY, day: d0.slice(0, 10), at: Date.now() };
 }
 async function ihUsageRoute(env, fetchImpl) {
   const cache = typeof caches !== "undefined" && caches.default ? caches.default : null;
   const key = new Request("https://ih-usage.cache/v1");
-  if (cache) { try { const hit = await cache.match(key); if (hit) return jsonResponse(Object.assign(await hit.json(), { cached: true }), 200); } catch (_e) {} }
+  /* LOCKED NOTE #700: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  if (cache) { try { const hit = await cache.match(key); if (hit) { const h = await hit.json(); if (h.day === new Date().toISOString().slice(0, 10)) return jsonResponse(Object.assign(h, { cached: true }), 200); } } /* the count of yesterday is not the count of today */ catch (_e) {} }
   let out; try { out = await ihReadUsage(env, fetchImpl); } catch (e) { out = { ok: false, error: String(e && e.message || e).slice(0, 120) }; }
   if (cache && out.ok) { try { await cache.put(key, new Response(JSON.stringify(out), { headers: { "Content-Type": "application/json", "Cache-Control": "max-age=" + IH_USAGE_CACHE_S } })); } catch (_e) {} }
   return jsonResponse(out, out.ok ? 200 : 503);
@@ -3489,7 +3499,8 @@ async function ihFastRoute(request, url, env) {
     var sn = snaps[i], size = 0; try { size = JSON.stringify(sn).length; } catch (_e) { size = Infinity; }
     if (!ihFastValid(sn) || size > IH_FAST_MAX_BYTES || Number(sn.start) <= now || Number(sn.at) > now + 60e3 || now - Number(sn.at) > IH_FAST_MAX_AGE) { refused++; continue; }
     var ex = known[sn.id]; if (ex && Number(ex.at) > Number(sn.at)) continue;
-    await env.BRAIN_BUCKET.put(ihFastKey(sn.id), JSON.stringify(sn)); fresh.push(sn); saved++;
+    /* LOCKED NOTE #704: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    await env.BRAIN_BUCKET.put(ihFastKey(sn.id), JSON.stringify(sn)); known[sn.id] = { at: Number(sn.at), start: Number(sn.start) }; /* two of one match in one batch: the newest stays */ fresh.push(sn); saved++;
   }
   var dropped = [];
   await ihFastChange(env, IH_FAST_INDEX, function (ix1) {
@@ -4666,8 +4677,9 @@ async function pushRoute(request, url, env, cfg) {
     try { const u = new URL(String(s && s.endpoint || "")); host = u.protocol === "https:" ? u.hostname : ""; } catch (_e) { host = ""; }
     /* LOCKED NOTE #643: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     if (!PUSH_HOSTS.test(host)) return out({ ok: false, error: "endpoint_not_a_push_service" }, 400); if (String(s.endpoint).length > 4000) return out({ ok: false, error: "endpoint_too_long" }, 400); /* a cut address could never be reached and never be taken off */
-    const keys = s.keys || {}; try { if (pushUnb64u(keys.p256dh).length !== 65 || pushUnb64u(keys.auth).length !== 16) throw 0; } catch (_e) { return out({ ok: false, error: "bad_keys" }, 400); }
-    const rec = { endpoint: String(s.endpoint), keys: { p256dh: String(keys.p256dh), auth: String(keys.auth) }, at: Date.now(), off: body.settled === false };
+    /* LOCKED NOTE #725: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    const keys = s.keys || {}; let pk = null, au = null; try { pk = pushUnb64u(keys.p256dh); au = pushUnb64u(keys.auth); if (pk.length !== 65 || au.length !== 16) throw 0; await crypto.subtle.importKey("raw", pk, { name: "ECDH", namedCurve: "P-256" }, false, []); /* a key that is none could never be written to */ } catch (_e) { return out({ ok: false, error: "bad_keys" }, 400); }
+    const rec = { endpoint: String(s.endpoint), keys: { p256dh: pushB64u(pk), auth: pushB64u(au) }, at: Date.now(), off: body.settled === false };
     await pushVapid(env, st); st = await pushChange(env, (x) => { x.subs = [rec].concat((x.subs || []).filter((s) => s.endpoint !== rec.endpoint)).slice(0, PUSH_MAX_SUBS); });
     return out({ ok: true, subs: st.subs.length });
   }
