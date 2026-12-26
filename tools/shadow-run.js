@@ -241,5 +241,6 @@ function serve() {
   if (process.env.SLATE_FILE) fs.writeFileSync(process.env.SLATE_FILE, JSON.stringify(ready));
   await browser.close(); srv.close();
   if (!out.length && slates.every((s) => !s.listed)) process.exitCode = 1;
-  const up = learner.upload || {}; if (endRun({ dry: DRY, games: summary.ran, errors: summary.errors, saves: [{ what: "loaded statistics", made: fast.verified, kept: fast.saved, why: fast.error }, { what: "learner records", made: up.error ? 1 : up.left, kept: up.uploaded, why: up.error }, { what: "picks", made: tracker.error || tracker.syncError ? 1 : 0, kept: 0, why: tracker.error || tracker.syncError }] })) process.exitCode = 1;
+  /* LOCKED NOTE #520: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  const up = learner.upload || {}; if (endRun({ dry: DRY, games: out.filter((x) => !/^inside the 30/.test(x.skipped || "")).length, errors: out.filter((x) => x.error || /^match not in/.test(x.skipped || "")).length, saves: [{ what: "loaded statistics", made: fast.verified, kept: fast.saved, why: fast.error }, { what: "learner records", made: up.error ? 1 : up.left, kept: up.uploaded, why: up.error }, { what: "picks", made: tracker.error || tracker.syncError ? 1 : 0, kept: 0, why: tracker.error || tracker.syncError }] })) process.exitCode = 1;
 })().catch((e) => { console.error(e); process.exit(1); });

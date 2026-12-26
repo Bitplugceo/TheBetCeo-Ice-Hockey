@@ -2794,3 +2794,57 @@ Before: In Results: choose only ATP, and on a day without ATP it shows all leagu
 Now: They stay chosen on a day without their games.  
 Where: `index.html`  
 Behaviour test: `tests/list-fixes.test.mjs`
+
+**#515 Audit issue 428: a second Military Raid while a slow part of the first still runs**  
+Before: Military Raid can be started a second time while a slow part of the first is still running.  
+Now: It does not start: the message says that the raid is still in progress. A part that hangs lets go after a minute.  
+Where: `shared/raid.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#516 Audit issue 429: Military Raid and a phone that thinks it is offline**  
+Before: Military Raid says FAILED when the phone thinks it is offline, though the server did answer.  
+Now: A raid that got its answers says COMPLETE, whatever the phone thinks of its connection.  
+Where: `shared/raid.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#517 Audit issue 516: the price in the money check**  
+Before: The money check can use the price of a closed line that nobody could bet on. The predictions do not use it.  
+Now: A closed line has no price: the next one that was really open is taken. Football takes its price from the pick itself.  
+Where: `tools/money-core.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#518 Audit issue 517: the two halves of a Cloudbet record**  
+Before: When two halves of a Cloudbet history are joined in the wrong order, the older half is thrown away.  
+Now: They are joined in the right order, whichever comes first, so the older half is kept. Basketball has no such file. Football's file is a locked input: that waits for the owner.  
+Where: `tools/lines-core.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#519 Audit issue 522: the good last looks in the recorder's report**  
+Before: A figure in the recorder's report counts a look after the start as a good last look.  
+Now: A look after the start is not counted as one. Basketball has no such report. Football's file is a locked input: that waits for the owner.  
+Where: `tools/lines-core.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#520 Audit issue 529: a background run that could choose no match**  
+Before: When the background run can choose no match at all, it ends green.  
+Now: It ends red. Basketball counts these as errors already; football works on the server itself.  
+Where: `tools/shadow-run.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#521 Audit issue 542: the tests before a deploy**  
+Before: The deploy waits for 15 of the tests, not for all.  
+Now: Every test that needs no browser runs first; one that fails stops the deploy. Basketball had this right already.  
+Where: `.github/workflows/deploy-worker.yml`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#522 Audit issue 543: a key that you delete on GitHub**  
+Before: When you delete the PIN or the Cloudbet key on GitHub, the old one keeps working on the server. Only basketball and ice hockey also clear it.  
+Now: The Cloudbet key leaves the server at the next deploy too. A PIN given earlier stays on, so the engine is never open by accident, and the message now says so.  
+Where: `.github/workflows/deploy-worker.yml`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#523 Audit issue 548: jobs on GitHub that hang**  
+Before: Several GitHub jobs have no time limit; one that hangs runs for up to 6 hours.  
+Now: Every job and every question to a server has a time limit.  
+Where: `.github/workflows/deploy-worker.yml`  
+Behaviour test: `tests/list-fixes.test.mjs`
