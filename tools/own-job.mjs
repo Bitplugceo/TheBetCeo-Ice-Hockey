@@ -14,7 +14,7 @@ export const firstWon = (k, line, y) => { if (y === null || line === null) retur
 export const realOf = (g) => ({ ft: g[4] + g[5], team_a: g[4], team_b: g[5], p1: g[10] ? g[10][0] + g[11][0] : null, handicap: g[6] - g[7] });
 /* rows: the learner's records; stored: match number -> { g: the stored game, r: its rating of that morning }; mids: "<game>|<market>" -> middle line of an old, moved pick */
 export function betsOf(rows, stored, mids, now = Date.now()) {
-  const best = new Map(), out = [], n = { records: 0, open: 0, none: 0, moved: 0, turned: 0, rated: 0 };
+  const loose = []; const best = new Map(), out = [], n = { records: 0, open: 0, none: 0, moved: 0, turned: 0, rated: 0 };
   for (const b of rows) { const id = (/(\d+)$/.exec(String((b && b.eventId) || "")) || [])[1], t = Number(b && b.eventDateMs), at = Number(b && b.capturedAtMs); if (!id || !(t > 0) || !(at > 0) || !(at < t) || !Array.isArray(b.markets)) continue; const o = best.get(id); if (!o || at > o.at) best.set(id, { id, t, at, b }); }
   for (const { id, t, at, b } of best.values()) {
     n.records++; const s = stored.get(Number(id)), real = s && s.g ? realOf(s.g) : null, of = (k) => { const m = b.markets.find((x) => x && String(x.marketKey).toLowerCase() === k); return m ? num(m.actualValue) : null; };
@@ -23,11 +23,11 @@ export function betsOf(rows, stored, mids, now = Date.now()) {
     for (const x of b.markets) { const k = String((x && x.marketKey) || "").toLowerCase(); if (!MK.includes(k)) continue; const v = String(x.formula || "").split("/")[0], play = x.decision === "PLAY", y = num(x.actualValue) !== null ? num(x.actualValue) : real && !turned ? real[k] : null; let line = num(x.line);
       if (play && !/^[2-9]\d*\./.test(v)) { const mid = mids.get(id + "|" + k); if (mid === undefined) { n.moved++; continue; } if (mid !== line) x.moved = true; line = mid; } if (line === null) continue;
       const u = String(x.side || "").toUpperCase(), side = u === "OVER" || u === "TEAM_A" ? 1 : u === "UNDER" || u === "TEAM_B" ? -1 : 0, w = num(x.winProbabilityRaw) !== null ? num(x.winProbabilityRaw) : num(x.winProbability), q = num(x.pushProbability) || 0, own = side && w !== null && w > 0 && q < 1 && !x.moved ? w / (1 - q) : null;
-      const p = m ? chanceOf(m, k, line) : own !== null && v === F.ID ? (side > 0 ? own : 1 - own) : null; if (p === null || !(p > 0 && p < 1)) continue; const won = firstWon(k, line, y); if (won !== null || y !== null) any = true;
+      const p = m ? chanceOf(m, k, line) : own !== null && v === F.ID ? (side > 0 ? own : 1 - own) : null; const won = firstWon(k, line, y); if (p === null || !(p > 0 && p < 1)) { /* a played pick of an older formula: it says nothing about the chance of now, but the money counts it */ if (play && side) loose.push({ g: id, k, t, at, won, play, line, side }); continue; } if (won !== null || y !== null) any = true;
       out.push({ g: id, k, lg: String(b.league || ""), t, at, p, won, play, line, old: own, side: side || undefined, v: v || "before versions" }); }
     if (!any) { if (t > now - 6 * 36e5) n.open++; else n.none++; }
   }
-  return { bets: out, n };
+  return { bets: out, loose, n };
 }
 /* games that began more than a day ago and still have no result of their own, and what the stored past seasons know about them. picks: [{ game, start }] still open */
 export function late(rows, picks, stored, now) {
@@ -43,7 +43,8 @@ export async function run(store = openStore(), WRITE = process.argv.includes("--
   const list = Object.entries((index && index.leagues) || {}).filter((x) => x[1].games >= 10).map((x) => Number(x[0])); for (let i = 0; i < list.length; i += 8) for (const f of await Promise.all(list.slice(i, i + 8).map((ut) => store.json(SS_PREFIX + "ut/" + ut + ".json.gz")))) { if (!f || !f.games.some((g) => want.has(g[0]))) continue; const r = rateSince(f, first - 86400); for (const g of f.games) if (want.has(g[0])) stored.set(g[0], { g, r: r[g[0]] || null }); }
   const mids = new Map(); for (const x of mine) if (x.mid !== null) mids.set(x.game + "|" + x.market, x.mid);
   console.log(late(rows, mine, stored, now) + " The learner's file is of " + new Date(Number(base.at || base.savedAt || 0) || 0).toISOString().slice(0, 16) + ".");
-  const { bets, n } = betsOf(rows, stored, mids, now), H = report(bets, await store.json(HONEST_KEY), ID, now), T = table(bets, H), money = moneyOf(bets, await readDays(store, LINES, bets, now), (b) => KINDS[b.k][0]), out = ["Saved predictions: " + n.records + " games; " + n.rated + " with today's ratings, " + n.open + " not over yet, " + n.none + " without a result; " + n.moved + " old picks left out because the main line of that moment is not known.", ...T.out, tellMoney(money)]; out.forEach((x) => console.log(x)); if (n.turned) console.log("Teams the other way round: " + n.turned + ".");
+  /* LOCKED NOTE #576: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  const { bets, loose, n } = betsOf(rows, stored, mids, now), H = report(bets, await store.json(HONEST_KEY), ID, now), T = table(bets, H), money = moneyOf(bets.concat(loose), await readDays(store, LINES, bets.concat(loose), now), (b) => KINDS[b.k][0]), out = ["Saved predictions: " + n.records + " games; " + n.rated + " with today's ratings, " + n.open + " not over yet, " + n.none + " without a result; " + n.moved + " old picks left out because the main line of that moment is not known.", ...T.out, tellMoney(money)]; out.forEach((x) => console.log(x)); if (n.turned) console.log("Teams the other way round: " + n.turned + ".");
   console.log("Honest chance " + H.id + ": " + H.state + ", trust by league: " + Object.keys(H.par.trust).filter((k) => k.includes("|")).length + " learnt; before the test " + JSON.stringify(H.before) + "; test " + JSON.stringify(H.test));
   /* LOCKED NOTE #562: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   const { judged: _j, ...file } = H; if (WRITE && !T.games) { const was = await store.json(OWN_KEY); if (was && was.games > 0) throw new Error("no settled game was found, though " + was.games + " are stored: the stored result was left as it is"); } if (WRITE) { await store.save(HONEST_KEY, file); await store.save(OWN_KEY, { v: 1, at: now, games: T.games, play: T.play, all: T.all, money, text: out }); } console.log(WRITE ? "Stored for the app." : "Nothing was stored."); return { bets, H, T };

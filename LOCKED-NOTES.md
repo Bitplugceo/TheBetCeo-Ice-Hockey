@@ -3154,3 +3154,57 @@ Before: Partly done: the league records already stop waiting after 15 seconds (l
 Now: A request to the engine that has no limit of its own is given up after 90 seconds; the saved predictions and the learnt edges after 15.  
 Where: `tools/engine-lock.client.js`  
 Behaviour test: `tests/list-fixes.test.mjs`
+
+**#575 Audit issue 73: a learner result that was only seen, not judged**  
+Before: A learner result that was only "observed" is never replaced by a real win or loss from another copy.  
+Now: A copy with the real win or loss takes its place. The other engines never store a result without judging it.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#576 Audit issue 2253: played picks of an older formula in the money count**  
+Before: True. In tools/own-job.mjs a pick of an older formula, whose match has no player rating, gives no chance and is skipped before the money count. So the money report leaves out picks that were really played. It is a report only, no prediction changes.  
+Now: They are counted, though they teach nothing about the chance of now. American football, baseball and basketball take the chance that was saved with the pick, so none was left out there. Football counts by its own saved picks.  
+Where: `tools/own-job.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#577 Audit issue 2274: a field you tap in the dark mode**  
+Before: True, small, I tried it: in the dark mode the frame of a field stays grey when you tap it; only a very weak green glow is left. In the light mode it does turn green.  
+Now: Its frame turns green, as in the light mode.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#578 Audit issue 2277: a note about the large storage that can not be read**  
+Before: True, I ran it. With an empty note ("{}") on the phone and a value in the large storage, the start deletes that value: the setting was gone afterwards. It needs an app that was closed in the first second, or a damaged note.  
+Now: Nothing is thrown away because of it. Basketball has its own storage code: it never throws a value away that is missing in a note.  
+Where: `shared/phone-room.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#579 Audit issue 2278: the same two a day later**  
+Before: True, rare. When the match is not in the list of its own day, the other day is searched by the names only. The same two players can meet again a day later, and then the wrong match opens.  
+Now: Opening a match by names takes only one of about the same time. Football opens a match by its number only.  
+Where: `shared/match-open.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#580 Audit issue 2283: a name in the note without a value**  
+Before: True, I ran it three times: when the note names a value that the large storage does not have, every new start of the app loads the page twice, and the note is never cleaned. It happens when a full phone closes the app before the value was stored. It is slower, not wrong.  
+Now: It is taken out, so only one start waits for it. In basketball a start never waits.  
+Where: `shared/phone-room.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#581 Audit issue 2284: two open tabs on a full phone**  
+Before: True, rare. Two open tabs on a full phone: the value that stands in the large storage only is not renewed in the first tab, so that tab goes on with the older value.  
+Now: The newer value of the other tab counts, and its deletion too.  
+Where: `shared/phone-room.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#582 Audit issue 2429: an old answer and a pick on NO PLAY**  
+Before: True, I ran it: an old answer at the pick's own line can wake a pick that a newer answer had put on NO PLAY.  
+Now: It does not wake the pick; the bookmaker coming back to the line does. Football has no lines.  
+Where: `shared/line-watch.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#583 Audit issue 2450: an unlock that is over**  
+Before: True, but it needs a phone that is so full that the unlock could not be saved, a second tab with a newer unlock, and 12 hours. You then type your PIN once more than needed.  
+Now: It never hides a newer one of another tab. Basketball keeps no unlock in the memory once it is over.  
+Where: `tools/engine-lock.client.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
