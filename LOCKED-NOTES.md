@@ -1900,3 +1900,309 @@ Before: When the answer took too long, or was an error page, the button loaded t
 Now: It loads again only when the newest version is really there; else it says "No connection" or "The phone is full". The same in all six engines.  
 Where: `index.html`  
 Behaviour test: `tests/refresh-on-open.test.mjs`
+
+**#366 Audit issue 2: a day that does not exist**  
+Before: An impossible date (31 February) with a time is shown as a real day in the next month.  
+Now: 31 February is no date, with or without an hour, in both date readers. The same in basketball; the other engines read their dates another way.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#367 Audit issue 3: thrown-away settings stay away**  
+Before: Old tuner settings that should be thrown away come back from a second copy.  
+Now: A setting that was thrown away is not copied back from its second name, and only that exact name goes. Only ice hockey has this part.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#368 Audit issue 4: the move of old names is finished before it is marked done**  
+Before: When moving old storage names fails once (full phone), it is marked as done and never tried again.  
+Now: The mark is set only when every copy worked; else the next start tries again. Only ice hockey has this part.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#369 Audit issue 6: one look at the databases is enough**  
+Before: Unused second database listing that can make the copy fail.  
+Now: The second look, whose answer nobody used, is gone. Only ice hockey has this part.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#370 Audit issue 7: a big value that can not be saved keeps its older copy**  
+Before: On a full phone, a failed save of the team results also deletes the older copy that was still good.  
+Now: The older copy stays when the new one can not be written. Basketball did this already; the others have no packed values.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#371 Audit issue 8: a backup holds only its own engine**  
+Before: The backup file also holds internal notes and old basketball archive keys, and puts them back.  
+Now: The other five engines and the numbers of this phone stay out of the file.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#372 Audit issue 9: only text goes back from a backup**  
+Before: A damaged value in a backup file is written as "[object Object]" and counted as restored.  
+Now: Anything else is refused and counted as failed.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#373 Audit issue 10: the red box in the dark**  
+Before: The red mark on a wrong last-10 box does not show in dark mode.  
+Now: Dark letters on the light red box, also in dark mode. Only ice hockey has this part.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#374 Audit issue 12: the big table on a phone**  
+Before: The bigger text for the God's-Eye table on phones never works; the table stays at the small size.  
+Now: The small size written for this table now wins over the common size. The same in all six engines.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#375 Audit issue 13: the battery of Engine Health**  
+Before: The battery in Engine Health always shows empty, nothing ever fills it.  
+Now: Ice hockey fills it now (share of won picks, from ten results on); and its bar is a block, so the width shows, in all six engines.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#376 Audit issue 15: the highest and lowest period of earlier meetings**  
+Before: The H2H boxes for highest and lowest period are never filled and keep the numbers of the match before.  
+Now: Both are filled from the three periods, and every period box is emptied when there are not enough meetings. Basketball fills its quarters already.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#377 Audit issue 16: a finished game without a score has no winner**  
+Before: A finished game with one missing score counts that team as 0 and names a winner.  
+Now: A winner is named only when both scores are there. Its data source is ice hockey's own.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#378 Audit issue 23: rest days of the team before**  
+Before: Rest days and dates of an earlier load stay when the new load has none.  
+Now: Rest days and the dated games are emptied before the new team is filled in. Basketball builds a new team record every time.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#379 Audit issue 27: a start that waits for the old names**  
+Before: If the phone's storage hangs during the one-time move of names, the engine waits for ever instead of switching to the small storage after 4 seconds.  
+Now: After four seconds the engine goes on without the move of the old names. Only ice hockey has this part.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#380 Audit issue 28: two saved copies with the same time**  
+Before: When two saved copies have the same time stamp, the older copy wins and the newest picks are lost.  
+Now: The small copy counts: a good save to the large storage takes the small one away, so one that is there is the later one. Basketball does not compare two copies this way.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#381 Audit issue 29: a save that was given up**  
+Before: A save that was given up after a time limit is not cancelled and can still land later.  
+Now: It is really stopped, so it can not land later over a newer one.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#382 Audit issue 30: the words of the health panel**  
+Before: Engine Health labels are wrong: "Last 10" is really the last 8 to 20 games, and the drift is in points, not goals.  
+Now: The panel says games, points and the real number of recent games. Basketball had the right words.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#383 Audit issue 32: grade and data size as plain text**  
+Before: Grade and sample text go on the page without being made safe, so odd text could be read as code.  
+Now: Both go into the page as plain text. Basketball did this already.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#384 Audit issue 33: a pick that was taken back**  
+Before: A pick turned into NO PLAY keeps its old grade and its old "OVER 5.5" text underneath.  
+Now: Its grade and its old text are gone too.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#385 Audit issue 34: a blocked copy of the log**  
+Before: When copying is blocked, the log says it twice and the red FAIL on the button disappears.  
+Now: It is written down once. Only ice hockey has this part.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#386 Audit issue 35: a line range of zero**  
+Before: A wrong reason text for a line range like "0-5".  
+Now: The reason says that the ends must be greater than zero.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#387 Audit issue 36: names of the period boxes**  
+Before: The warning about a wrong last-10 box shows a code name (aQ1Scored) instead of "Team A P1 Scored".  
+Now: Every period box has a name a person can read. Only ice hockey has this part.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#388 Audit issue 37: the word beside a team**  
+Before: The "10/10 aligned" note stays hidden after a clear or a new match.  
+Now: "10/10 aligned" comes back after it was hidden. Basketball did this already.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#389 Audit issue 38: clearing a team**  
+Before: Clearing a team leaves the home/away period boxes filled with the old team's numbers.  
+Now: The home and away boxes of every period are emptied too. Basketball empties all its boxes already.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#390 Audit issue 39: emptying the team box stops the search**  
+Before: Emptying the team box does not stop the search, so the list opens again.  
+Now: Every change of the box stops the search that still runs.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#391 Audit issue 40: a pick that moves to a better line**  
+Before: When a pick is corrected to a better line and it already had a first line saved, it deletes itself from the tracker.  
+Now: It gets a clean name and state of its own, so it is not deleted together with the old one. Only ice hockey has this part.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#392 Audit issue 41: of two copies the one with the result**  
+Before: Of two copies of the same bet, the older pending one is shown and the settled one is hidden.  
+Now: The settled copy is shown, then the oldest; a copy without a date comes last. Only ice hockey has this part.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#393 Audit issue 42: an unknown chance has no grade**  
+Before: A corrected pick with an unknown chance is given grade C, and its edge misses half a goal.  
+Now: No chance, no grade; and the edge counts the half goal of the better line. Only ice hockey has this part.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#394 Audit issue 43: no line is not line 0**  
+Before: A blank line is read as line 0 when a pick gets its name.  
+Now: An empty line is no line when a pick gets its name.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#395 Audit issue 44: a pick with a number as date**  
+Before: Picks with a number as date sort as if they had no date.  
+Now: Every kind of date the engine saves is read.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#396 Audit issue 45: an empty entry in the pick list**  
+Before: One empty entry in the pick list crashes the count of pending picks.  
+Now: It is left out of the count.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#397 Audit issue 46: a team search that fails**  
+Before: When a team search fails, the old suggestions stay open and can be tapped.  
+Now: The names of the search before are closed.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#398 Audit issue 48: a live check that was put aside**  
+Before: During a raid, an old check of the live games keeps running and can write over the new one.  
+Now: It writes nothing any more and does not free the new one. American football, baseball and football do not put a check aside.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#399 Audit issue 50: a bet that was given back is no result**  
+Before: Voided games take a place in two statistics (best pick only, last 30) where they should not count.  
+Now: It takes no place in "best pick only", in the last 30 and in the count of corrected results.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#400 Audit issue 53: the full details of a pick are sent later**  
+Before: If a pick is first sent while you close the page, its full details are never sent later.  
+Now: Details left out of a parcel go with the next one. Details that never fit are not tried again and again.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#401 Audit issue 54: many deleted picks**  
+Before: Hundreds of deleted picks are sent in one parcel that can be too big, and then nothing gets through.  
+Now: They count for the size, and what does not fit goes in parcels of its own. Basketball did this already.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#402 Audit issue 55: the size of a parcel in bytes**  
+Before: The size of a parcel is counted in letters, not bytes; names with accents make it too big.  
+Now: Parcels are measured in bytes, as the server does. Basketball did this already.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#403 Audit issue 58: one tracker refresh at a time**  
+Before: When a tracker refresh takes too long, a second one starts while the first is still working on the same picks.  
+Now: A slow refresh is waited for (five minutes at most) before the next one starts.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#404 Audit issue 60: periods typed by hand**  
+Before: When you type period or H2H-period numbers by hand, they are not marked as your own; the green "auto" label stays.  
+Now: They are marked as the owner's own numbers. Basketball has its own mark for quarters.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#405 Audit issue 61: the home total of the first half**  
+Before: "Home Total" of the first half misses the "1H" in front.  
+Now: It has "1H" in front, as the away total. Only ice hockey has this part.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#406 Audit issue 63: today's fault and tomorrow's list**  
+Before: When today's match list fails to load, tomorrow's list shows the same error and does not load.  
+Now: Each day has its own fault message. Only ice hockey has this part.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#407 Audit issue 66: the warning over the last-10 boxes**  
+Before: The last-10 warning says "exceed 10 values" also when the only problem is a different number of games.  
+Now: It says that a box needs a look, and which one and why. Only ice hockey has this part.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#408 Audit issue 67: the cleaned pick list is kept after a save**  
+Before: After saving to the server, the cleaned pick list is thrown away and the uncleaned one is kept (impossible scores stay until the next refresh). Deleted picks do not come back: those are filtered elsewhere.  
+Now: The cleaned list is the one that stays. Basketball did this already.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#409 Audit issue 68: a part the server forgot**  
+Before: If the server forgets one part of the tracker in its answer, those picks are saved as "none" and vanish from the phone.  
+Now: It is an error, not an empty day; the picks on the phone stay. Basketball did this already.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#410 Audit issue 70: a slow storage does not cost the saved tracker**  
+Before: One slow read makes the engine delete its good saved copy of the tracker and download everything again.  
+Now: Only a damaged copy is thrown away.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#411 Audit issue 72: a ratings file without a day**  
+Before: A ratings file without a date counts as fresh for ever.  
+Now: It is not fresh, so it is not used. The other engines refuse such a file already.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#412 Audit issue 75: the settings on the learner page**  
+Before: The learner page always shows "0 registered values", and a change of settings alone is not seen as a new version.  
+Now: The model's settings are listed, and a change of one is seen as a new version. Basketball lists its settings already.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#413 Audit issue 76: predictions made while the learner's storage opens**  
+Before: Predictions made while the learner's storage opens are lost if that storage does not open.  
+Now: They stay in the row until they are written, also when that storage does not open.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#414 Audit issue 77: an empty entry in the learner's storage**  
+Before: One empty entry in the learner's storage crashes its overview.  
+Now: It is left out at every way in.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#415 Audit issue 78: a training started by hand**  
+Before: A training you start by hand while another runs is later skipped.  
+Now: It is remembered and runs as asked.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#416 Audit issue 1: no zoom on a tap**  
+Before: On iPhone the page still zooms in when you tap a box; the script that should stop it runs too early.  
+Now: The page does not zoom on a tap, in all six engines (done with the PIN work of 26 December 2026).  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`

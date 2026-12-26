@@ -55,6 +55,7 @@ jobs:
         run: |
           node tests/absences.test.mjs
           node tests/app-light-open.test.mjs
+          node tests/list-fixes.test.mjs
           node tests/shared-gate.test.mjs
           node tests/money.test.mjs
           node tests/fast.test.mjs

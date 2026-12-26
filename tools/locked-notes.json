@@ -1230,7 +1230,7 @@
   "now": "The file holds only what belongs to this engine, and a restore leaves out what an older file holds of another one. Only basketball and ice hockey copy the storage as a whole; the backup of the others holds their own picks only.",
   "file": "index.html",
   "has": [
-   "var OTHER_ENGINE = /^(BB|AF|TN|BZ)_/;",
+   "var OTHER_ENGINE = /^(BB|AF|TN|BZ|FB|BKARCH)_|^IH_(PHONE_ROOM_V1|STORAGE_NAMESPACE_VERSION)$/;",
    "NEVER_IN_FILE.test(k) || OTHER_ENGINE.test(k)) return;"
   ]
  },
@@ -4072,5 +4072,566 @@
    "got = !!(r && r.ok);"
   ],
   "test": "tests/refresh-on-open.test.mjs"
+ },
+ {
+  "n": 366,
+  "title": "Audit issue 2: a day that does not exist",
+  "was": "An impossible date (31 February) with a time is shown as a real day in the next month.",
+  "now": "31 February is no date, with or without an hour, in both date readers. The same in basketball; the other engines read their dates another way.",
+  "file": "index.html",
+  "has": [
+   "var ym = /^(\\d{4})-(\\d{2})-(\\d{2})/.exec(isoText);"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 367,
+  "title": "Audit issue 3: thrown-away settings stay away",
+  "was": "Old tuner settings that should be thrown away come back from a second copy.",
+  "now": "A setting that was thrown away is not copied back from its second name, and only that exact name goes. Only ice hockey has this part.",
+  "file": "index.html",
+  "has": [
+   "if (!target || target === key || PURGED.test(target)) return;"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 368,
+  "title": "Audit issue 4: the move of old names is finished before it is marked done",
+  "was": "When moving old storage names fails once (full phone), it is marked as done and never tried again.",
+  "now": "The mark is set only when every copy worked; else the next start tries again. Only ice hockey has this part.",
+  "file": "index.html",
+  "has": [
+   "if (!status.errors.length) { try { ls.setItem(\"IH_STORAGE_NAMESPACE_VERSION\", VERSION); }"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 369,
+  "title": "Audit issue 6: one look at the databases is enough",
+  "was": "Unused second database listing that can make the copy fail.",
+  "now": "The second look, whose answer nobody used, is gone. Only ice hockey has this part.",
+  "file": "index.html",
+  "has": [
+   "return openDb(newName).then(function (existing) {"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 370,
+  "title": "Audit issue 7: a big value that can not be saved keeps its older copy",
+  "was": "On a full phone, a failed save of the team results also deletes the older copy that was still good.",
+  "now": "The older copy stays when the new one can not be written. Basketball did this already; the others have no packed values.",
+  "file": "index.html",
+  "has": [
+   "st.error = \"ls_write_failed\""
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 371,
+  "title": "Audit issue 8: a backup holds only its own engine",
+  "was": "The backup file also holds internal notes and old basketball archive keys, and puts them back.",
+  "now": "The other five engines and the numbers of this phone stay out of the file.",
+  "file": "index.html",
+  "has": [
+   "|^IH_(PHONE_ROOM_V1|STORAGE_NAMESPACE_VERSION)$/"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 372,
+  "title": "Audit issue 9: only text goes back from a backup",
+  "was": "A damaged value in a backup file is written as \"[object Object]\" and counted as restored.",
+  "now": "Anything else is refused and counted as failed.",
+  "file": "index.html",
+  "has": [
+   "if (typeof data.ls[k] !== \"string\") { fails++; return; }"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 373,
+  "title": "Audit issue 10: the red box in the dark",
+  "was": "The red mark on a wrong last-10 box does not show in dark mode.",
+  "now": "Dark letters on the light red box, also in dark mode. Only ice hockey has this part.",
+  "file": "index.html",
+  "has": [
+   ".last10-short-field,body.dark-mode input.last10-short-field{"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 374,
+  "title": "Audit issue 12: the big table on a phone",
+  "was": "The bigger text for the God's-Eye table on phones never works; the table stays at the small size.",
+  "now": "The small size written for this table now wins over the common size. The same in all six engines.",
+  "file": "index.html",
+  "has": [
+   ".tracker-analytics-table.tracker-gods-eye-table {"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 375,
+  "title": "Audit issue 13: the battery of Engine Health",
+  "was": "The battery in Engine Health always shows empty, nothing ever fills it.",
+  "now": "Ice hockey fills it now (share of won picks, from ten results on); and its bar is a block, so the width shows, in all six engines.",
+  "file": "index.html",
+  "has": [
+   ".engine-battery-fill {\n  display: block;"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 376,
+  "title": "Audit issue 15: the highest and lowest period of earlier meetings",
+  "was": "The H2H boxes for highest and lowest period are never filled and keep the numbers of the match before.",
+  "now": "Both are filled from the three periods, and every period box is emptied when there are not enough meetings. Basketball fills its quarters already.",
+  "file": "index.html",
+  "has": [
+   "put(\"hqH2H\", _perTot.length >= 2"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 377,
+  "title": "Audit issue 16: a finished game without a score has no winner",
+  "was": "A finished game with one missing score counts that team as 0 and names a winner.",
+  "now": "A winner is named only when both scores are there. Its data source is ice hockey's own.",
+  "file": "index.html",
+  "has": [
+   "if (finished && home.score !== \"\" && away.score !== \"\""
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 378,
+  "title": "Audit issue 23: rest days of the team before",
+  "was": "Rest days and dates of an earlier load stay when the new load has none.",
+  "now": "Rest days and the dated games are emptied before the new team is filled in. Basketball builds a new team record every time.",
+  "file": "index.html",
+  "has": [
+   "AppState.context.data[side].restDays = null; AppState.context.data[side].overall.ftScoredDates10 = [];"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 379,
+  "title": "Audit issue 27: a start that waits for the old names",
+  "was": "If the phone's storage hangs during the one-time move of names, the engine waits for ever instead of switching to the small storage after 4 seconds.",
+  "now": "After four seconds the engine goes on without the move of the old names. Only ice hockey has this part.",
+  "file": "index.html",
+  "has": [
+   "const p = Promise.race([Promise.resolve(window.__ihNamespaceMigration),"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 380,
+  "title": "Audit issue 28: two saved copies with the same time",
+  "was": "When two saved copies have the same time stamp, the older copy wins and the newest picks are lost.",
+  "now": "The small copy counts: a good save to the large storage takes the small one away, so one that is there is the later one. Basketball does not compare two copies this way.",
+  "file": "index.html",
+  "has": [
+   "return a > b || (a === b && a > -Infinity) ? lsVal : idbVal;"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 381,
+  "title": "Audit issue 29: a save that was given up",
+  "was": "A save that was given up after a time limit is not cancelled and can still land later.",
+  "now": "It is really stopped, so it can not land later over a newer one.",
+  "file": "index.html",
+  "has": [
+   "if (tx) tx.abort();"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 382,
+  "title": "Audit issue 30: the words of the health panel",
+  "was": "Engine Health labels are wrong: \"Last 10\" is really the last 8 to 20 games, and the drift is in points, not goals.",
+  "now": "The panel says games, points and the real number of recent games. Basketball had the right words.",
+  "file": "index.html",
+  "has": [
+   "<div class=\"name\">Last ${snap.modelHealth.recentWindow} Games Win Rate</div>"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 383,
+  "title": "Audit issue 32: grade and data size as plain text",
+  "was": "Grade and sample text go on the page without being made safe, so odd text could be read as code.",
+  "now": "Both go into the page as plain text. Basketball did this already.",
+  "file": "index.html",
+  "has": [
+   "<strong>Grade:</strong> <span style=\"color:var(--text)\">${safeText(p.confidenceGrade)}</span>"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 384,
+  "title": "Audit issue 33: a pick that was taken back",
+  "was": "A pick turned into NO PLAY keeps its old grade and its old \"OVER 5.5\" text underneath.",
+  "now": "Its grade and its old text are gone too.",
+  "file": "index.html",
+  "has": [
+   "pickRow.confidence = null; pickRow.confidenceGrade = null; pickRow.confidenceDisplay = null;"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 385,
+  "title": "Audit issue 34: a blocked copy of the log",
+  "was": "When copying is blocked, the log says it twice and the red FAIL on the button disappears.",
+  "now": "It is written down once. Only ice hockey has this part.",
+  "file": "index.html",
+  "has": [
+   "if (!ok) log(\"WARN\", \"AFDB\", \"Clipboard blocked — log not copied\");"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 386,
+  "title": "Audit issue 35: a line range of zero",
+  "was": "A wrong reason text for a line range like \"0-5\".",
+  "now": "The reason says that the ends must be greater than zero.",
+  "file": "index.html",
+  "has": [
+   "invalidReason: \"Market range endpoints must be greater than zero\""
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 387,
+  "title": "Audit issue 36: names of the period boxes",
+  "was": "The warning about a wrong last-10 box shows a code name (aQ1Scored) instead of \"Team A P1 Scored\".",
+  "now": "Every period box has a name a person can read. Only ice hockey has this part.",
+  "file": "index.html",
+  "has": [
+   "const part = m[2] === \"Q4\" ? \"OT\" : m[2].replace(\"Q\", \"P\");"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 388,
+  "title": "Audit issue 37: the word beside a team",
+  "was": "The \"10/10 aligned\" note stays hidden after a clear or a new match.",
+  "now": "\"10/10 aligned\" comes back after it was hidden. Basketball did this already.",
+  "file": "index.html",
+  "has": [
+   "el.style.display = \"inline\"; el.style.color = \"#2f8f4a\";"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 389,
+  "title": "Audit issue 38: clearing a team",
+  "was": "Clearing a team leaves the home/away period boxes filled with the old team's numbers.",
+  "now": "The home and away boxes of every period are emptied too. Basketball empties all its boxes already.",
+  "file": "index.html",
+  "has": [
+   "[\"\", \"Home\", \"Away\"].forEach(function (v) { const _qe ="
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 390,
+  "title": "Audit issue 39: emptying the team box stops the search",
+  "was": "Emptying the team box does not stop the search, so the list opens again.",
+  "now": "Every change of the box stops the search that still runs.",
+  "file": "index.html",
+  "has": [
+   "if (g_teamSearchControllers[side]) g_teamSearchControllers[side].abort();"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 391,
+  "title": "Audit issue 40: a pick that moves to a better line",
+  "was": "When a pick is corrected to a better line and it already had a first line saved, it deletes itself from the tracker.",
+  "now": "It gets a clean name and state of its own, so it is not deleted together with the old one. Only ice hockey has this part.",
+  "file": "index.html",
+  "has": [
+   "\"openLine\", \"nowOff\", \"nowLine\", \"movedAt\", \"reach\"].concat(line === mid"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 392,
+  "title": "Audit issue 41: of two copies the one with the result",
+  "was": "Of two copies of the same bet, the older pending one is shown and the settled one is hidden.",
+  "now": "The settled copy is shown, then the oldest; a copy without a date comes last. Only ice hockey has this part.",
+  "file": "index.html",
+  "has": [
+   "if (!o || open(p) < open(o) || (open(p) === open(o) && t(p) < t(o))) first.set(k, p);"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 393,
+  "title": "Audit issue 42: an unknown chance has no grade",
+  "was": "A corrected pick with an unknown chance is given grade C, and its edge misses half a goal.",
+  "now": "No chance, no grade; and the edge counts the half goal of the better line. Only ice hockey has this part.",
+  "file": "index.html",
+  "has": [
+   "grade = win == null ? \"\" : win >= G.A"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 394,
+  "title": "Audit issue 43: no line is not line 0",
+  "was": "A blank line is read as line 0 when a pick gets its name.",
+  "now": "An empty line is no line when a pick gets its name.",
+  "file": "index.html",
+  "has": [
+   "/* an empty line is no line, not line 0 */"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 395,
+  "title": "Audit issue 44: a pick with a number as date",
+  "was": "Picks with a number as date sort as if they had no date.",
+  "now": "Every kind of date the engine saves is read.",
+  "file": "index.html",
+  "has": [
+   "return safeParseDate(pick?.settledAt) || safeParseDate(pick?.createdAt)"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 396,
+  "title": "Audit issue 45: an empty entry in the pick list",
+  "was": "One empty entry in the pick list crashes the count of pending picks.",
+  "now": "It is left out of the count.",
+  "file": "index.html",
+  "has": [
+   "const gameTs = safeParseDate(p?.eventDate || p?.createdAt);"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 397,
+  "title": "Audit issue 46: a team search that fails",
+  "was": "When a team search fails, the old suggestions stay open and can be tapped.",
+  "now": "The names of the search before are closed.",
+  "file": "index.html",
+  "has": [
+   "closeDrop(dropId); /* the names of the search before do not stay open */"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 398,
+  "title": "Audit issue 48: a live check that was put aside",
+  "was": "During a raid, an old check of the live games keeps running and can write over the new one.",
+  "now": "It writes nothing any more and does not free the new one. American football, baseball and football do not put a check aside.",
+  "file": "index.html",
+  "has": [
+   "if (!events.length || aside()) return;"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 399,
+  "title": "Audit issue 50: a bet that was given back is no result",
+  "was": "Voided games take a place in two statistics (best pick only, last 30) where they should not count.",
+  "now": "It takes no place in \"best pick only\", in the last 30 and in the count of corrected results.",
+  "file": "index.html",
+  "has": [
+   "const _settledSorted = _settledForDivergence.slice().sort("
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 400,
+  "title": "Audit issue 53: the full details of a pick are sent later",
+  "was": "If a pick is first sent while you close the page, its full details are never sent later.",
+  "now": "Details left out of a parcel go with the next one. Details that never fit are not tried again and again.",
+  "file": "index.html",
+  "has": [
+   "if (same && !sendSnap) return;"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 401,
+  "title": "Audit issue 54: many deleted picks",
+  "was": "Hundreds of deleted picks are sent in one parcel that can be too big, and then nothing gets through.",
+  "now": "They count for the size, and what does not fit goes in parcels of its own. Basketball did this already.",
+  "file": "index.html",
+  "has": [
+   "const delParts = [[]]; let delSize = batches[0].bytes || 200;"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 402,
+  "title": "Audit issue 55: the size of a parcel in bytes",
+  "was": "The size of a parcel is counted in letters, not bytes; names with accents make it too big.",
+  "now": "Parcels are measured in bytes, as the server does. Basketball did this already.",
+  "file": "index.html",
+  "has": [
+   "/* the limits of the server are bytes, not letters */"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 403,
+  "title": "Audit issue 58: one tracker refresh at a time",
+  "was": "When a tracker refresh takes too long, a second one starts while the first is still working on the same picks.",
+  "now": "A slow refresh is waited for (five minutes at most) before the next one starts.",
+  "file": "index.html",
+  "has": [
+   "/* work that took too long but still runs: the next refresh waits for it (5 minutes at most) */"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 404,
+  "title": "Audit issue 60: periods typed by hand",
+  "was": "When you type period or H2H-period numbers by hand, they are not marked as your own; the green \"auto\" label stays.",
+  "now": "They are marked as the owner's own numbers. Basketball has its own mark for quarters.",
+  "file": "index.html",
+  "has": [
+   "/* the periods, typed by hand, are the owner's own numbers too */"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 405,
+  "title": "Audit issue 61: the home total of the first half",
+  "was": "\"Home Total\" of the first half misses the \"1H\" in front.",
+  "now": "It has \"1H\" in front, as the away total. Only ice hockey has this part.",
+  "file": "index.html",
+  "has": [
+   "return (mk === \"h1_team_a\" ? \"1H \" : \"\") + h + \" Total\";"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 406,
+  "title": "Audit issue 63: today's fault and tomorrow's list",
+  "was": "When today's match list fails to load, tomorrow's list shows the same error and does not load.",
+  "now": "Each day has its own fault message. Only ice hockey has this part.",
+  "file": "index.html",
+  "has": [
+   "_dayErr = {}; /* by day: a fault of today says nothing about tomorrow */"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 407,
+  "title": "Audit issue 66: the warning over the last-10 boxes",
+  "was": "The last-10 warning says \"exceed 10 values\" also when the only problem is a different number of games.",
+  "now": "It says that a box needs a look, and which one and why. Only ice hockey has this part.",
+  "file": "index.html",
+  "has": [
+   "\"⚠ LAST-10 INPUT — \" + list.length"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 408,
+  "title": "Audit issue 67: the cleaned pick list is kept after a save",
+  "was": "After saving to the server, the cleaned pick list is thrown away and the uncleaned one is kept (impossible scores stay until the next refresh). Deleted picks do not come back: those are filtered elsewhere.",
+  "now": "The cleaned list is the one that stays. Basketball did this already.",
+  "file": "index.html",
+  "has": [
+   "AppState.tracker.state = normalizeTrackerState(merged); /* the cleaned list is the one that is kept */"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 409,
+  "title": "Audit issue 68: a part the server forgot",
+  "was": "If the server forgets one part of the tracker in its answer, those picks are saved as \"none\" and vanish from the phone.",
+  "now": "It is an error, not an empty day; the picks on the phone stay. Basketball did this already.",
+  "file": "index.html",
+  "has": [
+   "throw new Error(\"tracker chunk missing from response: \" + id); got[id]"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 410,
+  "title": "Audit issue 70: a slow storage does not cost the saved tracker",
+  "was": "One slow read makes the engine delete its good saved copy of the tracker and download everything again.",
+  "now": "Only a damaged copy is thrown away.",
+  "file": "index.html",
+  "has": [
+   "if (damaged) try {"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 411,
+  "title": "Audit issue 72: a ratings file without a day",
+  "was": "A ratings file without a date counts as fresh for ever.",
+  "now": "It is not fresh, so it is not used. The other engines refuse such a file already.",
+  "file": "index.html",
+  "has": [
+   "/* no readable day = no fresh file */"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 412,
+  "title": "Audit issue 75: the settings on the learner page",
+  "was": "The learner page always shows \"0 registered values\", and a change of settings alone is not seen as a new version.",
+  "now": "The model's settings are listed, and a change of one is seen as a new version. Basketball lists its settings already.",
+  "file": "index.html",
+  "has": [
+   "return Object.keys(C).sort().map((k) => ({ key: k, value: ihALSafeClone(C[k])"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 413,
+  "title": "Audit issue 76: predictions made while the learner's storage opens",
+  "was": "Predictions made while the learner's storage opens are lost if that storage does not open.",
+  "now": "They stay in the row until they are written, also when that storage does not open.",
+  "file": "index.html",
+  "has": [
+   "ihALPendingWrites.forEach(b => { const ix = g_ihAL.batches.findIndex(x => x.id === b.id);"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 414,
+  "title": "Audit issue 77: an empty entry in the learner's storage",
+  "was": "One empty entry in the learner's storage crashes its overview.",
+  "now": "It is left out at every way in.",
+  "file": "index.html",
+  "has": [
+   ".filter(b => b && b.id && !ihALGone.has(String(b.id)))"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 415,
+  "title": "Audit issue 78: a training started by hand",
+  "was": "A training you start by hand while another runs is later skipped.",
+  "now": "It is remembered and runs as asked.",
+  "file": "index.html",
+  "has": [
+   "if (force === true) ihALTrainingNextForce = true;"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 416,
+  "title": "Audit issue 1: no zoom on a tap",
+  "was": "On iPhone the page still zooms in when you tap a box; the script that should stop it runs too early.",
+  "now": "The page does not zoom on a tap, in all six engines (done with the PIN work of 26 December 2026).",
+  "file": "index.html",
+  "has": [
+   "maximum-scale=1"
+  ],
+  "test": "tests/list-fixes.test.mjs"
  }
 ]
