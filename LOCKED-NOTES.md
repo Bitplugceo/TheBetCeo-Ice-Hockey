@@ -2722,3 +2722,75 @@ Before: A pick on a .5 line can be booked on a whole line when the bookmaker has
 Now: It is said that the money comes back when the game lands exactly on it, and the chance of that is shown as not known rather than as nothing.  
 Where: `shared/slip-book.js`  
 Behaviour test: `tests/list-fixes.test.mjs`
+
+**#503 Audit issue 342: the last column in Results**  
+Before: In Results the column is called "Grade" but it shows WON or LOST. The same in ALL FIVE engines.  
+Now: It is called Result: it shows WON or LOST, not the grade.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#504 Audit issue 347: a late job that could not be started**  
+Before: When a late job can not be started, GitHub still shows green.  
+Now: The clock run turns red.  
+Where: `.github/workflows/clock.yml`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#505 Audit issue 349: the menus of the jobs**  
+Before: A typing mistake in the backtest menu does nothing and shows green, and a mistake in "dry" stores after all.  
+Now: What to run, and dry or write, are chosen from a list, so a typing mistake can not run nothing or store by accident. Football's jobs have no such menu; its look job only reads.  
+Where: `.github/workflows/backtest.yml`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#506 Audit issue 352: a tap on a match while the engine works on another one**  
+Before: Open a match from the slip while the engine is still busy: after 20 seconds it starts anyway, so two runs work at the same time.  
+Now: It is not opened beside that one: it says to try again. Football has no such page of one match.  
+Where: `shared/match-open.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#507 Audit issue 383: the league list: search and letters**  
+Before: The league picker keeps its old place when you search, so the first hits can be out of sight.  
+Now: A search begins at the top, and the letters let go when the phone takes the finger away.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#508 Audit issue 389: another day or other leagues while the ready games are filled in**  
+Before: Change the day or the leagues while the ready matches are being filled in, and the new choice is not filled until you tap again.  
+Now: The new choice is filled too, also after a mode that went there and back. Basketball and football fill in another way.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#509 Audit issue 391: a market that is gone at the bookmaker**  
+Before: When a market disappears at the bookmaker, saved picks on it are not checked again.  
+Now: The saved picks are looked at again. American football and baseball had this right already; basketball and football look at each line by itself.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#510 Audit issue 397: booking codes that the phone can not save**  
+Before: When a booking code can not be saved because the phone is full, nothing is said, and the code is gone after a reload.  
+Now: It is said above them, so you can copy them. Football has no booking codes on the phone.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#511 Audit issue 400: the games left out of a split code that failed**  
+Before: If the first split code fails, its left-out games are shown under the second code after a reload.  
+Now: They do not go under the next code. Football has no split.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#512 Audit issue 410: forgetting the predictions, and clearing the slip**  
+Before: "Forget all predictions" also deletes your booking codes and the random codes, and the question before it does not say so.  
+Now: Your booking codes and random codes stay. They were deleted without a word. Football has no booking codes on the phone.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#513 Audit issue 418: a result that was called too early**  
+Before: When a pick is first called won and the final score makes it lost, the phone is only told about the win.  
+Now: When the final score changes it, the phone is told. Your own corrections are not told.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#514 Audit issue 421: the leagues you chose in Results**  
+Before: In Results: choose only ATP, and on a day without ATP it shows all leagues, as if you had chosen nothing.  
+Now: They stay chosen on a day without their games.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`

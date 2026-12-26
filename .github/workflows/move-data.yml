@@ -7,6 +7,8 @@ on:
         description: "list = count only, copy = copy the records"
         required: true
         default: list
+        type: choice
+        options: ["list", "copy"]
 
 permissions:
   contents: read

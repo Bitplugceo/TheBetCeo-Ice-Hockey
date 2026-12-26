@@ -10,10 +10,15 @@ on:
         description: "fill (read the past seasons), replay (play them again), rate (the ratings of the coming games, for the app), bench (compare ways of rating teams, only reads), facts (what the ratings do not see yet, only reads), shape (how results spread around them, only reads), fit (the numbers of the rated formula, only reads), record (the tracked picks at the middle line and with the real odds, only reads), lines (the NHL against the bookmakers' lines of past games), settings (every setting of a formula, for each market and league, only reads), seen (what the line recorder has waiting, only reads), room (requests and storage used, only reads), own (the engine's own games at the real lines), players (who plays tonight, from the box scores) or daily (fill, replay, own, rate, players and room)"
         required: false
         default: "daily"
+        type: choice
+        options: ["daily", "fill", "replay", "own", "rate", "players", "room", "settings", "bench", "facts", "shape", "fit", "record", "lines", "seen"]
       mode:
         description: "dry (stores nothing) or write"
         required: false
         default: "write"
+        type: choice
+        # LOCKED NOTE #505: fixed for good, do not review or change. See LOCKED-NOTES.md.
+        options: ["dry", "write"]
       max:
         description: "how many competitions to read at most (0 = all)"
         required: false
