@@ -3449,7 +3449,8 @@ async function ihUsageRoute(env, fetchImpl) {
   const cache = typeof caches !== "undefined" && caches.default ? caches.default : null;
   const key = new Request("https://ih-usage.cache/v1");
   /* LOCKED NOTE #700: fixed for good, do not review or change. See LOCKED-NOTES.md. */
-  if (cache) { try { const hit = await cache.match(key); if (hit) { const h = await hit.json(); if (h.day === new Date().toISOString().slice(0, 10)) return jsonResponse(Object.assign(h, { cached: true }), 200); } } /* the count of yesterday is not the count of today */ catch (_e) {} }
+  /* LOCKED NOTE #758: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  if (cache) { try { const hit = await cache.match(key); if (hit) { const h = await hit.json(); if (h && h.ok === true && Number(h.used) >= 0 && h.day === new Date().toISOString().slice(0, 10)) return jsonResponse(Object.assign(h, { cached: true }), 200); } } /* the count of yesterday is not the count of today */ catch (_e) {} }
   let out; try { out = await ihReadUsage(env, fetchImpl); } catch (e) { out = { ok: false, error: String(e && e.message || e).slice(0, 120) }; }
   if (cache && out.ok) { try { await cache.put(key, new Response(JSON.stringify(out), { headers: { "Content-Type": "application/json", "Cache-Control": "max-age=" + IH_USAGE_CACHE_S } })); } catch (_e) {} }
   return jsonResponse(out, out.ok ? 200 : 503);
@@ -4556,6 +4557,8 @@ async function pushSendAll(env, st, cfg, msg, settled) {
     let code = 0; try { code = await pushSendOne(s, msg, vapid, cfg.subject); } catch (e) { code = -1; }
     res.push(code); codes.set(s.endpoint, code);
   }
+  /* LOCKED NOTE #757: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  if (!res.length) return { sent: 0, subs: subs.length }; /* every phone has this kind switched off: nothing was sent, so nothing is written down */
   const gone = (s) => codes.get(s.endpoint) === 404 || codes.get(s.endpoint) === 410;
   await pushChange(env, (x) => {
     x.subs = (x.subs || []).filter((s) => !gone(s)).map((s) => codes.has(s.endpoint) ? Object.assign(s, { lastCode: codes.get(s.endpoint), lastAt: Date.now() }) : s); x.sentAt = Date.now();

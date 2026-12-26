@@ -2809,7 +2809,7 @@ body:has(#engineLockOverlay:not(.hidden)) .wrapper{visibility:hidden}
   --input-bg: #ffffff;
   --input-border: #cfd4da;
   --table-head: #3a404c;
-  --muted: #7b8088;
+  --muted: #666c75;
   --chip-text: #2a2f38;
   --shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
   --section-toggle-text: #20242c;
@@ -3039,12 +3039,13 @@ body::before {
   font-size: 18px !important;
   line-height: 1 !important;
   cursor: pointer !important;
-  opacity: 0;
+  /* LOCKED NOTE #752: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  opacity: 0; visibility: hidden;
   pointer-events: none;
 }
 
 .header-error-btn.active {
-  opacity: 1;
+  opacity: 1; visibility: visible;
   pointer-events: auto;
 }
 
@@ -3904,6 +3905,7 @@ body.dark-mode .debug-warn {
   background: rgba(217, 138, 0, 0.14) !important;
 }
 
+@media (prefers-reduced-motion: reduce) { .debug-critical, body.engine-alert .app-header, body.engine-alert .section, body.engine-alert .table-wrap, body.engine-alert .actions { animation: none !important; } }
 @keyframes engineAlertPulse {
   from {
     box-shadow: 0 0 0 0 rgba(217, 31, 38, 0.1);
@@ -4171,7 +4173,7 @@ body.dark-mode .tracker-analytics-panel {
 }
  
 .tracker-kpi-card.featured {
-  background: linear-gradient(135deg, #17973f 0%, #127731 100%);
+  background: linear-gradient(135deg, #147f35 0%, #0f6a2a 100%);
   border-color: #17973f;
   color: #fff;
 }
@@ -4606,7 +4608,7 @@ body.dark-mode .tracker-analytics-card-head {
 }
  
 .tracker-summary-cell.primary {
-  background: linear-gradient(135deg, #17973f 0%, #127731 100%);
+  background: linear-gradient(135deg, #147f35 0%, #0f6a2a 100%);
   border-color: #17973f;
 }
  
@@ -5483,7 +5485,6 @@ body.dark-mode .tracker-analytics-section-head {
           id="trackerMilitaryRaidBtn"
           class="tracker-insights-btn"
           title="Single-click: Military Raid · Double-click: Toggle debug view"
-          onclick="triggerTrackerMilitaryRaid()"
         >
           🚨
         </button>
@@ -13512,7 +13513,8 @@ function ihTk3DeleteQueueKey() { return "ih_tk3_delq:" + getTrackerUserKey(); }
  
 function ihTk3ReadDeleteQueue() { try { const q = JSON.parse(localStorage.getItem(ihTk3DeleteQueueKey()) || "[]"); return Array.isArray(q) ? q : []; } catch (_e) { return []; } }
  
-function ihTk3WriteDeleteQueue(q) { try { localStorage.setItem(ihTk3DeleteQueueKey(), JSON.stringify(q.slice(-500))); } catch (_e) {} }
+/* LOCKED NOTE #750: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+function ihTk3WriteDeleteQueue(q) { try { localStorage.setItem(ihTk3DeleteQueueKey(), JSON.stringify(q.slice(-5000))); } catch (_e) {} }
  
 function ihTk3QueueDelete(pick, keys) {
    
@@ -15402,7 +15404,8 @@ var ihOnePick = (function () {
     if (moved) ["sportyBook", "midLine", "midPick", "midEdge", "midWinProbability"].forEach((k) => delete p[k]);
     /* LOCKED NOTE #542: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     if (proj !== null) p.proj = p.projection = proj; if (x.m && x.m.reach !== undefined) { if (x.m.reach) p.reach = x.m.reach; else delete p.reach; }
-    if (fin(x.chance)) { p.winProbability = x.chance; p.pushProbability = 0; p.lossProbability = 1 - x.chance; }
+    /* LOCKED NOTE #753: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    if (fin(x.chance)) { p.winProbability = x.chance; if (Number(x.line) % 1) { p.pushProbability = 0; p.lossProbability = 1 - x.chance; } else { delete p.pushProbability; delete p.lossProbability; } /* on a whole line the chance of a push is not known here */ }
     if (side === "home" || side === "away") { if (fin(x.chance)) p.edge = p.edgePct = (x.chance - 0.5) * 100; } else if (proj !== null) p.edge = side === "over" ? proj - x.line : x.line - proj;
     p.confidence = p.confidenceGrade = p.confidenceDisplay = x.grade || (fin(x.chance) ? gradeOf(p, x.chance) : p.confidence);
   }
@@ -21356,12 +21359,12 @@ document.addEventListener("DOMContentLoaded", () => {
     );
   const trackerMilitaryRaidBtn = document.getElementById("trackerMilitaryRaidBtn");
    
-  if (trackerMilitaryRaidBtn)
-     
-    trackerMilitaryRaidBtn.addEventListener("dblclick", (e) => {
-      e.stopImmediatePropagation();
-      toggleTrackerDebugView();
-    });
+  if (trackerMilitaryRaidBtn) {
+    let raidTap = 0;
+    /* LOCKED NOTE #751: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    trackerMilitaryRaidBtn.addEventListener("click", () => { clearTimeout(raidTap); raidTap = setTimeout(() => triggerTrackerMilitaryRaid(), 300); }); /* a double tap is not a raid */
+    trackerMilitaryRaidBtn.addEventListener("dblclick", (e) => { e.stopImmediatePropagation(); clearTimeout(raidTap); toggleTrackerDebugView(); });
+  }
   const trackerConfigBtn = document.getElementById("trackerConfigBtn");
   if (trackerConfigBtn) trackerConfigBtn.addEventListener("click", toggleTrackerConfigsView);
   const trackerCloseBtn = document.getElementById("trackerCloseBtn");
@@ -21853,8 +21856,8 @@ const fixtureSelect = document.getElementById("fixtureSelect");
     btn.textContent = "- Select League -";  
     btn.setAttribute("aria-haspopup", "dialog");
     sel.parentNode.insertBefore(btn, sel.nextSibling);
-    var modal = document.createElement("div"); modal.id = "ihLeagueModal"; modal.setAttribute("role", "dialog");
-    modal.innerHTML = '<div id="ihLeagueSheet"><div id="ihLeagueHead"><input id="ihLeagueSearch" type="search" placeholder="Search league or country" autocomplete="off"><button type="button" id="ihLeagueClose">Close</button></div><div id="ihLeagueBody"><div id="ihLeagueList"></div><div id="ihLeagueAZ"></div></div></div>';
+    var modal = document.createElement("div"); modal.id = "ihLeagueModal"; modal.setAttribute("aria-modal", "true"); modal.setAttribute("aria-label", "Choose a league"); modal.setAttribute("role", "dialog");
+    modal.innerHTML = '<div id="ihLeagueSheet"><div id="ihLeagueHead"><input id="ihLeagueSearch" type="search" placeholder="Search league or country" autocomplete="off"><button type="button" id="ihLeagueClose">Close</button></div><div id="ihLeagueBody"><div id="ihLeagueList"></div><div id="ihLeagueAZ" aria-hidden="true"></div></div></div>';
     document.body.appendChild(modal);
     var list = modal.querySelector("#ihLeagueList"), az = modal.querySelector("#ihLeagueAZ"), search = modal.querySelector("#ihLeagueSearch");
      
@@ -21907,10 +21910,14 @@ const fixtureSelect = document.getElementById("fixtureSelect");
     }
      
      
-    function open() { search.value = ""; render(""); modal.classList.add("open"); measure(); label(); startLabelPolling(); var s = list.querySelector(".iho.sel"); if (s) list.scrollTop = s.offsetTop - list.offsetTop - 80; }
+    var back = null; /* the window takes the keyboard when it opens and gives it back when it closes; the search box is not chosen, or a phone would open its keys */
+    /* LOCKED NOTE #744: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    /* LOCKED NOTE #754: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    function open() { back = document.activeElement; search.value = ""; render(""); modal.classList.add("open"); measure(); label(); startLabelPolling(); var s = list.querySelector(".iho.sel"); if (s) list.scrollTop = s.offsetTop - 80; modal.querySelector("#ihLeagueClose").focus({ preventScroll: true }); }
      
      
-    function close() { stopLabelPolling(); modal.classList.remove("open"); }
+    function close() { if (!modal.classList.contains("open")) return; stopLabelPolling(); modal.classList.remove("open"); if (back && back.focus) back.focus({ preventScroll: true }); }
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
     btn.addEventListener("click", open);
     modal.querySelector("#ihLeagueClose").addEventListener("click", close);
     modal.addEventListener("click", function (e) { if (e.target === modal) close(); });
@@ -22156,7 +22163,7 @@ const fixtureSelect = document.getElementById("fixtureSelect");
    
   var GRADE_RANK = { "A": 8, "B": 5, "C": 1 };
    
-  function gradeRank(g) { var k = typeof ihNormalizeGradeLabel === "function" ? ihNormalizeGradeLabel(g) : String(g || "").trim().toUpperCase(); return GRADE_RANK[k] != null ? GRADE_RANK[k] : (/^A/.test(k) ? 8 : /^B/.test(k) ? 5 : 0); }
+  function gradeRank(g) { var k = typeof ihNormalizeGradeLabel === "function" ? ihNormalizeGradeLabel(g) : String(g || "").trim().toUpperCase(); return GRADE_RANK[k] != null ? GRADE_RANK[k] : (/^A[+-]?$/.test(k) ? 8 : /^B[+-]?$/.test(k) ? 5 : 0); }
    
   /* LOCKED NOTE #216: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   function usedLine(p) { var ok = typeof ihStrictFinite === "function" ? ihStrictFinite : fin; return ok(p.displayLineUsed) ? Number(p.displayLineUsed) : (ok(p.line) ? Number(p.line) : NaN); }
@@ -22172,12 +22179,13 @@ const fixtureSelect = document.getElementById("fixtureSelect");
     if (p.fullModel === false || p.projectionOnly === true || p.isShadow === true) return false;
      
     if (String(p.validationStatus || "").toUpperCase() === "ERROR") return false;
-    if (!fin(p.winProbability)) return false;
+    /* LOCKED NOTE #755: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    if (!fin(p.winProbability) || !(Number(p.winProbability) > 0 && Number(p.winProbability) <= 1) || fin(p.pushProbability) && !(Number(p.pushProbability) >= 0 && Number(p.pushProbability) < 1)) return false; /* a chance lies between 0 and 1 */
     var mkLine = String(p.marketKey || "").toLowerCase();
-    if (mkLine !== "winner") {
-      var ln = usedLine(p);
-      if (!isFinite(ln) || (mkLine === "handicap" ? false : ln <= 0)) return false;
-    }
+    /* LOCKED NOTE #745: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    if (mkLine === "winner") return false; /* a winner alone is never played here */
+    var ln = usedLine(p);
+    if (!isFinite(ln) || (mkLine === "handicap" ? false : ln <= 0)) return false;
     return true;
   }
    
@@ -22670,7 +22678,8 @@ var letter = apLetter(l.t);
       if (((p.snapshot || {}).fixtureMeta || {}).homeAwayReversedWarning === true || h && a && tn(p.homeTeam) === a && tn(p.awayTeam) === h) return;
       if (p.lineCorrected) corrected = true;
       var at = Date.parse(String(p.createdAt || "")) || Number(p.autoCapturedAt) || 0, mk = String(p.marketKey || "");
-      if (!byMk[mk] || at < byMk[mk].at) byMk[mk] = { p: p, at: at }; /* the pick made first counts */
+      /* LOCKED NOTE #747: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+      if (!byMk[mk] || (at || Infinity) < (byMk[mk].at || Infinity)) /* one without a time is not the first */ byMk[mk] = { p: p, at: at }; /* the pick made first counts */
     });
     var keys = Object.keys(byMk); if (!keys.length || corrected) return null; /* a pick that went back to the middle line was not checked there: the whole game is predicted */
     var first = byMk[keys[0]].p, t0 = Date.parse(String(first.eventDate || ""));
@@ -22699,7 +22708,8 @@ var letter = apLetter(l.t);
         var g = list[j]; if (hasStarted(g)) { if (!had[g.key]) delete S.games[g.key]; continue; }
         var again = g.status !== "play" && g.status !== "noplay" && g.status !== "projection" || (g.src === "saved" || g.src === "tracked") && (Date.now() - Number(g.at) > 6e5 || Number((SV.rows[g.value] || {}).at || 0) !== Number(g.svAt || 0) || apMoved(g) || g.pub !== root.ihOnePick.stamp([g.value, g.eventId].filter(Boolean)));
         if (!again) continue;
-        var x = savedResultFor(g, true), src = x ? "saved" : "tracked"; if (!x) x = apTrackedPicksFor(g, true);
+        /* LOCKED NOTE #746: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+        var x = null, src = "saved"; try { x = savedResultFor(g, true); if (!x) { src = "tracked"; x = apTrackedPicksFor(g, true); } } catch (_g) { console.warn("[auto parlay] a game could not be read", g.key, _g); continue; } /* one game that can not be read does not stop the others */
         if (x) { var tag = engineRule.tag(); g.src = src; g.svAt = Number((SV.rows[g.value] || {}).at || 0); apFinishGame(g, x.picks, x.meta); if (tag !== engineRule.tag()) apWaitAgain(g); else g.forgot = S.savedMin && (x.at || 0) < S.savedMin ? 1 : 0; n++; } else if (g.status === "pending" && !had[g.key]) delete S.games[g.key];
         if (j % 20 === 19) await sleep(0);
       }
@@ -22828,7 +22838,8 @@ var letter = apLetter(l.t);
     if (dayMenu) {
        
       Array.prototype.forEach.call(dayMenu.querySelectorAll("button"), function (b) {
-        b.className = Number(b.dataset.d) === S.cfg.day ? "on" : "";
+        /* LOCKED NOTE #749: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+        b.className = Number(b.dataset.d) === S.cfg.day ? "on" : ""; b.setAttribute("aria-pressed", b.className === "on" ? "true" : "false");
       });
     }
 
@@ -22836,7 +22847,7 @@ var letter = apLetter(l.t);
      
     function markSeg(id, pred) {
       var el = $(id); if (!el) return;
-      Array.prototype.forEach.call(el.children, function (b) { b.className = pred(b) ? "on" : ""; });
+      Array.prototype.forEach.call(el.children, function (b) { b.className = pred(b) ? "on" : ""; b.setAttribute("aria-pressed", b.className === "on" ? "true" : "false"); });
     }
     markSeg("apGradeSeg", function (b) { return b.dataset.g === S.cfg.minGrade; });
     markSeg("apRankSeg", function (b) { return b.dataset.r === (S.cfg.rankBy || "WIN"); });
@@ -23641,24 +23652,24 @@ function bindMulti() {
     $("apDayBtn").addEventListener("click", function (e) {
       e.stopPropagation();
       var menu = $("apDayMenu");
-      menu.classList.toggle("open");
+      menu.classList.toggle("open"); $("apDayBtn").setAttribute("aria-expanded", menu.classList.contains("open") ? "true" : "false");
     });
      
     $("apDayMenu").addEventListener("click", function (e) {
       var b = e.target && e.target.closest && e.target.closest("button");
       if (!b) return;
       setDay(Number(b.dataset.d) === 1 ? 1 : 0);
-      $("apDayMenu").classList.remove("open");
+      $("apDayMenu").classList.remove("open"); $("apDayBtn").setAttribute("aria-expanded", "false");
     });
      
     document.addEventListener("click", function () {
-      var menu = $("apDayMenu"); if (menu) menu.classList.remove("open");
+      var menu = $("apDayMenu"); if (menu) menu.classList.remove("open"); $("apDayBtn").setAttribute("aria-expanded", "false");
     });
      
     $("apSettingsBtn").addEventListener("click", function () {
       var s = $("apSettings"); if (!s) return;
       s.classList.toggle("open");
-      $("apSettingsBtn").classList.toggle("on", s.classList.contains("open"));
+      $("apSettingsBtn").classList.toggle("on", s.classList.contains("open")); $("apSettingsBtn").setAttribute("aria-expanded", s.classList.contains("open") ? "true" : "false");
     });
      
     function seg(id, fn) { $(id).addEventListener("click", function (e) { var b = e.target && e.target.closest && e.target.closest("button"); if (!b) return; fn(b); save(); render(); }); }
@@ -29381,7 +29392,7 @@ return L.join("\n");
  
 .apTool:active{opacity:.85}
  
-.apTool.pri{background:#1f9d55;border-color:#1f9d55;color:#fff}
+.apTool.pri{background:#187d43;border-color:#187d43;color:#fff}
  
 .apTool.warn{background:#c62828;border-color:#c62828;color:#fff}
  
@@ -29442,14 +29453,14 @@ return L.join("\n");
   height:4px;background:#222;flex-shrink:0;
 }
  
-#apStatusRow{display:flex;align-items:center;gap:7px;position:relative;flex-shrink:0}
+#apStatusRow{background:#141414;padding-right:8px;display:flex;align-items:center;gap:7px;position:relative;flex-shrink:0}
 #apStatusRow #apStatus{flex:1 1 auto;min-width:0;padding-right:8px}
 #engineMode{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;min-width:52px;height:27px;margin:0;padding:0 9px;
 border:1px solid #73777d;border-radius:6px;background:#5b6066;color:#fff;font-size:10px;font-weight:900;line-height:1;
 cursor:pointer;white-space:nowrap;box-shadow:none;-webkit-appearance:none;appearance:none}
 #engineMode:active{background:#484d53}
 #engineMode:focus-visible{outline:2px solid #9ca3af;outline-offset:2px}
-#apSortTime{position:static;flex:0 0 34px;transform:none;width:34px;height:28px;padding:0;
+#apSortTime{margin:0;position:static;flex:0 0 34px;transform:none;width:34px;height:28px;padding:0;
   border-radius:8px;border:1px solid #3a3f4b;background:#2b2f3a;color:#fff;font-size:15px;line-height:1;cursor:pointer}
 #apSortTime.on{background:#2563eb;border-color:#2563eb}
  
@@ -29474,7 +29485,7 @@ cursor:pointer;white-space:nowrap;box-shadow:none;-webkit-appearance:none;appear
   margin:6px 0;
 }
  
-.apSetRow label,.apSetName{font-size:11px;font-weight:800;color:#aaa;margin:0}
+.apSetRow label,.apSetName{font-size:11px;font-weight:800!important;color:#aaa!important;margin:0}
  
 .apSeg{display:flex;gap:5px;flex-wrap:wrap}
  
@@ -29499,7 +29510,7 @@ body.dark-mode #apBody,html.dark-mode #apBody{background:#0c0c0c}
  
 .apSectionTitle{
   padding:10px 12px 6px;font-size:11px;font-weight:900;
-  letter-spacing:.5px;text-transform:uppercase;color:#888;
+  letter-spacing:.5px;text-transform:uppercase;color:var(--muted,#666c75);
 }
 
  
@@ -29561,7 +29572,7 @@ html.dark-mode #apAllTbl td{
 
  
 .apEmpty{
-  padding:28px 16px;text-align:center;font-size:13px;color:#888;font-weight:700;
+  padding:28px 16px;text-align:center;font-size:13px;color:var(--muted,#666c75);font-weight:700;
 }
  
 .apNote{
@@ -29573,7 +29584,7 @@ html.dark-mode #apAllTbl td{
 .apMuted{font-size:11px;opacity:.65}
  
 .apFooter{
-  padding:12px;font-size:11px;color:#888;line-height:1.45;
+  padding:12px;font-size:11px;color:var(--muted,#666c75);line-height:1.45;
 }
  
 .apFooterRow{
@@ -29602,7 +29613,7 @@ html.dark-mode #apAllTbl td{
 #apLeagueHead{display:flex;gap:8px;padding:12px;border-bottom:1px solid var(--panel-border,#eee)}
  
 #apLeagueSearch{
-  flex:1;font-size:16px;padding:10px 12px;border:1px solid var(--panel-border,#ccc);
+  flex:1;max-width:none;font-size:16px;padding:10px 12px;border:1px solid var(--panel-border,#ccc);
   border-radius:10px;background:var(--panel-soft,#f6f7f9);color:inherit;margin:0;
 }
  
@@ -29632,12 +29643,15 @@ html.dark-mode #apAllTbl td{
 #apLeagueAZ{width:28px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:0;user-select:none;-webkit-user-select:none;touch-action:none;-webkit-touch-callout:none}
 #apLeagueAZ b{flex:1 1 0;min-height:0;display:flex;align-items:center;font-size:min(11px,2.6vh);line-height:1;padding:0 4px;color:#1a5fd0;cursor:pointer;font-weight:700}
 #apLeagueAZ b.off{color:#c3c6cc;pointer-events:none}
+/* LOCKED NOTE #748: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+body.dark-mode #apLeagueAZ b{color:#6ea8fe}
+body.dark-mode #apLeagueAZ b.off{color:#4a4d52}
 
  
 #apPill{
   position:fixed;left:50%;transform:translateX(-50%);
   bottom:calc(16px + env(safe-area-inset-bottom));z-index:10040;
-  background:#1f9d55;color:#fff;font-weight:900;font-size:12px;
+  background:#187d43;color:#fff;font-weight:900;font-size:12px;
   padding:10px 18px;border-radius:999px;
   box-shadow:0 4px 18px rgba(31,157,85,.4);
   display:none;cursor:pointer;
@@ -29712,7 +29726,7 @@ html.dark-mode #apAllTbl td{
      
     <div id="apDayWrap">
        
-      <button type="button" class="apTool" id="apDayBtn">Tomorrow ▾</button>
+      <button type="button" class="apTool" id="apDayBtn" aria-haspopup="menu" aria-expanded="false">Tomorrow ▾</button>
        
       <div id="apDayMenu" role="menu">
          
@@ -29732,10 +29746,10 @@ html.dark-mode #apAllTbl td{
      
     <button type="button" class="apTool warn" id="apClear">🗑 Clear</button>
      
-    <button type="button" class="apTool" id="apSettingsBtn">⚙ Settings</button>
+    <button type="button" class="apTool" id="apSettingsBtn" aria-controls="apSettings" aria-expanded="false">⚙ Settings</button>
   </div>
   <div id="apStatusRow">
-    <div id="apStatus">Choose leagues and tap Predict.</div>
+    <div id="apStatus" role="status">Choose leagues and tap Predict.</div>
     <button type="button" id="engineMode">Hard</button>
     <button type="button" id="apSortTime" title="Sort by kickoff time" aria-label="Sort tables by kickoff time" aria-pressed="false">⏰</button>
   </div>
@@ -32266,7 +32280,8 @@ html.dark-mode #apAllTbl td{
   var key = function (s) { return String(s == null ? "" : s).trim().toLowerCase(); };
   var clamp = function (x, lo, hi) { return Math.max(lo, Math.min(hi, x)); };
   var GR = { A: 3, B: 2, C: 1 };
-  function gradeRank(g) { return GR[String(g == null ? "" : g).trim().toUpperCase().charAt(0)] || 0; }
+  /* LOCKED NOTE #756: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  function gradeRank(g) { var k = String(g == null ? "" : g).trim().toUpperCase(); return /^[ABC][+-]?$/.test(k) ? GR[k.charAt(0)] : 0; /* a word is not a grade */ }
   function outcome(r) { var s = key(r && r.result); return s === "win" || s === "won" ? 1 : s === "loss" || s === "lost" ? 0 : null; }
   function prob(c) { var p = Number(c && c.p); return p > 0 && p < 1 ? p : NaN; }
 

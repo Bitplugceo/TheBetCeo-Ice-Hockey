@@ -11,7 +11,7 @@ Where: `shared/slip-book.js`
 
 **#2 Combined pick (Winner & Total) when its line moves**  
 Before: When its line moves, a Winner & Total pick is treated as a handicap.  
-Now: A combined pick follows its total line in the right direction and with the right text. This engine has no such pick; the file is the same in all four engines.  
+Now: A combined pick follows its total line in the right direction and with the right text. This engine has no such pick; the file is the same in all five engines.  
 Where: `shared/line-watch.js`
 
 **#3 Backtest and the rule on past meetings**  
@@ -506,12 +506,12 @@ Where: `index.html`
 
 **#101 The DQ badge in Tracked Picks and in Auto Parlay**  
 Before: Auto Parlay did not show the badge.  
-Now: Every pick carries DQ H, M or L in Tracked Picks and in every Auto Parlay row, main and backup, with the same rule in all four engines (shared/data-quality.js): how many recent games of both sides there were to look at, and whether they met before. It is saved with the prediction.  
+Now: Every pick carries DQ H, M or L in Tracked Picks and in every Auto Parlay row, main and backup, with the same rule in all five engines (shared/data-quality.js): how many recent games of both sides there were to look at, and whether they met before. It is saved with the prediction.  
 Where: `index.html`
 
 **#102 A tap on the match name opens its full prediction page**  
 Before: The match name in Auto Parlay and in Tracked Picks was plain text; to see the full prediction, the league and the match had to be looked up by hand.  
-Now: A tap on the match name opens the match on the home page and predicts it, with the output table and everything (shared/match-open.js, the same in all four engines). A running Auto Parlay is paused first and says so. A match that has started, or is not in the list any more, is told in plain words.  
+Now: A tap on the match name opens the match on the home page and predicts it, with the output table and everything (shared/match-open.js, the same in all five engines). A running Auto Parlay is paused first and says so. A match that has started, or is not in the list any more, is told in plain words.  
 Where: `index.html`
 
 **#103 What is live now, and settlement coverage, on the Learning page**  
@@ -526,7 +526,7 @@ Where: `CLAUDE.md`
 
 **#105 Settling a pick as soon as its market is decided**  
 Before: In the break the clock stands on INT and the second look at the score was left out, so first-period picks waited until the second period. A pick whose line was already passed waited for the end of the game, also when overtime had begun, which does not count for these bets.  
-Now: Tracked Picks settles a pick while the game runs, as soon as it is decided: the line is passed (OVER has won, UNDER has lost: game, team, first period), the first period is over, or overtime has begun (the bets on goals count the three periods). A handicap waits for the final. Two looks at the live score a minute apart must say the same, and the second look comes just when the minute is over; only a part that has ended, with points in the next one and all part scores adding up, counts at the first look. A pick settled this way is followed to the end: when the score is taken back it is open again after two looks, and the final score checks it once more. The score so far is only shown, nothing learns from it. shared/decided.js holds the rule, the same in all four engines.  
+Now: Tracked Picks settles a pick while the game runs, as soon as it is decided: the line is passed (OVER has won, UNDER has lost: game, team, first period), the first period is over, or overtime has begun (the bets on goals count the three periods). A handicap waits for the final. Two looks at the live score a minute apart must say the same, and the second look comes just when the minute is over; only a part that has ended, with points in the next one and all part scores adding up, counts at the first look. A pick settled this way is followed to the end: when the score is taken back it is open again after two looks, and the final score checks it once more. The score so far is only shown, nothing learns from it. shared/decided.js holds the rule, the same in all five engines.  
 Where: `index.html`
 
 **#106 The backup file holds only this engine**  
@@ -3907,7 +3907,7 @@ Behaviour test: `tests/list-fixes.test.mjs`
 
 **#700 Audit issue 451: the count of server requests at midnight**  
 Before: The use of the server shown just after midnight can be of the day before, for 5 minutes at most.  
-Now: The count of yesterday is not shown for today.  
+Now: The count of yesterday is not shown for today. (Since 26 Dec 2026 it must also be a real count, issue 1045.)  
 Where: `new-worker.js`  
 Behaviour test: `tests/list-fixes.test.mjs`
 
@@ -4149,4 +4149,112 @@ Behaviour test: `tests/list-fixes.test.mjs`
 Before: If fetching the code fails, the clock can not start its next hour. The background run starts it then.  
 Now: It names its repository and works.  
 Where: `.github/workflows/clock.yml`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#741 Audit issue 710: old words in the notes: four engines**  
+Before: Five locked notes still say "all four engines"; there are five.  
+Now: They say five. Baseball and football did not have the old words.  
+Where: `LOCKED-NOTES.md`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#742 Audit issue 719: the rule about the marks in the code**  
+Before: Your rules say the code carries a mark for each locked note. Many notes have no mark at the place.  
+Now: It says which notes have none.  
+Where: `AGENTS.md`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#743 Audit issue 720: a new shared file that nobody names**  
+Before: A new shared file that is not in the build list would be left out without a word.  
+Now: The step that builds the page stops and names it. Football builds from its own list and a test looks at the whole page.  
+Where: `tools/sync-formula.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#744 Audit issue 748: the league window and the keyboard**  
+Before: Two windows can not be closed with the Escape key.  
+Now: Escape closes it, the keyboard goes in and comes back; the search box is not chosen by itself, or a phone would open its keys. Football chooses its league with a normal list.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#745 Audit issue 750: a pick on the winner alone in Auto Parlay**  
+Before: One rule still knows the removed winner market. Nothing makes such a pick any more.  
+Now: It is never taken. American football and baseball only take markets from a fixed list.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#746 Audit issue 751: one match that can not be read in the ready list**  
+Before: One broken saved match could stop the filling of Auto Parlay.  
+Now: The others are still shown. The others did so already.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#747 Audit issue 754: a pick without a time**  
+Before: A pick without a time counts as the oldest. The engine always writes a time.  
+Now: It is not the first one. Football has no such list.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#748 Audit issue 755: colours and sizes that were hard to read (issues 755, 964, 965, 987, 989 to 993)**  
+Before: In light mode some grey text and a green button are a bit hard to read.  
+Now: The grey words, the green buttons and the letters at the side have enough contrast in the light and in the dark, and the boxes keep their size. Football has its own small page.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#749 Audit issue 756: which button is chosen, for one who does not see the colour**  
+Before: Some buttons do not tell a screen reader that they are chosen.  
+Now: The page says it. Football has no such buttons.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#750 Audit issue 845: many deletions while there is no network**  
+Before: More than 500 deletions while offline: the oldest are forgotten.  
+Now: Up to 5,000 are kept. Basketball keeps its deletions in another way.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#751 Audit issue 871: a double tap on the alarm button**  
+Before: A double tap on the raid button opens the log and also starts the raid (once; the second is refused).  
+Now: It opens the list of messages and starts no raid. Basketball did so already.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#752 Audit issue 967: the alarm button at the top when there is no alarm**  
+Before: The hidden red button can still be reached with a keyboard.  
+Now: It can not be reached with the keyboard. Football has no such button.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#753 Audit issue 996: the chance of a push on a whole line that moved**  
+Before: When a pick moves to a whole line, the chance of a push is saved as 0, so it looks a little stronger.  
+Now: It is left empty, because it is not known. American football and baseball store one chance without a push.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#754 Audit issue 1013: the league window opens at the league that is chosen**  
+Before: The league list opens a little too low.  
+Now: The league stands in sight. Football chooses its league with a normal list.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#755 Audit issue 1016: a pick whose chance is no chance**  
+Before: Auto Parlay would take a chance above 100%. The engine makes none.  
+Now: It is not taken in Auto Parlay. American football and baseball looked at it already.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#756 Audit issue 1017: a word in the place of a grade**  
+Before: A made-up grade as "Banana" would count as B.  
+Now: It is no grade. Football has no such choice.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#757 Audit issue 1033: a notice when every phone has it switched off**  
+Before: The message log shows a message that was sent to nobody.  
+Now: Nothing is written down as sent.  
+Where: `new-worker.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#758 Audit issue 1045: the stored count of server requests**  
+Before: A damaged usage number could pause the background work for a short while.  
+Now: It is only used when it is a real count of today.  
+Where: `new-worker.js`  
 Behaviour test: `tests/list-fixes.test.mjs`
