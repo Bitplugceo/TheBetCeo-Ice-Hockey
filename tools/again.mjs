@@ -16,7 +16,8 @@ export function again(saved, g, last, now, formula, resave, fixedAt = FIXED_AT_M
   for (const src of ["sb", "cb"]) {
     const b = g[src]; if (!b || !b.m) continue; let came = false;
     for (const k of MARKETS) { const m = b.m[k]; if (!m) continue; if (Number(m.o && m.o[0]) > at) came = true; let line = null, open = null; for (const v of m.mv || []) { if (Number(v[0]) <= at) open = v[1]; line = v[1]; } if (open !== null && Math.abs(line - open) >= 0.5) return "line moved"; }
-    if (came) return "a line came"; break;
+    /* LOCKED NOTE #458: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    if (came) return "a line came";
   }
   return [g.hi, g.ai].some((t) => t && last.get(Number(t)) > at) ? "a team has played" : "";
 }

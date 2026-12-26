@@ -1,4 +1,5 @@
 /* The app on a real page with its real background program: opening it loads it once, and a chosen league stays. LOCKED #363 LOCKED NOTE #363. The same test in every engine. */
+/* LOCKED NOTE #461 (LOCKED #461): the first open loads the page once, also without the name of the version in the address. */
 import { createRequire } from "module"; import http from "http"; import fs from "fs"; import path from "path"; const need = createRequire(import.meta.url);
 let pw = null; for (const m of ["playwright", "/opt/node22/lib/node_modules/playwright"]) { try { pw = need(m); break; } catch (_e) {} }
 if (!pw) { console.log("refresh on open, real page: skipped, no playwright here"); process.exit(0); }

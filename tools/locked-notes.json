@@ -960,7 +960,7 @@
   "file": "index.html",
   "has": [
    "const eventKey=[league,competitionKey,eventId].join(\"|\");",
-   "if(!reversed&&(histNorm(ev.teamA)!==nA||histNorm(ev.teamB)!==nB)){ev.conflict=true;exclude(\"EVENT_IDENTITY_CONFLICT\",batchId);processed.set(batchId,bid);continue;}",
+   "if(!reversed&&(histNorm(ev.teamA)!==nA||histNorm(ev.teamB)!==nB)){ev.conflict=true;changedEvents.add(eventKey);exclude(\"EVENT_IDENTITY_CONFLICT\",batchId);processed.set(batchId,bid);continue;}",
    "ev.captures++; if(kickoff>ev.eventDateMs) ev.eventDateMs=kickoff; if(ev.sourceBatchIds.indexOf(batchId)<0) ev.sourceBatchIds.push(batchId);",
    "cp.renames.push([k,nk]);"
   ]
@@ -4633,5 +4633,503 @@
    "maximum-scale=1"
   ],
   "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 417,
+  "title": "Audit issue 79: the rest study",
+  "was": "The rest-and-fatigue study crashes at once and takes the whole Edge Lab section with it.",
+  "now": "It works again, and so does the rest of the Edge Lab. Basketball had this right already.",
+  "file": "index.html",
+  "has": [
+   "const side = String(m.side || \"?\").toUpperCase(), mk = String(r.mk || \"\").toLowerCase();"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 418,
+  "title": "Audit issue 80: edge mining by venue",
+  "was": "Edge mining never splits team totals into home and away.",
+  "now": "Team totals are split into home and away. Basketball had this right already.",
+  "file": "index.html",
+  "has": [
+   "venue = venueOf(m.side, r.roleA, mk);"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 419,
+  "title": "Audit issue 81: the tendency study names its group",
+  "was": "The tendency study writes \"fast-start\" for every winning group, also when it is another group.",
+  "now": "It names the group it found. Basketball had this right already.",
+  "file": "index.html",
+  "has": [
+   "s.key.split(\"|\").pop() + \" teams \""
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 420,
+  "title": "Audit issue 82: old open games",
+  "was": "The watchdog does not count old unsettled games once a settle try has touched them.",
+  "now": "Every game that is still open counts, whatever a settle try left on it.",
+  "file": "index.html",
+  "has": [
+   "/^PENDING|NEEDS DATA/.test(String(b.status || \"\"))"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 421,
+  "title": "Audit issue 84: a learned setting belongs to one competition",
+  "was": "A setting proven for one competition is averaged and used for all competitions of that league.",
+  "now": "It is used only in the competition it was proven in. Basketball has no such setting per competition.",
+  "file": "index.html",
+  "has": [
+   "window.ihGodScopedMultiplier=function(league,mk,competition){"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 422,
+  "title": "Audit issue 86: a team's own correction",
+  "was": "A learned team-total correction goes to the wrong team when home and away are swapped.",
+  "now": "It stays with the team it was learned for.",
+  "file": "index.html",
+  "has": [
+   "if (/^(winner|handicap)$|(^|_)team_[ab]$/.test(String(sample.marketKey || \"\"))) return a + \"::\" + b;"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 423,
+  "title": "Audit issue 87: a cut-off learner backup",
+  "was": "A cut-off learner backup is reported as fully restored.",
+  "now": "It is refused. Basketball had this right already.",
+  "file": "index.html",
+  "has": [
+   "throw new Error(\"Learner backup is truncated or incomplete.\")"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 424,
+  "title": "Audit issue 88: the whole brain in the backup",
+  "was": "\"Export full brain\" leaves out the special-teams part and the learner's mode.",
+  "now": "The special-teams part and the mode are saved and put back. Basketball has no special-teams part; its import takes the settings over as before.",
+  "file": "index.html",
+  "has": [
+   "g_ihAL.advModels = Object.assign({}, l.advModels"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 425,
+  "title": "Audit issue 89: a handicap without a line",
+  "was": "A handicap without a line is graded as if the line was 0.",
+  "now": "It gets no result.",
+  "file": "index.html",
+  "has": [
+   "if (mk === \"handicap\" && line == null) return null;"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 426,
+  "title": "Audit issue 91: an empty market in an imported game",
+  "was": "An imported game with an empty market stops that game from being settled.",
+  "now": "It is left out. Basketball leaves it out when it counts the markets (see issue 110).",
+  "file": "index.html",
+  "has": [
+   "inc.markets = inc.markets.filter((m) => m && typeof m === \"object\");"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 427,
+  "title": "Audit issue 92: a recovered game in conflict",
+  "was": "A recovered game stays in the results after it was found to be in conflict.",
+  "now": "It is taken back out of the results.",
+  "file": "index.html",
+  "has": [
+   "takeBack=()=>{ const id=\"learner:\"+cyrb53(eventKey);"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 428,
+  "title": "Audit issue 93: recovered games that could not be saved",
+  "was": "If saving the recovered games fails, they are still marked as done and never tried again.",
+  "now": "They are not marked as done and are tried again.",
+  "file": "index.html",
+  "has": [
+   "if(/in-memory only/.test(String(persist))) throw"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 429,
+  "title": "Audit issue 95: wrong pushes",
+  "was": "The repair of wrong grades never looks at pushes.",
+  "now": "They are put right like wrong wins and losses.",
+  "file": "index.html",
+  "has": [
+   "/^(WIN|LOSS|PUSH)$/i.test(String(m.result || \"\"))"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 430,
+  "title": "Audit issue 96: the waiting games after a correction",
+  "was": "The waiting-games table keeps showing the old result after a correction.",
+  "now": "The table shows the corrected result at once.",
+  "file": "index.html",
+  "has": [
+   "+ \":\" + cyrb53(rows.join(\"\"));"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 431,
+  "title": "Audit issue 99: a test setting that was replaced",
+  "was": "A test setting that was already replaced is written down as \"rolled back\" though nothing was put back.",
+  "now": "It is called replaced; put back is said only when it was put back. Basketball had this right already.",
+  "file": "index.html",
+  "has": [
+   "c.status=\"SUPERSEDED\";c.closedAt=now();return;"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 432,
+  "title": "Audit issue 101: the server's evidence report",
+  "was": "The card says the evidence report also comes from the server, but the page never asks for it.",
+  "now": "The page asks for it when it opens and every six hours. Basketball had this right already.",
+  "file": "index.html",
+  "has": [
+   "setInterval(function () { run(false); pullServer(false); }, EVERY_MS);"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 433,
+  "title": "Audit issue 102: the learner's numbers",
+  "was": "The learner reads a blank or \"false\" as the number 0.",
+  "now": "A blank, false or a list is no number.",
+  "file": "index.html",
+  "has": [
+   "return typeof v === \"number\" ? (Number.isFinite(v) ? v : null) : typeof v === \"string\" && v.trim() !== \"\""
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 434,
+  "title": "Audit issue 104: names with accents and other letters",
+  "was": "Team names with accents or Cyrillic letters are not recognised by the learner, so old picks of those teams do not count.",
+  "now": "They are recognised.",
+  "file": "index.html",
+  "has": [
+   ".replace(/[^\\p{L}\\p{N}]+/gu, \" \").trim()"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 435,
+  "title": "Audit issue 105: a deleted learner record",
+  "was": "A deleted learner record comes back after a restart from the small backup storage.",
+  "now": "It is deleted from the small backup storage too and stays away.",
+  "file": "index.html",
+  "has": [
+   "if (Array.isArray(rows) && rows.length) localStorage.setItem(key, JSON.stringify(rows.filter("
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 436,
+  "title": "Audit issue 106: a storage that could not be read",
+  "was": "If reading the learner's storage fails, its saved settings are overwritten with the standard ones.",
+  "now": "Nothing in it is written over; it is read again by itself.",
+  "file": "index.html",
+  "has": [
+   "if (ihALUnread) return;"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 437,
+  "title": "Audit issue 107: old records count as taken over",
+  "was": "Old data is marked as taken over before it is really saved.",
+  "now": "Only when each of them is saved. Basketball gets its old records from the server.",
+  "file": "index.html",
+  "has": [
+   "if (await ihALImportsSaved()) {"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 438,
+  "title": "Audit issue 108: the clean-up of old basketball records",
+  "was": "The clean-up of old basketball records is marked done although it failed.",
+  "now": "It is done only when the records are really gone. Basketball has no such clean-up.",
+  "file": "index.html",
+  "has": [
+   "&& !ihALGone.size) {"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 439,
+  "title": "Audit issue 110: games without a market",
+  "was": "The learner's count crashes on an empty market and calls a game without markets \"settled\".",
+  "now": "An empty market is left out, and a game without markets is not called settled.",
+  "file": "index.html",
+  "has": [
+   "batch.status = !batch.markets.length ? \"NO MARKETS\" : "
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 440,
+  "title": "Audit issue 111: old shadow picks",
+  "was": "Taking over old shadow picks a second time makes doubles.",
+  "now": "Each is taken over once, wherever it stands in the list. Basketball gets its old records from the server.",
+  "file": "index.html",
+  "has": [
+   "said(had) === stableKey;"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 441,
+  "title": "Audit issue 112: which leagues pause",
+  "was": "The automatic check of which leagues to pause always crashes in the background, so it can work with an old list.",
+  "now": "It is worked out in the background again. The other engines do not work this way.",
+  "file": "index.html",
+  "has": [
+   "ledgerRows: ledgerRows, ownRows: ownRows, tally: tally"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 442,
+  "title": "Audit issue 113: \"saved to tracker\"",
+  "was": "The page says \"saved to tracker\" also when nothing was saved.",
+  "now": "It is said only when something was saved. Basketball looks in the saved list itself.",
+  "file": "index.html",
+  "has": [
+   "tracked = await addTrackedPicks(payload) === true ? payload.length : 0;"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 443,
+  "title": "Audit issue 114: the replay check",
+  "was": "The replay check does not look at the deeper parts of a pick, so a difference there is missed.",
+  "now": "It looks at the whole pick. Basketball compares the shown values by name.",
+  "file": "index.html",
+  "has": [
+   "var clean = function (v, deep) {"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 444,
+  "title": "Audit issue 115: the server's form repair",
+  "was": "The server's form repair counts the same game several times.",
+  "now": "A game counts once. Basketball had this right already.",
+  "file": "new-worker.js",
+  "has": [
+   "if (list.some(function (x) { return String(x[3]) === String(g.gid)"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 445,
+  "title": "Audit issue 116: a missing score on the server",
+  "was": "A missing score is read as 0 in the server's form repair.",
+  "now": "It is no score, not 0.",
+  "file": "new-worker.js",
+  "has": [
+   "typeof m.actualValue === \"boolean\" || String(m.actualValue).trim() === \"\""
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 446,
+  "title": "Audit issue 117: older predictions in the form repair",
+  "was": "The form repair keeps only the 14 newest games of a team, so older predictions can not be repaired.",
+  "now": "The last 60 games of a team are kept, so they can be repaired too.",
+  "file": "new-worker.js",
+  "has": [
+   "var SB_REPAIR_SHARD_KEEP = 60;"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 447,
+  "title": "Audit issue 118: a record that could not be read once",
+  "was": "When a record can not be read once, it is never settled later.",
+  "now": "It stays on the list and is tried again.",
+  "file": "new-worker.js",
+  "has": [
+   "if (!text) { later(); st.counts.readErrors"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 448,
+  "title": "Audit issue 120: another user of the settle job",
+  "was": "When the user of the settle job changes, the old user's list stays.",
+  "now": "The list starts empty.",
+  "file": "new-worker.js",
+  "has": [
+   "if (this.settleCfg && c.userKey !== (this.settleCfg.userKey || null)) this.settleSt = sbSettleNewState();"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 449,
+  "title": "Audit issue 121: a settle job that was switched off",
+  "was": "The repair job switches the settle job on again after it was switched off.",
+  "now": "It stays off.",
+  "file": "new-worker.js",
+  "has": [
+   "if (!sc || !sc.userKey && (sc.enabled || !sc.set)) {"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 450,
+  "title": "Audit issue 135: the details of a kept pick",
+  "was": "In one case the details of a pick are stored but not marked, so the phone sends them again every time.",
+  "now": "They are marked as stored, so the phone does not send them again.",
+  "file": "new-worker.js",
+  "has": [
+   "if (inc._hasSnap && !cur._hasSnap) { cur._hasSnap = true;"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 451,
+  "title": "Audit issue 138: the maintenance stop",
+  "was": "The maintenance stop does not stop two of the learner's writers.",
+  "now": "It holds the learner's writers too.",
+  "file": "new-worker.js",
+  "has": [
+   "await bbMaintGate(env, \"learner_sync\"); if (frozen) return frozen;"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 452,
+  "title": "Audit issue 139: a damaged tracker file",
+  "was": "If one stored tracker file is damaged, the server writes over it and those picks are lost; it should stop and keep it.",
+  "now": "The server stops, keeps it as it is and says so.",
+  "file": "new-worker.js",
+  "has": [
+   "/* a stored part that can not be read is never written over */"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 453,
+  "title": "Audit issue 149: an old lock ticket",
+  "was": "An old lock ticket in a request wins over the fresh one, so a save can be refused after you unlock.",
+  "now": "The fresh one wins. Basketball sends no such second ticket.",
+  "file": "new-worker.js",
+  "has": [
+   "r2.headers.set(\"X-IH-Lock\", tok);"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 454,
+  "title": "Audit issue 153: two devices saving predictions at once",
+  "was": "Two devices saving predictions at the same moment can lose each other's rows.",
+  "now": "Both keep their rows. Tennis does this already; the others have no such file.",
+  "file": "new-worker.js",
+  "has": [
+   "async function ihFastChange(env, key, change) {"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 455,
+  "title": "Audit issue 158: a booking number that could not be checked",
+  "was": "When Cloudbet does not answer, a Cloudbet number can be sent to SportyBet when booking, and then the whole slip is refused.",
+  "now": "It is left out, so the rest of the slip is booked.",
+  "file": "new-worker.js",
+  "has": [
+   "cb && cb.error && Number(cb.status) !== 404 ? \"drop\" : \"keep\""
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 456,
+  "title": "Audit issue 162: a \"game settled\" message that could not be sent",
+  "was": "When a \"game settled\" message can not be sent, it is never tried again.",
+  "now": "It is tried again at the next look. The other engines settle on their own server.",
+  "file": "new-worker.js",
+  "has": [
+   "/* a message that reached nobody is tried again at the next look */"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 457,
+  "title": "Audit issue 164: a game still being played",
+  "was": "A game still being played is stored in the season file as finished.",
+  "now": "It is not stored as finished. The other engines take finished games only.",
+  "file": "tools/season-store.mjs",
+  "has": [
+   "/* the numbers under 100 are games that have not ended */"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 458,
+  "title": "Audit issue 166: a moved line",
+  "was": "Whether to predict again looks only at SportyBet's line when both are there; a moved Cloudbet line is missed.",
+  "now": "The lines of both bookmakers are looked at. Basketball looks at both already.",
+  "file": "tools/again.mjs",
+  "has": [
+   "if (came) return \"a line came\";\n"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 459,
+  "title": "Audit issue 167: the periods in the replay",
+  "was": "The replay uses fewer period numbers than there are, when the newest games have none.",
+  "now": "It takes the last ten games that have periods. Only ice hockey's replay takes them this way.",
+  "file": "tools/backtest-core.mjs",
+  "has": [
+   "l.filter((x) => x.p).slice(0, 10).map"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 460,
+  "title": "Audit issue 168: two records of one Cloudbet game",
+  "was": "When two records of the same Cloudbet game are joined, lines that only the smaller one has are thrown away.",
+  "now": "The lines that only the smaller one has are kept. Football joins its games another way.",
+  "file": "tools/lines-core.mjs",
+  "has": [
+   "/* the lines only the smaller record has are kept */"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 461,
+  "title": "Ice hockey loaded itself a second time each time it was opened (order of 26 December 2026)",
+  "was": "When the address did not carry the name of the version, the page put it there and loaded once more. That happened at every open from the home screen.",
+  "now": "The version is only noted, as in basketball. The page loads once. The other engines never had this.",
+  "file": "index.html",
+  "has": [
+   "/* the version is only noted: a page that opens never loads itself a second time for it */"
+  ],
+  "gone": [
+   "window.location.replace(url.toString());"
+  ],
+  "test": "tests/refresh-open-page.test.mjs"
  }
 ]

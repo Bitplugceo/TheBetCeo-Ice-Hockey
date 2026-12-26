@@ -1,4 +1,48 @@
 /* Checks for the fixes made from the owner's list of 2,475 issues ("Audit issue N" in LOCKED-NOTES.md). Made-up data only, nothing is sent anywhere. */
+/* LOCKED NOTE #460 (LOCKED #460): issue 168, two records of one Cloudbet game. */
+/* LOCKED NOTE #459 (LOCKED #459): issue 167, the periods in the replay. */
+/* LOCKED NOTE #458 (LOCKED #458): issue 166, a moved line. */
+/* LOCKED NOTE #457 (LOCKED #457): issue 164, a game still being played. */
+/* LOCKED NOTE #456 (LOCKED #456): issue 162, a "game settled" message that could not be sent. */
+/* LOCKED NOTE #455 (LOCKED #455): issue 158, a booking number that could not be checked. */
+/* LOCKED NOTE #454 (LOCKED #454): issue 153, two devices saving predictions at once. */
+/* LOCKED NOTE #453 (LOCKED #453): issue 149, an old lock ticket. */
+/* LOCKED NOTE #452 (LOCKED #452): issue 139, a damaged tracker file. */
+/* LOCKED NOTE #451 (LOCKED #451): issue 138, the maintenance stop. */
+/* LOCKED NOTE #450 (LOCKED #450): issue 135, the details of a kept pick. */
+/* LOCKED NOTE #449 (LOCKED #449): issue 121, a settle job that was switched off. */
+/* LOCKED NOTE #448 (LOCKED #448): issue 120, another user of the settle job. */
+/* LOCKED NOTE #447 (LOCKED #447): issue 118, a record that could not be read once. */
+/* LOCKED NOTE #446 (LOCKED #446): issue 117, older predictions in the form repair. */
+/* LOCKED NOTE #445 (LOCKED #445): issue 116, a missing score on the server. */
+/* LOCKED NOTE #444 (LOCKED #444): issue 115, the server's form repair. */
+/* LOCKED NOTE #443 (LOCKED #443): issue 114, the replay check. */
+/* LOCKED NOTE #442 (LOCKED #442): issue 113, "saved to tracker". */
+/* LOCKED NOTE #441 (LOCKED #441): issue 112, which leagues pause. */
+/* LOCKED NOTE #440 (LOCKED #440): issue 111, old shadow picks. */
+/* LOCKED NOTE #439 (LOCKED #439): issue 110, games without a market. */
+/* LOCKED NOTE #438 (LOCKED #438): issue 108, the clean-up of old basketball records. */
+/* LOCKED NOTE #437 (LOCKED #437): issue 107, old records count as taken over. */
+/* LOCKED NOTE #436 (LOCKED #436): issue 106, a storage that could not be read. */
+/* LOCKED NOTE #435 (LOCKED #435): issue 105, a deleted learner record. */
+/* LOCKED NOTE #434 (LOCKED #434): issue 104, names with accents and other letters. */
+/* LOCKED NOTE #433 (LOCKED #433): issue 102, the learner's numbers. */
+/* LOCKED NOTE #432 (LOCKED #432): issue 101, the server's evidence report. */
+/* LOCKED NOTE #431 (LOCKED #431): issue 99, a test setting that was replaced. */
+/* LOCKED NOTE #430 (LOCKED #430): issue 96, the waiting games after a correction. */
+/* LOCKED NOTE #429 (LOCKED #429): issue 95, wrong pushes. */
+/* LOCKED NOTE #428 (LOCKED #428): issue 93, recovered games that could not be saved. */
+/* LOCKED NOTE #427 (LOCKED #427): issue 92, a recovered game in conflict. */
+/* LOCKED NOTE #426 (LOCKED #426): issue 91, an empty market in an imported game. */
+/* LOCKED NOTE #425 (LOCKED #425): issue 89, a handicap without a line. */
+/* LOCKED NOTE #424 (LOCKED #424): issue 88, the whole brain in the backup. */
+/* LOCKED NOTE #423 (LOCKED #423): issue 87, a cut-off learner backup. */
+/* LOCKED NOTE #422 (LOCKED #422): issue 86, a team's own correction. */
+/* LOCKED NOTE #421 (LOCKED #421): issue 84, a learned setting belongs to one competition. */
+/* LOCKED NOTE #420 (LOCKED #420): issue 82, old open games. */
+/* LOCKED NOTE #419 (LOCKED #419): issue 81, the tendency study names its group. */
+/* LOCKED NOTE #418 (LOCKED #418): issue 80, edge mining by venue. */
+/* LOCKED NOTE #417 (LOCKED #417): issue 79, the rest study. */
 /* LOCKED NOTE #416 (LOCKED #416): issue 1, no zoom on a tap. */
 /* LOCKED NOTE #415 (LOCKED #415): issue 78, a training started by hand. */
 /* LOCKED NOTE #414 (LOCKED #414): issue 77, an empty entry in the learner's storage. */
@@ -189,4 +233,96 @@ ok("after a save the cleaned list is kept", /AppState\.tracker\.state = normaliz
 { const f = use(["ihALSafeClone", "ihALConfigInventory"], { window: { iceHockeyModel: { config: { B: 2, A: { x: 1 } } } } }).ihALConfigInventory; same("the learner page lists the settings", f().map((r) => [r.key, r.value]), [["A", { x: 1 }], ["B", 2]]);
   const era = (eras, cur) => { const ihBr = { eras }; const r = new Function("ihBr", "cur", "const ihBrEngineFp=()=>cur,ihBrLog=()=>{};\n" + text("ihBrCheckEra") + "\nreturn ihBrCheckEra();")(ihBr, cur); return [r, ihBr.eras.length, ihBr.eras[ihBr.eras.length - 1].fp]; };
   same("the first look with settings is no new version; a changed setting is", [era([{ fp: "a", gen: "g", tun: {} }], { fp: "b", gen: "g", tun: { A: "1" } }), era([{ fp: "b", gen: "g", tun: { A: "1" } }], { fp: "c", gen: "g", tun: { A: "2" } })], [[false, 1, "b"], [true, 2, "c"]]); }
+
+/* ---- the learner */
+{ const { ihALNum: n } = use(["ihALNum"]); same("only a number is a number", [" ", "", false, true, [], [5.5], null, "x", 0, "5.5", 3].map(n), [null, null, null, null, null, null, null, null, 0, 5.5, 3]);
+  const { ihALNormalizeName: nn } = use(["ihALNormalizeName"]); same("names with accents and other letters are known", [nn("Växjö Lakers") === nn("Vaxjo Lakers"), nn("Frölunda HC") === nn("Frolunda HC"), nn("Brynäs IF"), nn("ЦСКА Москва") === nn("Спартак"), nn("ЦСКА") !== "", nn("Brøndby")], [true, true, "brynas if", false, true, "brondby"]);
+  const { ihALPairKey: k } = use(["ihALPairKey"], { ihALTeamKeys: (s) => [s.a, s.b] }), dir = (m) => k({ a: "lions", b: "bears", marketKey: m }) !== k({ a: "bears", b: "lions", marketKey: m });
+  same("a team's own correction does not go to the other team", ["team_a", "team_b", "winner", "handicap", "ft"].map(dir), [true, true, true, true, false]);
+  const { ihALScoreResult: r } = use(["ihALNum", "ihALScoreResult"]); same("a handicap without a line has no result", [r({ marketKey: "handicap", side: "TEAM_A", line: null }, 1), r({ marketKey: "handicap", side: "TEAM_A", line: -1.5 }, 1), r({ marketKey: "winner", side: "TEAM_A", line: null }, 1)], [null, "LOSS", "WIN"]);
+  const { ihALRecomputeBatch: b } = use(["ihALRecomputeBatch"], { ihALRecordPregameEligible: () => true }), go = (m) => { const x = { markets: m }; b(x); return [x.status, x.markets.length]; };
+  same("an empty market does not stop the count, and no market is not settled", [go([null, { result: "WIN" }]), go([]), go(null), go([{}])], [["SETTLED / REVIEWED", 1], ["NO MARKETS", 0], ["NO MARKETS", 0], ["PENDING", 1]]); }
+{ const enc = (t) => { const u = new TextEncoder().encode(t); return { size: u.length, slice: (a, b) => ({ arrayBuffer: async () => u.slice(a, b).buffer }) }; }, { ihALStreamBatches: s } = use(["ihALStreamBatches"]);
+  const go = async (t) => { const got = []; try { await s(enc(t), () => {}, async (x) => { got.push(JSON.parse(x).id); }, 7); return got; } catch (e) { return /truncated/.test(e.message) ? "cut" : String(e.message); } };
+  same("a cut-off learner backup is refused", [await go('{"batches":[{"id":1},{"id":2}]}'), await go('{"batches":[{"id":1},{"id"'), await go('{"batches":[{"id":1}'), await go('{"batches":[]}')], [[1, 2], "cut", "cut", []]); }
+/* deleting while the storage is open also empties the small backup storage */
+{ const store = { IH_AUTONOMOUS_LEARNER_FALLBACK_BATCHES: JSON.stringify([{ id: "x" }, { id: "y" }]) }, t = text("ihALDeleteBatches"), part = t.slice(t.lastIndexOf("try {", t.indexOf("FALLBACK_BATCHES")), t.indexOf("catch (_ls) {}") + 14);
+  new Function("localStorage", "set", part)({ getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = v; } }, new Set(["x"])); same("a deleted record does not come back from the small storage", JSON.parse(store.IH_AUTONOMOUS_LEARNER_FALLBACK_BATCHES).map((b) => b.id), ["y"]);
+  ok("and that happens with the storage open too", !/\} else \{\s*try \{\s*const key = "IH_AUTONOMOUS_LEARNER_FALLBACK_BATCHES"/.test(t)); }
+{ const t = text("ihALSaveMeta"); let wrote = 0; const f = (n) => new Function("ihALUnread", "ihALMetaObject", "window", "ihALDB", "localStorage", "g_ihAL", "IH_AL_SCHEMA_VERSION", "IH_AL_MAX_CHANGE_LOG", t + "\nihALSaveMeta();")(n, () => ({}), { ihDurable: { mirrorMeta() { wrote++; } } }, null, { setItem() {}, getItem: () => null }, { changes: [], canaries: [] }, 1, 9);
+  f(1); const none = wrote; f(0); same("settings that could not be read are not written over", [none, wrote], [0, 1]);
+  ok("an unread storage is read once more", /readFailed = true; ?\s*metaDone = true|metaDone = true/.test(html) && /if \(ihALUnread < 6\) setTimeout\(function \(\) \{/.test(html)); }
+/* the watchdog */
+{ const t = text("watchdog"), fin = (v) => v != null && Number.isFinite(Number(v)), rows = [["OVER", 5, 5, "WIN"], ["OVER", 5, 6, "PUSH"], ["UNDER", 5, 5, "LOSS"], ["UNDER", 5, 4, "WIN"], ["OVER", 5, 5, "PUSH"]].map(([side, line, actualValue, result]) => ({ b: { id: 1 }, m: { side, line, actualValue, result, marketKey: "ft" } }));
+  const grade = (s, l, a) => (a === l ? "PUSH" : (a > l) === (s === "OVER") ? "WIN" : "LOSS"), cut = t.slice(t.indexOf("let mism = 0"), t.indexOf("if (mism) add("));
+  new Function("all", "fin", "gradeSide", "S", "BR", "log", cut)(rows, fin, grade, { level: 3, repairs: 0 }, () => ({ saveBatch() {}, invalidate() {}, saveMeta() {} }), () => {});
+  same("wrong pushes are put right too", rows.map((r) => r.m.result), ["PUSH", "WIN", "PUSH", "WIN", "PUSH"]);
+  const re = new Function("return " + /b\.eventDateMs < lim && (\/\^PENDING\|NEEDS DATA\/)/.exec(t)[1])(); same("old open games count, whatever a try left on them", ["PENDING", "PENDING / NEEDS DATA", "PARTLY SETTLED / NEEDS DATA", "SETTLED"].map((x) => re.test(x)), [true, true, true, false]); }
+ok("the waiting games are drawn again when a result is corrected", /const headKey = .*cyrb53\(rows\.join\(""\)\);/.test(html));
+{ const t = text("recoverHistoricalLedger"); ok("a game in conflict is taken back out of the results", /changedEvents\.add\(eventKey\); ?\s*exclude\("EVENT_IDENTITY_CONFLICT"/.test(t) && /ev\.lastRecoveryReason ?= ?built\.reason; ?\s*(takeBack\(\)|delete store\.games)/.test(t));
+  same("a failed save is not marked as done", (t.match(/if ?\(\/in-memory only\/\.test\(String\(persist\)\)\) throw/g) || []).length, 2); }
+/* ---- the server */
+{ const w = file("new-worker.js"), at = (name) => { const m = new RegExp("(?:async )?function " + name + "\\(").exec(w); if (!m) throw new Error("no function " + name); for (let i = w.indexOf("}", m.index); i > 0 && i < m.index + 60000; i = w.indexOf("}", i + 1)) { const t = w.slice(m.index, i + 1); try { new Function("return (" + t + ")"); return t; } catch (_e) { /* go on */ } } throw new Error("no end of function " + name); };
+  const mk = (names, stand = {}) => new Function(...Object.keys(stand), names.map(at).join("\n") + "\nreturn {" + names.join(",") + "};")(...Object.values(stand));
+  const S = mk(["sbRepNormLg", "sbRepTeamKey", "sbRepShardAddGame", "sbRepAddBatchGames", "sbRepRecomputeForm", "sbRepDelta"], { SB_REPAIR_SHARD_KEEP: Number(/SB_REPAIR_SHARD_KEEP = (\d+)/.exec(w)[1]), SB_REPAIR_CUTOFF_MS: 0 }), H = 864e5, rec = (d, a, b) => ({ league: "x", teamAId: 1, teamBId: 2, eventId: "e" + d, eventDateMs: d * H, markets: [{ marketKey: "team_a", actualValue: a }, { marketKey: "team_b", actualValue: b }] });
+  const sh = {}; for (let i = 0; i < 3; i++) for (let d = 1; d <= 24; d++) S.sbRepAddBatchGames(sh, rec(d, d, 1)); S.sbRepAddBatchGames(sh, rec(30, null, "")); S.sbRepAddBatchGames(sh, rec(31, false, 2));
+  const t = Object.values(sh)[0].t, k = Object.keys(t)[0]; same("the form repair counts a game once, reads no empty score, and still has the games of an older prediction", [t[k].length, S.sbRepRecomputeForm(t, k, 11 * H, null, 10).games.map((g) => g.scored)], [24, [10, 9, 8, 7, 6, 5, 4, 3, 2, 1]]);
+  same("missing scores are not compared as 0", S.sbRepDelta([null, null, null], [0, 0, 0]), null);
+  const scan = w.slice(w.indexOf("async settleScanStep("), w.indexOf("async settleFetchStep(")); same("a record that could not be read stays on the list", (scan.match(/later\(\);/g) || []).length, 3);
+  ok("another owner starts with an empty list, and what was switched off stays off", w.includes("if (this.settleCfg && c.userKey !== (this.settleCfg.userKey || null)) this.settleSt = sbSettleNewState();") && w.includes("if (this.repCfg && c.userKey !== (this.repCfg.userKey || null)) this.repSt = sbRepNewState();") && w.includes("if (!sc || !sc.userKey && (sc.enabled || !sc.set)) {"));
+  /* the push list: a message that reached nobody is tried again */
+  const push = async (sent, subs) => { const st = { subs, watch: { k1: { t: 1, ev: "9" } }, done: {} }; const f = mk(["pushWatchTick"], { pushLoad: async () => structuredClone(st), pushChange: async (_e, c) => { c(st); return st; }, PUSH_LATE_GIVE_UP_MS: 1e15, PUSH_GIVE_UP_MS: 1e15, PUSH_LATE_RECHECK_MS: 1, PUSH_RECHECK_MS: 1, PUSH_SR_PER_TICK: 5, pushSrFinal: async () => ({}), pushVerdict: () => ({ st: "win" }), pushSettledMessage: () => ({}), pushSendAll: async () => { if (sent === null) throw new Error("down"); return { sent }; } }).pushWatchTick; await f({}, { endAfterMs: 0 }); return [Object.keys(st.watch).length, Object.keys(st.done).length]; };
+  same("a settled message that could not be sent is tried again", [await push(0, [{}]), await push(null, [{}]), await push(0, []), await push(1, [{}]), await push(0, [{ off: 1 }])], [[1, 0], [1, 0], [1, 0], [0, 1], [0, 1]]);
+  /* the tracker files */
+  const T = async (files, body) => { const store = new Map(Object.entries(files)), wrote = []; const kv = { get: async (k) => store.get(k) ?? null, getVersioned: async (k) => (store.has(k) ? { text: store.get(k), etag: "1" } : null), putIf: async (k, v) => { wrote.push(k); store.set(k, v); return true; } };
+    const stand = { r2KvAdapter: () => kv, tk3Key: (u, k) => k, tk3Err: (status, error, x) => ({ status, error, ...x }), tk3Text: (t) => ({ status: 200, t }), tk3HasV2: async () => false, tk3EmptyManifest: () => ({ v: 3, rev: 0, chunks: {}, snaps: {} }), TK3_DAY_RE: /^\d{4}-\d\d-\d\d$/, TK3_MAX_DAYS_PER_POST: 2, tk3PickKey: (p) => p && p.key, tk3IsTomb: () => false, tk3Day: () => "2026-01-01", tk3Lean: (p) => ({ key: p.key, v: p.v }), tk3Prefer: (a, b) => (b.v > a.v ? b : a), tk3IsSettled: () => false, tk3ChunkMeta: (a, t, rev) => ({ rev, n: a.length, b: t.length }), jsonResponse: (o, s) => ({ status: s, ...o }), TK3_CONFLICT: "conflict", TK3_TOMB_LIMIT: 100, tk3StatsFromManifest: () => ({}) };
+    let f; try { f = mk(["tk3Whole", "tk3DeltaAttempt"], stand).tk3DeltaAttempt; const r = await f({ BRAIN_BUCKET: 1 }, "u", {}, body, []); return [r && r.status, wrote, store]; } catch (e) { return [String(e.message), wrote, store]; } };
+  const D = "2026-01-01", M = '{"v":3,"rev":1,"chunks":{},"snaps":{}}', pick = [{ key: "p1", v: 2 }], first = async (f) => (await T(f, pick)).slice(0, 2);
+  same("a damaged tracker file is never written over", [await first({ m: M, ["c:a:" + D]: "{oops" }), await first({ m: M, ["c:a:" + D]: '{"a":1}' }), await first({ m: "null" }), await first({ m: "" }), await first({ m: '"x"' }), (await T({ m: M, ["s:" + D]: "xyz" }, [{ key: "p1", v: 2, snapshot: { a: 1 } }]))[0]], [[503, []], [503, []], [503, []], [503, []], [503, []], 503]);
+  const kept = await T({ m: M, ["c:a:" + D]: '[{"key":"p1","v":9}]' }, [{ key: "p1", v: 1, snapshot: { a: 1 } }]); same("details that were stored for a kept pick are marked", [JSON.parse(kept[2].get("c:a:" + D))[0]._hasSnap, JSON.parse(kept[2].get("s:" + D)).p1], [true, { a: 1 }]);
+  const legacy = await mk(["tk3Whole", "tk3LegacyGet"], { r2KvAdapter: () => ({ get: async () => "null" }), tk3Key: (u, k) => k, tk3Err: (status) => ({ status }), TK3_LEGACY_GET_ENABLED: true }).tk3LegacyGet({}, "u"); same("nor read as if it was whole", legacy.status, 503);
+  /* the maintenance stop */
+  const frozen = { status: 503, frozen: 1 }, common = { learnJson: (o, s) => ({ status: s || 200, ...o }), sanitizeTrackerUser: (x) => x, bbMaintGate: async () => frozen, CORS_HEADERS: {}, BB_EVIDENCE_PREFIX: "", BB_EVIDENCE_BASE_MAX_BYTES: 1e9 }, req = (method) => ({ method, headers: { get: (h) => (h === "Content-Length" ? "100" : "user1") } });
+  const base = mk(["ihEvidenceBaseRoute"], common).ihEvidenceBaseRoute; same("the maintenance stop holds the learner's file too", (await base(req("PUT"), { BRAIN_BUCKET: {} }, new URL("https://x/evidence/v1/base"))).status, 503);
+  ok("and the learner's records", /await bbMaintGate\(env, "learner_sync"\); if \(frozen\) return frozen;/.test(w)); ok("a booking number that could not be checked is left out", w.includes("cb && cb.error && Number(cb.status) !== 404 ? \"drop\" : \"keep\"")); }
+/* ---- the jobs */
+{ const { packGame } = await import("../tools/season-store.mjs"), IH = "IH" === "IH", q = (h, a) => ({ home: h, away: a }), m = (id) => ({ _id: 7, status: id == null ? undefined : { _id: id }, numberofperiods: IH ? 3 : 4, teams: { home: { uid: 1 }, away: { uid: 2 } }, time: { uts: 1.7e9 }, periods: IH ? { p1: q(1, 0), p2: q(0, 0), p3: q(1, 1) } : { p1: q(20, 21), p2: q(20, 21), p3: q(20, 21), p4: q(20, 22) }, result: IH ? q(2, 1) : q(80, 85) });
+  same("a game still being played is not stored as finished", [30, 0, 100, 110, null].map((id) => !!packGame(m(id), 5)), [false, false, true, !0, true]); }
+
+/* two records of one Cloudbet game */
+{ const { joinCloudbet } = await import("../tools/lines-core.mjs"), T0 = Date.UTC(2026, 11, 20, 18), day = "2026-12-20", base = { t: T0, h: "Boston Bruins", a: "Toronto Maple Leafs", l: "X" };
+  const go = (n1, n2) => { const days = new Map([[day, { 77: { ...base, cb: { n: n1, seen: 9e15, last: 9e15, first: 1, m: { 1: { o: [1, 5] } } } }, cb5: { ...base, cb: { n: n2, seen: 1, last: 1, first: 1, m: { 18: { o: [1, 6] } } } } }]]), st = { days, at: new Map([["77", day], ["cb5", day]]), alias: new Map(), changed: new Set() }; const r = joinCloudbet(st, { 5: "77" }); return [r.joined, Object.keys((days.get(day)[77].cb || {}).m).sort()]; };
+  same("lines that only the smaller record has are kept", [go(5, 2), go(2, 5)], [[1, ["1", "18"]], [1, ["1", "18"]]]); }
+/* the studies of the Edge Lab */
+{ const f = use(["ihStrictFinite", "ihRestFatigue", "ihEdgeMining", "ihStartFinishTendency"]), rows = [1, 2, 3, 4, 5, 6].map(() => ({ league: "NHL", mk: "team_a", line: 3.5, actual: 5, p0: 4, roleA: "home", m: { result: "WIN", side: "OVER", restDaysA: 2, restDaysB: 1, startFinishA: "balanced" } }));
+  const r = f.ihRestFatigue(rows); same("the rest study works", [r.summary && r.summary.totalRows, r.summary && r.summary.restCoverage], [6, 1]);
+  ok("edge mining splits team totals by venue", f.ihEdgeMining(rows).findings.length > 0 && f.ihEdgeMining(rows).findings.every((x) => /home-venue$/.test(x.id)));
+  const d = f.ihStartFinishTendency(rows).findings.map((x) => x.detail); ok("the tendency study names the group it found", d.length === 1 && /Picks on balanced teams settle better/.test(d[0])); }
+{ const S = { scopedThresholdMultipliers: { "nhl|COMP:111|ft": 1.3, "nhl|COMP:222|ft": 0.8 } }, m = /window\.ihGodScopedMultiplier=(function\(league,mk,competition\)\{.*?\});\n/.exec(html)[1], f = new Function("S", "norm", "localStorage", "return " + m)(S, (x) => String(x || "").toLowerCase(), { getItem: () => null });
+  same("a setting counts only for the competition it was proven in", [f("NHL", "ft", 111), f("NHL", "ft", "222"), f("NHL", "ft", 333), f("NHL", "ft", ""), f("NHL", "team_a", 111)], [1.3, 0.8, 1, 1, 1]);
+  const got = []; const g = use(["ihLearnerPlayMin"], { window: { ihGodScopedMultiplier: (l, k, c) => { got.push([l, k, c]); return 1; }, __ihResolvedCompetitionId: "111" }, document: { getElementById: () => ({ value: "NHL" }) } }).ihLearnerPlayMin; g("ft", { B: 0.6, C: 0.55 }); same("and the model asks with its own competition", got, [["NHL", "ft", "111"]]); }
+{ const g = { thresholdMultipliers: {}, models: {}, advModels: {}, changes: [], canaries: [], mode: "GUARD" }, f = use(["ihALApplyLearner"], { g_ihAL: g, IH_AL_MAX_CHANGE_LOG: 9 }).ihALApplyLearner; f({ mode: "OFF", advModels: { ft: { w: 1 } } }); same("a backup of the whole brain gives everything back", [g.mode, g.advModels.ft.w], ["OFF", 1]); f({ mode: "nonsense" }); same("a mode that does not exist is not taken", g.mode, "OFF");
+  ok("and holds everything", (html.match(/advModels: g_ihAL\.advModels \|\| \{\}, changes: g_ihAL\.changes, canaries/g) || []).length === 1 && has("models: g.models, advModels: g.advModels, changes: g.changes")); }
+{ const g = { batches: [] }, stats = { added: 0, markets: 0, bad: 0, results: 0, merged: 0 }, f = use(["ihALMergeIncoming"], { g_ihAL: g, ihALInternTunables() {}, ihALPutBatch() {}, ihALSaveBatch() {}, ihALRecomputeBatch() {} }).ihALMergeIncoming; f({ id: "a", markets: [null, { id: 1 }] }, new Map(), null, null, stats); same("an empty market is not taken over", g.batches[0].markets, [{ id: 1 }]); }
+/* old records are taken over once, and only marked as done when they are saved */
+{ const g = { batches: [] }, f = use(["ihALNum", "ihALImportLegacyShadow"], { g_ihAL: g, ihALHash: (x) => x, ihALLegacyMarketKey: (x) => x, ihALDateMs: () => 1, IH_AL_SCHEMA_VERSION: 1, ihALSafeClone: (x) => ({ ...x }), ihALNowIso: () => "", ihALAddBatch: (b) => g.batches.push(b) }).ihALImportLegacyShadow, e = { eventId: "1", marketKey: "ft", side: "OVER", line: 5.5, ts: 7 };
+  const first = f(e); g.batches[0].id = "an old number"; same("an old shadow pick is taken over once, wherever it stands", [first, f({ ...e }), f({ ...e, line: 6.5 }), g.batches.length], [true, false, true, 2]);
+  const go = async (answers) => { const F = new Function("ihALPutBatch", "let ihALImports = [Promise.resolve({ id: 1 }), Promise.resolve(null)], ihALImportLeft = [];\n" + text("ihALImportsSaved") + "\nreturn ihALImportsSaved;")(async () => answers.shift()); return [await F(), await F(), await F()]; };
+  same("the take-over is done when every record is saved", await go([false, true]), [false, false, true]);
+  const t = text("ihALTryLegacyMigration"); ok("only then it is marked", /if \(await ihALImportsSaved\(\)\) \{ if \(sawTracker\)/.test(t) && !/legacyShadowImported \+= importedShadow;\s*g_ihAL\.legacyShadowScanned = true/.test(t) && t.includes("&& !ihALGone.size) {")); }
+ok("the league pauses are worked out in the background", /_pure: \{[^}]*ownRows: ownRows/.test(html)); ok("saved to tracker is said only when it was saved", has("tracked = await addTrackedPicks(payload) === true ? payload.length : 0;"));
+{ const at = html.indexOf("function signature(picks) {", html.indexOf("var skip = /(^|_)(at|ts)$") - 400), s = new Function(html.slice(at, html.indexOf("\n  }\n", at) + 4) + "\nreturn signature;")(), p = (x) => s([{ pick: "Over", sevenTen: { status: x, checkedAt: Math.random() }, dq: { list: [1, 2] } }]);
+  same("the replay check looks at the whole pick", [p("a") === p("a"), p("a") === p("b")], [true, false]); }
+{ const t = html.slice(html.indexOf("if(ci.high < -0.01 && rows.length>=40){"), html.indexOf('else if(rows.length>=120&&ci.low>0.01)')); const go = (now) => { const c = { scope: "s", oldValue: 1, newValue: 1.1 }, S = { scopedThresholdMultipliers: { s: now }, stats: { rollbacks: 0 }, changes: [] }; new Function("ci", "rows", "S", "c", "num", "return (function(){const now=()=>1;" + t + "})()")({ high: -1 }, { length: 40 }, S, c); return [c.status, S.stats.rollbacks, S.changes.length, S.scopedThresholdMultipliers.s ?? null]; };
+  same("only a setting that is put back is called put back", [go(1.2), go(1.1)], [["SUPERSEDED", 0, 0, 1.2], ["ROLLED_BACK", 1, 1, null]]); }
+ok("the page asks for the server's evidence report", /pullServer\(false\);\s*setTimeout\(function \(\) \{ run\(false\); \}, 120000\);[^]{0,200}?setInterval\(function \(\) \{ run\(false\); pullServer\(false\); \}, EVERY_MS\);/.test(html));
+/* the server and the jobs of ice hockey */
+{ const w = file("new-worker.js"), fn = (n) => { const i = w.indexOf("async function " + n + "("); return w.slice(i, w.indexOf("\n}\n", i) + 2); };
+  const gate = new Function("ihPinConfigured", "bbLockTokenValid", "jsonResponse", fn("ihLockGate") + "\nreturn ihLockGate;")(() => true, async (_e, t) => t === "good", (o, s) => ({ status: s })), r = await gate(new Request("https://x/a?lk=good", { headers: { "X-IH-Lock": "old" } }), {}); same("the fresh ticket wins over the old one", r.request && r.request.headers.get("X-IH-Lock"), "good");
+  let store = { v: '{"rows":{}}', etag: 1 }, first = true; const B = { get: async () => { const s = store; return { etag: s.etag, text: async () => s.v }; }, put: async (_k, v, o) => { if (first) { first = false; store = { v: '{"rows":{"2222":1}}', etag: 2 }; } if (o.onlyIf.etagMatches !== store.etag) return null; store = { v, etag: store.etag + 1 }; return {}; } };
+  await new Function(fn("ihFastChange") + "\nreturn ihFastChange;")()({ BRAIN_BUCKET: B }, "k", (v) => { v.rows["1111"] = 1; }); same("two devices saving at once keep each other's rows", Object.keys(JSON.parse(store.v).rows).sort(), ["1111", "2222"]);
+  same("both fast lists are written that way", (fn("ihFastRoute").match(/await ihFastChange\(/g) || []).length, 2);
+  const { again, RULE, FIXED_AT_MS } = await import("../tools/again.mjs"), at = FIXED_AT_MS + 1e6, now = at + 3 * 36e5, g = { sb: { m: { 18: { o: [at - 9, 5.5], mv: [[at - 9, 5.5]] } } }, cb: { m: { 18: { o: [at - 9, 5.5], mv: [[at - 9, 5.5], [at + 9, 6.5]] } } } };
+  same("a moved line of either bookmaker counts", again({ at, f: "x", mode: RULE }, g, new Map(), now, "x", 1e12), "line moved");
+  const { inputs } = await import("../tools/backtest-core.mjs"), L = [...Array(15).keys()].map((i) => ({ f: 1, g: 1, p: i < 5 ? null : [[i, 0, 0], [0, 0, 0]] })), none = { all: [], home: [], away: [] }; same("the replay takes ten games that have periods", inputs({ all: L, home: [], away: [] }, none, []).aQ1Scored, [5, 6, 7, 8, 9, 10, 11, 12, 13, 14]); }
 console.log(good + " passed, " + bad + " failed"); process.exit(bad ? 1 : 0);

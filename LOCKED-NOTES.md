@@ -2206,3 +2206,273 @@ Before: On iPhone the page still zooms in when you tap a box; the script that sh
 Now: The page does not zoom on a tap, in all six engines (done with the PIN work of 26 December 2026).  
 Where: `index.html`  
 Behaviour test: `tests/list-fixes.test.mjs`
+
+**#417 Audit issue 79: the rest study**  
+Before: The rest-and-fatigue study crashes at once and takes the whole Edge Lab section with it.  
+Now: It works again, and so does the rest of the Edge Lab. Basketball had this right already.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#418 Audit issue 80: edge mining by venue**  
+Before: Edge mining never splits team totals into home and away.  
+Now: Team totals are split into home and away. Basketball had this right already.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#419 Audit issue 81: the tendency study names its group**  
+Before: The tendency study writes "fast-start" for every winning group, also when it is another group.  
+Now: It names the group it found. Basketball had this right already.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#420 Audit issue 82: old open games**  
+Before: The watchdog does not count old unsettled games once a settle try has touched them.  
+Now: Every game that is still open counts, whatever a settle try left on it.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#421 Audit issue 84: a learned setting belongs to one competition**  
+Before: A setting proven for one competition is averaged and used for all competitions of that league.  
+Now: It is used only in the competition it was proven in. Basketball has no such setting per competition.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#422 Audit issue 86: a team's own correction**  
+Before: A learned team-total correction goes to the wrong team when home and away are swapped.  
+Now: It stays with the team it was learned for.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#423 Audit issue 87: a cut-off learner backup**  
+Before: A cut-off learner backup is reported as fully restored.  
+Now: It is refused. Basketball had this right already.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#424 Audit issue 88: the whole brain in the backup**  
+Before: "Export full brain" leaves out the special-teams part and the learner's mode.  
+Now: The special-teams part and the mode are saved and put back. Basketball has no special-teams part; its import takes the settings over as before.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#425 Audit issue 89: a handicap without a line**  
+Before: A handicap without a line is graded as if the line was 0.  
+Now: It gets no result.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#426 Audit issue 91: an empty market in an imported game**  
+Before: An imported game with an empty market stops that game from being settled.  
+Now: It is left out. Basketball leaves it out when it counts the markets (see issue 110).  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#427 Audit issue 92: a recovered game in conflict**  
+Before: A recovered game stays in the results after it was found to be in conflict.  
+Now: It is taken back out of the results.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#428 Audit issue 93: recovered games that could not be saved**  
+Before: If saving the recovered games fails, they are still marked as done and never tried again.  
+Now: They are not marked as done and are tried again.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#429 Audit issue 95: wrong pushes**  
+Before: The repair of wrong grades never looks at pushes.  
+Now: They are put right like wrong wins and losses.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#430 Audit issue 96: the waiting games after a correction**  
+Before: The waiting-games table keeps showing the old result after a correction.  
+Now: The table shows the corrected result at once.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#431 Audit issue 99: a test setting that was replaced**  
+Before: A test setting that was already replaced is written down as "rolled back" though nothing was put back.  
+Now: It is called replaced; put back is said only when it was put back. Basketball had this right already.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#432 Audit issue 101: the server's evidence report**  
+Before: The card says the evidence report also comes from the server, but the page never asks for it.  
+Now: The page asks for it when it opens and every six hours. Basketball had this right already.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#433 Audit issue 102: the learner's numbers**  
+Before: The learner reads a blank or "false" as the number 0.  
+Now: A blank, false or a list is no number.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#434 Audit issue 104: names with accents and other letters**  
+Before: Team names with accents or Cyrillic letters are not recognised by the learner, so old picks of those teams do not count.  
+Now: They are recognised.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#435 Audit issue 105: a deleted learner record**  
+Before: A deleted learner record comes back after a restart from the small backup storage.  
+Now: It is deleted from the small backup storage too and stays away.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#436 Audit issue 106: a storage that could not be read**  
+Before: If reading the learner's storage fails, its saved settings are overwritten with the standard ones.  
+Now: Nothing in it is written over; it is read again by itself.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#437 Audit issue 107: old records count as taken over**  
+Before: Old data is marked as taken over before it is really saved.  
+Now: Only when each of them is saved. Basketball gets its old records from the server.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#438 Audit issue 108: the clean-up of old basketball records**  
+Before: The clean-up of old basketball records is marked done although it failed.  
+Now: It is done only when the records are really gone. Basketball has no such clean-up.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#439 Audit issue 110: games without a market**  
+Before: The learner's count crashes on an empty market and calls a game without markets "settled".  
+Now: An empty market is left out, and a game without markets is not called settled.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#440 Audit issue 111: old shadow picks**  
+Before: Taking over old shadow picks a second time makes doubles.  
+Now: Each is taken over once, wherever it stands in the list. Basketball gets its old records from the server.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#441 Audit issue 112: which leagues pause**  
+Before: The automatic check of which leagues to pause always crashes in the background, so it can work with an old list.  
+Now: It is worked out in the background again. The other engines do not work this way.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#442 Audit issue 113: "saved to tracker"**  
+Before: The page says "saved to tracker" also when nothing was saved.  
+Now: It is said only when something was saved. Basketball looks in the saved list itself.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#443 Audit issue 114: the replay check**  
+Before: The replay check does not look at the deeper parts of a pick, so a difference there is missed.  
+Now: It looks at the whole pick. Basketball compares the shown values by name.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#444 Audit issue 115: the server's form repair**  
+Before: The server's form repair counts the same game several times.  
+Now: A game counts once. Basketball had this right already.  
+Where: `new-worker.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#445 Audit issue 116: a missing score on the server**  
+Before: A missing score is read as 0 in the server's form repair.  
+Now: It is no score, not 0.  
+Where: `new-worker.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#446 Audit issue 117: older predictions in the form repair**  
+Before: The form repair keeps only the 14 newest games of a team, so older predictions can not be repaired.  
+Now: The last 60 games of a team are kept, so they can be repaired too.  
+Where: `new-worker.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#447 Audit issue 118: a record that could not be read once**  
+Before: When a record can not be read once, it is never settled later.  
+Now: It stays on the list and is tried again.  
+Where: `new-worker.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#448 Audit issue 120: another user of the settle job**  
+Before: When the user of the settle job changes, the old user's list stays.  
+Now: The list starts empty.  
+Where: `new-worker.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#449 Audit issue 121: a settle job that was switched off**  
+Before: The repair job switches the settle job on again after it was switched off.  
+Now: It stays off.  
+Where: `new-worker.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#450 Audit issue 135: the details of a kept pick**  
+Before: In one case the details of a pick are stored but not marked, so the phone sends them again every time.  
+Now: They are marked as stored, so the phone does not send them again.  
+Where: `new-worker.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#451 Audit issue 138: the maintenance stop**  
+Before: The maintenance stop does not stop two of the learner's writers.  
+Now: It holds the learner's writers too.  
+Where: `new-worker.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#452 Audit issue 139: a damaged tracker file**  
+Before: If one stored tracker file is damaged, the server writes over it and those picks are lost; it should stop and keep it.  
+Now: The server stops, keeps it as it is and says so.  
+Where: `new-worker.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#453 Audit issue 149: an old lock ticket**  
+Before: An old lock ticket in a request wins over the fresh one, so a save can be refused after you unlock.  
+Now: The fresh one wins. Basketball sends no such second ticket.  
+Where: `new-worker.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#454 Audit issue 153: two devices saving predictions at once**  
+Before: Two devices saving predictions at the same moment can lose each other's rows.  
+Now: Both keep their rows. Tennis does this already; the others have no such file.  
+Where: `new-worker.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#455 Audit issue 158: a booking number that could not be checked**  
+Before: When Cloudbet does not answer, a Cloudbet number can be sent to SportyBet when booking, and then the whole slip is refused.  
+Now: It is left out, so the rest of the slip is booked.  
+Where: `new-worker.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#456 Audit issue 162: a "game settled" message that could not be sent**  
+Before: When a "game settled" message can not be sent, it is never tried again.  
+Now: It is tried again at the next look. The other engines settle on their own server.  
+Where: `new-worker.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#457 Audit issue 164: a game still being played**  
+Before: A game still being played is stored in the season file as finished.  
+Now: It is not stored as finished. The other engines take finished games only.  
+Where: `tools/season-store.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#458 Audit issue 166: a moved line**  
+Before: Whether to predict again looks only at SportyBet's line when both are there; a moved Cloudbet line is missed.  
+Now: The lines of both bookmakers are looked at. Basketball looks at both already.  
+Where: `tools/again.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#459 Audit issue 167: the periods in the replay**  
+Before: The replay uses fewer period numbers than there are, when the newest games have none.  
+Now: It takes the last ten games that have periods. Only ice hockey's replay takes them this way.  
+Where: `tools/backtest-core.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#460 Audit issue 168: two records of one Cloudbet game**  
+Before: When two records of the same Cloudbet game are joined, lines that only the smaller one has are thrown away.  
+Now: The lines that only the smaller one has are kept. Football joins its games another way.  
+Where: `tools/lines-core.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#461 Ice hockey loaded itself a second time each time it was opened (order of 26 December 2026)**  
+Before: When the address did not carry the name of the version, the page put it there and loaded once more. That happened at every open from the home screen.  
+Now: The version is only noted, as in basketball. The page loads once. The other engines never had this.  
+Where: `index.html`  
+Behaviour test: `tests/refresh-open-page.test.mjs`

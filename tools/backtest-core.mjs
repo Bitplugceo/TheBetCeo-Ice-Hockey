@@ -34,7 +34,8 @@ function calls(to, way, m, real, lines) {
 /* the app's lists for a game: goals for and against of the last games of both teams in this competition, their games on the same side, and the last ten
    games against each other */
 export function inputs(A, B, met) {
-  const take = (l, k) => l.slice(0, LONG).map((x) => x[k]), ten = (l, w, i) => { const v = l.slice(0, 10).filter((x) => x.p).map((x) => x.p[w][i]); return v; };
+  /* LOCKED NOTE #459: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  const take = (l, k) => l.slice(0, LONG).map((x) => x[k]), ten = (l, w, i) => { const v = l.filter((x) => x.p).slice(0, 10).map((x) => x.p[w][i]); return v; };
   const inp = { aFTScored: take(A.all, "f"), aFTAllowed: take(A.all, "g"), bFTScored: take(B.all, "f"), bFTAllowed: take(B.all, "g"), aFTScoredHome: take(A.home, "f"), aFTAllowedHome: take(A.home, "g"), bFTScoredAway: take(B.away, "f"), bFTAllowedAway: take(B.away, "g") };
   if (met.length >= 2) { inp.aFTH2H = met.slice(0, 10).map((x) => x.a); inp.bFTH2H = met.slice(0, 10).map((x) => x.b); }
   for (let i = 0; i < 3; i++) { const q = "Q" + (i + 1); inp["a" + q + "Scored"] = ten(A.all, 0, i); inp["a" + q + "Allowed"] = ten(A.all, 1, i); inp["b" + q + "Scored"] = ten(B.all, 0, i); inp["b" + q + "Allowed"] = ten(B.all, 1, i); }
