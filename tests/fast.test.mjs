@@ -6,7 +6,8 @@ let pass = 0, fail = 0;
 const ok = (c, msg) => { if (c) pass++; else { fail++; console.log("FAIL:", msg); } };
 function fakeR2() {
   const m = new Map();
-  return { m, get: async (k) => (m.has(k) ? { text: async () => m.get(k) } : null), put: async (k, v) => { m.set(k, String(v)); }, delete: async (ks) => { (Array.isArray(ks) ? ks : [ks]).forEach((k) => m.delete(k)); } };
+  /* like the real storage: the name of a version is its text, and a write that expects another version is refused */
+  return { m, get: async (k) => { if (!m.has(k)) return null; const t = m.get(k); return { etag: t, text: async () => t }; }, put: async (k, v, o) => { const w = o && o.onlyIf; if (w && (w.etagMatches !== undefined && w.etagMatches !== m.get(k) || w.etagDoesNotMatch === "*" && m.has(k))) return null; m.set(k, String(v)); return { etag: String(v) }; }, delete: async (ks) => { (Array.isArray(ks) ? ks : [ks]).forEach((k) => m.delete(k)); } };
 }
 const call = async (env, path, init) => { const r = await W.fetch(new Request("https://ih.local" + path, init), env, { waitUntil() {} }); let b = null; try { b = await r.clone().json(); } catch (_e) {} return { status: r.status, body: b }; };
 const now = Date.now();

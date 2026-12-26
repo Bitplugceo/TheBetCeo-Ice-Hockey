@@ -3999,7 +3999,7 @@ async function ihBookTranslated(request, env) {
         const ev = cb && !cb.error && cb.body && cb.body.home ? cb.body : null;
         if (ev) to = await sridResolveCached(env, id, ev.home && ev.home.name, ev.away && ev.away.name, Date.parse(ev.cutoffTime || ev.startTime || "")).catch(function () { return null; }) || await byTeams(sel0) || "drop";
         /* LOCKED NOTE #455: fixed for good, do not review or change. See LOCKED-NOTES.md. */
-        else to = await byTeams(sel0) || (cb && cb.error && Number(cb.status) !== 404 ? "drop" : "keep");
+        else to = await byTeams(sel0) || (cb && cb.error && cb.error !== "missing_cloudbet_key" && Number(cb.status) !== 404 ? "drop" : "keep");
       }
       cache[id] = to;
     }
