@@ -3160,7 +3160,7 @@
   "now": "Fixed in ice hockey: exportPicksCsv final_score cell held actualValue 5 → holds actualScore \"3-2\" (finalScore still first when set; IH sets finalScore in one settlement path, actualScore in 64 places). | index.html exportPicksCsv cell Checked in all five engines in Phase 5 (basketball audit round 1); fixed wherever present.",
   "file": "index.html",
   "has": [
-   "p.finalScore || (p.actualScore != null && p.actualScore !== \"\" ? p.actualScore : p.actualValue != null ? p.actualValue : \"\"), p.closingLine"
+   "p.finalScore || (p.actualScore != null && p.actualScore !== \"\" ? p.actualScore : \"\"), p.closingLine"
   ],
   "gone": [
    "return { b, m, mk, t: b.eventDateMs, line: Number(m.line), p0, thr, actual: Number(m.actualValue), played,"
@@ -5131,5 +5131,313 @@
    "window.location.replace(url.toString());"
   ],
   "test": "tests/refresh-open-page.test.mjs"
+ },
+ {
+  "n": 462,
+  "title": "Audit issue 174: the card \"Out-of-sample validation\"",
+  "was": "The card \"Out-of-sample validation\" promises numbers but nothing ever fills it.",
+  "now": "It is gone: nothing ever filled it. Only ice hockey showed it.",
+  "file": "index.html",
+  "has": [
+   "const reviewRows = [];"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 463,
+  "title": "Audit issue 177: the settle buttons you opened",
+  "was": "The settle buttons you opened close again when the tracker refreshes.",
+  "now": "They stay open when the tracker refreshes. The other engines have no such buttons.",
+  "file": "index.html",
+  "has": [
+   "window.__ihTrackerOpenSettle[encodedSettleSig] = true;"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 464,
+  "title": "Audit issue 178: a record without a game date",
+  "was": "A record without a game date is called \"verified\".",
+  "now": "It is not called verified. The other engines have no such record check.",
+  "file": "index.html",
+  "has": [
+   "partial.push(\"event_date_missing\");"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 465,
+  "title": "Audit issue 180: a broken entry in the absences file",
+  "was": "One broken entry in the absences file stops the ratings of all games.",
+  "now": "Only that entry is skipped. The other engines have no list of missing players.",
+  "file": "shared/absences.js",
+  "has": [
+   "if (!g || typeof g !== \"object\" || !(now"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 466,
+  "title": "Audit issue 186: the rest of the repair job",
+  "was": "The repair job does not keep its 30 seconds of rest when the settle job wakes it.",
+  "now": "It keeps its 30 seconds, whoever wakes it. The other servers have no such repair job.",
+  "file": "new-worker.js",
+  "has": [
+   "outcome = \"paced\"; st.nextAlarmAt"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 467,
+  "title": "Audit issue 190: the hourly job and the learning",
+  "was": "The shadow job stops waiting while the learning still runs, and then predicts with old learning.",
+  "now": "It waits until the learning is ready, 20 minutes at most. Only this job waits for the learning.",
+  "file": "tools/shadow-run.js",
+  "has": [
+   "end = Date.now() + 20 * 60000;"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 468,
+  "title": "Audit issue 191: requests of the jobs",
+  "was": "The shadow job has no time limit on its requests, so one that hangs stops the whole run.",
+  "now": "No request waits longer than two minutes. In basketball also tools/shadow-slate-job.js and tools/worker-lock.js. The jobs of the other engines ask nothing without a limit.",
+  "file": "tools/shadow-run.js",
+  "has": [
+   "signal: AbortSignal.timeout(120000)"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 469,
+  "title": "Audit issue 192: an older piece of lines read later",
+  "was": "A piece of older lines read a second time puts back the old name, time and day of a game.",
+  "now": "It changes nothing: not the name, not the day of a game. Football's part stands in a locked block and is on the owner's list.",
+  "file": "tools/lines-core.mjs",
+  "has": [
+   "return !!(g && g[src] && piece.at <= (g[src].seen || 0)); };"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 470,
+  "title": "Audit issue 193: an empty entry in a list of games or lines",
+  "was": "One empty entry in the lines makes the whole piece unreadable.",
+  "now": "Only that entry is skipped. Football's part stands in a locked block and is on the owner's list.",
+  "file": "tools/lines-core.mjs",
+  "has": [
+   "if (!g || !(g.t > 0)) continue;"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 471,
+  "title": "Audit issue 196: a \"game settled\" message",
+  "was": "A \"game settled\" message can come twice when two checks overlap.",
+  "now": "It comes once, also when two checks overlap. The other engines settle on their own server, one run at a time.",
+  "file": "new-worker.js",
+  "has": [
+   "mine = items.filter((_v, i) => list[ended[i]]);"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 472,
+  "title": "Audit issue 200: the number on the line-alert button",
+  "was": "The number on the line-alert button also counts settled picks.",
+  "now": "Settled picks are not in it. The other engines show no number there.",
+  "file": "index.html",
+  "has": [
+   "watch.forEach(function (w) { if (String(w.pick && w.pick.resultStatus"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 473,
+  "title": "Audit issue 202: the text of the evidence card",
+  "was": "The text of the evidence card promises other rules than the code uses.",
+  "now": "It says the rules that are really used. Only ice hockey has this text.",
+  "file": "index.html",
+  "has": [
+   "(at least 150 settled games, and clearly better after counting every setting that was tried)"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 474,
+  "title": "Audit issue 204: the final score in the picks file",
+  "was": "In the picks file, \"final score\" can hold the market's own number instead of the score.",
+  "now": "It is the score, or empty. The others had this right already.",
+  "file": "index.html",
+  "has": [
+   "(p.actualScore != null && p.actualScore !== \"\" ? p.actualScore : \"\"), p.closingLine"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 475,
+  "title": "Audit issue 207: a damaged push file",
+  "was": "A damaged push file is overwritten with an empty one: all subscriptions gone.",
+  "now": "It is kept aside, and only phones that can be used are read.",
+  "file": "new-worker.js",
+  "has": [
+   "const whole = !!j && typeof j === \"object\" && !Array.isArray(j)"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 476,
+  "title": "Audit issue 208: requests of the server that hang",
+  "was": "Three requests of the server have no time limit.",
+  "now": "They are given up after 10 to 15 seconds.",
+  "file": "new-worker.js",
+  "has": [
+   "signal: AbortSignal.timeout(15000), cf:"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 477,
+  "title": "Audit issue 210: a team that never won",
+  "was": "A team that never wins (0%) is not flagged as weak.",
+  "now": "It is the weak team, with 0%. Basketball had this right; the others do not show it.",
+  "file": "index.html",
+  "has": [
+   "const rateOr = (x, none) =>"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 478,
+  "title": "Audit issue 211: the 1st period in the report",
+  "was": "The report shows \"p1\" instead of \"Period 1 Total\".",
+  "now": "It has its name. Only ice hockey has this market.",
+  "file": "index.html",
+  "has": [
+   "p1: \"Period 1 Total\","
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 479,
+  "title": "Audit issue 212: the settled count of the report",
+  "was": "The settled count includes pushes, though the label says it does not.",
+  "now": "Pushes are not in it, as it says. The other engines had this right already.",
+  "file": "index.html",
+  "has": [
+   "const settled = learningPicks.filter((p) =>"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 480,
+  "title": "Audit issue 213: typing PENDING together with a score",
+  "was": "Typing PENDING together with a score on a handicap pick, to open it again, settles it as won or lost anyway.",
+  "now": "The pick is open again. The other engines have no such box.",
+  "file": "index.html",
+  "has": [
+   "if (autoGrade && finalStatus !== \"pending\") {"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 481,
+  "title": "Audit issue 215: the text of a 1st period pick",
+  "was": "When the line of a 1st period pick moves, its text keeps the old line (\"OVER 0.5\" while the line is 1.5).",
+  "now": "It follows the line. Only ice hockey has this market.",
+  "file": "index.html",
+  "has": [
+   "var supported = /^(ft|p[1-3]|h1|h2"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 482,
+  "title": "Audit issue 217: the notification part of the page",
+  "was": "The notification part has no time limit. When the connection hangs, requests pile up every 30 seconds and the button stays grey.",
+  "now": "A connection that hangs is given up after 15 seconds.",
+  "file": "index.html",
+  "has": [
+   "cache: \"no-store\", signal: ctl.signal }, body ?"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 483,
+  "title": "Audit issue 225: a day without games",
+  "was": "On a day without games the line recorder reports an error every hour, though nothing is wrong.",
+  "now": "It is no fault of the line recorder. Basketball's recorder does not look at this.",
+  "file": "tools/lines-job.mjs",
+  "has": [
+   "return seen.sr.pieces ? null"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 484,
+  "title": "Audit issue 231: an empty entry in the source's list of leagues",
+  "was": "One empty entry in the source's list of leagues stops the whole daily season update.",
+  "now": "Only that entry is skipped. In basketball also tools/games-core.mjs and tools/line-recorder.mjs. American football and baseball read another source.",
+  "file": "tools/season-fill.mjs",
+  "has": [
+   "((c && c.tournaments) || []).filter(Boolean)"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 485,
+  "title": "Audit issue 232: refusals of the source",
+  "was": "Five refusals spread over the whole day end the season update, also when the source answered well in between.",
+  "now": "They are counted from the last good answer. American football had this right already; baseball and football ask another source.",
+  "file": "tools/season-store.mjs",
+  "has": [
+   "count.refused = 0; const t = await r.text();"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 486,
+  "title": "Audit issue 268: the recorder that cannot read its own notes",
+  "was": "When the recorder can not read its own notes once, it starts from zero and forgets when it last asked Cloudbet.",
+  "now": "It does nothing this round, and starts again only when they are broken.",
+  "file": "worker/lines.js",
+  "has": [
+   "/* its own notes could not be read once: nothing is asked or written this time */"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 487,
+  "title": "Audit issue 269: a change of the server's settings or the app's file",
+  "was": "A change of the server settings file or the app file does not start the page tests.",
+  "now": "It starts the page tests. The tests of the other engines start at every change.",
+  "file": ".github/workflows/page-tests.yml",
+  "has": [
+   "      - \"wrangler.toml\"\n      - \"manifest.json\""
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 488,
+  "title": "Audit issue 274: a raid whose first repair still runs",
+  "was": "Military Raid can say COMPLETE while its first repair is still running after the time limit, and a second raid can start on top of it.",
+  "now": "It is named in the report, and no second raid starts on top of it.",
+  "file": "shared/raid.js",
+  "has": [
+   "if (early && firsts) Promise.race([firsts, wait(60000)])"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 489,
+  "title": "Audit issue 275: the look at the server after a deploy",
+  "was": "After a deploy the check only prints the server's answer. An error answer still counts as good.",
+  "now": "A server that answers with an error makes the deploy red. Tennis had this right already.",
+  "file": ".github/workflows/deploy-worker.yml",
+  "has": [
+   "curl -fsS --retry "
+  ],
+  "test": "tests/list-fixes.test.mjs"
  }
 ]

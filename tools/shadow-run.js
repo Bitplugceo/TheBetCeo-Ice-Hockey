@@ -2,6 +2,9 @@
 const http = require("http"), fs = require("fs"), path = require("path"), zlib = require("zlib");
 const { chromium } = require("playwright");
 const { endRun } = require("./run-end.js");
+/* no request may wait without end */
+/* LOCKED NOTE #468: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+const fetch = (url, opt) => globalThis.fetch(url, Object.assign({ signal: AbortSignal.timeout(120000) }, opt));
 const ROOT = path.join(__dirname, ".."), MAX = Number(process.env.SHADOW_MAX) || 120, DRY = !!process.env.SHADOW_DRY;
 const HORIZON_H = Number(process.env.SHADOW_HORIZON_H) || 48, RESAVE_MS = (Number(process.env.SHADOW_RESAVE_MIN) || 200) * 60e3;
 /* today and tomorrow, not the day after: the end is midnight in Lagos (one hour ahead of UTC, all year) */
@@ -44,7 +47,7 @@ function serve() {
     else learnBase.status = r.status;
   } catch (e) { learnBase.error = String(e && e.message || e).slice(0, 160); }
   if (base && base.ls && typeof base.ls === "object") {
-    const lsRe = /^(IH_OMEGA_STATE_V1|IH_GOD_AUTONOMY_V1|IH_BRAIN_V2|IH_VERIFIED_TUNINGS|IH_OOS_VALIDATION_RESULTS|IH_CALIBRATION_METRICS|IH_EDGELAB_RELEASE_ALL_V1|IH_EDGELAB_RELEASE_SCOPES_V1|IH_EL_SETTINGS_V1|IH_EL_ALERTED)$/;
+    const lsRe = /^(IH_OMEGA_STATE_V1|IH_GOD_AUTONOMY_V1|IH_BRAIN_V2|IH_VERIFIED_TUNINGS|IH_CALIBRATION_METRICS|IH_EDGELAB_RELEASE_ALL_V1|IH_EDGELAB_RELEASE_SCOPES_V1|IH_EL_SETTINGS_V1|IH_EL_ALERTED)$/;
     const ls = {}; Object.keys(base.ls).forEach((k) => { if (lsRe.test(k) && typeof base.ls[k] === "string") ls[k] = base.ls[k]; });
     await page.addInitScript((m) => { try { Object.keys(m).forEach((k) => localStorage.setItem(k, m[k])); } catch (_e) {} }, ls);
   }
@@ -109,9 +112,11 @@ function serve() {
       out.train = window.ihLearnerBase ? await window.ihLearnerBase.train() : null;
       const t0 = Date.now();
       if (window.ihOmega && window.ihOmega._internals && window.ihOmega._internals.runNow) {
-        for (let i = 0; i < 20; i++) {
-          const before = (window.ihOmega.state().lab || {}).lastRunAt || 0;
-          await Promise.race([window.ihOmega._internals.runNow(), sleep(600000)]);
+        /* a run that is still busy answers at once: the wait is counted in minutes, not in tries */
+        /* LOCKED NOTE #467: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+        const before = (window.ihOmega.state().lab || {}).lastRunAt || 0, end = Date.now() + 20 * 60000;
+        while (Date.now() < end) {
+          await Promise.race([window.ihOmega._internals.runNow(), sleep(Math.max(1000, end - Date.now()))]);
           if (((window.ihOmega.state().lab || {}).lastRunAt || 0) !== before) break;
           await sleep(5000);
         }

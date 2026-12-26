@@ -2476,3 +2476,171 @@ Before: When the address did not carry the name of the version, the page put it 
 Now: The version is only noted, as in basketball. The page loads once. The other engines never had this.  
 Where: `index.html`  
 Behaviour test: `tests/refresh-open-page.test.mjs`
+
+**#462 Audit issue 174: the card "Out-of-sample validation"**  
+Before: The card "Out-of-sample validation" promises numbers but nothing ever fills it.  
+Now: It is gone: nothing ever filled it. Only ice hockey showed it.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#463 Audit issue 177: the settle buttons you opened**  
+Before: The settle buttons you opened close again when the tracker refreshes.  
+Now: They stay open when the tracker refreshes. The other engines have no such buttons.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#464 Audit issue 178: a record without a game date**  
+Before: A record without a game date is called "verified".  
+Now: It is not called verified. The other engines have no such record check.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#465 Audit issue 180: a broken entry in the absences file**  
+Before: One broken entry in the absences file stops the ratings of all games.  
+Now: Only that entry is skipped. The other engines have no list of missing players.  
+Where: `shared/absences.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#466 Audit issue 186: the rest of the repair job**  
+Before: The repair job does not keep its 30 seconds of rest when the settle job wakes it.  
+Now: It keeps its 30 seconds, whoever wakes it. The other servers have no such repair job.  
+Where: `new-worker.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#467 Audit issue 190: the hourly job and the learning**  
+Before: The shadow job stops waiting while the learning still runs, and then predicts with old learning.  
+Now: It waits until the learning is ready, 20 minutes at most. Only this job waits for the learning.  
+Where: `tools/shadow-run.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#468 Audit issue 191: requests of the jobs**  
+Before: The shadow job has no time limit on its requests, so one that hangs stops the whole run.  
+Now: No request waits longer than two minutes. In basketball also tools/shadow-slate-job.js and tools/worker-lock.js. The jobs of the other engines ask nothing without a limit.  
+Where: `tools/shadow-run.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#469 Audit issue 192: an older piece of lines read later**  
+Before: A piece of older lines read a second time puts back the old name, time and day of a game.  
+Now: It changes nothing: not the name, not the day of a game. Football's part stands in a locked block and is on the owner's list.  
+Where: `tools/lines-core.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#470 Audit issue 193: an empty entry in a list of games or lines**  
+Before: One empty entry in the lines makes the whole piece unreadable.  
+Now: Only that entry is skipped. Football's part stands in a locked block and is on the owner's list.  
+Where: `tools/lines-core.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#471 Audit issue 196: a "game settled" message**  
+Before: A "game settled" message can come twice when two checks overlap.  
+Now: It comes once, also when two checks overlap. The other engines settle on their own server, one run at a time.  
+Where: `new-worker.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#472 Audit issue 200: the number on the line-alert button**  
+Before: The number on the line-alert button also counts settled picks.  
+Now: Settled picks are not in it. The other engines show no number there.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#473 Audit issue 202: the text of the evidence card**  
+Before: The text of the evidence card promises other rules than the code uses.  
+Now: It says the rules that are really used. Only ice hockey has this text.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#474 Audit issue 204: the final score in the picks file**  
+Before: In the picks file, "final score" can hold the market's own number instead of the score.  
+Now: It is the score, or empty. The others had this right already.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#475 Audit issue 207: a damaged push file**  
+Before: A damaged push file is overwritten with an empty one: all subscriptions gone.  
+Now: It is kept aside, and only phones that can be used are read.  
+Where: `new-worker.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#476 Audit issue 208: requests of the server that hang**  
+Before: Three requests of the server have no time limit.  
+Now: They are given up after 10 to 15 seconds.  
+Where: `new-worker.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#477 Audit issue 210: a team that never won**  
+Before: A team that never wins (0%) is not flagged as weak.  
+Now: It is the weak team, with 0%. Basketball had this right; the others do not show it.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#478 Audit issue 211: the 1st period in the report**  
+Before: The report shows "p1" instead of "Period 1 Total".  
+Now: It has its name. Only ice hockey has this market.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#479 Audit issue 212: the settled count of the report**  
+Before: The settled count includes pushes, though the label says it does not.  
+Now: Pushes are not in it, as it says. The other engines had this right already.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#480 Audit issue 213: typing PENDING together with a score**  
+Before: Typing PENDING together with a score on a handicap pick, to open it again, settles it as won or lost anyway.  
+Now: The pick is open again. The other engines have no such box.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#481 Audit issue 215: the text of a 1st period pick**  
+Before: When the line of a 1st period pick moves, its text keeps the old line ("OVER 0.5" while the line is 1.5).  
+Now: It follows the line. Only ice hockey has this market.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#482 Audit issue 217: the notification part of the page**  
+Before: The notification part has no time limit. When the connection hangs, requests pile up every 30 seconds and the button stays grey.  
+Now: A connection that hangs is given up after 15 seconds.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#483 Audit issue 225: a day without games**  
+Before: On a day without games the line recorder reports an error every hour, though nothing is wrong.  
+Now: It is no fault of the line recorder. Basketball's recorder does not look at this.  
+Where: `tools/lines-job.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#484 Audit issue 231: an empty entry in the source's list of leagues**  
+Before: One empty entry in the source's list of leagues stops the whole daily season update.  
+Now: Only that entry is skipped. In basketball also tools/games-core.mjs and tools/line-recorder.mjs. American football and baseball read another source.  
+Where: `tools/season-fill.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#485 Audit issue 232: refusals of the source**  
+Before: Five refusals spread over the whole day end the season update, also when the source answered well in between.  
+Now: They are counted from the last good answer. American football had this right already; baseball and football ask another source.  
+Where: `tools/season-store.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#486 Audit issue 268: the recorder that cannot read its own notes**  
+Before: When the recorder can not read its own notes once, it starts from zero and forgets when it last asked Cloudbet.  
+Now: It does nothing this round, and starts again only when they are broken.  
+Where: `worker/lines.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#487 Audit issue 269: a change of the server's settings or the app's file**  
+Before: A change of the server settings file or the app file does not start the page tests.  
+Now: It starts the page tests. The tests of the other engines start at every change.  
+Where: `.github/workflows/page-tests.yml`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#488 Audit issue 274: a raid whose first repair still runs**  
+Before: Military Raid can say COMPLETE while its first repair is still running after the time limit, and a second raid can start on top of it.  
+Now: It is named in the report, and no second raid starts on top of it.  
+Where: `shared/raid.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#489 Audit issue 275: the look at the server after a deploy**  
+Before: After a deploy the check only prints the server's answer. An error answer still counts as good.  
+Now: A server that answers with an error makes the deploy red. Tennis had this right already.  
+Where: `.github/workflows/deploy-worker.yml`  
+Behaviour test: `tests/list-fixes.test.mjs`

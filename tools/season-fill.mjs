@@ -7,7 +7,8 @@ const arg = (n, none) => { const a = process.argv.find((x) => x.startsWith("--" 
 /* every competition played on one day, with its running season */
 export async function onDay(ask, date, into) {
   const d = await ask("sport_matches/" + SPORTRADAR + "/" + date + "/1"); let n = 0;
-  for (const c of (d && d.data && d.data.sport && d.data.sport.realcategories) || []) for (const t of c.tournaments || []) {
+  /* LOCKED NOTE #484: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  for (const c of (d && d.data && d.data.sport && d.data.sport.realcategories) || []) for (const t of ((c && c.tournaments) || []).filter(Boolean)) {
     if (BLOCKED.test([c.name, t.name].join(" "))) continue; const ut = Number(t._utid), m = (t.matches || [])[0], sid = t.seasonid != null ? t.seasonid : m && m._seasonid; if (!ut || !sid) continue; n++;
     const x = into.get(ut) || { sids: [] }; x.country = x.country || String(c.name || ""); x.title = x.title || String(t.name || ""); if (!x.sids.includes(Number(sid))) x.sids.push(Number(sid)); into.set(ut, x);
   }

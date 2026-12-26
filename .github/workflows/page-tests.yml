@@ -19,6 +19,8 @@ on:
       - "tools/**"
       - "tests/**"
       - "sw-app.js"
+      - "wrangler.toml"
+      - "manifest.json"
       - "CLAUDE.md"
       - "AGENTS.md"
       - "LOCKED-NOTES.md"

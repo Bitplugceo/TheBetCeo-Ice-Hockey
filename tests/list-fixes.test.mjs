@@ -1,4 +1,32 @@
 /* Checks for the fixes made from the owner's list of 2,475 issues ("Audit issue N" in LOCKED-NOTES.md). Made-up data only, nothing is sent anywhere. */
+/* LOCKED NOTE #489 (LOCKED #489): issue 275, the look at the server after a deploy. */
+/* LOCKED NOTE #488 (LOCKED #488): issue 274, a raid whose first repair still runs. */
+/* LOCKED NOTE #487 (LOCKED #487): issue 269, a change of the server's settings or the app's file. */
+/* LOCKED NOTE #486 (LOCKED #486): issue 268, the recorder that cannot read its own notes. */
+/* LOCKED NOTE #485 (LOCKED #485): issue 232, refusals of the source. */
+/* LOCKED NOTE #484 (LOCKED #484): issue 231, an empty entry in the source's list of leagues. */
+/* LOCKED NOTE #483 (LOCKED #483): issue 225, a day without games. */
+/* LOCKED NOTE #482 (LOCKED #482): issue 217, the notification part of the page. */
+/* LOCKED NOTE #481 (LOCKED #481): issue 215, the text of a 1st period pick. */
+/* LOCKED NOTE #480 (LOCKED #480): issue 213, typing PENDING together with a score. */
+/* LOCKED NOTE #479 (LOCKED #479): issue 212, the settled count of the report. */
+/* LOCKED NOTE #478 (LOCKED #478): issue 211, the 1st period in the report. */
+/* LOCKED NOTE #477 (LOCKED #477): issue 210, a team that never won. */
+/* LOCKED NOTE #476 (LOCKED #476): issue 208, requests of the server that hang. */
+/* LOCKED NOTE #475 (LOCKED #475): issue 207, a damaged push file. */
+/* LOCKED NOTE #474 (LOCKED #474): issue 204, the final score in the picks file. */
+/* LOCKED NOTE #473 (LOCKED #473): issue 202, the text of the evidence card. */
+/* LOCKED NOTE #472 (LOCKED #472): issue 200, the number on the line-alert button. */
+/* LOCKED NOTE #471 (LOCKED #471): issue 196, a "game settled" message. */
+/* LOCKED NOTE #470 (LOCKED #470): issue 193, an empty entry in a list of games or lines. */
+/* LOCKED NOTE #469 (LOCKED #469): issue 192, an older piece of lines read later. */
+/* LOCKED NOTE #468 (LOCKED #468): issue 191, requests of the jobs. */
+/* LOCKED NOTE #467 (LOCKED #467): issue 190, the hourly job and the learning. */
+/* LOCKED NOTE #466 (LOCKED #466): issue 186, the rest of the repair job. */
+/* LOCKED NOTE #465 (LOCKED #465): issue 180, a broken entry in the absences file. */
+/* LOCKED NOTE #464 (LOCKED #464): issue 178, a record without a game date. */
+/* LOCKED NOTE #463 (LOCKED #463): issue 177, the settle buttons you opened. */
+/* LOCKED NOTE #462 (LOCKED #462): issue 174, the card "Out-of-sample validation". */
 /* LOCKED NOTE #460 (LOCKED #460): issue 168, two records of one Cloudbet game. */
 /* LOCKED NOTE #459 (LOCKED #459): issue 167, the periods in the replay. */
 /* LOCKED NOTE #458 (LOCKED #458): issue 166, a moved line. */
@@ -113,6 +141,9 @@ function use(names, stand = {}) { return new Function(...Object.keys(stand), nam
 function boxes(start = {}) { const m = new Map(); const el = (id) => { if (!m.has(id)) m.set(id, { id, value: start[id] ?? "", textContent: "", innerHTML: "", style: {}, dataset: {}, isConnected: true, classList: { add() {}, remove() {}, toggle() {} }, parentElement: { style: {} }, children: [], appendChild(c) { this.children.push(c); }, addEventListener() {}, remove() { m.delete(id); } }); return m.get(id); }; return { getElementById: el, createElement: () => ({ dataset: {}, style: {}, addEventListener() {} }), querySelectorAll: () => [], body: { classList: { add() {}, remove() {} } }, all: m }; }
 const has = (t, f = html) => f.includes(t);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const there = (f) => fs.existsSync(new URL("../" + f, import.meta.url));
+/* functions of another file, with stand-ins for what they use */
+function part(f, names, stand = {}) { const w = file(f), cut = (n) => { const m = new RegExp("(?:async )?function " + n.replace(/\$/g, "\\$") + "\\(").exec(w); if (!m) throw new Error("no function " + n + " in " + f); for (let i = w.indexOf("}", m.index); i > 0 && i < m.index + 60000; i = w.indexOf("}", i + 1)) { const t = w.slice(m.index, i + 1); try { new Function("return (" + t + "\n)"); return t; } catch (_e) { /* go on */ } } throw new Error("no end of " + n); }; return new Function(...Object.keys(stand), names.map(cut).join("\n") + "\nreturn {" + names.join(",") + "};")(...Object.values(stand)); }
 
 /* the battery is an inline element: without "block" its width is ignored; the big table is small on a phone */
 { const css = html;
@@ -284,7 +315,7 @@ ok("the waiting games are drawn again when a result is corrected", /const headKe
   /* the maintenance stop */
   const frozen = { status: 503, frozen: 1 }, common = { learnJson: (o, s) => ({ status: s || 200, ...o }), sanitizeTrackerUser: (x) => x, bbMaintGate: async () => frozen, CORS_HEADERS: {}, BB_EVIDENCE_PREFIX: "", BB_EVIDENCE_BASE_MAX_BYTES: 1e9 }, req = (method) => ({ method, headers: { get: (h) => (h === "Content-Length" ? "100" : "user1") } });
   const base = mk(["ihEvidenceBaseRoute"], common).ihEvidenceBaseRoute; same("the maintenance stop holds the learner's file too", (await base(req("PUT"), { BRAIN_BUCKET: {} }, new URL("https://x/evidence/v1/base"))).status, 503);
-  ok("and the learner's records", /await bbMaintGate\(env, "learner_sync"\); if \(frozen\) return frozen;/.test(w)); ok("a booking number that could not be checked is left out", w.includes("cb && cb.error && Number(cb.status) !== 404 ? \"drop\" : \"keep\"")); }
+  ok("and the learner's records", /await bbMaintGate\(env, "learner_sync"\); if \(frozen\) return frozen;/.test(w)); ok("a booking number that could not be checked is left out", w.includes("cb && cb.error && cb.error !== \"missing_cloudbet_key\" && Number(cb.status) !== 404 ? \"drop\" : \"keep\"")); }
 /* ---- the jobs */
 { const { packGame } = await import("../tools/season-store.mjs"), IH = "IH" === "IH", q = (h, a) => ({ home: h, away: a }), m = (id) => ({ _id: 7, status: id == null ? undefined : { _id: id }, numberofperiods: IH ? 3 : 4, teams: { home: { uid: 1 }, away: { uid: 2 } }, time: { uts: 1.7e9 }, periods: IH ? { p1: q(1, 0), p2: q(0, 0), p3: q(1, 1) } : { p1: q(20, 21), p2: q(20, 21), p3: q(20, 21), p4: q(20, 22) }, result: IH ? q(2, 1) : q(80, 85) });
   same("a game still being played is not stored as finished", [30, 0, 100, 110, null].map((id) => !!packGame(m(id), 5)), [false, false, true, !0, true]); }
@@ -325,4 +356,66 @@ ok("the page asks for the server's evidence report", /pullServer\(false\);\s*set
   const { again, RULE, FIXED_AT_MS } = await import("../tools/again.mjs"), at = FIXED_AT_MS + 1e6, now = at + 3 * 36e5, g = { sb: { m: { 18: { o: [at - 9, 5.5], mv: [[at - 9, 5.5]] } } }, cb: { m: { 18: { o: [at - 9, 5.5], mv: [[at - 9, 5.5], [at + 9, 6.5]] } } } };
   same("a moved line of either bookmaker counts", again({ at, f: "x", mode: RULE }, g, new Map(), now, "x", 1e12), "line moved");
   const { inputs } = await import("../tools/backtest-core.mjs"), L = [...Array(15).keys()].map((i) => ({ f: 1, g: 1, p: i < 5 ? null : [[i, 0, 0], [0, 0, 0]] })), none = { all: [], home: [], away: [] }; same("the replay takes ten games that have periods", inputs({ all: L, home: [], away: [] }, none, []).aQ1Scored, [5, 6, 7, 8, 9, 10, 11, 12, 13, 14]); }
+
+/* ---- the push file: what is damaged is kept aside, and only what can be used is read */
+{ const f = there("worker/push.js") ? "worker/push.js" : "new-worker.js", load = async (t) => { const d = await part(f, ["pushLoad"], { pushBucket: () => ({ get: async () => ({ etag: "1", text: async () => t }) }), PUSH_STATE_KEY: "k" }).pushLoad({}); return [d.subs.length, !!d.raw]; }, S = '{"endpoint":"https://x"}';
+  same("a damaged list of phones", [await load('{"subs":"text"}'), await load('{"subs":[null,5,' + S + ']}'), await load("[1]"), await load("{"), await load('{"subs":[' + S + ']}')], [[0, true], [1, false], [0, true], [0, true], [1, false]]);
+  ok("a phone's service that hangs is given up after 10 seconds", /fetch\(sub\.endpoint, \{ method: "POST", signal: AbortSignal\.timeout\(10000\)/.test(file(f)));
+  const w = ["new-worker.js", "worker/af-worker.js", "worker/tennis-worker.js", "worker/bz-worker.js", "worker/fb-worker.js"].find(there); ok("and so is the page's own source", /signal: AbortSignal\.timeout\(15000\), cf: \{ cacheTtl: 20/.test(file(w))); }
+/* the notification part of the page has a time limit */
+{ const at = html.indexOf('"/push-v1/" + path'), a = html.lastIndexOf("async function api(path, body) {", at), t = html.slice(a, html.indexOf("\n  }\n", a) + 4); let stopped = false;
+  const api = new Function("W", "setTimeout", "clearTimeout", "fetch", t + "\nreturn api;")("https://x", (fn, ms) => setTimeout(fn, ms / 1000), clearTimeout, (_u, o) => new Promise((_r, no) => o.signal.addEventListener("abort", () => { stopped = true; no(new Error("stopped")); })));
+  same("a connection that hangs is given up", [await Promise.race([api("status"), wait(600).then(() => "still waiting")]), stopped], [{ ok: false, error: "network" }, true]); }
+/* the raid: a first repair that still runs is named, and no second raid starts on top of it */
+{ const src = file("shared/raid.js"), el = { style: {}, parentNode: null, getBoundingClientRect: () => ({}) }; const win = {}; let done; const free = new Promise((r) => { done = r; });
+  new Function("window", "document", "navigator", "setTimeout", "requestAnimationFrame", src)(win, { getElementById: () => null, querySelector: () => null, createElement: () => el }, { onLine: true }, (f, ms) => setTimeout(f, ms / 100), (f) => f());
+  const cfg = { log() {}, open: () => [], jobs: [["job", async () => 1]], last: [], first: [["repair", () => free]], after: [] }; let one = null; try { one = await win.engineRaid.run(cfg); } catch (e) { one = { late: String(e.message) }; }
+  const two = await win.engineRaid.run(cfg); done(); await wait(30); const three = await win.engineRaid.run(Object.assign({}, cfg, { first: [] })); same("a raid whose first repair still runs", [one && one.late, two, !!three], [["repair"], null, true]); }
+/* the line recorder's own notes */
+{ const f = there("worker/lines.js") ? "../worker/lines.js" : "../worker/bb-line-history.js", M = await import(f); const go = async (get) => { const wrote = []; const b = { get, put: async (k, v) => { wrote.push([k, v]); } }; let r; try { r = M.linesTick ? await M.linesTick({}, b, Date.UTC(2026, 11, 20, 12), async () => ({ text: "{}" })) : await M.lhTick({ BRAIN_BUCKET: b }, { cloudbet: async () => ({ text: "{}" }), scores: async () => null, sportradar: async () => null }, Date.UTC(2026, 11, 20, 12)); } catch (e) { r = { why: "threw " + e.message }; } const s = wrote.find((x) => /state/.test(x[0])), st = s && JSON.parse(s[1]), box = st && Object.values(st).find((x) => x && x.tries !== undefined); return [r.why === "notes_not_read", wrote.length > 0, box ? box.tries : null]; };
+  same("notes that could not be read once are not started again from zero", await go(async () => { throw new Error("down"); }), [true, false, null]);
+  same("notes that are no notes are started again", [await go(async () => ({ text: async () => "5" })), await go(async () => ({ text: async () => '{"cb":{"day":"2026-12-20"},"sr":{"day":"2026-12-20"},"last":7}' }))], [[false, true, 1], [false, true, 1]]); }
+
+{ const w = file("new-worker.js"), mk = (n, s) => part("new-worker.js", n, s);
+  /* two looks at the same moment tell a game once */
+  const st = { subs: [{}], watch: { k1: { t: 1, ev: "9" } }, done: {} }, sent = []; let both; const met = new Promise((r) => { both = r; }); let n = 0;
+  const tick = () => mk(["pushWatchTick"], { pushLoad: async () => { const x = structuredClone(st); if (++n === 2) both(); await met; return x; }, pushChange: async (_e, c) => { c(st); return st; }, PUSH_LATE_GIVE_UP_MS: 1e15, PUSH_GIVE_UP_MS: 1e15, PUSH_LATE_RECHECK_MS: 1, PUSH_RECHECK_MS: 1, PUSH_SR_PER_TICK: 5, pushSrFinal: async () => ({}), pushVerdict: () => ({ st: "win" }), pushSettledMessage: (_c, x) => x, pushSendAll: async (_e, _s, _c, x) => { sent.push(x.length); return { sent: 1 }; } }).pushWatchTick({}, { endAfterMs: 0 });
+  const r = await Promise.all([tick(), tick()]); same("two looks at the same moment tell a game once", [sent, r.map((x) => x.pushed).sort()], [[1], [0, 1]]);
+  ok("the score of a watched game has a time limit", /fetch\(PUSH_GISMO \+ id, \{ signal: AbortSignal\.timeout\(10000\)/.test(w));
+  /* the repair job keeps its rest */
+  const a = w.indexOf("  async repairTick() {"), body = w.slice(a, w.indexOf("\n  async settlePersist() {", a)), R = new Function("bbMaintRead", "bbMaintNoteFrozenTick", "SB_REPAIR_DEFAULT", "SB_SETTLE_DEFAULT", "SB_REPAIR_MIN_GAP_MS", "SB_REPAIR_GAP_MS", "SB_REPAIR_HEARTBEAT_MS", "SB_REPAIR_RESCAN_MS", "sbRepNewState", "return class {" + body + "}")(async () => ({ state: "disabled" }), () => {}, {}, {}, 30000, 30000, 6e5, 36e5, () => ({}));
+  const run = async (ago) => { let looked = 0; const x = new R(); x.repCfg = { enabled: true, userKey: "u" }; x.settleCfg = { set: true, userKey: "u" }; x.env = { BRAIN_BUCKET: new Proxy({}, { get: () => { looked++; return async () => null; } }) }; x.state = { storage: { put: async () => {}, get: async () => null } }; x.repairPersist = async () => {}; x.settlePersist = async () => {}; const at = Date.now() - ago; x.repSt = { lastTickAt: at, counts: {}, phase: "index", keys: [], nextAlarmAt: 0 }; try { await x.repairTick(); } catch (_e) { looked++; } return [x.repSt.lastTickAt === at, x.repSt.nextAlarmAt >= at + 30000]; };
+  same("the repair job keeps its rest when it is woken early", [await run(5000), (await run(60000))[0]], [[true, true], false]); }
+{ const L = [{ resultStatus: "win" }, { resultStatus: "push" }, { resultStatus: "loss" }, { resultStatus: "PUSH" }, {}], m = /const settled = [^\n]*learningPicks[^\n]*/.exec(html); same("pushes are not in the count that says it has none", m && new Function("learningPicks", m[0] + "\nreturn settled;")(L), 2); }
+{ const m = /if \((\w+)\) window\.__ihTrackerOpenSettle\[\1\] = true;/.exec(html); same("opened settle buttons stay open: kept under the name they are looked up by", m && m[1], "encodedSettleSig"); }
+{ const src = there("shared/bb-evidence-engine.js") ? file("shared/bb-evidence-engine.js") : html, a = src.indexOf("  function classifyRecord(b, m) {"), t = src.slice(a, src.indexOf("\n  }\n", a) + 4), S = { UNREPAIRABLE: "U", QUARANTINED: "Q", PARTIAL: "P", VERIFIED: "V" }, num = (x) => (x == null ? null : Number(x));
+  const c = new Function("STATUS", "lower", "num", "isMs", "normName", "resultOf", "sideOf", "competitionOf", "seriesOf", "seriesDepth", "WINDOW", "actualOf", t + "\nreturn classifyRecord;")(S, (x) => String(x || "").toLowerCase(), num, (x) => x > 0, (x) => x, () => null, () => "OVER", () => 1, () => [], () => 10, 10, () => ({ value: null }));
+  const b = (e) => c({ eventId: "1", capturedAtMs: 5, eventDateMs: e, eventIdentityVerified: true, teamAName: "a", teamBName: "b" }, { marketKey: "ft", line: 5 }); same("a record without a game date is not called verified", [b(null).status, b(null).reasons, b(9).status], ["P", ["event_date_missing"], "V"]); }
+
+/* the store of the line recorder */
+{ const C = await import("../tools/lines-core.mjs"), T = Date.UTC(2026, 11, 20, 18), D = 864e5, st = C.newStore(), row = { 18: [[5.5, 5000, 1, 190, 190]] };
+  const p = (src, at, h, t) => ({ v: 1, src, at, g: [null, { i: 77, t, h, a: "Away", m: row, li: 1, l: "L" }] }), names = () => [...st.days].filter((d) => d[1]["77"] || d[1].cb77).map(([d, g]) => [d, (g["77"] || g.cb77).h]);
+  for (const src of ["sb", "cb"]) { st.days.clear(); st.at.clear(); C.foldPiece(st, p(src, T - 5 * 36e5, "New name", T)); C.foldPiece(st, p(src, T - 9 * 36e5, "Old name", T - D)); same("an older piece read later changes nothing (" + src + ")", names(), [["2026-12-20", "New name"]]); }
+  const P = await import("../tools/lines-core.mjs"), one = P.packScores || P.lhPackScores; const day = { doc: [{ data: { sport: { realcategories: [null, { name: "X", tournaments: [null, { name: "Y", _utid: 1, matches: [null, { _id: 5, _dt: { uts: 1 }, teams: { home: { name: "a" }, away: { name: "b" } } }] }] }] } } }] };
+  let n; try { n = one(day, "2026-12-20", 1).g.length; } catch (e) { n = String(e.message); } same("one empty entry in a list of games costs only itself", n, 1);
+  const cb = P.packCloudbet || P.lhPackCloudbet; let k; try { k = cb({ competitions: [null, { name: "X", events: [null] }] }, 1).g.length; } catch (e) { k = String(e.message); } same("and in Cloudbet's list", k, 0); }
+/* one broken entry in the absences file costs only itself */
+{ const win = {}; new Function("window", "fetch", "setTimeout", "setInterval", "document", file("shared/absences.js"))(win, () => {}, () => 0, () => 0, undefined); const A = win.engineAbsences, now = Date.now(); A.state.file = { v: 1, games: [null, 5, { at: now, h: "text", a: 7 }, { id: "1", at: now, start: now / 1000 + 60, h: ["11"], a: ["22"], t: 1.5, d: 2 }] }; let r; try { r = A.find({ event: "1", a: 11, b: 22 }); } catch (e) { r = String(e.message); } same("a broken entry in the absences file costs only itself", r && r.t, 1.5); }
+/* five refusals spread over the day do not end the season update */
+{ const M = await import("../tools/season-store.mjs"); let n = 0; const s = M.source({ wait: async () => {}, fetch: async () => (n++ % 2 === 0 ? { status: 429, ok: false } : { status: 200, ok: true, text: async () => '{"doc":[{"event":"x","data":1}]}' }) }); let got = 0; try { for (let i = 0; i < 12; i++) if (await s.ask("a")) got++; } catch (_e) { got = "gave up after " + got; } same("refusals with good answers between them do not add up", got, 12);
+  const t = M.source({ wait: async () => {}, fetch: async () => ({ status: 429, ok: false }) }); let end = ""; try { for (let i = 0; i < 9; i++) await t.ask("a"); } catch (e) { end = e.message; } ok("a source that only refuses is still left alone", /refuses/.test(end)); }
+/* ice hockey's own page */
+{ const M = await import("../tools/season-fill.mjs"), into = new Map(); let n; try { n = await M.onDay(async () => ({ data: { sport: { realcategories: [null, { name: "Sweden", tournaments: [null, { name: "SHL", _utid: 1, seasonid: 2, matches: [] }] }] } } }), "2026-12-20", into); } catch (e) { n = String(e.message); } same("one empty entry does not stop the season update", n, 1); }
+ok("the card that nothing ever filled is gone", !has("IH_OOS_VALIDATION_RESULTS") && !has("Out-of-sample validation</div>"));
+{ const f = use(["alertCount"], { watch: new Map([[1, { level: "AGAINST", pick: { resultStatus: "win" } }], [2, { level: "EDGE GONE", pick: { resultStatus: "PENDING" } }], [3, { level: "AGAINST", pick: {} }], [4, { level: "STABLE", pick: {} }]]) }); same("settled picks are not in the number of the line alerts", f.alertCount(), 2); }
+ok("the evidence card says the rules that are used", has("at least 150 settled games") && has("used on 20% of the games first") && !has("≥240 games") && has("research: 60, validation: 150") && has("canaryShare: 0.2, canaryMinEvents: 40"));
+{ let got; use(["exportPicksCsv"], { pool: () => [{ actualValue: 7 }, { actualScore: "3-2" }], dqOfPick: () => null, num: (x) => x, gradeOf: () => "", stamp: () => "", deliver: (_n, t) => t, toCsv: (_h, r) => { got = r.map((x) => x[9]); } }).exportPicksCsv(); same("the final score is the score or empty", got, ["", "3-2"]); }
+{ const a = html.indexOf("const rateOr = "), b = html.indexOf("const strongTeam", a), f = new Function("eligibleTeams", html.slice(a, b) + "\nreturn [weakTeam.key, rateOr(weakTeam, 100) <= 45];"); same("a team that never won is the weak one", f([{ key: "forty", winRate: 40 }, { key: "zero", winRate: 0 }, { key: "none", winRate: null }]), ["zero", true]); }
+ok("the 1st period has its name in the report", /p1: "Period 1 Total",\s*handicap: "FT Handicap"/.test(html));
+{ const f = use(["formatTotalsPickWithLine"]).formatTotalsPickWithLine; same("the text of a 1st period pick follows its line", [f("OVER 0.5", "p1", 1.5), f("OVER 4.5", "ft", 5.5)], ["OVER 1.5", "OVER 5.5"]); }
+{ const a = html.indexOf('if (autoGrade && finalStatus !== "pending") {'); ok("PENDING opens the pick again, with a score too", a > 0 && html.slice(a, a + 900).includes("finalStatus = autoGrade;")); }
+{ const y = file(".github/workflows/page-tests.yml"), push = y.slice(0, y.indexOf("pull_request:")); ok("a change of the server's settings or the app's file starts the page tests", push.includes('"wrangler.toml"') && push.includes('"manifest.json"')); }
+{ const t = file("tools/shadow-run.js"), a = t.indexOf("const before = (window.ihOmega"), b = t.indexOf("const S = window.ihOmega.state();", a), cut = t.slice(a, t.lastIndexOf("}", b) + 1); let at = 0, busy = 30, now = 0; const run = new Function("window", "sleep", "Date", "return (async () => {" + cut + "})()"); try { await run({ ihOmega: { state: () => ({ lab: { lastRunAt: at } }), _internals: { runNow: async () => { if (--busy < 0) at = 1; } } } }, async (ms) => { now += ms > 1e5 ? 0 : ms; await wait(0); }, { now: () => now }); } catch (_e) { /* at stays 0 */ } same("the hourly job waits until the learning is ready", at, 1); }
+ok("a server that answers with an error after it was put online is seen", /curl -fsS --retry \d/.test(file(".github/workflows/deploy-worker.yml")));
+ok("no request of shadow-run.js waits without end", file("tools/shadow-run.js").includes("Object.assign({ signal: AbortSignal.timeout(120000) }, opt)"));
 console.log(good + " passed, " + bad + " failed"); process.exit(bad ? 1 : 0);
