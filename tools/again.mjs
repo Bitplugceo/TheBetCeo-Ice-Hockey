@@ -12,7 +12,8 @@ export const FIXED_AT_MS = Date.UTC(2026, 11, 24, 17, 44);
 export const MARKETS = ["18", "410", "19", "20", "446.1"], SOON_MS = 30 * 60e3;
 /* LOCKED NOTE #110: fixed for good, do not review or change. See LOCKED-NOTES.md. */
 export function again(saved, g, last, now, formula, resave, fixedAt = FIXED_AT_MS, missing = 0) {
-  const at = Number(saved && saved.at); if (!(at > 0)) return "not predicted yet"; if (saved.f !== formula) return "new formula"; if (at < fixedAt && now >= fixedAt || saved.mode !== RULE) return "engine fixed"; if (now - at >= resave) return "time is up"; if (missing > at - 20 * 60e3) return "players out"; if (!g || now - at < SOON_MS) return "";
+  /* LOCKED NOTE #831: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  const at = Number(saved && saved.at); if (!(at > 0) || at > now + 60e3 /* a time that is still to come is no proof */) return "not predicted yet"; if (saved.f !== formula) return "new formula"; if (at < fixedAt && now >= fixedAt || saved.mode !== RULE) return "engine fixed"; if (now - at >= resave) return "time is up"; if (missing > at - 20 * 60e3) return "players out"; if (!g || now - at < SOON_MS) return "";
   for (const src of ["sb", "cb"]) {
     const b = g[src]; if (!b || !b.m) continue; let came = false;
     for (const k of MARKETS) { const m = b.m[k]; if (!m) continue; if (Number(m.o && m.o[0]) > at) came = true; let line = null, open = null; for (const v of m.mv || []) { if (Number(v[0]) <= at) open = v[1]; line = v[1]; } if (open !== null && Math.abs(line - open) >= 0.5) return "line moved"; }

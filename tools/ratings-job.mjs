@@ -7,6 +7,9 @@
    CF_TOKEN=... R2_BUCKET=... node tools/ratings-job.mjs [--write] */
 import { Worker, isMainThread, parentPort, workerData } from "worker_threads"; import { fileURLToPath } from "url"; import path from "path"; import { createRequire } from "module"; const require = createRequire(import.meta.url), F = require("../shared/ih-formula.js");
 import { openStore } from "./r2-store.mjs"; import { SS_PREFIX } from "./season-store.mjs"; import { prepare, follow, RATING_ID } from "./ratings-core.mjs"; import { MARKETS } from "./backtest-core.mjs"; import { STEPS } from "./scoreboard.mjs";
+/* what only stands beside the ratings (tables, the honest chance) never holds them back: when it can not be read it is left out and told */
+/* LOCKED NOTE #826: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+const beside = async (what, get) => { try { return await get(); } catch (e) { console.log("::warning::" + what + " could not be read and is left out: " + String((e && e.message) || e).slice(0, 160)); return null; } };
 export const ID = F.ID + "/" + RATING_ID, SINCE = Date.UTC(2026, 11, 20) / 1000, RUN = 5.7 * 3600; /* the ratings of a day are ready at about this time (UTC) */
 const DAY = 86400, day = (s) => new Date(s * 1000).toISOString().slice(0, 10);
 /* the last run of the day's job before a game begins */
@@ -45,7 +48,7 @@ async function run() {
   console.log("Games since " + day(SINCE) + " with the numbers of their own morning: " + Object.keys(rated).length + "." + (own ? " On the past seasons since " + day(past.laterFrom / 1000) + " the last ten games lose " + since.ft.d[1] + " more in the full game and " + since.handicap.d[1] + " more in the handicap." : " The past seasons have not been played again with this version yet."));
   /* the honest win chance and the table of the engine's own games (tools/own-job.mjs), in the same file, so the app asks for nothing more */
   /* LOCKED NOTE #558: fixed for good, do not review or change. See LOCKED-NOTES.md. */
-  const H = await store.json(SS_PREFIX + "honest.json.gz"), O = await store.json(SS_PREFIX + "own.json.gz"), honest = H && H.id === "H1/" + ID && !(Date.now() - Number(H.at) > 14 * 86400e3) /* what is not renewed for two weeks is not handed out as new */ ? { id: H.id, at: H.at, state: H.state, since: H.since, live: H.live, needs: H.needs, par: { trust: H.par.trust, lean: H.par.lean } } : null, mine = O ? { at: O.at, games: O.games, play: O.play, all: O.all, money: O.money || null } : null;
+  const H = await beside("the honest chance", () => store.json(SS_PREFIX + "honest.json.gz")), O = await beside("the table of the own games", () => store.json(SS_PREFIX + "own.json.gz")), honest = H && H.par && H.id === "H1/" + ID && !(Date.now() - Number(H.at) > 14 * 86400e3) /* what is not renewed for two weeks is not handed out as new */ ? { id: H.id, at: H.at, state: H.state, since: H.since, live: H.live, needs: H.needs, par: { trust: H.par.trust, lean: H.par.lean } } : null, mine = O ? { at: O.at, games: O.games, play: O.play, all: O.all, money: O.money || null } : null;
   if (WRITE) { await store.save(SS_PREFIX + "rated.json.gz", { v: 1, id: ID, at: now, games: rated }); await store.save(SS_PREFIX + "next.json.gz", { v: 1, id: ID, at: now, games, past: own ? pastOf(past) : null, honest, own: mine }); } console.log(WRITE ? "Stored for the learner and the app." : "Nothing was stored.");
   if (bad.length) { console.log("::error::Ratings: " + bad.length + " competitions could not be rated: " + bad.slice(0, 5).join(", ")); process.exitCode = 1; }
 }

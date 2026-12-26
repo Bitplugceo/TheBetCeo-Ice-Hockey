@@ -422,7 +422,8 @@
   /* === the line has moved === */
   var LINE = /((?:^|[|&;,\s])(?:total|hcp|handicap)\s*=\s*)([+-]?\d+(?:\.\d+)?)/i;
   function lineIn(spec) { var m = LINE.exec(String(spec || "")); return m ? Number(m[2]) : NaN; }
-  function bare(spec) { return String(spec || "").replace(/&/g, "|").replace(LINE, "$1#").toLowerCase(); }
+  /* LOCKED NOTE: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  function bare(spec) { return String(spec || "").replace(/&/g, "|").replace(/\s+/g, "").replace(LINE, "$1#").toLowerCase().split("|").map(function (x) { return x.replace(/=0+(?=\d)/, "="); }).filter(Boolean).sort().join("|"); /* other order, blanks or a leading 0: the same market */ }
   function on(o) { return !!o && o.isActive !== 0 && o.isActive !== false && o.active !== 0 && o.active !== false && o.open !== false && (o.status == null || Number(o.status) === 0); }
   /* the other lines the bookmaker offers now for the same market and side: x = { book, markets: [{ id, specifier, status, suspended, favourite, cbMain, outcomes: [{ id, odds, … }] }],
      want: the line of the pick when the saved selection stands on an older one }. The line of the pick first, then the main line, then the nearest to it. Never a line that is closed or that
@@ -619,9 +620,8 @@ window.ENGINE_LOCK_CFG = { base: "https://thebetceo-icehockey.dianatiaseca06.wor
     var self = this;
     function run() {
       var lim = limited(input, init);
-      if (mode === "legacy") return nf.call(self, input, lim);
-      var used = tok();
-      return nf.call(self, withTok(input, u, used), lim).then(function (res) {
+      var used = mode === "legacy" ? "" : tok(); /* no PIN is set: asked without one; when one was set meanwhile, the server says so below */
+      return nf.call(self, used ? withTok(input, u, used) : input, lim).then(function (res) {
         if (!res || res.status !== 401) return res;
         return res.clone().json().catch(function () { return null; }).then(function (j) {
           if (!j || j.error !== "pin_required") return res;
@@ -22095,7 +22095,8 @@ const fixtureSelect = document.getElementById("fixtureSelect");
     /* what was asked on days that are over goes too */
     /* LOCKED NOTE #673: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     [s.run.discovered, s.run.info].forEach(function (o) { Object.keys(o).forEach(function (k) { if (String(k).split("|").pop() < cutoff) delete o[k]; }); });
-    Object.keys(s.games).forEach(function (k) { var g = s.games[k]; if (!g || !g.dayKey || String(g.dayKey) < cutoff) delete s.games[k]; });
+    /* LOCKED NOTE #817: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    Object.keys(s.games).forEach(function (k) { var g = s.games[k]; if (!g || !g.dayKey || String(g.dayKey) < cutoff || String(g.dayKey) > dayKeyOf(1)) delete s.games[k]; else if (["pending", "play", "noplay", "projection", "nodata", "noline", "error", "gone", "started"].indexOf(g.status) < 0) apWaitAgain(g); });
     /* Design: ice hockey plays the middle line only (the owner's order of 22 Dec 2026). Games filled before that and not started yet are filled again, once and by
        themselves when the window opens. No pick is forced: the lowest grade stays B, and a "C" this step had set by itself goes back to it once. */
     if (s.lineRule !== "mid" && s.lineRule !== "mid-b") {
@@ -22674,7 +22675,6 @@ var letter = apLetter(l.t);
     }).filter(Boolean);
     g.at = Date.now(); g.err = ""; g.eventId = String(meta.eventId || g.value || "");
     if (meta.eventDate && !g.eventDate) g.eventDate = String(meta.eventDate);
-    g.bkTried = 1;
     var L = linesOfGame(g); g.sig = L ? sigOfLines(L.lines) : null;
     if (res.best) {
       g.status = "play";
@@ -22740,7 +22740,8 @@ var letter = apLetter(l.t);
         if (x) { var tag = engineRule.tag(); g.src = src; g.svAt = Number((SV.rows[g.value] || {}).at || 0); apFinishGame(g, x.picks, x.meta); if (tag !== engineRule.tag()) apWaitAgain(g); else g.forgot = S.savedMin && (x.at || 0) < S.savedMin ? 1 : 0; n++; } else if (g.status === "pending" && !had[g.key]) delete S.games[g.key];
         if (j % 20 === 19) await sleep(0);
       }
-      if (n) { save(); render(); }
+      /* LOCKED NOTE #819: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+      if (!S.run.forgot) save(); /* also what only went out or was brought up to date */ if (n) render();
     } finally { ctx.filling = false; if (S && S.run.forgot) S.games = {}; if (S) render(); }
     /* LOCKED NOTE #336: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     if (fillTag !== engineRule.tag() && S && !S.run.forgot) fillSoon(); /* the mode changed while filling: what it reset waits to be filled in the new mode */
@@ -23166,7 +23167,8 @@ function renderBook() {
     sel.forEach(function (g, i) {
       var b = g.best;
       lines.push((i + 1) + ". " + fmtTime(g) + " · " + (g.leagueLabel || g.league) + " · " + g.home + " vs " + g.away);
-      lines.push("   " + marketLabel(b, g) + ": " + pickLabel(b, g) + " · " + (b.grade ? "grade " + b.grade + " · " : "") + Math.round(Number(b.win) * 100) + "%");
+      /* LOCKED NOTE #820: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+      lines.push("   " + marketLabel(b, g) + ": " + pickLabel(b, g) + " · " + (b.grade ? "grade " + b.grade + " · " : "") + (fin(b.win) ? Math.round(Number(b.win) * 100) + "%" : "—"));
     });
      
     lines.push("Product of legs ≈ " + fmtPct(st.combined) + " (assumes independent legs; model " + fmtPct(st.raw) + ", stress " + fmtPct(st.stress) + ")");
@@ -29386,6 +29388,7 @@ return L.join("\n");
   display:none;flex-direction:column;
   padding-top:env(safe-area-inset-top);
   padding-bottom:env(safe-area-inset-bottom);
+  padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right); /* a phone held sideways: nothing lies under its edge */
 }
  
 #apModal.open{display:flex}
@@ -29639,6 +29642,7 @@ html.dark-mode #apAllTbl td{
  
 #apLeagueSheet{
   position:absolute;left:0;right:0;bottom:0;top:8vh;
+  padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);
   background:var(--panel,#fff);color:var(--text,#111);
   border-radius:14px 14px 0 0;display:flex;flex-direction:column;
 }

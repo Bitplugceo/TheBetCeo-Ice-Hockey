@@ -651,7 +651,7 @@ Where: `tests/owner-rules.test.mjs`
 
 **#130 The hourly backup run comes when it is needed**  
 Before: When GitHub answered its question with an error, the backup run stayed away.  
-Now: No answer counts as nobody running, and it works.  
+Now: No answer counts as nobody running, and it works. (Since 26 Dec 2026 the question is asked three times first, issue 1675.)  
 Where: `.github/workflows/clock.yml`
 
 **#131 The line history keeps every game**  
@@ -3151,7 +3151,7 @@ Behaviour test: `tests/list-fixes.test.mjs`
 
 **#574 Audit issue 2141: requests that hang**  
 Before: Partly done: the league records already stop waiting after 15 seconds (locked note 219). The saved predictions and the minimum edges still wait without an end on a bad connection.  
-Now: A request to the engine that has no limit of its own is given up after 90 seconds; the saved predictions and the learnt edges after 15.  
+Now: A request to the engine that has no limit of its own is given up after 90 seconds; the saved predictions and the learnt edges after 15. (Since 26 Dec 2026 a request without a PIN goes the same way, issue 1646.)  
 Where: `tools/engine-lock.client.js`  
 Behaviour test: `tests/list-fixes.test.mjs`
 
@@ -4605,4 +4605,130 @@ Behaviour test: `tests/list-fixes.test.mjs`
 Before: The chosen filter is shown by colour only.  
 Now: A screen reader is told. The other engines have no such choice.  
 Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#817 Audit issue 1621: a stored game of a later day, or with a state nobody knows**  
+Before: A damaged saved list of leagues would be kept.  
+Now: The first goes, the second waits for its turn again. Football has another list of games.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#818 Audit issue 1622: a phone held sideways**  
+Before: With the phone on its side, Auto Parlay can go under the notch.  
+Now: Nothing of Auto Parlay lies under the edge of the screen.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#819 Audit issue 1624: what went out or was brought up to date while the table was filled**  
+Before: Matches that were taken away come back for a moment after a restart.  
+Now: It is kept. Basketball and football do not fill the table like this.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#820 Audit issue 1631: a win chance that is no number in the copied slip**  
+Before: The copied slip could show "NaN%". The table shows a dash.  
+Now: It shows a line, never NaN%. Football copies its slip in another way.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#821 Audit issue 1635: the same market in another spelling at the bookmaker**  
+Before: Another way of writing a line would not be found when booking. SportyBet always writes it one way.  
+Now: Order, blanks and a leading 0 do not matter.  
+Where: `shared/slip-book.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#822 Audit issue 1646: a PIN that is set while the app stands open**  
+Before: If you switch the PIN on for the first time while the app is open, the open page does not ask for it.  
+Now: The app asks for it at the next request.  
+Where: `tools/engine-lock.client.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#823 Audit issue 1643: a list of locked notes that is no list, or names a file outside**  
+Before: The guard of the locked notes accepts a file outside the engine.  
+Now: It is told. Baseball and football had it already.  
+Where: `tools/locked-notes.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#824 Audit issue 1648: a stored key without its secret half**  
+Before: A damaged key gives a crash instead of a clear message.  
+Now: The run ends with plain words. Football has no private brain.  
+Where: `tools/brain-open.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#825 Audit issue 1650: a called chance of exactly 50%**  
+Before: A report leaves out chances of exactly 50%.  
+Now: It belongs to its step. Basketball and football learn this chance in another way.  
+Where: `tools/honest-core.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#826 Audit issue 1653: a table beside the ratings that can not be read**  
+Before: A damaged extra file stops the whole ratings job. The old ratings stay.  
+Now: It is left out and told; the ratings of the day still come. Basketball and football write no such tables into their ratings.  
+Where: `tools/ratings-job.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#827 Audit issue 1654: a bucket that is not there**  
+Before: A wrong name of the storage looks like "empty".  
+Now: It is told, never read as an empty storage.  
+Where: `tools/r2-store.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#828 Audit issue 1660: the list of the storage**  
+Before: A report shows 40 folders and does not say that there are more.  
+Now: The folders that are not shown are counted, and names of folders with players are not told (issue 1659). Basketball and football have no such report.  
+Where: `tools/room.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#829 Audit issue 1662: a time limit that is no time, and the time for the day lists**  
+Before: A time limit is not used for a part of the job.  
+Now: The first is refused; the second ends when the time is up and goes on next time. The others have no such limit.  
+Where: `tools/season-fill.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#830 Audit issue 1666: a game predicted before the ratings of the day were there**  
+Before: Without ratings the background run predicts with the simpler numbers, and does it again only after 4 hours.  
+Now: It is predicted once more when they are. American football and baseball give no pick without them, and football rates in the job itself.  
+Where: `tools/shadow-run.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#831 Audit issue 1667: a saved prediction dated in the future**  
+Before: A saved prediction with a time in the future would count as fresh.  
+Now: It is no proof that the game was done. American football and baseball ask the page itself; the other two have another run.  
+Where: `tools/again.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#832 Audit issue 1676: how the background run is told only to read**  
+Before: The background run does not know "dry" on the command line.  
+Now: 1, true or --dry; anything unknown ends it before a question. Basketball and football have another run.  
+Where: `tools/shadow-run.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#833 Audit issue 1677: a step of the background run that hangs**  
+Before: If one page hangs, the background run stands still until it is stopped after 90 minutes. The clock starts the next one.  
+Now: It counts as failed after ten minutes. Basketball and football have another run.  
+Where: `tools/shadow-run.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#834 Audit issue 1674: the address of the server after a deploy**  
+Before: The check after going live takes the first address it finds.  
+Now: It is the engine's own one, never another address in the text. Basketball reads its address from the page.  
+Where: `.github/workflows/deploy-worker.yml`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#835 Audit issue 1675: one bad answer of GitHub to the clock**  
+Before: If GitHub does not answer, a second clock run can start.  
+Now: It asks three times, so it never starts a second clock because of it.  
+Where: `.github/workflows/clock.yml`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#836 Audit issue 1678: a test that fails**  
+Before: When one test fails, the later ones are not shown.  
+Now: The other tests still run, so one look shows all that is red. Basketball did so already.  
+Where: `.github/workflows/page-tests.yml`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#837 Audit issue 1710: the address of a phone for notifications**  
+Before: An address for notifications is not checked for a strange port or a password; only you can save one.  
+Now: No other door, name or mark in it.  
+Where: `new-worker.js`  
 Behaviour test: `tests/list-fixes.test.mjs`

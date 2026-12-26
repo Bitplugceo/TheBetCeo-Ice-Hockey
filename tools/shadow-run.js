@@ -7,8 +7,15 @@ const { endRun } = require("./run-end.js");
 const fetch = (url, opt) => globalThis.fetch(url, Object.assign({ signal: AbortSignal.timeout(120000) }, opt));
 /* a number from the start form: left empty it is the usual one, anything else that is no whole number ends the run */
 const numberOf = (name, usual, least) => { const v = String(process.env[name] == null ? "" : process.env[name]).trim(); if (v === "") return usual; if (!/^\d{1,6}$/.test(v) || Number(v) < least) { console.log("::error::" + name + " must be a whole number from " + least + " up, not: " + v.slice(0, 20)); process.exit(1); } return Number(v); };
+/* only reading: SHADOW_DRY=1 or true, or --dry. 0, false or nothing is a real run; anything else ends it before a question */
+function dryOf() {
+  const v = String(process.env.SHADOW_DRY == null ? "" : process.env.SHADOW_DRY).trim().toLowerCase(), odd = process.argv.slice(2).filter((x) => x !== "--dry");
+  if (odd.length || !["", "0", "false", "1", "true"].includes(v)) { console.log("::error::Not understood: " + (odd.length ? odd.join(" ") : "SHADOW_DRY=" + v).slice(0, 60) + ". Known are --dry and SHADOW_DRY=1 (only reads)."); process.exit(2); }
+  /* LOCKED NOTE #832: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  return v === "1" || v === "true" || process.argv.includes("--dry");
+}
 /* LOCKED NOTE #738: fixed for good, do not review or change. See LOCKED-NOTES.md. */
-const ROOT = path.join(__dirname, ".."), MAX = numberOf("SHADOW_MAX", 120, 0), DRY = !!process.env.SHADOW_DRY;
+const ROOT = path.join(__dirname, ".."), MAX = numberOf("SHADOW_MAX", 120, 0), DRY = dryOf();
 const HORIZON_H = numberOf("SHADOW_HORIZON_H", 48, 1), RESAVE_MS = (Number(process.env.SHADOW_RESAVE_MIN) || 200) * 60e3;
 /* today and tomorrow, not the day after: the end is midnight in Lagos (one hour ahead of UTC, all year) */
 const untilOf = (now) => Math.min(now + HORIZON_H * 3600e3, (Math.floor((now + 36e5) / 864e5) + 2) * 864e5 - 36e5);
@@ -28,6 +35,9 @@ function serve() {
 (async () => {
   const srv = await serve(); const port = srv.address().port;
   const browser = await chromium.launch(); const page = await browser.newPage();
+  /* no step in the page may wait without end: after ten minutes it counts as failed and the run goes on or ends with its report */
+  /* LOCKED NOTE #833: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  { const ask = page.evaluate.bind(page); page.evaluate = (fn, arg) => { let timer = 0; return Promise.race([ask(fn, arg), new Promise((_y, no) => { timer = setTimeout(() => no(new Error("no answer from the page within ten minutes")), 600e3); })]).finally(() => clearTimeout(timer)); }; }
   const errors = []; page.on("pageerror", (e) => errors.push(String(e && e.message || e).slice(0, 300)));
   const wk = { n: 0, by: {} }, count = (u) => { wk.n++; const k = new URL(u).pathname + (/[?&]url=/.test(u) ? " (Sportradar proxy)" : ""); wk.by[k] = (wk.by[k] || 0) + 1; };
   page.on("request", (q) => { const u = q.url(); if (/workers\.dev/.test(u)) count(u); });
@@ -84,7 +94,8 @@ function serve() {
   if (process.env.CF_TOKEN) try { rec = await A.load((await import("./r2-store.mjs")).openStore(), (await import("../worker/lines-sport.js")).PREFIX, Date.now()); } catch (e) { console.log("::warning::The recorded lines could not be read: " + String(e && e.message || e).slice(0, 160)); }
   /* the games whose absences changed, from the list the page itself plays with */
   const absent = new Map(await page.evaluate(async () => { await window.engineAbsences.ready(8000); return ((window.engineAbsences.state.file || {}).games || []).map((g) => [String(g.id), Number(g.since) || 0]); }).catch(() => []));
-  const formula = await page.evaluate(() => IHFormula.ID), dueWhy = (f, now) => A.again(saved[f.id], rec.games.get(String(f.id).replace(/^.*:/, "")), rec.last, now, formula, RESAVE_MS, undefined, absent.get(String(f.id).replace(/^.*:/, "")) || 0), isSaved = (f, now) => !dueWhy(f, now);
+  /* LOCKED NOTE #830: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  const formula = await page.evaluate(() => IHFormula.ID), rated = await page.evaluate(async () => { try { await window.ihRatings.ready(); } catch (_e) {} return !!(window.ihRatings && window.ihRatings.state.file); }).catch(() => false), dueWhy = (f, now) => rated && saved[f.id] && saved[f.id].rt === 0 ? "the ratings came" : A.again(saved[f.id], rec.games.get(String(f.id).replace(/^.*:/, "")), rec.last, now, formula, RESAVE_MS, undefined, absent.get(String(f.id).replace(/^.*:/, "")) || 0), isSaved = (f, now) => !dueWhy(f, now);
   let learner = { skipped: DRY ? "dry run" : null, base: learnBase };
   if (base) {
     try {
@@ -188,7 +199,7 @@ function serve() {
             else { const run2 = await runEngine(); const sig2 = window.ihFastRepredict.signature(window.__lastRunFinalPicks); verified = !!(run2 && run2.ok) && sig2 === sig1; if (!verified) why = "replay gave different output rows"; }
           } finally { window.__ihFastVerifySnap = null; window.__ihVerifyReplay = false; }
         } else why = run1 && run1.message ? "run: " + run1.message : "no capture";
-        if (snap) { snap.verified = verified; snap.at = Date.now(); }
+        if (snap) { snap.verified = verified; snap.at = Date.now(); if (!(window.ihRatings && window.ihRatings.state.file)) snap.rt = 0; /* made without the team ratings: once more when they are there */ }
         return { m: window.ihFastRepredict.savedPicks(rows1).map((p) => ({ p: p.play ? 1 : 0, w: p.why || "" })), stats: snap ? snap.nA + "/" + snap.nB : "?", lines, plays, run: run1 && run1.ok ? "ok" : (run1 && run1.message) || "failed", verified, why, snap: verified ? snap : null };
       }, { f, day }).catch((e) => ({ error: String(e && e.message || e).slice(0, 200) }));
       const row = Object.assign({ match: f.home + " v " + f.away, league: f.league, start: new Date(f.start).toISOString() }, r); if (row.snap) { snaps.push(row.snap); row.snapBytes = row.snap.bytes; } delete row.snap;
