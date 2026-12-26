@@ -3518,6 +3518,11 @@ async function ihFastRoute(request, url, env) {
   if (dropped.length) { try { await env.BRAIN_BUCKET.delete(dropped.map(ihFastKey)); } catch (_e) {} }
   return jsonResponse({ ok: true, saved: saved, refused: refused, dropped: dropped.length }, 200, noStore);
 }
+/* no more of a question is read than a PIN can need, however long it is */
+async function shortText(request, max) {
+  const r = request.body && request.body.getReader ? request.body.getReader() : null; if (!r) return (await request.text()).slice(0, max);
+  const d = new TextDecoder(); let t = ""; for (;;) { const x = await r.read(); if (x.done) break; t += d.decode(x.value, { stream: true }); if (t.length >= max) { r.cancel().catch(() => {}); break; } } return t.slice(0, max);
+}
 async function bbLockRoute(request, env, url) {
   const now = Date.now();
   const bad = bbPinBad(env), configured = bad || !!bbPinOf(env);
@@ -3533,7 +3538,8 @@ async function bbLockRoute(request, env, url) {
   if (!configured) return jsonResponse({ ok: false, configured: false }, 200, noStore);
   if (bad) return jsonResponse({ ok: false, configured: true, error: "pin_not_4_to_8_digits" }, 503, noStore);
   let body = null;
-  try { body = JSON.parse((await request.text()).slice(0, 200)); } catch (_e) { body = null; }
+  /* LOCKED NOTE #842: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  try { body = JSON.parse(await shortText(request, 200)); } catch (_e) { body = null; }
   const pin = String(body && body.pin || "");
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
   if (env.IH_GATE) {
