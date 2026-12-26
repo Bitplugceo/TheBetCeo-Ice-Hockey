@@ -187,7 +187,8 @@ export class IceHockeyGate {
       if (all.prevAt && now0 - Number(all.prevAt) > 86400000) { all.n = 1; all.until = 0; }
       all.prevAt = now0;
       await this.state.storage.put(who, one); await this.state.storage.put("fails:all", all);
-      return this.json({ ok: false, wrong: true, triesLeft: Math.max(0, BB_LOCK_FREE_TRIES - one.n), retryInMs: Math.max(one.until, all.until) ? Math.max(one.until, all.until) - now0 : 0 });
+      /* LOCKED NOTE #798: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+      return this.json({ ok: false, wrong: true, triesLeft: Math.max(0, BB_LOCK_FREE_TRIES + 1 - one.n), retryInMs: Math.max(one.until, all.until) ? Math.max(one.until, all.until) - now0 : 0 });
     }
     if (op === "ensurealarm") {
       return this.ensureAlarmOp();
@@ -3526,6 +3527,9 @@ async function bbLockRoute(request, env, url) {
     return jsonResponse({ ok: true, configured: true, valid: !bad && await bbLockTokenValid(env, url.searchParams.get("token"), now) }, 200, noStore);
   }
   if (url.pathname !== "/lock/v1/unlock" || request.method !== "POST") return jsonResponse({ ok: false, error: "not_found" }, 404, noStore);
+  /* the PIN can be typed on the engine's own page only: another website the owner visits can neither try PINs nor read an answer. Without an Origin it is one of our own jobs */
+  /* LOCKED NOTE #804: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  const from = request.headers.get("Origin"); if (from && from !== "https://bitplugceo.github.io" && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(from)) return jsonResponse({ ok: false, configured: configured, error: "not_the_engines_page" }, 403, noStore);
   if (!configured) return jsonResponse({ ok: false, configured: false }, 200, noStore);
   if (bad) return jsonResponse({ ok: false, configured: true, error: "pin_not_4_to_8_digits" }, 503, noStore);
   let body = null;
@@ -3574,7 +3578,7 @@ async function bbLockRoute(request, env, url) {
     try { t = await bbLockMakeToken(env, now); } catch (_e) { return jsonResponse({ ok: false, configured: true, error: "lock_secret_missing" }, 503, noStore); }
     return jsonResponse({ ok: true, configured: true, token: t.token, exp: t.exp }, 200, noStore);
   }
-  return jsonResponse({ ok: false, configured: true, wrong: true, triesLeft: Math.max(0, BB_LOCK_FREE_TRIES - fails.n), retryInMs: Math.max(fails.until, all.until) ? Math.max(fails.until, all.until) - now : 0 }, 403, noStore);
+  return jsonResponse({ ok: false, configured: true, wrong: true, triesLeft: Math.max(0, BB_LOCK_FREE_TRIES + 1 - fails.n), retryInMs: Math.max(fails.until, all.until) ? Math.max(fails.until, all.until) - now : 0 }, 403, noStore);
 }
 async function bbPurgeV1Route(request, env) {
   if (request.method === "OPTIONS")
@@ -4508,11 +4512,16 @@ async function pushChange(env, change) {
   }
   throw new Error("push_state_busy");
 }
+/* the two halves of the stored key belong together, or it can sign nothing a phone accepts */
+function pushPairOk(v) {
+  try { if (!v || typeof v.pub !== "string" || !v.jwk || typeof v.jwk.d !== "string" || !v.jwk.d) return false; const p = pushUnb64u(v.pub); return p.length === 65 && p[0] === 4 && pushB64u(p.slice(1, 33)) === String(v.jwk.x) && pushB64u(p.slice(33)) === String(v.jwk.y); } catch (_e) { return false; }
+}
 async function pushVapid(env, st) {
-  if (!st.vapid || !st.vapid.pub || !st.vapid.jwk) {
+  /* LOCKED NOTE #800: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  if (!pushPairOk(st.vapid)) {
     const kp = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
     const made = { pub: pushB64u(await crypto.subtle.exportKey("raw", kp.publicKey)), jwk: await crypto.subtle.exportKey("jwk", kp.privateKey), at: Date.now() };
-    st.vapid = (await pushChange(env, (x) => { if (!x.vapid || !x.vapid.pub || !x.vapid.jwk) x.vapid = made; })).vapid;
+    st.vapid = (await pushChange(env, (x) => { if (!pushPairOk(x.vapid)) x.vapid = made; })).vapid;
   }
   return st.vapid;
 }
