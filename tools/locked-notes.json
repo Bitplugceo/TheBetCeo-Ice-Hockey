@@ -1248,11 +1248,11 @@
   "n": 108,
   "title": "The repository has a new name",
   "was": "The repository was renamed, and GitHub sends no visitor on from the old page address. The server's second way to the app still read the old address, so an app on the home screen under the old name could get no new version.",
-  "now": "The server reads the new address, and the old one only while the new one does not have the file. So an app that was put on the home screen under the old name still gets its new versions. Basketball and baseball kept their names and do not need this.",
+  "now": "The server reads the new address, and the old one only while the new one does not have the file. So an app that was put on the home screen under the old name still gets its new versions. Basketball and baseball kept their names and do not need this. (Since 26 Dec 2026 any trouble at the new address asks the old one, issue 2071.)",
   "file": "new-worker.js",
   "has": [
    "appMirrorRoute(request, _mu, \"/TheBetCeo-Ice-Hockey/\", \"/TheBetCeo-Ice-Hockey-/\")",
-   "try { r = await get(repoPath); if (r.status === 404 && before) r = await get(before); }"
+   "if (before && (!r || !r.ok)) { const old = await get(before).catch(() => null);"
   ]
  },
  {
@@ -9459,6 +9459,149 @@
   "file": "shared/brain-watch.js",
   "has": [
    "a time that is still to come says nothing about the last run"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 855,
+  "title": "Audit issue 1968: the badge of the data quality",
+  "was": "True: a broken first note hides a good one behind it. No pick of now carries such a broken note.",
+  "now": "A note that can not be read hides no good one behind it.",
+  "file": "shared/data-quality.js",
+  "has": [
+   "a note that can not be read hides no good one behind it"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 856,
+  "title": "Audit issue 2071: the new version of the app when GitHub is in trouble",
+  "was": "The old address is asked only when the new one says \"not there\", not when GitHub has a hiccup; the app keeps its saved copy then.",
+  "now": "Any trouble at the new address asks the old one, not only a missing file. Basketball, baseball and football never had another address.",
+  "file": "new-worker.js",
+  "has": [
+   "any trouble at the new address asks the old one"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 857,
+  "title": "Audit issue 2092: a time of the last read that is still to come",
+  "was": "A time stamp in the future stops one reading of the line recorder.",
+  "now": "It is no read, so the lines are asked for again. Basketball keeps no such list.",
+  "file": "worker/lines.js",
+  "has": [
+   "/* a time still to come is no read */"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 858,
+  "title": "Audit issue 2098: a login message while booking",
+  "was": "\"Invalid token\" is read as a wrong selection. Booking asks for no login today.",
+  "now": "It is called that, and not a wrong selection. Football books nothing.",
+  "file": "new-worker.js",
+  "has": [
+   "/* first: \"invalid token\" is no wrong selection */"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 859,
+  "title": "Audit issue 2118: the plus and minus of one single game",
+  "was": "True, I ran it: with only one match the report shows \"±0.0\", as if it were certain. Only the text of the report.",
+  "now": "There is none: one game says nothing about how sure a number is. Football has no such sum.",
+  "file": "tools/money-core.mjs",
+  "has": [
+   "one game says nothing about how sure it is"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 860,
+  "title": "Audit issue 2119: a broken row among the recorded prices",
+  "was": "True, I ran it: one broken price row stops the daily report. Our recorder does not write such rows.",
+  "now": "It is passed over. Football has no such sum.",
+  "file": "tools/money-core.mjs",
+  "has": [
+   "(Array.isArray(rows) ? rows : []).find((v) => Array.isArray(v)"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 861,
+  "title": "Audit issue 2126: a source that says no again and again",
+  "was": "True: the counter of refusals never goes back, so after five refusals in one run the tool stops asking, even when good answers came between them.",
+  "now": "It is left alone after five times in a row, or 25 in one run. Basketball and baseball read their past games in another way.",
+  "file": "tools/season-store.mjs",
+  "has": [
+   "count.refused >= 5 || count.no >= 25"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 862,
+  "title": "Audit issue 2127: a thread that ends without an answer",
+  "was": "True: if a helper dies without a word the tool waits for ever. GitHub ends it after its own time limit, so it costs minutes, not results.",
+  "now": "The run ends with an error and does not wait for ever. The other engines watch their threads already.",
+  "file": "tools/ratings-fit.mjs",
+  "has": [
+   "a thread stopped before the end"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 863,
+  "title": "Audit issue 2128: a list of requests that is cut off",
+  "was": "True: the usage report would miss rows above 1,000. With our engines there are about 100.",
+  "now": "It is no answer: the sum would be too small. Basketball and football have no such tool.",
+  "file": "tools/room.mjs",
+  "has": [
+   "the list of requests is longer than one answer holds"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 864,
+  "title": "Audit issue 2129: an odd number for the most to read",
+  "was": "True for odd values typed by hand. The planned runs use none of them.",
+  "now": "It ends the run before a question and does not mean \"all\". The other engines do not take that number there.",
+  "file": "tools/season-fill.mjs",
+  "has": [
+   "--max must be a whole number above 0"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 865,
+  "title": "Audit issue 2130: an empty file in the storage",
+  "was": "True: an empty stored file stops the reader. The engine never writes an empty file.",
+  "now": "It holds nothing and stops no reader, and nothing is never saved.",
+  "file": "tools/r2-store.mjs",
+  "has": [
+   "return b && b.length ? JSON.parse"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 866,
+  "title": "Audit issue 2133: a locked note without a title or a file",
+  "was": "True, I ran it: a note without a title prints \"undefined\". The check before it already refuses such a note.",
+  "now": "No word \"undefined\" is printed.",
+  "file": "tools/locked-notes.mjs",
+  "has": [
+   "const esc = (s) => String(s == null ? \"\" : s).replace"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 867,
+  "title": "Audit issue 2256: the two files of the daily report",
+  "was": "True, but harmless: the two files are written one after another, both are made new in the next run, and nothing reads them as a pair.",
+  "now": "The one the app reads is written last. The other engines write one file.",
+  "file": "tools/own-job.mjs",
+  "has": [
+   "last: this is the one the app reads"
   ],
   "test": "tests/list-fixes.test.mjs"
  }

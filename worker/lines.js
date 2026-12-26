@@ -15,7 +15,8 @@ export function linesPath(task, now) {
 }
 /* the task whose slot has gone by without a read: the next games go first, then the one that is most overdue */
 export function linesNext(last, now) {
-  const slot = (t, k) => Math.floor((t + READS[k][3] * MIN) / (READS[k][2] * MIN)), at = (k) => Number(last[k]) || 0, due = Object.keys(READS).filter((k) => slot(now, k) > slot(at(k), k));
+  /* LOCKED NOTE #857: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  const slot = (t, k) => Math.floor((t + READS[k][3] * MIN) / (READS[k][2] * MIN)), at = (k) => (Number(last[k]) <= now + MIN ? Number(last[k]) || 0 : 0) /* a time still to come is no read */, due = Object.keys(READS).filter((k) => slot(now, k) > slot(at(k), k));
   return due.find((k) => READS[k][3]) || due.sort((a, b) => (now - at(b)) / READS[b][2] - (now - at(a)) / READS[a][2])[0] || null;
 }
 async function cloudbet(env, path) {

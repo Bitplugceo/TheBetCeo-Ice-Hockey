@@ -1575,8 +1575,9 @@ try {
   function count(games, met, full) { return make(games >= (full || 8) ? "full" : games >= 5 ? "thin" : "insufficient", met); }
   /* what a pick carries, in any of the forms the engines keep it */
   function pack(p) {
-    if (!p) return null; if (Array.isArray(p.dq)) return make(p.dq[0], p.dq[1]);
-    var q = p.dataQuality; if (q && q.tier) return make(q.tier, q.h2h);
+    /* LOCKED NOTE: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    if (!p) return null; var d = Array.isArray(p.dq) ? make(p.dq[0], p.dq[1]) : null; if (d) return d; /* a note that can not be read hides no good one behind it */
+    var q = p.dataQuality; if (q && q.tier && (d = make(q.tier, q.h2h))) return d;
     var x = p.diagnostics || {}, half = /^(h1|q1|q2)/.test(low(p.marketKey)), g = p.godsEyeMemory || {};
     var tier = p.sampleTier || (half ? x.h1SampleTier || x.sampleTier : x.ftSampleTier || x.sampleTier) || g.sampleTier, met = p.hasH2H != null ? p.hasH2H : half && x.h1HasH2H != null ? x.h1HasH2H : x.ftHasH2H != null ? x.ftHasH2H : x.hasH2H != null ? x.hasH2H : g.hasH2H != null ? g.hasH2H : p.snapshot && p.snapshot.hasH2H;
     return make(tier, met);
@@ -24073,7 +24074,7 @@ MatchOpen.start({
   function honest() { var f = st.file, H = f && f.honest; return H && Date.now() - f.at < OLD_MS && H.id === "H1/" + f.id && String(f.id).split("/")[0] === IHFormula.ID ? Object.assign({ formula: f.id }, H) : null; }
   function ownRows() {
     var f = st.file, H = honest(), o = f && f.own, per = function (x) { return (100 * x).toFixed(1) + "%"; }, tl = function (t) { return t && t.n ? t.won + " of " + t.n + " won (" + per(t.share) + (t.se ? " ±" + (100 * t.se).toFixed(1) : "") + ", " + t.games + " games)" : "none yet"; }, out = [];
-    if (o) out.push(["The engine's own games at the bookmaker's main line", "Played: " + tl(o.play) + ". Played and not played: " + tl(o.all) + ". " + (o.games < 300 ? "Too few games to believe it yet (" + o.games + " of 300)." : "Enough games to believe the big numbers.")], ["Profit at the prices really offered", (function (m) { return m && m.n ? "100 on each of " + m.n + " played picks with a recorded price (average " + Number(m.odds).toFixed(2) + ") brought back " + Number(m.back).toFixed(1) + " ±" + Number(m.se).toFixed(1) + (m.games < 300 ? ". Too few games to believe it yet (" + m.games + " of 300)." : ".") : "no played pick with a recorded price yet"; })(o.money)]);
+    if (o) out.push(["The engine's own games at the bookmaker's main line", "Played: " + tl(o.play) + ". Played and not played: " + tl(o.all) + ". " + (o.games < 300 ? "Too few games to believe it yet (" + o.games + " of 300)." : "Enough games to believe the big numbers.")], ["Profit at the prices really offered", (function (m) { return m && m.n ? "100 on each of " + m.n + " played picks with a recorded price (average " + Number(m.odds).toFixed(2) + ") brought back " + Number(m.back).toFixed(1) + (m.se > 0 ? " ±" + Number(m.se).toFixed(1) : "") + (m.games < 300 ? ". Too few games to believe it yet (" + m.games + " of 300)." : ".") : "no played pick with a recorded price yet"; })(o.money)]);
     if (H) out.push(["Honest win chance", H.state === "LIVE" ? "LIVE since " + new Date(H.live).toLocaleDateString() + ": the shown chances and grades are the honest ones" : "TESTING itself: " + (H.needs || []).join("; ") + ". It goes live by itself when it passes; until then the shown chance is the model's own"], ["Trust in our own number", Object.keys(H.par.trust).filter(function (k) { return k.indexOf("|") < 0; }).map(function (k) { return (k === "*" ? "all markets" : k) + " " + Math.round(100 * H.par.trust[k]) + "%"; }).join(", ") + ". The rest of our difference is luck; the bookmaker's line counts for it"]);
     return out;
   }

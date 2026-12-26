@@ -541,7 +541,7 @@ Where: `CLAUDE.md`
 
 **#108 The repository has a new name**  
 Before: The repository was renamed, and GitHub sends no visitor on from the old page address. The server's second way to the app still read the old address, so an app on the home screen under the old name could get no new version.  
-Now: The server reads the new address, and the old one only while the new one does not have the file. So an app that was put on the home screen under the old name still gets its new versions. Basketball and baseball kept their names and do not need this.  
+Now: The server reads the new address, and the old one only while the new one does not have the file. So an app that was put on the home screen under the old name still gets its new versions. Basketball and baseball kept their names and do not need this. (Since 26 Dec 2026 any trouble at the new address asks the old one, issue 2071.)  
 Where: `new-worker.js`
 
 **#109 Missing players count in the prediction, by themselves**  
@@ -4833,4 +4833,82 @@ Behaviour test: `tests/list-fixes.test.mjs`
 Before: True only if the server's clock ran in the future.  
 Now: It is not believed. Football has no private brain.  
 Where: `shared/brain-watch.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#855 Audit issue 1968: the badge of the data quality**  
+Before: True: a broken first note hides a good one behind it. No pick of now carries such a broken note.  
+Now: A note that can not be read hides no good one behind it.  
+Where: `shared/data-quality.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#856 Audit issue 2071: the new version of the app when GitHub is in trouble**  
+Before: The old address is asked only when the new one says "not there", not when GitHub has a hiccup; the app keeps its saved copy then.  
+Now: Any trouble at the new address asks the old one, not only a missing file. Basketball, baseball and football never had another address.  
+Where: `new-worker.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#857 Audit issue 2092: a time of the last read that is still to come**  
+Before: A time stamp in the future stops one reading of the line recorder.  
+Now: It is no read, so the lines are asked for again. Basketball keeps no such list.  
+Where: `worker/lines.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#858 Audit issue 2098: a login message while booking**  
+Before: "Invalid token" is read as a wrong selection. Booking asks for no login today.  
+Now: It is called that, and not a wrong selection. Football books nothing.  
+Where: `new-worker.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#859 Audit issue 2118: the plus and minus of one single game**  
+Before: True, I ran it: with only one match the report shows "±0.0", as if it were certain. Only the text of the report.  
+Now: There is none: one game says nothing about how sure a number is. Football has no such sum.  
+Where: `tools/money-core.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#860 Audit issue 2119: a broken row among the recorded prices**  
+Before: True, I ran it: one broken price row stops the daily report. Our recorder does not write such rows.  
+Now: It is passed over. Football has no such sum.  
+Where: `tools/money-core.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#861 Audit issue 2126: a source that says no again and again**  
+Before: True: the counter of refusals never goes back, so after five refusals in one run the tool stops asking, even when good answers came between them.  
+Now: It is left alone after five times in a row, or 25 in one run. Basketball and baseball read their past games in another way.  
+Where: `tools/season-store.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#862 Audit issue 2127: a thread that ends without an answer**  
+Before: True: if a helper dies without a word the tool waits for ever. GitHub ends it after its own time limit, so it costs minutes, not results.  
+Now: The run ends with an error and does not wait for ever. The other engines watch their threads already.  
+Where: `tools/ratings-fit.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#863 Audit issue 2128: a list of requests that is cut off**  
+Before: True: the usage report would miss rows above 1,000. With our engines there are about 100.  
+Now: It is no answer: the sum would be too small. Basketball and football have no such tool.  
+Where: `tools/room.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#864 Audit issue 2129: an odd number for the most to read**  
+Before: True for odd values typed by hand. The planned runs use none of them.  
+Now: It ends the run before a question and does not mean "all". The other engines do not take that number there.  
+Where: `tools/season-fill.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#865 Audit issue 2130: an empty file in the storage**  
+Before: True: an empty stored file stops the reader. The engine never writes an empty file.  
+Now: It holds nothing and stops no reader, and nothing is never saved.  
+Where: `tools/r2-store.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#866 Audit issue 2133: a locked note without a title or a file**  
+Before: True, I ran it: a note without a title prints "undefined". The check before it already refuses such a note.  
+Now: No word "undefined" is printed.  
+Where: `tools/locked-notes.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#867 Audit issue 2256: the two files of the daily report**  
+Before: True, but harmless: the two files are written one after another, both are made new in the next run, and nothing reads them as a pair.  
+Now: The one the app reads is written last. The other engines write one file.  
+Where: `tools/own-job.mjs`  
 Behaviour test: `tests/list-fixes.test.mjs`

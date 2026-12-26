@@ -4,6 +4,8 @@
 import { fileURLToPath } from "url"; import path from "path"; import { openStore } from "./r2-store.mjs"; import { SS_PREFIX, SINCE, source, fill } from "./season-store.mjs"; import { SPORTRADAR, BLOCKED } from "../worker/lines-sport.js";
 /* how long it may read: empty is the usual, anything that is no time ends the run before a question */
 /* LOCKED NOTE #829: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+/* LOCKED NOTE #864: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+const maxOf = (v) => { const t = String(v == null ? "" : v).trim(); if (t === "") return 1e9; if (!/^\d+$/.test(t) || !(Number(t) > 0)) throw new Error("--max must be a whole number above 0, not: " + t.slice(0, 20)); return Number(t); };
 const minutesOf = (v) => { const t = String(v).trim(); if (t === "") return 40; if (!(Number(t) > 0) || !Number.isFinite(Number(t))) throw new Error("--minutes must be a number above 0, not: " + t.slice(0, 20)); return Number(t); };
 const arg = (n, none) => { const a = process.argv.find((x) => x.startsWith("--" + n + "=")); return a ? a.slice(n.length + 3) : none; }, WRITE = process.argv.includes("--write"), day = (ms) => new Date(ms).toISOString().slice(0, 10);
 
@@ -30,7 +32,7 @@ export async function runFill(store = openStore(), src = source(), now = Date.no
   const index = (await store.json(SS_PREFIX + "index.json")) || { v: 1, at: 0, leagues: {} }, all = new Map(), days = daysToAsk(index.at, now); for (let i = 0; i < days.length; i += 3) await Promise.all(days.slice(i, i + 3).map((d) => onDay(src.ask, d, all)));
   for (const ut of Object.keys(index.leagues)) if (!all.has(Number(ut))) all.set(Number(ut), { sids: [] });
   console.log("Competitions: " + all.size + " (" + days.length + " day lists read); stored so far: " + Object.keys(index.leagues).length); if (!all.size) throw new Error("no competition was found");
-  const queue = toRead(all, index.leagues).slice(0, Number(arg("max", 0)) || 1e9), late = Date.now() + minutesOf(arg("minutes", "")) * 60e3; let filled = 0, empty = 0, games = 0, stop = null;
+  const queue = toRead(all, index.leagues).slice(0, maxOf(arg("max", ""))), late = Date.now() + minutesOf(arg("minutes", "")) * 60e3; let filled = 0, empty = 0, games = 0, stop = null;
   const work = async () => {
     while (queue.length && !stop && Date.now() < late) {
       const [ut, x] = queue.shift(), key = SS_PREFIX + "ut/" + ut + ".json.gz", was = index.leagues[ut];
