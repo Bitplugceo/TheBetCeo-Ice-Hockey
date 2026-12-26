@@ -21,13 +21,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
-      GH_TOKEN: ${{ github.token }}
       CF_TOKEN: ${{ secrets.TT_CLOUDFLARE_API_TOKEN }}
       CF_ACC: ${{ secrets.TT_CLOUDFLARE_ACCOUNT_ID }}
       R2_BUCKET: thebetceo-icehockey
     steps:
       - name: One run an hour
         id: guard
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           echo "T0=$(date +%s)" >> "$GITHUB_ENV"
           # LOCKED NOTE #529: fixed for good, do not review or change. See LOCKED-NOTES.md.
@@ -35,6 +36,8 @@ jobs:
           if [ "${{ github.event_name }}" = "schedule" ] && [ "$N" != "0" ]; then echo "skip=1" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/checkout@v4
         if: steps.guard.outputs.skip != '1'
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         if: steps.guard.outputs.skip != '1'
         with:
@@ -43,6 +46,8 @@ jobs:
         id: late
         if: steps.guard.outputs.skip != '1'
         continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: node tools/clock.mjs
       - name: Who is missing tonight (ESPN's lists of missing players and last night's box scores)
         id: players
@@ -64,6 +69,8 @@ jobs:
         run: node tools/brain-open.mjs hockey auto
       - name: Start the next hour
         if: always() && steps.guard.outputs.skip != '1' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           W=$(( ${T0:-0} + 3600 - $(date +%s) )); if [ "$W" -gt 0 ]; then sleep "$W"; fi
           gh workflow run clock.yml -R "$GITHUB_REPOSITORY" --ref main || echo "could not start the next hour (the background predictor will)"

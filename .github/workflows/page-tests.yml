@@ -100,7 +100,7 @@ jobs:
           node tests/adv.test.mjs
           node tests/adv-model.test.mjs
       - name: Install a headless browser for the page tests
-        run: npm i --no-save --no-package-lock playwright@1 && npx playwright install --with-deps chromium
+        run: npm i --no-save --no-package-lock playwright@1.66.1 && npx playwright install --with-deps chromium
       - name: The middle line only, and how a handicap reads
         run: |
           node tests/mid-line-page.test.mjs
