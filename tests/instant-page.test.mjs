@@ -38,6 +38,7 @@ await page.route("**/*", async (r) => {
   }
   if (p.includes("/lock/v1/")) return json(r, { ok: true, locked: false });
   if (p.endsWith("/sporty/list")) return json(r, { ok: true, bizCode: 10000, totalNum: 1, endOfData: true, builtAt: Date.now(), data: { totalNum: 1, tournaments: [{ id: "77", name: "Test League", categoryName: "Test", events: [event] }] } });
+  if (p.endsWith("/ih/adv")) return json(r, { ok: true, stats: Object.fromEntries(U.searchParams.get("ids").split(",").map((i) => [i, null])) });
   if (p.endsWith("/ih/fast") && U.searchParams.get("picks")) return json(r, { ok: true, rows: savedRows });
   if (p.endsWith("/ih/fast")) return json(r, { ok: true, rows: {} });
   return r.abort();
