@@ -227,7 +227,8 @@ function serve() {
       try { const res = await fetch(workerBase + "/ih/fast", { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, token ? { "X-IH-Lock": token } : {}), body: JSON.stringify({ snaps: snaps.slice(i, i + 10) }) }); count(workerBase + "/ih/fast"); const j = await res.json().catch(() => null); if (j && j.ok) { fast.saved += j.saved || 0; fast.refused += j.refused || 0; } else fast.error = (j && j.error) || ("HTTP " + res.status); }
       catch (e) { fast.error = String(e && e.message || e); }
     }
-    if (fast.error === "locked") fast.error = "locked: set the repo secret BB_ENGINE_PIN (the page PIN) so the run can save stats";
+    /* LOCKED NOTE #654: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    if (fast.error === "locked") fast.error = "locked: set the repo secret IH_ENGINE_PIN (the page PIN) so the run can save stats";
   }
   const summary = { at: new Date().toISOString(), dry: DRY, slates, ran: out.length, withLines: out.filter((x) => x.lines).length, plays: out.reduce((s, x) => s + (x.plays ? x.plays.length : 0), 0), grades: out.reduce((m, x) => { (x.plays || []).forEach((t) => { const g = (/\(([ABC])\)$/.exec(t) || [])[1] || "?"; m[g] = (m[g] || 0) + 1; }); return m; }, {}), formula, verified: snaps.length, skipped: out.filter((x) => x.skipped).length, errors: out.filter((x) => x.error).length, tracker, fast, learner, sportradar: sr, blockedWrites: DRY ? blocked : undefined, workerRequests: wk.n, workerByRoute: wk.by, pageErrors: errors.slice(0, 10) };
   summary.sportradar = { direct: sr.direct, failed: sr.failed, refused: sr.refused };

@@ -10,7 +10,8 @@ const near = (a, b, tol) => Number.isFinite(a) && Math.abs(a - b) <= tol;
 const findLine = (re, from = 0) => { for (let i = from; i < L.length; i++) if (re.test(L[i])) return i; throw new Error("marker not found: " + re); };
 /* a top-level function: from "function NAME(" to the first line that is exactly "}" */
 const topFn = (name) => {
-  const s = findLine(new RegExp("^(?:async )?function " + name + "\\("));
+  const def = new RegExp("^(?:async )?function " + name + "\\("), s = findLine(def);
+  if (L.slice(s + 1).some((l) => def.test(l))) throw new Error(name + " is defined twice: the page runs the last one"); /* a test of the first would prove nothing */
   let e = s; while (L[e] !== "}") { e++; if (e >= L.length) throw new Error("no end for " + name); }
   return L.slice(s, e + 1).join("\n");
 };

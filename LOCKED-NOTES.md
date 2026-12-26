@@ -261,7 +261,7 @@ Where: `index.html`
 
 **#52 What pages say about learned settings**  
 Before: Learning pages and reports say that learned settings are live, but they are not.  
-Now: Every page says the same about learned settings, and it is true.  
+Now: Every page says the same about learned settings, and it is true. (The part of the learner that wrote the second text could never run and is gone since 26 Dec 2026, issue 74.)  
 Where: `index.html`
 
 **#53 Conflict about the home team**  
@@ -1187,7 +1187,7 @@ Where: `index.html`
 
 **#235 Audit issue 135: Same game counted twice in the OMEGA fact base, and QX copies split into a different league bucket**  
 Before: Quarter-store records keep the league name in utn, the season in se, and a numeric tournament id in ut, with no league or seasonId fields. The merge reads league/ut/utn in the wrong order and seasonId only, so merged facts get the numeric tournament id as their league bucket and a null season, and carry no eventId.  
-Now: Fixed in ice hockey: Merge line read 'g.league | | g.ut | | g.utn' (numeric ut wins over utn name) and 'seasonId' only (executed bucket input 12345, season null). Caveat: IH 'loadFacts' never populates qRaw/qStoreObj ('IH_PERIOD_STORE_V1' unread there), so the merge is currently dead code; fix applied so wiring it up can't reintroduce the split. | 'utn' first; season from 'se' when 'seasonId' absent. Checked in all five engines in Phase 5 (basketball audit round 1); fixed wherever present.  
+Now: Fixed in ice hockey: Merge line read 'g.league | | g.ut | | g.utn' (numeric ut wins over utn name) and 'seasonId' only (executed bucket input 12345, season null). Caveat: IH 'loadFacts' never populates qRaw/qStoreObj ('IH_PERIOD_STORE_V1' unread there), so the merge is currently dead code; fix applied so wiring it up can't reintroduce the split. | 'utn' first; season from 'se' when 'seasonId' absent. Checked in all five engines in Phase 5 (basketball audit round 1); fixed wherever present. (Since 26 Dec 2026 the merge itself is gone, issue 83, so nothing can count twice.)  
 Where: `index.html`
 
 **#236 Audit issue 137: Settlement-coverage counts triple-count note records and can hide a waiting event**  
@@ -1284,7 +1284,7 @@ Where: `new-worker.js`
 
 **#254 Audit issue 171: Book-lane cooldown is reported as no cooldown, and diag/state hide the book/event lanes**  
 Before: noteRateLimit() puts a book-lane limit in bookCooldownUntil, but the report response always returns the general cooldownUntil/cooldownRemainingMs, so a book report says cooldownUntil 0 / remaining 0 while retryAfter says 60.  
-Now: Fixed in ice hockey: No book lane/bookCooldownUntil in this DO (shared gate), but eventCooldownUntil/eventNextAllowedAt existed and were hidden. Fix: both added to state and diag replies. Book-lane half absent. Checked in all five engines in Phase 5 (basketball audit round 1); fixed wherever present.  
+Now: Fixed in ice hockey: No book lane/bookCooldownUntil in this DO (shared gate), but eventCooldownUntil/eventNextAllowedAt existed and were hidden. Fix: both added to state and diag replies. Book-lane half absent. Checked in all five engines in Phase 5 (basketball audit round 1); fixed wherever present. (Since 26 Dec 2026 ice hockey's own object keeps no waiting times any more, issue 123; they stand in the shared gate.)  
 Where: `new-worker.js`
 
 **#255 Audit issue 172: Cache-status diagnostics report dead counters, a capped entry count and a stale version**  
@@ -3207,4 +3207,526 @@ Behaviour test: `tests/list-fixes.test.mjs`
 Before: True, but it needs a phone that is so full that the unlock could not be saved, a second tab with a newer unlock, and 12 hours. You then type your PIN once more than needed.  
 Now: It never hides a newer one of another tab. Basketball keeps no unlock in the memory once it is over.  
 Where: `tools/engine-lock.client.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#584 Audit issue 5: the data safety page read the learner for nothing**  
+Before: Unused call in the data-safety panel.  
+Now: It reads only what it shows. Only ice hockey did.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#585 Audit issue 11: a colour name that no part of the page used**  
+Before: A colour setting for the section arrows that never has an effect.  
+Now: It is gone.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#586 Audit issue 17: a clean-up of old snapshots that nobody called**  
+Before: A clean-up function that nobody calls.  
+Now: It is gone. Only ice hockey had it.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#587 Audit issue 19: two broken entries in the list of picks deleted for good**  
+Before: One id in the list of deleted picks is broken, and one entry is from basketball.  
+Now: They are gone, the real ones stay. In basketball, where they come from, they are real entries.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#588 Audit issue 20: removing a badge that is never made**  
+Before: Code that removes a badge that never exists.  
+Now: It is gone. Basketball really has the badge.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#589 Audit issue 25: checks in the team numbers that can never matter**  
+Before: Small checks that can never do anything.  
+Now: The source of the numbers is read plainly. The part in the bookmaker matching stands in a locked block and waits for the owner. Only ice hockey had them.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#590 Audit issue 26: a data quality card that could never be shown**  
+Before: The hidden "Data quality" section can never be shown.  
+Now: It is gone; the data quality of a pick is shown in the table. Only ice hockey still had it.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#591 Audit issue 31: dead branches in the tracker**  
+Before: Three bits of leftover code in the tracker that do nothing.  
+Now: They are gone. The other engines have another tracker.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#592 Audit issue 49: the line at the pick when a field is empty**  
+Before: The line-move check fails on an empty saved mid line; the engine never saves an empty one.  
+Now: The first field that holds a real line counts. The other engines count the move of a line in shared/edge-lab.js, from the first line only.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#593 Audit issue 51: the recent win rate and capital letters**  
+Before: A result written in capitals would not count in the recent win rate; the engine always writes small letters.  
+Now: WIN and win count the same. The other engines have no such number.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#594 Audit issue 52: an impossible score in the tracker**  
+Before: The check for impossible scores misses half-empty or decimal scores.  
+Now: One half of a score that is no whole number is enough to say so. The other engines check their scores on the server.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#595 Audit issue 56: one pick that is bigger than a whole parcel**  
+Before: One pick bigger than a whole parcel would block the others; a pick never gets that big in practice.  
+Now: It stays on the phone and is told, and the others go. Basketball sends such a pick apart; the other engines send picks one list at a time.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#596 Audit issue 57: the days in one parcel of picks**  
+Before: A deleted pick can lose its day when sent; the server also finds it without the day.  
+Now: The days of the deleted picks and of the picks are counted together, each once. The other engines have no parcels by day.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#597 Audit issue 59: storage helpers for team names that nobody called**  
+Before: Team-memory helpers nobody uses.  
+Now: They are gone. Basketball uses its own.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#598 Audit issue 64: a match list that takes too long**  
+Before: After a 20-second time-out the old load still runs; nothing wrong comes from it.  
+Now: The page waits until it ends, a minute at most, before it begins another one. The other engines load their lists for the slip in another way.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#599 Audit issue 65: leagues that begin with an accented letter**  
+Before: A league name starting with an accented letter gets the "#" heading; the feed uses English names.  
+Now: They stand under that letter, and each letter has one place to jump to. Football has no letters in its league list.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#600 Audit issue 69: the warning about a wrong date**  
+Before: A red banner about a bad date stays until reload; no real button gives a bad date.  
+Now: It goes as soon as the date is right again. The other engines have no such date field.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#601 Audit issue 71: the tick of a league that is no longer verified**  
+Before: The tick of a verified league would not disappear when it is no longer verified; that does not happen while the page is open.  
+Now: It is taken away. The other engines put no tick there.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#602 Audit issue 74: a part of the learner that could never run**  
+Before: A part of the learner that can never run.  
+Now: It is gone. In basketball this part is in use.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#603 Audit issue 83: a merge of the period store that could never run**  
+Before: A part that would add period games to the facts can never run.  
+Now: It is gone. In basketball this part is in use.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#604 Audit issue 85: an empty style block**  
+Before: An empty style block.  
+Now: It is gone. The other engines do not have it, basketball fills it.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#605 Audit issue 90: a market with a strange name in the insights**  
+Before: A market with a strange name could disturb the page; the engine never makes such a name.  
+Now: Such a name is counted like any other. The other engines have no such part.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#606 Audit issue 94: whether the fact base was saved**  
+Before: A note in the diagnostics is saved one step late.  
+Now: The saved words say it, instead of a mark that came too late. The other engines have no such part.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#607 Audit issue 97: a switch of the ledger that did nothing**  
+Before: A "force" switch that does nothing.  
+Now: It is gone. The other engines have no such part.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#608 Audit issue 103: a time that is a number written as text**  
+Before: The learner refuses a time written as text; the feeds give numbers.  
+Now: It is read as that time. The other engines keep times as numbers.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#609 Audit issue 109: the size of a learner record**  
+Before: The shown size of the learner storage is not refreshed.  
+Now: It is measured again when the record has changed. The other engines keep these records on the server.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#610 Audit issue 175: lines for the log that were made and thrown away**  
+Before: Debug lines that are made and never shown.  
+Now: They are gone. The other engines did not have them.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#611 Audit issue 176: an empty row in a table of the lab**  
+Before: An empty table row that is one column too wide.  
+Now: It is as wide as the table. The other engines have no such part.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#612 Audit issue 201: a void pick in the check of the saved list**  
+Before: The sync code counts voided picks as open; both devices do the same, so nothing goes wrong.  
+Now: It counts on its own, not as open. The other engines have no such part.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#613 Audit issue 179: two equal copies of a record**  
+Before: Of two equal records the first is kept, even if only the second is settled.  
+Now: The one with the result counts. The other engines learn on the server with their own code.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#614 Audit issue 203: games of the same moment in the test of the learner**  
+Before: Games starting at the same time can be split over the learn and test part.  
+Now: They stay in the same part. The other engines learn on the server with their own code.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#615 Audit issue 205: the table of the win chance by grade**  
+Before: The grade table also counts picks with an impossible chance.  
+Now: It counts the same picks as the numbers above it. The other engines learn on the server with their own code.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#616 Audit issue 206: games without a number in the window of the past**  
+Before: A helper nobody uses mixes up games without a number.  
+Now: Each counts. The other engines learn on the server with their own code.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#617 Audit issue 214: the net rating when it is a text**  
+Before: One report would break if a saved number were stored as text. The engine always stores it as a number.  
+Now: It is read as a number, or left out. The other engines do not show it.  
+Where: `index.html`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#618 Audit issue 218: two notes about the same absent player**  
+Before: When the list of missing players holds the same game twice, the older entry is used. The server writes each game once.  
+Now: The newer one counts, and one from the future is not believed. The other engines have no list of absent players.  
+Where: `shared/absences.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#619 Audit issue 119: a list of records longer than can be read**  
+Before: The list of records stops at 50,000 without saying so; there are far fewer.  
+Now: The round stops and says so; a part is never taken for the whole. The other engines keep their picks in files by month.  
+Where: `new-worker.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#620 Audit issue 122: the user changes while the background job reads a list**  
+Before: A change of settings in the middle of a job can be written over; very small chance.  
+Now: What was read for the user before is thrown away. The other engines have no such jobs.  
+Where: `new-worker.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#621 Audit issue 123: memory of a gate that ice hockey does not use**  
+Before: Old counters in the server's report that never move.  
+Now: It is gone; the waiting times stand in the shared gate only. Basketball really uses it.  
+Where: `new-worker.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#622 Audit issue 124: the count of the stored memory when it just fits**  
+Before: The storage list can say "complete" above 100,000 entries; there are far fewer.  
+Now: It is called cut only when there is more. The other engines have no such list.  
+Where: `new-worker.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#623 Audit issue 131: a saved result that can not be read**  
+Before: A broken settle file would stop a game from being staged again; no such file is ever written.  
+Now: It is asked again. The other engines save results with the pick.  
+Where: `new-worker.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#624 Audit issue 221: one turn of the results job**  
+Before: The limit of 3 results per round counts only real downloads, so leftovers are cleared in one go. Nothing is settled wrongly.  
+Now: It looks at forty games at most. The other engines have another job.  
+Where: `new-worker.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#625 Audit issue 187: the end time of a round that has begun anew**  
+Before: The status shows "finished" while a new run is going.  
+Now: It is empty until the round ends. The other engines have no such rounds.  
+Where: `new-worker.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#626 Audit issue 220: the clock of the two background jobs**  
+Before: The server's alarm clock wakes up every 5 minutes even when both of its jobs are switched off. Both are switched on, so nothing is wasted.  
+Now: It is off while both jobs are off. The other engines run on the timer of the server.  
+Where: `new-worker.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#627 Audit issue 132: the line in the name of a pick on the server**  
+Before: The old sync path mixes up lines 5.25 and 5.5; the page uses the new path.  
+Now: It is the exact first line, as on the phone. The other engines give a pick its name on the phone only.  
+Where: `new-worker.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#628 Audit issue 134: a snapshot looked up by a word**  
+Before: A details file could be taken as already stored because of a same word inside it; practically never.  
+Now: It is looked up by its own key. The other engines save no such packs.  
+Where: `new-worker.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#629 Audit issue 136: a list of learner records that is longer than the pages read**  
+Before: The learner list can say "complete" after 10,000 records; there are far fewer.  
+Now: It says that it is cut. The other engines have no such list.  
+Where: `new-worker.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#630 Audit issue 137: a learner report that comes in late**  
+Before: An older evidence report that arrives late would replace the newer one.  
+Now: It goes to the past reports and does not replace a newer one. The other engines make the report on the server itself.  
+Where: `new-worker.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#631 Audit issue 140: the limit of a learner record**  
+Before: Some size limits count letters instead of bytes; no harm at today's sizes.  
+Now: It is counted in bytes, as it says. The other engines take no such records.  
+Where: `new-worker.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#632 Audit issue 141: the same pick twice in one parcel**  
+Before: The same pick sent under two days would be counted twice; the page does not send that.  
+Now: It is one pick. The other engines keep one row for each pick.  
+Where: `new-worker.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#633 Audit issue 142: the learner reports in the list of what is stored**  
+Before: The admin storage list shows evidence files under the wrong heading.  
+Now: They stand there as the user's own. The other engines have no such list.  
+Where: `new-worker.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#634 Audit issue 144: who may start the clean-up**  
+Before: The old purge address can be read without the admin key; it is behind your PIN and deletes nothing any more.  
+Now: It asks for the key of the maintenance, like the other two. The other engines have no such clean-up.  
+Where: `new-worker.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#635 Audit issue 145: the old tracker and the reports of a user in the clean-up**  
+Before: The old purge misses one old tracker file; the purge is retired.  
+Now: They are taken too, and never those of a user whose name begins the same way. The other engines have no such clean-up.  
+Where: `new-worker.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#636 Audit issue 146: a list of stored files that just fits**  
+Before: The admin storage list says "cut off" when it is exactly full.  
+Now: It is called cut only when there is more. The other engines have no such list.  
+Where: `new-worker.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#637 Audit issue 147: the count for one user**  
+Before: The admin storage list can count another user's old key.  
+Now: It counts that user only. The other engines have no such count.  
+Where: `new-worker.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#638 Audit issue 148: a list that was made and thrown away**  
+Before: A list in the admin page that is made and thrown away.  
+Now: It is gone. Basketball did not have it.  
+Where: `new-worker.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#639 Audit issue 150: the PIN lock without its counter**  
+Before: The spare PIN check has no total limit of tries; it is only used without the main lock, which is there.  
+Now: All callers together have some tries too, and without a place to count nobody is let in. Basketball already counts them.  
+Where: `new-worker.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#640 Audit issue 151: what a saved pick may hold**  
+Before: Odd values in a saved prediction would be stored as text; the page never sends them.  
+Now: Texts and numbers only. Only ice hockey saves the predictions of the background run in this way.  
+Where: `new-worker.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#641 Audit issue 152: the picks of a game that left the list**  
+Before: After more than 400 saved predictions, the short list keeps rows whose file is gone.  
+Now: They go with it. Only ice hockey saves the predictions of the background run in this way.  
+Where: `new-worker.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#642 Audit issue 159: a slip that is too long**  
+Before: A booking with hundreds of games would do much work before being refused; the page never sends that.  
+Now: Nothing is looked up for it. The other engines look nothing up before they check the slip.  
+Where: `new-worker.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#643 Audit issue 161: the address of a phone for messages**  
+Before: A very long push address could not be removed.  
+Now: It is kept whole, or refused.  
+Where: `new-worker.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#644 Audit issue 194: the first question of a browser**  
+Before: A wrong form of an empty answer; Cloudflare still accepts it, so the sync works.  
+Now: It gets an answer without a text, as it must be. The other engines already did.  
+Where: `new-worker.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#645 Audit issue 195: two addresses that never had an answer**  
+Before: Two addresses that lead nowhere.  
+Now: They say that they do not exist. Basketball really has them.  
+Where: `new-worker.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#646 Audit issue 197: the list of games whose message was sent**  
+Before: A game you track again within days may not get its message.  
+Now: What is older than four days goes. The other engines keep it with the pick.  
+Where: `new-worker.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#647 Audit issue 198: a game to watch that starts in a hundred years**  
+Before: A watch with an impossible time would take a place; the page never sends one.  
+Now: It is not taken. The other engines watch their own list of picks.  
+Where: `new-worker.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#648 Audit issue 209: the count of saved answers on the health page**  
+Before: The diagnostics page counts at most 1,000 saved files without saying so.  
+Now: It says when there are more. The other engines show no such count.  
+Where: `new-worker.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#649 Audit issue 224: a day that does not exist**  
+Before: A date that does not exist (31 February) would be accepted. No pick has such a date.  
+Now: It is no day. The other engines keep the start as a number.  
+Where: `new-worker.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#650 Audit issue 165: a season with many parts**  
+Before: A season with more than 12 pages would be marked complete; not known if any season is that long.  
+Now: Up to forty parts are read, and a longer one is never called whole. The other engines read seasons in weeks, months or games.  
+Where: `tools/season-store.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#651 Audit issue 169: version ten of the formula**  
+Before: From formula 10 on, picks would be read as old ones; the formula is far from 10.  
+Now: It is newer than version one. The other engines compare no version numbers.  
+Where: `tools/own-job.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#652 Audit issue 170: an exact team name beside a longer second name**  
+Before: A team with an extra name like "North Rangers" can not be matched to "Rangers".  
+Now: The exact name counts. Basketball already takes the best name; the other engines have fixed names.  
+Where: `tools/team-names.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#653 Audit issue 171: an answer about the usage without numbers**  
+Before: The Cloudflare usage check crashes when the answer is empty; the run then stops as well, only less politely.  
+Now: The job is skipped, it does not crash. Only ice hockey has this guard.  
+Where: `tools/cf-guard.py`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#654 Audit issue 172: the name of the secret in a message**  
+Before: A message names the PIN of basketball instead of ice hockey.  
+Now: It is the one of ice hockey. The other engines name their own.  
+Where: `tools/shadow-run.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#655 Audit issue 184: a function that stands twice in the page**  
+Before: If a function were written twice in the page, the tests would read the first and the page would run the last. No function is written twice today.  
+Now: A test says so, because the page runs the last one.  
+Where: `tests/model.test.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#656 Audit issue 185: the made-up storage in a test**  
+Before: The make-believe storage in a test already has its drawers, so it can not notice an engine that forgets to make them. The engine does make them today.  
+Now: It has only the stores that the page makes itself. Only ice hockey tests this with such a storage.  
+Where: `tests/phase5-ih-a.test.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#657 Audit issue 226: a line that never differed**  
+Before: One line in a report can say "NaN" when no line moved. Only a report.  
+Now: It shows a dash, not a broken number. The other engines do not have this lab.  
+Where: `tools/lines-lab.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#658 Audit issue 227: a locked note that is broken**  
+Before: The tool for the locked notes stops with an unclear message when a note is written wrongly. It still stops.  
+Now: It is told by its number, and the list is not written while one is broken.  
+Where: `tools/locked-notes.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#659 Audit issue 228: a locked file that is gone**  
+Before: The check of the locked blocks stops with an unclear message when a whole file is gone. It still stops.  
+Now: Each of its parts is told, and the check does not crash.  
+Where: `tools/lock-inputs.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#660 Audit issue 229: the record without a finished pick**  
+Before: The report on your picks stops with an error as long as no pick is finished. You have finished picks, so it does not happen now.  
+Now: It says none. Basketball does not show this day, the other engines have no such job.  
+Where: `tools/record-job.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#661 Audit issue 230: a second end mark in the page**  
+Before: A copied shared block with two endings would not be noticed. There is none today.  
+Now: The copying stops and says so. Football builds its whole page anew each time.  
+Where: `tools/sync-formula.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#662 Audit issue 242: a mode in a test that did nothing**  
+Before: A setting in a test does nothing (Hard and Normal are the same there).  
+Now: It is gone. Only ice hockey had it.  
+Where: `tests/mid-line-page.test.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#663 Audit issue 247: parts of two tests that did nothing**  
+Before: Dead lines in two tests.  
+Now: They are gone. Only ice hockey had them.  
+Where: `tests/one-pick-page.test.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#664 Audit issue 263: the words above a test**  
+Before: The comment at the top of a test tells the old rule. The test itself checks the right one.  
+Now: They say what the test checks. Only ice hockey has this test.  
+Where: `tests/trial-page.test.mjs`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#665 Audit issue 264: a prediction that is prepared twice**  
+Before: If a table were connected twice, a tap would open and close it. It is connected once.  
+Now: One tap still opens it.  
+Where: `shared/table-view.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#666 Audit issue 266: scores of the parts that are no list**  
+Before: Would break on a score that is not a list. No part of the engine sends one.  
+Now: They are no score; nothing crashes. Football does not have this file.  
+Where: `shared/decided.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#667 Audit issue 267: two SportyBet pages of the same moment**  
+Before: Two pages read at the very same moment would overwrite each other. The timer reads one page at a time.  
+Now: Each has its own file. Basketball saves its games as one pack.  
+Where: `worker/lines.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#668 Audit issue 272: a message without content**  
+Before: An empty notification would show nothing. The engine never sends one.  
+Now: It is shown with the name of the engine.  
+Where: `sw-app.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#669 Audit issue 273: which games the 60% rule counts**  
+Before: The rule skips a broken game and takes the 11th. The page gives it exactly ten games, so an 11th never comes in.  
+Now: The newest ten that have this number. That was checked and stays: cutting the list first would leave fewer games to judge by. Football has no such rule.  
+Where: `shared/one-rule.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#670 Audit issue 276: two runs of the recorder at the same moment**  
+Before: Two timer rounds at the same time would ask Cloudbet twice. A round takes seconds and the next comes minutes later.  
+Now: The second leaves the read to the first. Basketball has one recorder that no other run can start.  
+Where: `worker/lines.js`  
 Behaviour test: `tests/list-fixes.test.mjs`

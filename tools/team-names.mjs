@@ -30,7 +30,9 @@ export function nameScore(a, b) {
   if (hit && L.some((w, i) => !used.has(i) && OTHER.has(w))) return -1; if (hit === S.length) return S.length === L.length ? 0.95 : 0.9;
   return S.some((w) => w.length >= 4 && !OTHER.has(w) && L.some((x) => same(w, x))) ? Math.max(0.3, 0.75 * hit / S.length) : 0;
 }
-const best = (n, list, short) => { let m = 0; for (const x of list) if (x) { const s = nameScore(n, x); if (s < 0) return -1; m = Math.max(m, s); } return m < 0.85 && short && short.length >= 3 && norm(n).split(" ")[0] === norm(short) ? 0.85 : m; };
+/* surely another team, unless one of its names is exactly this one: a longer second name with "North" in it does not undo that */
+/* LOCKED NOTE #652: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+const best = (n, list, short) => { const all = list.filter(Boolean).map((x) => nameScore(n, x)), m = Math.max(0, ...all); if (m < 0.95 && all.some((s) => s < 0)) return -1; return m < 0.85 && short && short.length >= 3 && norm(n).split(" ")[0] === norm(short) ? 0.85 : m; };
 /* the age group of a game and whether women play: said by a team's name or by the league's */
 const kind = (h, a, league) => ({ age: age(h) || age(a) || age(league), junior: JUNIOR.test(h + " " + a + " " + league), women: WOMEN.test(h) || WOMEN.test(a) || WOMEN.test(league) });
 /* pool: the other list's games { id, t, h, a, hn, an: [name, middle name, nickname, short], l, w }; g: { t, h, a, l, li }. All games that could be it, the best first */

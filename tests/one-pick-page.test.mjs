@@ -16,7 +16,7 @@ const match = (id, uts, h, a, g) => ({ _id: id, _dt: { uts }, time: { uts }, _se
   result: g ? { home: g[0], away: g[1], period: "nt", winner: g[0] > g[1] ? "home" : g[0] < g[1] ? "away" : null } : {}, periods: g ? { p1: { home: Math.floor(g[0] / 3), away: 1 }, p2: { home: 1, away: 0 }, p3: { home: g[0] - 1 - Math.floor(g[0] / 3), away: g[1] - 1 }, ft: { home: g[0], away: g[1] } } : {} });
 const past = (id, opp, gf, ga) => Array.from({ length: 12 }, (_, i) => { const t = KO - (i + 1) * 3 * DAY, f = gf + (i % 3) - 1, b = ga + (i % 2); return i % 2 ? match(1e6 * id + i, t, opp, id, [b, f]) : match(1e6 * id + i, t, id, opp, [f, b]); });
 const doc = (data) => ({ queryUrl: "", doc: [{ event: "x", _dob: 1, _maxage: 60, data }] });
-let calls = [], slow = 0, savedRows = {};
+let savedRows = {};
 const browser = await chromium.launch(), page = await browser.newPage({ viewport: { width: 390, height: 844 } });
 const errors = []; page.on("pageerror", (e) => errors.push(String(e)));
 await page.addInitScript(() => { try { localStorage.setItem("IH_LOCK_TOKEN_V3", JSON.stringify({ token: "t".repeat(64), exp: Date.now() + 36e5 })); } catch (_e) {} });
@@ -24,12 +24,12 @@ const json = (r, b, status = 200) => r.fulfill({ status, contentType: "applicati
 const fixtureDay = new Date(KO * 1000).toISOString().slice(0, 10);
 await page.route("**/*", async (r) => {
   const u = r.request().url(); if (u.startsWith("file:")) return r.continue();
-  const U = new URL(u), p = U.pathname; calls.push(p + U.search);
+  const U = new URL(u), p = U.pathname;
   if (/sportradar\.com$/.test(U.hostname)) {
     const q = p.split("/gismo/")[1] || "";
     if (/^sport_matches\//.test(q)) return json(r, doc({ sport: { _id: 4, realcategories: [{ name: "Test", tournaments: [{ name: "Test League", _utid: 77, seasonid: 900, matches: q.includes(fixtureDay) ? [match(Number(SR), KO, 11, 12)] : [] }] }] } }));
-    if (/^stats_team_lastx\/11\//.test(q)) { if (slow) await new Promise((s) => setTimeout(s, slow)); return json(r, doc({ matches: past(11, 13, 4, 2) })); }
-    if (/^stats_team_lastx\/12\//.test(q)) { if (slow) await new Promise((s) => setTimeout(s, slow)); return json(r, doc({ matches: past(12, 14, 2, 3) })); }
+    if (/^stats_team_lastx\/11\//.test(q)) { return json(r, doc({ matches: past(11, 13, 4, 2) })); }
+    if (/^stats_team_lastx\/12\//.test(q)) { return json(r, doc({ matches: past(12, 14, 2, 3) })); }
     if (/^stats_team_versus\//.test(q)) return json(r, doc({ matches: [] }));
     if (/^stats_season_fixtures2\//.test(q)) return json(r, doc({ matches: past(11, 13, 4, 2).concat(past(12, 14, 2, 3)) }));
     return json(r, doc({}), 404);

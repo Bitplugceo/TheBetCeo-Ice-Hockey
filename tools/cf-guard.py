@@ -26,6 +26,9 @@ r = call("https://api.cloudflare.com/client/v4/graphql", {"query": """query($a:S
   "variables": {"a": A, "s": now.strftime("%Y-%m-%dT00:00:00Z"), "u": now.strftime("%Y-%m-%dT%H:%M:%SZ")}})
 if r.get("errors") or not (r.get("data") or {}).get("viewer") or not r["data"]["viewer"]["accounts"]:
     print("usage unreadable, run skipped:", [e.get("message") for e in r.get("errors") or []]); out(True, ""); sys.exit(0)
-used = sum(x["sum"]["requests"] for x in r["data"]["viewer"]["accounts"][0]["workersInvocationsAdaptive"])
+try: used = sum(int(x["sum"]["requests"]) for x in r["data"]["viewer"]["accounts"][0]["workersInvocationsAdaptive"])
+# LOCKED NOTE #653: fixed for good, do not review or change. See LOCKED-NOTES.md.
+except (KeyError, TypeError, ValueError): # an answer without the numbers is not "nothing used"
+    print("usage unreadable, run skipped: the answer holds no numbers"); out(True, ""); sys.exit(0)
 print(f"worker requests today on this account (UTC): {used} of 100,000; this job stops at {cap}")
 out(used >= cap, used)

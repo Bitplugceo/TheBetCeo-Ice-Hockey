@@ -1463,7 +1463,7 @@ try {
   function fmt(t) { return t ? new Date(t).toLocaleString() : "never"; }
   function panelHtml(esc) {
     esc = esc || function (s) { return String(s); };
-    var last = st.lastBackup || Number(lsGet("IH_DUR_LAST_BACKUP")) || 0, g = null; try { g = window.ihALGetState && window.ihALGetState(); } catch (_e) {}
+    var last = st.lastBackup || Number(lsGet("IH_DUR_LAST_BACKUP")) || 0;
     var row = function (a, b) { return '<div class="row"><span>' + a + "</span><span>" + b + "</span></div>"; };
     var h = row("Durable copy (IndexedDB)", st.idbOk ? "ON · " + st.bigGames + " team games · " + st.bigPeriodGames + " period games · " + st.lsKeysMirrored + " saved items" : '<b style="color:#f59e0b">unavailable</b>');
     h += row("Ledger mirror", st.idbOk ? st.ledgerMirror + " runs" + (st.ledgerRecovered ? " · recovered " + st.ledgerRecovered : "") : "–");
@@ -1506,8 +1506,10 @@ try {
   function num(v) { if (v && typeof v === "object" && !Array.isArray(v)) v = v.value; return typeof v === "number" && isFinite(v) ? v : typeof v === "string" && v.trim() !== "" && isFinite(Number(v)) ? Number(v) : NaN; }
   /* how many of n deciding games must stand behind the pick: 2 of 2, 2 of 3, 3 of 4, 3 of 5, 4 of 6, 5 of 7, 5 of 8, 6 of 9, 6 of 10 */
   function need(n) { n = Math.floor(Number(n)); return !(n >= 2) ? NaN : n > 5 ? Math.ceil(0.6 * n - 1e-9) : Math.min(Math.max(n - 1, 2), 3); }
+  /* the newest games that have this number, up to max: one without it (a match that was given up, a half nobody wrote down) says nothing, and the next older one is asked in its place */
   /* values: newest first. side OVER or UNDER the line; for a handicap or a winner the margins seen from the picked team, OVER minus its handicap */
   function count(values, line, side, max) {
+    /* LOCKED NOTE: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     var l = (Array.isArray(values) ? values : []).map(num).filter(isFinite).slice(0, max), hits = 0, pushes = 0;
     l.forEach(function (v) { if (Math.abs(v - line) < 1e-9) pushes++; else if ((v > line) === (side === "OVER")) hits++; });
     var decided = l.length - pushes; return { used: l.length, hits: hits, pushes: pushes, decided: decided, required: decided >= 2 ? need(decided) : null };
@@ -1634,6 +1636,8 @@ try {
   }
   /* a tap, Enter or Space on the prediction opens and closes its box */
   function toggle(el, box) {
+    /* LOCKED NOTE: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    if (el.__tvToggle) return; el.__tvToggle = true; /* a second listener would close what the first one opens */
     el.style.cursor = "pointer"; el.tabIndex = 0; el.setAttribute("role", "button"); el.setAttribute("aria-expanded", "false");
     var go = function (e) { e.stopPropagation(); box.open = !box.open; el.setAttribute("aria-expanded", box.open ? "true" : "false"); };
     el.addEventListener("click", go); el.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(e); } });
@@ -1750,7 +1754,8 @@ try {
   /* the scores of a running game: h and a are the points of each part, H and A the totals, part = the part being played, of = the regular parts.
      read(from, to) counts the parts from..to (1 = the first): { h, a, n, over, firm } or null when the numbers do not fit together. Parts not started count as nothing. */
   function game(g) {
-    var part = Number(g && g.part) || 0, h = (g && g.h || []).map(num), a = (g && g.a || []).map(num), H = num(g && g.H), A = num(g && g.A), of = Number(g && g.of) || 0;
+    /* LOCKED NOTE: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    var part = Number(g && g.part) || 0, list = function (x) { return Array.isArray(x) ? x.map(num) : []; }, h = list(g && g.h), a = list(g && g.a), H = num(g && g.H), A = num(g && g.A), of = Number(g && g.of) || 0;
     var add = function (x, i, j) { return x.slice(i, j).reduce(function (p, c) { return p + c; }, 0); };
     if (part < 1 || h.length !== a.length || !Number.isInteger(H) || !Number.isInteger(A)) return null;
     if (h.slice(0, part).concat(a.slice(0, part)).some(function (x) { return !Number.isInteger(x); })) return null;
@@ -2807,7 +2812,6 @@ body:has(#engineLockOverlay:not(.hidden)) .wrapper{visibility:hidden}
   --chip-text: #2a2f38;
   --shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
   --section-toggle-text: #20242c;
-  --section-toggle-icon: #d91f26;
   --table-border: #dfe2e7;
   --tracker-head-bg: #3a404c;
   --tracker-head-text: #ffffff;
@@ -2842,7 +2846,6 @@ body.dark-mode {
   --chip-text: #e8e8e8;
   --shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
   --section-toggle-text: #f2f2f2;
-  --section-toggle-icon: #e53935;
   --table-border: #2a2a2a;
   --tracker-head-bg: #141414;
   --tracker-head-text: #ffffff;
@@ -2870,7 +2873,6 @@ body.dark-mode {
     --chip-text: #e8e8e8;
     --shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
     --section-toggle-text: #f2f2f2;
-    --section-toggle-icon: #e53935;
     --table-border: #2a2a2a;
     --tracker-head-bg: #141414;
     --tracker-head-text: #ffffff;
@@ -3132,7 +3134,6 @@ body::before {
   font-size: 15px;
   line-height: 1;
   transition: transform 0.2s ease;
-  color: var(--section-toggle-icon) !important;
 }
 
 .section .section-toggle .toggle-icon {
@@ -5158,27 +5159,6 @@ body.dark-mode .tracker-analytics-section-head {
   </div>
 
      
-    <div class="section" id="v24CardSection" style="display:none !important">
-       
-      <button type="button" class="section-toggle" onclick="this.parentElement.classList.toggle('collapsed')">
-         
-        <span class="toggle-title">Data quality</span>
-         
-        <span class="toggle-icon">▾</span>
-      </button>
-       
-      <div class="section-body">
-         
-        <div id="qualityPaceCard" style="margin-top:10px;padding:8px;border:1px solid var(--panel-border);background:var(--panel-soft);font-size:11px;line-height:1.6">
-           
-          <div style="font-weight:800;margin-bottom:4px">Team form — recent goals for and against (Sportradar)</div>
-           
-          <div id="qualityPaceBody" style="color:var(--muted)">Recent goals scored and allowed, including home/away splits, are loaded from the ice hockey match history.</div>
-        </div>
-         
-        <small class="muted-note">Player availability is not included in this feed. Confirm injuries, starting goalies and roster changes before game time.</small>
-      </div>
-    </div>
  
 <div class="section" id="marketSection">
   <h3>Market Lines <span class="autofill-indicator" id="mAutoTag">✅ Auto-filled</span></h3>
@@ -5895,8 +5875,6 @@ function reportSoftFailure(scope, err) {
     window.__IH_SOFT_FAIL_COUNT = (window.__IH_SOFT_FAIL_COUNT || 0) + 1;
     var msg = err && err.message ? err.message : String(err || "unknown");
     console.warn("[IH SoftFailure]", scope || "unknown", msg, err);
-    var badge = document.getElementById("ihSoftFailBadge");
-    if (badge) badge.remove();
   } catch (_rsf) {}
 }
  
@@ -5930,64 +5908,6 @@ const APP_BUILD_VERSION = "v27_permanent_fixpack_20261016";
  
 window.__IH_INTEGRITY_BUILD__ = "v25_integrity_harden_20260920_widerange_persistence_ui_v6";
  
-window.__IH_CLEAR_STALE_REPLAY_SNAPSHOTS__ = function __IH_CLEAR_STALE_REPLAY_SNAPSHOTS__() {
-   
-  try {
-    const want = String(window.__IH_INTEGRITY_BUILD__ || "");
-    if (!want) return { cleared: 0, skipped: 0, reason: "no integrity build" };
-    let cleared = 0, skipped = 0;
-    const PREFIX = "ih_engine_tracker_state_";
-    const keys = [];
-     
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k && k.indexOf(PREFIX) === 0) keys.push(k);
-    }
-     
-    keys.forEach(function (key) {
-       
-      try {
-        const raw = localStorage.getItem(key);
-        if (!raw) return;
-        const state = JSON.parse(raw);
-        if (!state || typeof state !== "object") return;
-        let dirty = false;
-         
-        ["activePicks", "archivedPicks"].forEach(function (bucket) {
-          const arr = state[bucket];
-          if (!Array.isArray(arr)) return;
-           
-          for (let i = 0; i < arr.length; i++) {
-            const p = arr[i];
-            if (!p || !p.snapshot) continue;
-             
-            const snapBuild = String(
-              (p.snapshot && (p.snapshot.integrityBuild || p.snapshot.buildVersion)) ||
-              p.integrityBuild || p.buildVersion || ""
-            );
-             
-            if (snapBuild && snapBuild !== want && snapBuild !== (typeof APP_BUILD_VERSION !== "undefined" ? APP_BUILD_VERSION : "")) {
-              p.snapshot = null;
-              dirty = true;
-              cleared++;
-            }   else if (!snapBuild && p.projection != null && p.snapshot && p.snapshot.parsed) {
-              p.snapshot.integrityBuild = "STALE_PRE_" + want;
-              p.snapshot._replaySkip = true;
-              dirty = true;
-              cleared++;
-            }   else {
-              skipped++;
-            }
-          }
-        });
-        if (dirty) localStorage.setItem(key, JSON.stringify(state));
-      } catch (_eKey) {}
-    });
-    return { cleared: cleared, skipped: skipped, build: want };
-  } catch (e) {
-    return { cleared: 0, skipped: 0, error: String(e && e.message || e) };
-  }
-};
 const STANDALONE_BUILD_MARKER = "ih_engine_standalone_build";
 
  
@@ -6688,9 +6608,8 @@ function updateTeamUIFromStats(side, stats) {
   if (!AppState.context.data[side].overall) AppState.context.data[side].overall = {};
   const _marketSourceMap = AppState.context.data[side].dataSourceByMarket || {};
    
-  ["ft"].forEach(function (mk) {
-    _marketSourceMap[mk] = String(g_fetchMeta?.[side]?.[mk]?.source || g_fetchMeta?.[side]?.ft?.source || "sportradar_gismo").toLowerCase();
-  });
+  /* LOCKED NOTE #589: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  _marketSourceMap.ft = String(g_fetchMeta?.[side]?.ft?.source || "sportradar_gismo").toLowerCase();
   AppState.context.data[side].dataSourceByMarket = _marketSourceMap;
   AppState.context.data[side].dataSource = _marketSourceMap.ft || "sportradar_gismo";
   AppState.context.data[side].inputIntegrity = stats.inputIntegrity || null;
@@ -6734,7 +6653,6 @@ function updateTeamUIFromStats(side, stats) {
   const _venueAllowed = _role === "away" ? stats.awayAllowedList : stats.homeAllowedList;
    
   if (_venueScored && _venueScored.length) {
-    if (!AppState.context.data[side].venue) AppState.context.data[side].venue = {};
      
     const _venueDates = _role === "away"
       ? { scored: stats.awayScoredDates || [], allowed: stats.awayAllowedDates || [] }
@@ -10102,7 +10020,6 @@ const IH_PERMA_DELETED_PICK_IDS = new Set([
   "7ceef5c0-b277-4ff4-a248-423fe1ea5b91",
   "769a1d17-1bf1-41db-832e-74314e350e7d",
   "23b455a0-0ee9-4853-aea3-e1f69287f278",
-  "83ff935b-1343-461b-ihdf-cc491ff94931",
   "9fc7e46e-7ae2-4d96-9f8d-70d3ac7bdea2",
   "a589967a-b967-4db0-ba11-df8659db5e1f",
   "506a1a61-5671-4fe3-9865-288651393192",
@@ -10125,8 +10042,7 @@ const IH_PERMA_DELETED_PICK_IDS = new Set([
   "de4c21d1-230d-4bc8-8a07-c5cd65479247",
   "b5ce5a5b-f2bc-4e10-8c8e-c20d267fe9f8",
   "dc856f45-0373-4da1-a432-ac0e5fcf3808",
-  "79ef20af-8e61-44ce-80a1-007498f6282a",
-  "repro|ft|OVER|163.5|actual170"]);
+  "79ef20af-8e61-44ce-80a1-007498f6282a"]);
 
  
  
@@ -11223,9 +11139,6 @@ if (!window.__IH_GLOBAL_REJECTION_LISTENER__) {
 
  
  
-function getVisibleDebugLines(logs, scope, limit) {
-  return prioritizeDebugLines(logs, limit);
-}
 
  
  
@@ -12506,9 +12419,10 @@ function getLatestSeenLineForTrackedPick(pick = {}) {
 }
  
 function getTrackedPickLineMoveProxy(pick = {}) {
-  const lineAtPick = Number(pick?.midLine ?? pick?.lineAtPick ?? pick?.line);
+  /* LOCKED NOTE #592: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  const lineAtPick = [pick?.midLine, pick?.lineAtPick, pick?.line].map((x) => (x == null || typeof x === "boolean" ? NaN : Number(x))).find((x) => Number.isFinite(x) && x > 0); /* the first of them that is a line */
   const latestLine = getLatestSeenLineForTrackedPick(pick);
-  const side = String(pick?.side || getPickSideFromText(pick?.predictionText || "")).toLowerCase();
+  const side = String(pick?.side || getPickSideFromText(pick?.predictionText || "")).trim().toLowerCase();
    
   if (
     !ihStrictFinite(lineAtPick) ||
@@ -12641,10 +12555,11 @@ const _settledSorted = _settledForDivergence.slice().sort((a, b) => getTrackedPi
     const _recentWindow = _settledSorted.slice(0, 30);
      
     if (_recentWindow.length >= 30) {
-      const _recentWins = _recentWindow.filter((p) => p.resultStatus === "win").length;
+      /* LOCKED NOTE #593: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+      const _recentWins = _recentWindow.filter((p) => String(p.resultStatus).toLowerCase() === "win").length;
        
       const _recentDecisive = _recentWindow.filter(
-        (p) => p.resultStatus === "win" || p.resultStatus === "loss",
+        (p) => String(p.resultStatus).toLowerCase() === "win" || String(p.resultStatus).toLowerCase() === "loss",
       ).length;
       const _recentWinRate = _recentDecisive > 0 ? (_recentWins / _recentDecisive) * 100 : null;
        
@@ -12684,9 +12599,12 @@ function ihStoredScoreImplausible(p) {
   if (txt.toUpperCase() === "VOID") return false;
   const bad = (a, b) => !Number.isFinite(a) || !Number.isFinite(b) || a < 0 || b < 0;
   const gs = p.gameScore && typeof p.gameScore === "object" ? p.gameScore : null;
+  /* one half that is no whole number of at least nothing makes the score impossible too */
+  /* LOCKED NOTE #594: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  if (gs && [gs.a, gs.b].some((x) => x != null && (String(x).trim() === "" || !Number.isInteger(Number(x)) || Number(x) < 0))) return true;
   if (gs && gs.a != null && gs.b != null && bad(Number(gs.a), Number(gs.b))) return true;
   const m = txt.match(/^(-?\d+(?:\.\d+)?)\s*[-–:]\s*(-?\d+(?:\.\d+)?)$/);
-  if (m) return bad(Number(m[1]), Number(m[2]));
+  if (m) return !Number.isInteger(Number(m[1])) || !Number.isInteger(Number(m[2])) || bad(Number(m[1]), Number(m[2]));
    
   if (/^-?\d+(\.\d+)?$/.test(txt)) {
     const mk = String(p.marketKey || "").toLowerCase();
@@ -13706,7 +13624,9 @@ async function ihTk3PushDelta(state, isExit) {
   if (!items.length && !deletes.length) return { ok: true, delta: 0 };
   items.sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));
   let _skippedOversized = false;
-  if (isExit) { const _fit = items.filter((it) => it.size + 200 <= 58 * 1024); _skippedOversized = _fit.length !== items.length; items.length = 0; items.push(..._fit); }
+  /* a pick that is bigger than a whole parcel stays here and is told, it never stands in the way of the others */
+  /* LOCKED NOTE #595: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  { const _fit = items.filter((it) => it.size + 200 <= (isExit ? 58 * 1024 : IH_TK3_DELTA_BYTES)); _skippedOversized = _fit.length !== items.length; if (_skippedOversized && !isExit) engineDebug("A pick is too big to be sent", { picks: items.length - _fit.length }); items.length = 0; items.push(..._fit); }
   const chunkBytes = (day) => ["a:" + day, "r:" + day].reduce((s, id) => s + ((g_ihTk3Manifest.chunks[id] && g_ihTk3Manifest.chunks[id].b) || 0), 0);
   const batches = [];
   let cur = null;
@@ -13731,9 +13651,10 @@ async function ihTk3PushDelta(state, isExit) {
   const delParts = [[]]; let delSize = batches[0].bytes || 200;
   deletes.forEach((d) => { const n = byteLength(d) + 1; if (delSize + n > limit) { delParts.push([]); delSize = 200; } delParts[delParts.length - 1].push(d); delSize += n; });
   delParts.forEach((part, i) => {
-    const b = i ? { picks: [], days: new Set(), bytes: 0, cbytes: 0 } : batches[0], delDays = new Set(), room = IH_TK3_DELTA_MAX_DAYS - b.days.size;
+    /* LOCKED NOTE #596: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    const b = i ? { picks: [], days: new Set(), bytes: 0, cbytes: 0 } : batches[0], delDays = new Set(b.days); /* the days of the picks in the parcel are counted already */
     b.deletes = part.map((d) => {
-      if (d.day && (delDays.has(d.day) || delDays.size < room)) { delDays.add(d.day); return d; }
+      if (d.day && (delDays.has(d.day) || delDays.size < IH_TK3_DELTA_MAX_DAYS)) { delDays.add(d.day); return d; }
       return { key: d.key };
     });
     if (i) batches.splice(i, 0, b);
@@ -14963,7 +14884,6 @@ function choosePreferredBucketPick(existingPick, incomingPick) {
   const currentWeight = getPickStateWeight(current.resultStatus);
   const incomingWeight = getPickStateWeight(incoming.resultStatus);
   if (incomingWeight > currentWeight) return incoming;
-  if (currentWeight >= incomingWeight) return current;
   return current;
 }
  
@@ -15633,9 +15553,7 @@ function renderTrackedPicks() {
   summaryEl.innerHTML = '<span id="trackerSummaryCounts"></span>' + ihSrcFilterHtml();
   ihRenderTrackerSummaryHeader();
    
-  try {
-  } catch (_qfErr) {
-  }
+  
    
   if (marketSummaryEl) {
     marketSummaryEl.innerHTML = "";
@@ -16339,8 +16257,8 @@ function renderTrackerAnalytics() {
   const clvPositiveRecord = buildRecord(clvPositive);
   const clvNeutralRecord = buildRecord(clvNeutral);
   const clvNegativeRecord = buildRecord(clvNegative);
-  const _ihAutoClvHtml = "";
-  const hasCLVData = clvPicks.length > 0 || !!_ihAutoClvHtml;
+  
+  const hasCLVData = clvPicks.length > 0;
   const bestPickShadow = buildBestPickOnlyShadowExperiment(learningPicks);
    
    
@@ -16498,15 +16416,6 @@ function renderTrackerAnalytics() {
   const marketDisplayRows = marketRows.slice(0, 5);
   const leagueDisplayRows = leagueRows.slice(0, 5);
    
-  const importantEngineLines = [];
-  const rawImportantEngineLines = getVisibleDebugLines(AppState.debug.engineLog, "engine", 6);
-  if (rawImportantEngineLines.length) importantEngineLines.push(...rawImportantEngineLines);
-  const importantTrackerLines = [];
-  const rawImportantTrackerLines = getVisibleDebugLines(AppState.debug.trackerLog, "tracker", 6);
-   
-  rawImportantTrackerLines.forEach((line) => {
-    if (!importantTrackerLines.includes(line)) importantTrackerLines.push(line);
-  });
   syncTrackerModalView();
   panel.classList.toggle("tracker-hidden", currentView === "picks");
   panel.style.display = currentView === "picks" ? "none" : "block";
@@ -16601,7 +16510,7 @@ function renderTrackerAnalytics() {
                 `,
                         )
                         .join("")
-                    : `<tr><td colspan="8" class="note">Need settled tracked picks before the best-pick-only shadow test can say anything useful.</td></tr>`
+                    : `<tr><td colspan="7" class="note">Need settled tracked picks before the best-pick-only shadow test can say anything useful.</td></tr>`
                 }
               </tbody>
             </table>
@@ -16790,7 +16699,7 @@ function renderTrackerAnalytics() {
         </div>
         <div class="tracker-analytics-card-body">
           <div class="tracker-report-subtitle">Historical line-movement statistics only. They do not affect the engine's edge/threshold decisions. Automatic closing-line enrichment is disabled in v6; manual closing lines remain optional.</div>
-          ${_ihAutoClvHtml}
+          
           <div class="table-wrap tracker-report-table-wrap">
             <table class="tracker-analytics-table">
               <thead><tr><th>CLV Direction</th><th class="num">Picks</th><th class="num">Wins</th><th class="num">Losses</th><th class="num">Pushes</th><th class="rate">Win rate</th></tr></thead>
@@ -16963,13 +16872,14 @@ function renderTrackerAnalytics() {
                           const diag = p.diagnostics || p.godsEyeMemory || {};
                            
                           const nA =
-                            diag.netA !== undefined && diag.netA !== null && !isNaN(diag.netA)
-                              ? (diag.netA > 0 ? "+" : "") + diag.netA.toFixed(1)
+                            /* LOCKED NOTE #617: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+                            diag.netA != null && diag.netA !== "" && Number.isFinite(Number(diag.netA))
+                              ? (Number(diag.netA) > 0 ? "+" : "") + Number(diag.netA).toFixed(1)
                               : "—";
                            
                           const nB =
-                            diag.netB !== undefined && diag.netB !== null && !isNaN(diag.netB)
-                              ? (diag.netB > 0 ? "+" : "") + diag.netB.toFixed(1)
+                            diag.netB != null && diag.netB !== "" && Number.isFinite(Number(diag.netB))
+                              ? (Number(diag.netB) > 0 ? "+" : "") + Number(diag.netB).toFixed(1)
                               : "—";
                            
                           const edge = ihTrackedEdgeGoalsText(p);
@@ -19473,10 +19383,6 @@ window.ihRecordMarginReason = function ihRecordMarginReason(marketKey, noPlayRea
  
  
  
-function resetCardExtrasOnMatchChange() {
-  const q = document.getElementById("qualityPaceBody");
-  if (q) q.textContent = "Recent goals scored and allowed, including home/away splits, are loaded from the ice hockey match history.";
-}
 
  
  
@@ -20388,6 +20294,9 @@ function filterEventsAsOf(events, predictionDate) {
     } catch (_b) {}
     return [];
   }
+  /* the date is right again: the warning goes */
+  /* LOCKED NOTE #600: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  if (window.__IH_ASOF_INVALID) { window.__IH_ASOF_INVALID = false; const old = document.getElementById("ihAsOfBanner"); if (old) old.remove(); }
   let currentEventId = "";
    
   try {
@@ -20565,28 +20474,6 @@ function getConfidenceClass(conf) {
 
 
 
-const IH_TM_ALIAS_KEY = "IH_TEAM_ALIASES_V1";
- 
- 
-const IH_TM_SETTINGS_KEY = "IH_TEAM_MEMORY_SETTINGS_V1";
- 
-
- 
- 
-function ihTmLoad(key, def) {
-   
-  try {
-    const raw = typeof localStorage !== "undefined" ? localStorage.getItem(key) : null;
-    const v = raw ? JSON.parse(raw) : null;
-    return v && typeof v === "object" ? v : def;
-  } catch (_e) {
-    return def;
-  }
-}
- 
-function ihTmSave(key, v) {
-  try { if (typeof localStorage !== "undefined") localStorage.setItem(key, JSON.stringify(v)); } catch (_e) {}
-}
 
  
  
@@ -21060,7 +20947,6 @@ function ihWipeMatchState(reason) {
   window.__lastRunLeague = null; window.__lastRunFixtureMeta = null;
   const _xl = document.getElementById("ihCrossLeagueNote"); if (_xl) { _xl.style.display = "none"; _xl.textContent = ""; }
   const _ss = document.getElementById("sportyStatus"); if (_ss) _ss.textContent = "Find the fixture and fill market line fields only.";
-  try { resetCardExtrasOnMatchChange(); } catch (_e) {}
   try { acknowledgeGlobalEngineAlert(); } catch (_e) {}
   try { setFetchAuditIssues([]); } catch (_e) {}
   setStatusText("", "");
@@ -21913,7 +21799,8 @@ const fixtureSelect = document.getElementById("fixtureSelect");
           option.style.color = "#3a9c35";
           option.style.fontWeight = "800";
         }
-      }
+      /* LOCKED NOTE #601: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+      } else if (/ ✓$/.test(option.text)) { option.text = option.text.replace(/ ✓$/, ""); option.style.color = ""; option.style.fontWeight = ""; } /* no longer verified: the tick goes */
     });
   };
   setTimeout(window.updateLeagueDropdownIndicators, 1000);
@@ -22533,6 +22420,9 @@ const fixtureSelect = document.getElementById("fixtureSelect");
   function allSearchText() { var s = $("apLeagueSearch"); return (s && s.value) || ""; }
   function allPrefetch() { ihWarmSportyList(); loadDay(S.cfg.day).catch(function () {}); }
   function updateLeagueCount() { var l = $("apLeagueList"), el = $("apLeagueCount"); if (!l || !el) return; el.textContent = l.querySelectorAll("input").length + " shown · " + S.cfg.leagues.length + " selected"; }
+  /* the letter a league stands under: a letter with an accent goes with its own letter */
+  /* LOCKED NOTE #599: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  function apLetter(t) { var c = String(t || "").trim().charAt(0).normalize("NFD").charAt(0).toUpperCase(); c = { "Ø": "O", "Ł": "L", "Đ": "D", "Æ": "A", "Þ": "T" }[c] || c; return /^[A-Z]$/.test(c) ? c : "#"; }
   function drawLeaguesAll(q) {
     var list = $("apLeagueList"); if (!list) return;
     var countEl = $("apLeagueCount"), az = $("apLeagueAZ");
@@ -22561,11 +22451,10 @@ const fixtureSelect = document.getElementById("fixtureSelect");
     list.scrollTop = 0;
     var have = {}, last = null;
     rows.forEach(function (l) {
-      var first = String(l.t || "").trim().charAt(0).toUpperCase();
-      var letter = /^[A-Z]$/.test(first) ? first : "#";
+var letter = apLetter(l.t);
       if (letter !== last) {
         var h = document.createElement("div"); h.className = "aplh"; h.textContent = letter;
-        h.id = "apLL_" + letter; list.appendChild(h); have[letter] = 1; last = letter;
+        if (!have[letter]) h.id = "apLL_" + letter; list.appendChild(h); have[letter] = 1; last = letter;
       }
       var n = left[l.v];
       var lab = document.createElement("label"), cb = document.createElement("input");
@@ -22608,17 +22497,24 @@ const fixtureSelect = document.getElementById("fixtureSelect");
     if (!Array.prototype.some.call(ls.options, function (o) { return o.value === league; })) await root.ihRenderDayLeagues(offset);
     var changedLeague = ls.value !== league;
     if (changedLeague) {
-      window.__ihParlaySuppressAutoload = true;
+      window.__ihParlaySuppressAutoload = true; ctx.quiet = (ctx.quiet || 0) + 1;
       ls.value = league;
       if (ls.value !== league) { window.__ihParlaySuppressAutoload = false; throw new Error("League not available in the list"); }
       ls.dispatchEvent(new Event("input", { bubbles: true }));
       ls.dispatchEvent(new Event("change", { bubbles: true }));
     }
     try {
-      var r = await withTimeout(loadFixtures(offset), 20000);
-      if (r === "__timeout__") throw new Error("Match list timed out");
+      var loading = loadFixtures(offset), late = false, r = await withTimeout(loading, 20000);
+      if (r === "__timeout__") { late = true; throw new Error("Match list timed out"); }
       ctx.loadedKey = key;
-    } finally { if (changedLeague) window.__ihParlaySuppressAutoload = false; }
+    } finally {
+      if (changedLeague) {
+        /* a list that took too long is still loading: the page does not begin a second one beside it until it ends, for a minute at most */
+        /* LOCKED NOTE #598: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+        var turn = ctx.quiet = (ctx.quiet || 0) + 1, open = function () { if (ctx.quiet === turn) window.__ihParlaySuppressAutoload = false; };
+        if (late) Promise.race([Promise.resolve(loading), new Promise(function (f) { setTimeout(f, 60000); })]).then(open, open); else open();
+      }
+    }
   }
    
   /* a game that was moved to another day goes to the list of that day and is predicted anew */
@@ -24223,7 +24119,9 @@ function ihLineScore(result) { var x = String(result || "").toUpperCase(), m = w
     return typeof v === "number" ? (Number.isFinite(v) ? v : null) : typeof v === "string" && v.trim() !== "" && Number.isFinite(Number(v)) ? Number(v) : null;
   }
   function ihALDateMs(v) {
-    if (v == null || v === "") return null;
+    if (v == null || v === "" || typeof v === "boolean") return null;
+    /* LOCKED NOTE #608: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    if (typeof v === "string" && /^\d{9,13}(\.\d+)?$/.test(v.trim())) v = Number(v); /* a time that was stored as text */
     if (typeof v === "number" && Number.isFinite(v)) return v < 1e12 ? v * 1000 : v;
     const n = Date.parse(String(v));
     return Number.isFinite(n) ? n : null;
@@ -24374,6 +24272,8 @@ function ihLineScore(result) { var x = String(result || "").toUpperCase(), m = w
   }
   function ihALPutBatch(batch) {
     if (!batch || !batch.id) return Promise.resolve(false);
+    /* LOCKED NOTE #609: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    if (batch.__ihALApproxBytes) { if (!ihALSizeEstimateDirty && ihALApproxBytesById.has(batch.id)) ihALUpdateBatchSizeEstimate(batch); else delete batch.__ihALApproxBytes; } /* it changed, so its size is measured again */
     try { if (window.ihDurable) window.ihDurable.mirrorBatch(batch); } catch (_dm) {}
     if (ihALDB) {
 
@@ -25801,7 +25701,8 @@ function ihLineScore(result) { var x = String(result || "").toUpperCase(), m = w
   }
   function ihALBuildInsights() {
     if (ihALInsightsCache) return ihALInsightsCache;
-    const out = { batches: g_ihAL.batches.length, markets: 0, settled: 0, pending: 0, unsettleable: 0, plays: 0, noPlays: 0, wins: 0, losses: 0, pushes: 0, observed: 0, uniqueEvents: new Set(), leagueCounts: {}, marketCounts: {}, noIdCount: 0, pregameEligible: 0, trainingRows: 0, changes: g_ihAL.changes.length, activeCorrectionMarkets: 0, activeThresholdBuckets: 0 };
+    /* LOCKED NOTE #605: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    const out = { batches: g_ihAL.batches.length, markets: 0, settled: 0, pending: 0, unsettleable: 0, plays: 0, noPlays: 0, wins: 0, losses: 0, pushes: 0, observed: 0, uniqueEvents: new Set(), leagueCounts: Object.create(null), marketCounts: Object.create(null), noIdCount: 0, pregameEligible: 0, trainingRows: 0, changes: g_ihAL.changes.length, activeCorrectionMarkets: 0, activeThresholdBuckets: 0 };
     g_ihAL.batches.forEach((b) => {
       out.uniqueEvents.add(b.eventKey);
       if (!b.eventIdVerified) out.noIdCount++;
@@ -25894,31 +25795,8 @@ function ihLineScore(result) { var x = String(result || "").toUpperCase(), m = w
       }
       tests.thresholdBuckets = thresholdAnalyses.map((x) => Object.assign({}, x));
       if (g_ihAL.mode === "GUARD") {
-        const proposals = [];
-        proposals.sort((a, b) => Number(b.testDelta || 0) - Number(a.testDelta || 0));
-        if (proposals.length) {
-          const p = proposals[0];
-          g_ihAL.thresholdMultipliers[p.bucket] = Number(p.candidateMultiplier);
-          const change = { id: "THR-" + Date.now().toString(36) + "-" + p.bucket, at: ihALNowIso(), type: "THRESHOLD_MULTIPLIER_AUTO_APPLIED", scope: p.bucket, oldValue: p.currentMultiplier, newValue: p.candidateMultiplier, evidence: { distinctEvents: p.eventCount, trainEvents: p.trainCount, holdoutEvents: p.testCount, holdoutDelta: p.testDelta, ciLow: p.ciLow, ciHigh: p.ciHigh, baselineSelectedEvents: p.baselineSelectedEvents, candidateSelectedEvents: p.candidateSelectedEvents, baselineHitRate: p.baselineHitRate, candidateHitRate: p.candidateHitRate }, rollbackAvailable: true, codeHint: "Copy the multiplier into IH_AL_HARDCODED_DEFAULTS.thresholdMultipliers." };
-          g_ihAL.changes.push(change);
-          g_ihAL.canaries.forEach((prior) => {
-            if (prior && prior.type === "threshold" && prior.bucket === p.bucket && prior.status === "WATCHING") {
-              prior.status = "SUPERSEDED";
-              prior.resolvedAt = change.at;
-              prior.reason = "A newer validated threshold change replaced this canary; the newest setting is now monitored.";
-            }
-          });
-          g_ihAL.canaries.push({ id: change.id, type: "threshold", bucket: p.bucket, oldValue: p.currentMultiplier, newValue: p.candidateMultiplier, appliedAt: change.at, checkedEventKeys: [], status: "WATCHING", reason: "Auto-rollback if forward results convincingly underperform the previous multiplier." });
-          if (g_ihAL.canaries.length > 200) {
-            const activeCanaries = g_ihAL.canaries.filter((c) => c && c.status === "WATCHING");
-            const closedCanaries = g_ihAL.canaries.filter((c) => !c || c.status !== "WATCHING");
-            g_ihAL.canaries = closedCanaries.slice(-Math.max(0, 200 - activeCanaries.length)).concat(activeCanaries).slice(-200);
-          }
-          g_ihAL.lastNotice = "Research: proven " + p.bucket + " threshold multiplier " + p.currentMultiplier.toFixed(2) + " → " + p.candidateMultiplier.toFixed(2) + ". Live picks are unchanged.";
-        } else {
-          const provenProjection = Object.keys(g_ihAL.models).filter((k) => g_ihAL.models[k] && g_ihAL.models[k].enabled).length;
-          g_ihAL.lastNotice = "Guard pass complete. Threshold minimums are learned per league + market (120 games each) by the supervisor; the all-leagues market view is a report only. Active validated projection corrections: " + provenProjection + ".";
-        }
+        const provenProjection = Object.keys(g_ihAL.models).filter((k) => g_ihAL.models[k] && g_ihAL.models[k].enabled).length;
+        g_ihAL.lastNotice = "Guard pass complete. Threshold minimums are learned per league + market (120 games each) by the supervisor; the all-leagues market view is a report only. Active validated projection corrections: " + provenProjection + ".";
       } else {
         g_ihAL.lastNotice = "LEARN mode: test reports updated; no runtime changes applied.";
       }
@@ -27217,7 +27095,8 @@ function ihLineScore(result) { var x = String(result || "").toUpperCase(), m = w
     if(!Number.isFinite(row.t)||row.t<=0) return {row:null,reason:"INVALID_EVENT_DATE"};
     return {row,reason:null};
   }
-  async function recoverHistoricalLedger(force) {
+  /* LOCKED NOTE #607: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  async function recoverHistoricalLedger() {
     if (histRecoveryBusy) return histRecoveryPromise;
     histRecoveryBusy=true;
     histRecoveryPromise=(async function(){
@@ -27318,7 +27197,8 @@ function ihLineScore(result) { var x = String(result || "").toUpperCase(), m = w
           marginBlockedRecords:cp.marginBlockedRecords||0,rejectedUnverifiedIdentity:cp.exclusionReasons.EVENT_IDENTITY_UNVERIFIED||0,rejectedPostKick:(cp.exclusionReasons.POST_KICKOFF_CAPTURE||0),
           excluded:cp.excluded||0,exclusionReasons:cp.exclusionReasons||{},recoveryProcessed:cp.processed,recoveryTotal:cp.sourceRecords,
           recoveryPending:Math.max(0,cp.sourceRecords-cp.processed),recoveryPercent:cp.sourceRecords?Math.min(99,Math.floor(100*cp.processed/cp.sourceRecords)):0,
-          recoveryStatus:"RUNNING",recoveryAt:cp.lastProcessedAt,backfillPersistence:"pending"};
+          /* LOCKED NOTE #606: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+          recoveryStatus:"RUNNING",recoveryAt:cp.lastProcessedAt,backfillPersistence: "saved with the team results"};
         const persist= touchedFacts.size||removedFacts.size?await writeOwnFacts():"no new team-result rows in this batch";
         store.factDiagnostics.backfillPersistence=persist;
         /* LOCKED NOTE #428: fixed for good, do not review or change. See LOCKED-NOTES.md. */
@@ -27750,34 +27630,19 @@ function ihLineScore(result) { var x = String(result || "").toUpperCase(), m = w
   }
   let FB = null;  function loadFacts(force) {
     if (FB && !force && FB.checkedAt && Date.now() - FB.checkedAt < 5000) return FB;
-    let raw = "", qRaw = "", key = "", qStoreObj = null;
+    let raw = "", key = "";
     try {
       raw = (window.ihDurable && window.ihDurable.getBig("IH_TEAM_RESULTS_V1")) || localStorage.getItem("IH_TEAM_RESULTS_V1") || "";
       const learnerState = window.ihALGetState && window.ihALGetState();
       const ledgerBatches = learnerState && Array.isArray(learnerState.batches) ? learnerState.batches : [];
       const ledgerSettled = ledgerBatches.reduce((n, b) => n + (b.markets || []).filter((m) => m && m.actualValue != null && m.settledAt).length, 0);
       const ledgerLatest = ledgerBatches.reduce((n, b) => Math.max(n, Number(b.capturedAtMs) || 0, ...(b.markets || []).map((m) => Date.parse(m && m.settledAt) || 0)), 0);
-      key = raw.length + ":" + raw.slice(-40) + "|Q:" + (qStoreObj ? (Number(window.__ihQxVer) || 0) + ":" + Object.keys(qStoreObj.games || {}).length : qRaw.length + ":" + qRaw.slice(-40)) + "|L:" + ledgerBatches.length + ":" + ledgerSettled + ":" + ledgerLatest;
+      key = raw.length + ":" + raw.slice(-40) + "|L:" + ledgerBatches.length + ":" + ledgerSettled + ":" + ledgerLatest;
     } catch (_e) {}
     if (FB && !force && FB.key === key) { FB.checkedAt = Date.now(); return FB; }
-    if (qStoreObj) { try { qRaw = JSON.stringify(qStoreObj); } catch (_e) { qRaw = ""; } }
-    let store = {}; let qx = {};
+    let store = {};
     try { store = JSON.parse(raw || "{}") || {}; } catch (_e) { store = {}; }
-    try { qx = typeof qRaw === "string" ? (JSON.parse(qRaw || "{}") || {}) : qRaw || {}; } catch (_e) { qx = {}; }
     if (!store.games || typeof store.games !== "object" || Array.isArray(store.games)) store.games = {}; if (!store.teams || typeof store.teams !== "object" || Array.isArray(store.teams)) store.teams = {};
-    Object.keys(qx.teams || {}).forEach((id) => { if (!store.teams[id]) store.teams[id] = qx.teams[id]; });
-    Object.keys(qx.games || {}).forEach((id) => {
-      const g = qx.games[id]; if (!g) return;
-      const h = String(g.hKey || (g.ns ? g.ns + "::" + g.h : g.h || ""));
-      const a = String(g.aKey || (g.ns ? g.ns + "::" + g.a : g.a || ""));
-      if (!h || !a) return;
-      const qid = "qx:" + id;
-      /* LOCKED NOTE #235: fixed for good, do not review or change. See LOCKED-NOTES.md. */
-      if (!store.games[qid]) store.games[qid] = { t: g.t, ut: factLeague(g.utn || g.league || g.ut || "?"), h, a, hr: g.fh != null ? g.fh : g.hr, ar: g.fa != null ? g.fa : g.ar, hp: g.hp || [], ap: g.ap || [], ot: !!g.ot, fr: !!g.fr, rp: g.rp || 3, competitionId: g.competitionId == null ? null : String(g.competitionId), competitionName: g.competitionName || null, seasonId: g.seasonId != null ? String(g.seasonId) : g.se != null ? String(g.se) : null, src: g.src || "period-store" };
-      if (g.teams) Object.keys(g.teams).forEach((tid) => { if (!store.teams[tid]) store.teams[tid] = g.teams[tid]; });
-    });
-    
-
     const recovery = store.factDiagnostics || {};
     try { const cp = window.__ihOmegaHistoricalRecoveryState || null; if (cp) Object.assign(recovery, cp); } catch (_e) {}
     store.factDiagnostics = recovery;
@@ -28589,7 +28454,7 @@ return L.join("\n");
       storageGuard(false); catchUpSettle(false);
       
 
-      if (!histRecoveryBusy && nowMs()-histLastCheckAt>90000) { histLastCheckAt=nowMs(); recoverHistoricalLedger(false).then((state)=>{ if(state&&Number(state.pendingBeforeRun)>0){FB=null;loadFacts(true);S.lab.lastSig="";refreshUi(true);if(!jobBusy)runJob(true);} }).catch(()=>{}); }
+      if (!histRecoveryBusy && nowMs()-histLastCheckAt>90000) { histLastCheckAt=nowMs(); recoverHistoricalLedger().then((state)=>{ if(state&&Number(state.pendingBeforeRun)>0){FB=null;loadFacts(true);S.lab.lastSig="";refreshUi(true);if(!jobBusy)runJob(true);} }).catch(()=>{}); }
       if (S.eras.length === 0) checkEra(); const e = S.eras[S.eras.length - 1]; const stale = !S.lab.lastRunAt || nowMs() - S.lab.lastRunAt > 6 * MS_H;
       if (!jobBusy && (S.job.running || S.lab.lastSig !== jobSig() || stale)) runJob(false);
     } catch (e) { noteError("OMEGA tick: " + String(e && e.message || e), "omega"); }
@@ -29092,7 +28957,7 @@ return L.join("\n");
         if (alReady()) {
           Promise.resolve(window.ihDurable && window.ihDurable.ready ? window.ihDurable.ready() : true).catch(() => false).then(() => {
             try { FB = null; loadFacts(true); checkEra(); } catch (_e) {}
-            const historyRecovery = recoverHistoricalLedger(false);
+            const historyRecovery = recoverHistoricalLedger();
             setTimeout(() => { try { tick(); } catch (_e) {} }, 20000);
             historyRecovery.then((recovery) => {
               try { window.__ihOmegaHistoricalRecoveryState = histRecoverySummary(recovery); if (recovery && Number(recovery.pendingBeforeRun) > 0) { FB = null; loadFacts(true); S.lab.lastSig = ""; } refreshUi(true); } catch (_e) {}
@@ -29469,8 +29334,6 @@ return L.join("\n");
 
  
 
-<style id="ihAutoParlaySingleTableFix">
-</style>
 
 
  
@@ -32269,10 +32132,11 @@ html.dark-mode #apAllTbl td{
   }
   function fnv(str) { var h = 0x811c9dc5; for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h >>> 0; }
   function fingerprint() {
-    var pl = pool(), parts = [], c = { w: 0, l: 0, p: 0, open: 0 };
+    var pl = pool(), parts = [], c = { w: 0, l: 0, p: 0, v: 0, open: 0 };
     pl.forEach(function (p) {
       var st = String(p.resultStatus || "pending").toLowerCase();
-      if (st === "win") c.w++; else if (st === "loss") c.l++; else if (st === "push") c.p++; else c.open++;
+      /* LOCKED NOTE #612: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+      if (TableView.isVoid(p)) c.v++; else if (st === "win") c.w++; else if (st === "loss") c.l++; else if (st === "push") c.p++; else c.open++;
       /* LOCKED NOTE #281: fixed for good, do not review or change. See LOCKED-NOTES.md. */
       /* LOCKED NOTE #492: fixed for good, do not review or change. See LOCKED-NOTES.md. */
       parts.push([ sigOf(p), st, lineOf(p), p.finalScore, p.actualScore, p.actualValue, p.closingLine ].map(function(v) { return v == null || v !== v ? "" : String(v); }).join(":"));
@@ -32344,7 +32208,7 @@ html.dark-mode #apAllTbl td{
     var f = fingerprint(), s = syncState(), s2 = loadS(), w = W.status(), perm = notifPerm(), h = "";
     var tag = s.level === "ok" ? '<b class="el-pos">In sync</b>' : s.level === "bad" ? '<b class="el-neg">Sync problem</b>' : s.level === "wait" ? "Waiting for first sync" : '<b class="el-neg">Stale</b>';
     h += '<div class="el-card"><div class="el-k">Sync status</div><p class="el-p">' + tag + " · last pull " + ago(sync.lastPull) + " · last push " + ago(sync.lastPush) + (sync.lastErr ? " · " + esc(sync.lastErr) : "") + '</p>';
-    h += '<div class="el-grid"><div><span>Fingerprint</span><b>#' + f.code + '</b></div><div><span>Picks in pool</span><b>' + f.n + '</b></div><div><span>Record</span><b>' + f.c.w + "-" + f.c.l + "-" + f.c.p + '</b></div><div><span>Open</span><b>' + f.c.open + '</b></div></div>';
+    h += '<div class="el-grid"><div><span>Fingerprint</span><b>#' + f.code + '</b></div><div><span>Picks in pool</span><b>' + f.n + '</b></div><div><span>Record</span><b>' + f.c.w + "-" + f.c.l + "-" + f.c.p + '</b></div><div><span>Open</span><b>' + f.c.open + (f.c.v ? ' · ' + f.c.v + ' void' : '') + '</b></div></div>';
     h += '<p class="el-p">Open this on both devices. If the <b>#</b> codes are identical, Safari and the home-screen app hold exactly the same picks and results.</p><button type="button" class="el-btn" id="tlSync">Sync now</button></div>';
     h += '<div class="el-card"><div class="el-k">Backup and export</div><p class="el-p">Your pick history drives the automatic decisions, so keep a copy. The backup file restores everything; the CSV files open in any spreadsheet.</p>' +
       '<button type="button" class="el-btn" id="tlBackup">Backup (JSON)</button> <button type="button" class="el-btn" id="tlPicks">Picks (CSV)</button> <button type="button" class="el-btn" id="tlLedger">Ledger (CSV)</button> <button type="button" class="el-btn" id="tlRestore">Restore…</button><p class="el-p" id="tlMsg"></p></div>';
@@ -32805,7 +32669,8 @@ window.ihEvPromotions = {
     eligible.sort(function (a, b) { return b.orderMs - a.orderMs || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0); });
     var seen = {}, out = [];
     for (var i = 0; i < eligible.length && out.length < n; i++) {
-      if (seen[eligible[i].id]) continue;
+      /* LOCKED NOTE #616: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+      if (eligible[i].id && seen[eligible[i].id]) continue;
       seen[eligible[i].id] = true;
       out.push(eligible[i]);
     }
@@ -32898,8 +32763,10 @@ window.ihEvPromotions = {
         var cap = num(b.capturedAtMs) || 0, ev = num(b.eventDateMs);
         var pre = isMs(ev) && cap > 0 && cap < ev ? 1 : 0;
         var ser = b.omegaCtx && b.omegaCtx.series && b.omegaCtx.series[mk] ? (b.omegaCtx.venue ? 2 : 1) : 0;
+        /* LOCKED NOTE #613: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+        var done = m.result && m.actualValue != null ? 1 : 0; /* of two equal copies the one with the result counts */
         var cur = latest[key];
-        if (!cur || pre > cur.pre || (pre === cur.pre && (ser > cur.ser || (ser === cur.ser && cap > cur.cap)))) latest[key] = { b: b, m: m, cap: cap, pre: pre, ser: ser };
+        if (!cur || pre > cur.pre || (pre === cur.pre && (ser > cur.ser || (ser === cur.ser && (cap > cur.cap || cap === cur.cap && done > cur.done))))) latest[key] = { b: b, m: m, cap: cap, pre: pre, ser: ser, done: done };
       });
     });
     var rows = [];
@@ -33032,8 +32899,11 @@ window.ihEvPromotions = {
     var events = Object.keys(evMs).sort(function (a, b) { return evMs[a] - evMs[b] || (a < b ? -1 : 1); });
     var n = events.length, c1 = Math.floor(n * SPLIT.train), c2 = Math.floor(n * (SPLIT.train + SPLIT.validation));
     var part = {};
-    events.forEach(function (e, i) { part[e] = i < c1 ? "train" : i < c2 ? "validation" : "forward"; });
-    var out = { train: [], validation: [], forward: [], boundaries: { trainEndMs: c1 > 0 ? evMs[events[c1 - 1]] : null, validationEndMs: c2 > 0 ? evMs[events[c2 - 1]] : null }, events: n };
+    /* games that began at the same moment stay together: nobody knew the one result before the other game */
+    /* LOCKED NOTE #614: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    events.forEach(function (e, i) { part[e] = i && evMs[e] === evMs[events[i - 1]] ? part[events[i - 1]] : i < c1 ? "train" : i < c2 ? "validation" : "forward"; });
+    var lastOf = function (names) { var m = null; events.forEach(function (e) { if (names.indexOf(part[e]) >= 0) m = evMs[e]; }); return m; };
+    var out = { train: [], validation: [], forward: [], boundaries: { trainEndMs: lastOf(["train"]), validationEndMs: lastOf(["train", "validation"]) }, events: n };
     rows.forEach(function (r) { out[part[r.eventKey]].push(r); });
     return out;
   }
@@ -33156,8 +33026,8 @@ window.ihEvPromotions = {
     res.logLoss = round(ll / plays.length, 5);
     res.ece = round(ece, 4);
     var byGrade = {};
-    rows.forEach(function (r) {
-      if (!r.settled || r.decision === "NO PLAY" || rowWin(r) === null) return;
+    /* LOCKED NOTE #615: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    plays.forEach(function (r) { /* the same picks as in the numbers above */
       var g = byGrade[r.confidence] || (byGrade[r.confidence] = { w: 0, n: 0 });
       g.n++; g.w += rowWin(r);
     });
@@ -34643,9 +34513,10 @@ html.v4-flow #v4TopStrip{display:block}
     if (!st.file || !m) return null; var a = id(m.a), b = id(m.b), ev = id(m.event), start = Number(m.start), now = Date.now(), best = null; if (!a || !b || a === b) return null;
     st.file.games.forEach(function (g) {
       /* LOCKED NOTE: fixed for good, do not review or change. See LOCKED-NOTES.md. */
-      if (!g || typeof g !== "object" || !(now - Number(g.at) < OLD)) return; var has = function (l, x) { return (Array.isArray(l) ? l : []).map(String).indexOf(x) >= 0; }, side = has(g.h, a) && has(g.a, b) ? 1 : has(g.a, a) && has(g.h, b) ? -1 : 0; if (!side) return;
+      /* LOCKED NOTE: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+      if (!g || typeof g !== "object" || !(now - Number(g.at) < OLD) || Number(g.at) > now + 36e5) return; var has = function (l, x) { return (Array.isArray(l) ? l : []).map(String).indexOf(x) >= 0; }, side = has(g.h, a) && has(g.a, b) ? 1 : has(g.a, a) && has(g.h, b) ? -1 : 0; if (!side) return;
       var named = ev !== "" && String(g.id) === ev, off = start > 0 ? Math.abs(g.start * 1000 - start) : Infinity; if (!named && !(off < NEAR)) return; if (named) off = -1;
-      if (!best || off < best.off) best = { off: off, side: side, g: g };
+      if (!best || off < best.off || off === best.off && Number(g.at) > Number(best.g.at)) best = { off: off, side: side, g: g };
     });
     if (!best || typeof best.g.t !== "number" || typeof best.g.d !== "number" || !isFinite(best.g.t + best.g.d)) return null;
     return { t: best.g.t, d: best.g.d ? best.side * best.g.d : 0, id: String(best.g.id), at: Number(best.g.at), since: Number(best.g.since) || 0 };

@@ -1,4 +1,91 @@
 /* Checks for the fixes made from the owner's list of 2,475 issues ("Audit issue N" in LOCKED-NOTES.md). Made-up data only, nothing is sent anywhere. */
+/* LOCKED NOTE #670 (LOCKED #670): issue 276, two runs of the recorder at the same moment. */
+/* LOCKED NOTE #669 (LOCKED #669): issue 273, which games the 60% rule counts. */
+/* LOCKED NOTE #668 (LOCKED #668): issue 272, a message without content. */
+/* LOCKED NOTE #667 (LOCKED #667): issue 267, two SportyBet pages of the same moment. */
+/* LOCKED NOTE #666 (LOCKED #666): issue 266, scores of the parts that are no list. */
+/* LOCKED NOTE #665 (LOCKED #665): issue 264, a prediction that is prepared twice. */
+/* LOCKED NOTE #664 (LOCKED #664): issue 263, the words above a test. */
+/* LOCKED NOTE #663 (LOCKED #663): issue 247, parts of two tests that did nothing. */
+/* LOCKED NOTE #662 (LOCKED #662): issue 242, a mode in a test that did nothing. */
+/* LOCKED NOTE #661 (LOCKED #661): issue 230, a second end mark in the page. */
+/* LOCKED NOTE #660 (LOCKED #660): issue 229, the record without a finished pick. */
+/* LOCKED NOTE #659 (LOCKED #659): issue 228, a locked file that is gone. */
+/* LOCKED NOTE #658 (LOCKED #658): issue 227, a locked note that is broken. */
+/* LOCKED NOTE #657 (LOCKED #657): issue 226, a line that never differed. */
+/* LOCKED NOTE #656 (LOCKED #656): issue 185, the made-up storage in a test. */
+/* LOCKED NOTE #655 (LOCKED #655): issue 184, a function that stands twice in the page. */
+/* LOCKED NOTE #654 (LOCKED #654): issue 172, the name of the secret in a message. */
+/* LOCKED NOTE #653 (LOCKED #653): issue 171, an answer about the usage without numbers. */
+/* LOCKED NOTE #652 (LOCKED #652): issue 170, an exact team name beside a longer second name. */
+/* LOCKED NOTE #651 (LOCKED #651): issue 169, version ten of the formula. */
+/* LOCKED NOTE #650 (LOCKED #650): issue 165, a season with many parts. */
+/* LOCKED NOTE #649 (LOCKED #649): issue 224, a day that does not exist. */
+/* LOCKED NOTE #648 (LOCKED #648): issue 209, the count of saved answers on the health page. */
+/* LOCKED NOTE #647 (LOCKED #647): issue 198, a game to watch that starts in a hundred years. */
+/* LOCKED NOTE #646 (LOCKED #646): issue 197, the list of games whose message was sent. */
+/* LOCKED NOTE #645 (LOCKED #645): issue 195, two addresses that never had an answer. */
+/* LOCKED NOTE #644 (LOCKED #644): issue 194, the first question of a browser. */
+/* LOCKED NOTE #643 (LOCKED #643): issue 161, the address of a phone for messages. */
+/* LOCKED NOTE #642 (LOCKED #642): issue 159, a slip that is too long. */
+/* LOCKED NOTE #641 (LOCKED #641): issue 152, the picks of a game that left the list. */
+/* LOCKED NOTE #640 (LOCKED #640): issue 151, what a saved pick may hold. */
+/* LOCKED NOTE #639 (LOCKED #639): issue 150, the PIN lock without its counter. */
+/* LOCKED NOTE #638 (LOCKED #638): issue 148, a list that was made and thrown away. */
+/* LOCKED NOTE #637 (LOCKED #637): issue 147, the count for one user. */
+/* LOCKED NOTE #636 (LOCKED #636): issue 146, a list of stored files that just fits. */
+/* LOCKED NOTE #635 (LOCKED #635): issue 145, the old tracker and the reports of a user in the clean-up. */
+/* LOCKED NOTE #634 (LOCKED #634): issue 144, who may start the clean-up. */
+/* LOCKED NOTE #633 (LOCKED #633): issue 142, the learner reports in the list of what is stored. */
+/* LOCKED NOTE #632 (LOCKED #632): issue 141, the same pick twice in one parcel. */
+/* LOCKED NOTE #631 (LOCKED #631): issue 140, the limit of a learner record. */
+/* LOCKED NOTE #630 (LOCKED #630): issue 137, a learner report that comes in late. */
+/* LOCKED NOTE #629 (LOCKED #629): issue 136, a list of learner records that is longer than the pages read. */
+/* LOCKED NOTE #628 (LOCKED #628): issue 134, a snapshot looked up by a word. */
+/* LOCKED NOTE #627 (LOCKED #627): issue 132, the line in the name of a pick on the server. */
+/* LOCKED NOTE #626 (LOCKED #626): issue 220, the clock of the two background jobs. */
+/* LOCKED NOTE #625 (LOCKED #625): issue 187, the end time of a round that has begun anew. */
+/* LOCKED NOTE #624 (LOCKED #624): issue 221, one turn of the results job. */
+/* LOCKED NOTE #623 (LOCKED #623): issue 131, a saved result that can not be read. */
+/* LOCKED NOTE #622 (LOCKED #622): issue 124, the count of the stored memory when it just fits. */
+/* LOCKED NOTE #621 (LOCKED #621): issue 123, memory of a gate that ice hockey does not use. */
+/* LOCKED NOTE #620 (LOCKED #620): issue 122, the user changes while the background job reads a list. */
+/* LOCKED NOTE #619 (LOCKED #619): issue 119, a list of records longer than can be read. */
+/* LOCKED NOTE #618 (LOCKED #618): issue 218, two notes about the same absent player. */
+/* LOCKED NOTE #617 (LOCKED #617): issue 214, the net rating when it is a text. */
+/* LOCKED NOTE #616 (LOCKED #616): issue 206, games without a number in the window of the past. */
+/* LOCKED NOTE #615 (LOCKED #615): issue 205, the table of the win chance by grade. */
+/* LOCKED NOTE #614 (LOCKED #614): issue 203, games of the same moment in the test of the learner. */
+/* LOCKED NOTE #613 (LOCKED #613): issue 179, two equal copies of a record. */
+/* LOCKED NOTE #612 (LOCKED #612): issue 201, a void pick in the check of the saved list. */
+/* LOCKED NOTE #611 (LOCKED #611): issue 176, an empty row in a table of the lab. */
+/* LOCKED NOTE #610 (LOCKED #610): issue 175, lines for the log that were made and thrown away. */
+/* LOCKED NOTE #609 (LOCKED #609): issue 109, the size of a learner record. */
+/* LOCKED NOTE #608 (LOCKED #608): issue 103, a time that is a number written as text. */
+/* LOCKED NOTE #607 (LOCKED #607): issue 97, a switch of the ledger that did nothing. */
+/* LOCKED NOTE #606 (LOCKED #606): issue 94, whether the fact base was saved. */
+/* LOCKED NOTE #605 (LOCKED #605): issue 90, a market with a strange name in the insights. */
+/* LOCKED NOTE #604 (LOCKED #604): issue 85, an empty style block. */
+/* LOCKED NOTE #603 (LOCKED #603): issue 83, a merge of the period store that could never run. */
+/* LOCKED NOTE #602 (LOCKED #602): issue 74, a part of the learner that could never run. */
+/* LOCKED NOTE #601 (LOCKED #601): issue 71, the tick of a league that is no longer verified. */
+/* LOCKED NOTE #600 (LOCKED #600): issue 69, the warning about a wrong date. */
+/* LOCKED NOTE #599 (LOCKED #599): issue 65, leagues that begin with an accented letter. */
+/* LOCKED NOTE #598 (LOCKED #598): issue 64, a match list that takes too long. */
+/* LOCKED NOTE #597 (LOCKED #597): issue 59, storage helpers for team names that nobody called. */
+/* LOCKED NOTE #596 (LOCKED #596): issue 57, the days in one parcel of picks. */
+/* LOCKED NOTE #595 (LOCKED #595): issue 56, one pick that is bigger than a whole parcel. */
+/* LOCKED NOTE #594 (LOCKED #594): issue 52, an impossible score in the tracker. */
+/* LOCKED NOTE #593 (LOCKED #593): issue 51, the recent win rate and capital letters. */
+/* LOCKED NOTE #592 (LOCKED #592): issue 49, the line at the pick when a field is empty. */
+/* LOCKED NOTE #591 (LOCKED #591): issue 31, dead branches in the tracker. */
+/* LOCKED NOTE #590 (LOCKED #590): issue 26, a data quality card that could never be shown. */
+/* LOCKED NOTE #589 (LOCKED #589): issue 25, checks in the team numbers that can never matter. */
+/* LOCKED NOTE #588 (LOCKED #588): issue 20, removing a badge that is never made. */
+/* LOCKED NOTE #587 (LOCKED #587): issue 19, two broken entries in the list of picks deleted for good. */
+/* LOCKED NOTE #586 (LOCKED #586): issue 17, a clean-up of old snapshots that nobody called. */
+/* LOCKED NOTE #585 (LOCKED #585): issue 11, a colour name that no part of the page used. */
+/* LOCKED NOTE #584 (LOCKED #584): issue 5, the data safety page read the learner for nothing. */
 /* LOCKED NOTE #583 (LOCKED #583): issue 2450, an unlock that is over. */
 /* LOCKED NOTE #582 (LOCKED #582): issue 2429, an old answer and a pick on NO PLAY. */
 /* LOCKED NOTE #581 (LOCKED #581): issue 2284, two open tabs on a full phone. */
@@ -555,7 +642,7 @@ if (/_idbTries/.test(html)) ok("a new save gives the second storage new tries", 
 /* a pick made after the start of its game is not written */
 { const cur = [], mk = (at) => ({ signature: "s" + at, eventId: "e" + at, marketKey: "ft", createdAt: new Date(at).toISOString(), eventDate: 5e12, resultStatus: "pending" }), un = new Proxy({}, { has: (_t, k) => typeof k === "string" && !["Object", "Array", "Number", "String", "Date", "Math", "Boolean", "JSON", "Promise", "Set", "Map"].includes(k), get: (_t, k) => (k === Symbol.unscopables ? undefined : ({ loadTrackedPicks: () => cur, g_trackerState: { archivedPicks: [] }, ensureTrackedPickKeys: (x) => x, makeTrackerActiveMergeKey: (x) => x.signature, ihSameBetSlot: () => "", ihOnePick: { firstPick: () => null }, window: {} })[k] || (() => undefined)) });
   const f = new Function("un", "with (un) { return (" + text("addTrackedPicks") + "); }")(un); await f([mk(5e12 - 1000)]); await f([mk(5e12 + 1000)]); same("a prediction that ended after the start is not tracked", cur.map((x) => x.signature), ["s" + (5e12 - 1000)]); }
-{ const f = (v) => new Function("pool", "sigOf", "lineOf", "fnv", "return (" + text("fingerprint") + ")()")(() => [{ actualValue: v }], () => "s", () => 1, (s) => s.length); same("an open pick counts the same before and after it was saved", f(NaN).code, f(null).code); }
+{ const f = (v) => new Function("pool", "sigOf", "lineOf", "fnv", "TableView", "return (" + text("fingerprint") + ")()")(() => [{ actualValue: v }], () => "s", () => 1, (s) => s.length, { isVoid: () => false }); same("an open pick counts the same before and after it was saved", f(NaN).code, f(null).code); }
 
 ok("the crash page shows a zero", /const esc = \(?s\)? =>\s*String\(s == null \? "" : s\)\.replace/.test(bare));
 
@@ -731,4 +818,77 @@ if (there("tools/engine-lock.client.js")) { const now = Date.now(), L = (mem, st
 
 /* batch 11, ice hockey */
 { const O = await import("../tools/own-job.mjs"); const now = Date.now(), t = now - 864e5, b = { eventId: "sr:match:7", eventDateMs: t, capturedAtMs: t - 1e6, league: "X", markets: [{ marketKey: "ft", formula: "9.1", decision: "PLAY", line: 5.5, side: "over", s1: 0.6, winProbability: null }] }, r = O.betsOf([b], new Map(), new Map(), now); ok("the played picks without a chance are kept apart for the money", Array.isArray(r.loose)); ok("and the money counts them", /moneyOf\(bets\.concat\(loose\), await readDays\(store, LINES, bets\.concat\(loose\), now\)/.test(file("tools/own-job.mjs"))); }
+
+/* batch 12 */
+if (there("new-worker.js") && there("shared/match-open.js") && /apLetter/.test(html)) { const f = new Function("return (" + /function apLetter\(t\) \{[^\n]*\}/.exec(html)[0] + ")")(); same("a league with an accent stands under its own letter", ["Élite", "Österreich", "Ørsta", "nhl", "1. Liga", ""].map(f), ["E", "O", "O", "N", "#", "#"]); }
+else if (/apLL_/.test(html)) { const f = new Function("return (" + /function apLetter\(t\) \{[^\n]*\}/.exec(html)[0] + ")")(); same("a league with an accent stands under its own letter", ["Élite", "Østfold", "2. Liga"].map(f), ["E", "O", "#"]); }
+if (there("shared/table-view.js")) { const TV = need11("../shared/table-view.js"), on = {}, el = { style: {}, setAttribute() {}, addEventListener: (n, f) => { (on[n] = on[n] || []).push(f); } }, box = { open: false }; TV.toggle(el, box); TV.toggle(el, box); (on.click || []).forEach((f) => f({ stopPropagation() {} })); same("a prediction that is prepared twice still opens with one tap", [on.click.length, box.open], [1, true]); }
+if (there("shared/decided.js")) { const D = need11("../shared/decided.js"); same("scores of the parts that are no list are no score, not a crash", [D.game({ part: 1, h: 5, a: {}, H: 1, A: 1, of: 3 }), D.game({ part: 1, h: [1], a: [2], H: 1, A: 2, of: 3 }).whole], [{ whole: false }, true]); }
+if (there("shared/one-rule.js")) { await import("../shared/one-rule.js"); const R = globalThis.engineRule, v = [NaN, 9, 9, null, 9, 9, 9, 1, 1, 1, 9, 9, 5]; if (R) same("the newest ten games that have this number are asked", [R.count(v, 5.5, "OVER", 10).used, R.count(v, 5.5, "OVER", 10).hits], [10, 7]); }
+if (there("worker/lines.js")) { const L = await import("../worker/lines.js"), m = new Map(); let n = 0, lose = false; const b = { get: async (k) => (m.has(k) ? { etag: m.get(k)[1], text: async () => m.get(k)[0] } : null), put: async (k, t, o) => { if (lose && o && o.onlyIf || o && o.onlyIf && (!m.has(k) || m.get(k)[1] !== o.onlyIf.etagMatches)) return null; m.set(k, [String(t), "e" + ++n]); return {}; } };
+  await L.linesPage(b, { text: "{}", page: 1, at: 1700000000000 }); await L.linesPage(b, { text: "{}", page: 2, at: 1700000000000 }); const names = [...m.keys()].filter((k) => /raw\//.test(k)).map((k) => k.split("raw/")[1]); same("two pages of one moment keep a file each, and the moment stands last in the name", [names, names.every((k) => /-(\d+)\.json$/.exec(k)[1] === "1700000000000")], [["sb-1700000000000.json", "sb-p2-1700000000000.json"], true]);
+  let asked = 0; const ask = async () => { asked++; return { error: "x" }; }; const t0 = Date.UTC(2026, 11, 26, 12); await L.linesTick({}, b, t0, ask); const one = asked; lose = true; const r = await L.linesTick({}, b, t0 + 864e5, ask); same("a second run at the same moment asks nothing", [one, asked, r.why], [1, 1, "another_run"]); }
+{ const S = await import("../tools/locked-notes.mjs"), first = S.load()[0]; const bad = S.check([null, { ...first, n: 2, has: [" "] }]); ok("a note that is no note, and an empty text to check, are told", bad.some((x) => /^#1: a note must be an object/.test(x)) && bad.some((x) => /^#2.*(empty|too short)/.test(x))); ok("the list is not written while a note is broken", /--write"\) && !bad\.length/.test(file("tools/locked-notes.mjs")));
+  const I = await import("../tools/lock-inputs.mjs"); same("a locked file that is gone is told, it does not crash the check", I.read("no/such-file.js"), {}); }
+{ const f = there("tools/sync-formula.mjs") ? "tools/sync-formula.mjs" : there("tools/sync-inline-engine.js") ? "tools/sync-inline-engine.js" : there("tools/build.js") ? "tools/build.js" : ""; if (f) ok("a second end mark in the page stops the copying", /indexOf\((?:e|EN|y), (?:y|j) \+ 1\) >= 0/.test(file(f))); }
+{ /* a function that stands twice in the same place of the page: the last one runs, and a test of the first would prove nothing */
+  const { default: vm } = await import("node:vm"), whole = (t) => { try { new vm.Script(t); return true; } catch (_e) { return false; } }, twice = [], top = new Set();
+  for (const s of html.matchAll(/<script(?![^>]*(?:src=|json|module))[^>]*>([\s\S]*?)<\/script>/g)) { const at = new Map(); for (const m of s[1].matchAll(/^(?:async )?function\s+([\w$]+)\s*\(/gm)) at.set(m[1], (at.get(m[1]) || []).concat(m.index)); for (const [n, l] of at) { for (let i = 1; i < l.length; i++) if (whole(s[1].slice(l[i - 1], l[i]))) twice.push(n); } for (const [n, l] of at) if (l.length === 1 && top.has(n)) { if (whole(s[1].slice(0, l[0]))) twice.push(n); } else if (whole(s[1].slice(0, l[0])) ) top.add(n); }
+  same("no function of the page is written twice", twice, []); }
+{ const f = there("worker/push.js") ? "worker/push.js" : "new-worker.js", w = file(f); ok("the address of a phone is kept whole or refused, never cut", !/endpoint\)\.slice\(0, 1000\)/.test(w) && /String\(s\.endpoint\)\.length > 4000/.test(w)); }
+if (there("worker/engine-lock.js")) { const { createEngineLock } = await import("../worker/engine-lock.js"), mem = () => { const m = new Map(); let n = 0; return { m, get: async (k) => (m.has(k) ? { etag: m.get(k)[1], text: async () => m.get(k)[0] } : null), put: async (k, t, o) => { const i = o && o.onlyIf, h = m.get(k); if (i && (i.etagMatches ? !h || h[1] !== i.etagMatches : !!h)) return null; m.set(k, [t, "e" + ++n]); return {}; }, delete: async (k) => { m.delete(k); } }; };
+  const store = mem(), L = createEngineLock({ pinVars: ["P"], salt: "x", bucket: (env) => env.B, keyVar: "K" }), env = { P: "4071", K: "k".repeat(40), B: store }, go = async (pin, ip, e = env) => { const u = new URL("https://x.test/lock/v1/unlock"); return (await L.route(new Request(u, { method: "POST", headers: { "CF-Connecting-IP": ip }, body: JSON.stringify({ pin }) }), e, u)).status; };
+  const l = []; for (let i = 0; i < 24; i++) l.push(await go("9999", "10.0.0." + i)); same("many addresses together get no more than some wrong tries", [l.filter((x) => x === 403).length, l[23], await go("4071", "10.9.9.9")], [21, 429, 429]);
+  same("without a place to count the tries nobody is let in", await go("4071", "10.0.0.1", { ...env, B: null }), 503); store.m.clear(); same("the right PIN is no wrong try", [await go("4071", "10.0.0.1"), JSON.parse((store.m.get("lock/v1/fails/all") || ['{"n":0}'])[0]).n], [200, 0]); }
+
+/* batch 12: the server of ice hockey and basketball */
+{ const NW = "new-worker.js", nw = file(NW), M12 = await import("../new-worker.js"), T12 = Date.now(), U12 = "madeUpUser_0001";
+  const mem = () => { const m = new Map(); let n = 0; const obj = (k) => ({ key: k, etag: m.get(k)[1], size: m.get(k)[0].length, uploaded: new Date(T12), text: async () => m.get(k)[0], json: async () => JSON.parse(m.get(k)[0]), get body() { return new Response(m.get(k)[0]).body; } }); return { m, set: (k, v) => m.set(k, [typeof v === "string" ? v : JSON.stringify(v), "e" + ++n]), get: async (k) => (m.has(k) ? obj(k) : null), head: async (k) => (m.has(k) ? obj(k) : null), put: async (k, t, o) => { const i = o && o.onlyIf, h = m.get(k); if (i && (i.etagMatches ? !h || h[1] !== i.etagMatches : i.etagDoesNotMatch ? !!h : false)) return null; m.set(k, [String(t), "e" + ++n]); return obj(k); }, delete: async (k) => { [].concat(k).forEach((x) => m.delete(x)); }, list: async ({ prefix = "", limit = 1000, cursor }) => { const a = [...m.keys()].filter((k) => k.startsWith(prefix)).sort(), i = Number(cursor) || 0; return { objects: a.slice(i, i + limit).map(obj), truncated: a.length > i + limit, cursor: a.length > i + limit ? String(i + limit) : undefined }; } }; };
+  const call12 = async (env, path, init = {}) => { const r = await M12.default.fetch(new Request("https://w.test" + path, { ...init, headers: { "X-Engine-User": U12, "Content-Type": "application/json", ...(init.headers || {}) } }), env, { waitUntil() {} }); let j = null; const t = await r.text(); try { j = JSON.parse(t); } catch (_e) { j = t; } return { s: r.status, j }; };
+  /* lists that never end */
+  const endless = { list: async () => ({ objects: [], truncated: true, cursor: "x" }) }, L = part(NW, ["sbSettleListRecent", "sbRepListIds"], { LEARN_BATCH_ID_RE: /./ }), tells = async (f) => { try { await f(endless, "p"); return "whole"; } catch (e) { return /longer than/.test(e.message) ? "told" : String(e); } }; same("a list of records of which a part is missing is never taken for the whole", [await tells(L.sbSettleListRecent), await tells(L.sbRepListIds)], ["told", "told"]);
+  /* the name of a pick */
+  const sg = part(NW, ["trackedLine", "makeTrackedSignature"], { normalizeTeamName: (s) => s }).makeTrackedSignature, pk = (x) => ({ eventId: "1", marketKey: "ft", side: "OVER", ...x }); ok("the line a pick was opened with stands in its name, exact", sg(pk({ openLine: 5.25, line: 6 })) !== sg(pk({ openLine: 5.5, line: 6 })) && sg(pk({ line: "5.50" })) === sg(pk({ line: 5.5 })) && /noline/.test(sg(pk({ line: null }))));
+  /* the clean-up lists */
+  const P = part(NW, ["bbInventoryNamespaceOf", "bbRedactKeyForViewer", "bbInventoryClassify", "bbLegacyTrackerKey", "bbIsLegacyTracker", "bbPurgePrefixes", "bbPurgeListAll", "bbInventoryListAll"]); same("the reports of the learner are a user's own", [P.bbInventoryNamespaceOf("evidence/someone/latest.json"), P.bbRedactKeyForViewer("evidence/someone/latest.json", "me"), P.bbInventoryClassify("evidence/{user}/latest.json").scope], ["evidence/{user}/latest.json", "evidence/<other-user>/latest.json", "user-scoped"]);
+  const two = mem(); two.set("kv/tracker_state_v2:abc", "{}"); two.set("kv/tracker_state_v2:abcd", "{}"); same("a user's clean-up takes the old tracker of that user only, and the reports", [await P.bbPurgeListAll(two, P.bbLegacyTrackerKey("abc")), P.bbPurgePrefixes("abc").includes("evidence/abc/")], [["kv/tracker_state_v2:abc"], true]);
+  const cap = async (n) => { const b = mem(); for (let i = 0; i < n; i++) b.set("k" + i, "1"); const r = await P.bbInventoryListAll(b, "", 3); return [r.keys.length, r.truncated]; }; same("a list that just fits is whole, a longer one is cut and says so", [await cap(3), await cap(5)], [[3, false], [3, true]]);
+  { const b = mem(), r = await call12({ BRAIN_BUCKET: b }, "/purge/v1", { method: "POST", body: "{}" }); same("the clean-up asks for the key of the maintenance first", [r.s, r.j.error], [401, "admin_unauthorized"]); }
+  /* limits are bytes */
+  same("limits count bytes", part(NW, ["bytesOf"]).bytesOf("é€"), 5); ok("where a body is measured", (nw.match(/bytesOf\(text\) > /g) || []).length >= 2);
+  const slip = part(NW, ["readSlip", "bytesOf"]).readSlip, rq = (t) => new Request("https://w.test", { method: "POST", body: t }); same("a slip is never read further than its limit", [await slip(rq("abc"), 3), await slip(rq("abcd"), 3)], ["abc", null]);
+  /* a report that comes in late */
+  { const b = mem(), env = { BRAIN_BUCKET: b }, rep = (at) => ({ engine: "bb-evidence-v1", generatedAtMs: at, coverage: {}, promotions: { v: 1, entries: { at } } }), put = (at) => call12(env, "/evidence/v1/report", { method: "POST", body: JSON.stringify(rep(at)) }); const a = await put(T12 - 5e3), late = await put(T12 - 9e6), key = [...b.m.keys()].find((k) => /latest\.json$/.test(k)); same("a late report does not replace a newer one, but it is kept", [a.s, late.s, JSON.parse(b.m.get(key)[0]).generatedAtMs === T12 - 5e3, [...b.m.keys()].some((k) => k.endsWith("history/" + (T12 - 9e6) + ".json"))], [200, 200, true, true]); b.set(key, rep(T12 + 9e8)); await put(T12); same("a report from the future stops nothing", JSON.parse(b.m.get(key)[0]).generatedAtMs, T12); }
+  /* push */
+  const cw = part(NW, ["pushCleanWatch"]).pushCleanWatch, w = (t) => !!cw({ k: "k", ev: "123456", t }); same("a game that starts in a hundred years is not watched", [w(T12 + 6e6), w(T12 + 3e12), w(Infinity)], [true, false, false]); ok("the list of games that are done does not grow for ever", /Object\.keys\(done\)\.forEach\(\(k\) => \{ if \(Date\.now\(\) - done\[k\] > 4 \* 864e5\) delete done\[k\]/.test(nw));
+  { const r = await M12.default.fetch(new Request("https://w.test/anything", { method: "OPTIONS" }), {}, { waitUntil() {} }); same("the question before a question gets its answer", [r.status, await r.text()], [204, ""]); }
+  same("the 31st of February is no day", [part(NW, ["tk3RealDay"]).tk3RealDay("2026-02-31"), part(NW, ["tk3RealDay"]).tk3RealDay("2026-02-28")], ["0000-00-00", "2026-02-28"]);
+  ok("the count of saved answers says when there are more", /length, more: !!\(l && l\.truncated\)/.test(nw)); ok("a snapshot is looked up by its own key, not by a word in another pick", /pack\.includes\(k \+ ":"\) && Object\.prototype\.hasOwnProperty\.call\(JSON\.parse\(pack\), key\)/.test(nw));
+  /* the two background jobs */
+  { const G = M12.IceHockeyGate, store = new Map(), alarms = [], b = mem(), state = { storage: { get: async (k) => store.get(k), put: async (k, v) => { store.set(k, v); }, delete: async (k) => store.delete(k), list: async () => new Map(), getAlarm: async () => null, setAlarm: async (t) => { alarms.push("set"); }, deleteAlarm: async () => { alarms.push("off"); } }, blockConcurrencyWhile: (f) => f(), waitUntil() {} }, g = new G(state, { BRAIN_BUCKET: b }); await g.ready;
+    b.set("learn/" + U12 + "/settle/77", { eventId: "78", payload: {} }); b.set("learn/" + U12 + "/settle/79", "not readable"); b.set("learn/" + U12 + "/settle/80", { eventId: "80", payload: { a: 1 } }); let asked = []; g.settleFetchEvent = async (q) => { asked.push(q.i); return { ok: false, reason: "sr_not_final" }; }; const st = { phase: "fetch", counts: {}, queue: ["80", "77", "79"].map((i) => ({ i, l: "X" })) }; for (let i = 0; i < 6; i++) await g.settleFetchStep(st, T12, { userKey: U12 }); same("a saved result counts only when it can be read and is of this game", [...new Set(asked)].sort(), ["77", "79"]);
+    const many = { phase: "fetch", counts: {}, queue: Array.from({ length: 90 }, (_x, i) => { b.set("learn/" + U12 + "/settle/" + (900 + i), { eventId: String(900 + i), payload: {} }); return { i: String(900 + i), l: "X" }; }) }; await g.settleFetchStep(many, T12, { userKey: U12 }); same("one turn looks at some games, not at all of them", many.queue.length, 50);
+    /* another user is set while the old one's list is being read */
+    g.repCfg = { enabled: true, userKey: "old", gapMs: 1 }; g.repSt = null; const list = b.list; let once = true; b.list = async (o) => { if (once) { once = false; g.repTurn = (g.repTurn || 0) + 1; g.repSt = { mine: true }; } return list(o); }; try { await g.repairRescan(T12); } catch (e) { ok("rescan " + e.message, false); } same("a list of the user before is thrown away", g.repSt, { mine: true }); b.list = list;
+    alarms.length = 0; g.repCfg = { enabled: false }; g.settleCfg = { enabled: false }; g.repairTick = g.settleTick = async () => {}; if (true) { await g.alarm(); same("with both jobs off no clock is set", alarms.slice(-1), ["off"]); } }
+}
+/* batch 12: the page */
+{ const pl = (v) => { const src = html.match(/const lineAtPick = \[(pick\?\.midLine, )?pick\?\.lineAtPick, pick\?\.line\]\.map\([^\n]*?;(?= \/\*)/)[0]; return new Function("pick", src + " return lineAtPick;")(v); }; same("the line at the pick is the first of them that is a line", [pl({ lineAtPick: 5.5, line: 6 }), pl({ lineAtPick: null, line: 6 }), pl({ lineAtPick: "", line: "6.5" }), pl({ lineAtPick: false, line: 7 })], [5.5, 6, 6.5, 7]); }
+{ const S = await import("../tools/season-store.mjs"), read = (n) => S.readSeason(async (p) => ({ _pages: n, data: { matches: [], _utid: 1 } }), 9); same("a season with more parts than are read is not called whole, one of thirteen parts is read whole", [(await read(13)).all, (await read(41)).all], [true, false]); }
+{ const css = html; ok("the name of a colour that no rule used is gone", !/--section-toggle-icon/.test(css)); ok("the numbers of the slip count a void on its own", /TableView\.isVoid\(p\)\) c\.v\+\+/.test(html)); }
+{ const E = need11(there("shared/bb-evidence-engine.js") ? "../shared/bb-evidence-engine.js" : "../shared/ih-formula.js"); void E; const src = there("shared/bb-evidence-engine.js") ? file("shared/bb-evidence-engine.js") : html; ok("games of the same moment stay in the same part of the past", /part\[e\] = i && evMs\[e\] === evMs\[events\[i - 1\]\] \? part\[events\[i - 1\]\]/.test(src)); ok("of two equal copies the one with the result counts", /cap === cur\.cap && done > cur\.done/.test(src)); }
+{ const L = await import("../tools/lines-lab.mjs"); void L; ok("a line that never differed gives no number, not a broken one", /s\[2\] \? \(s\[1\] \/ s\[2\]\)\.toFixed\(3\) : "-"/.test(file("tools/lines-lab.mjs"))); }
+{ ok("a list of absent players from the future is not believed, and of two equal ones the newer counts", /Number\(g\.at\) > now \+ 36e5/.test(file("shared/absences.js")) && /off === best\.off && Number\(g\.at\) > Number\(best\.g\.at\)/.test(file("shared/absences.js"))); }
+
+/* batch 12, ice hockey */
+{ const F = part("new-worker.js", ["ihFastPicks"], { IH_FAST_PICKS_PER_GAME: 9 }).ihFastPicks; same("a saved pick holds only texts and numbers", F({ picks: [{ k: { a: 1 }, pick: "x" }, { k: "ft", pick: "OVER", line: "5.5", why: { b: 1 }, prob: [1] }] }).map((p) => [p.k, p.line, p.why, p.prob]), [["ft", 5.5, null, null]]); }
+{ const W = await import("../new-worker.js"), now = Date.now(), m = new Map(); let n = 0; const B = { get: async (k) => (m.has(k) ? { etag: m.get(k)[1], text: async () => m.get(k)[0], json: async () => JSON.parse(m.get(k)[0]) } : null), put: async (k, t, o) => { const i = o && o.onlyIf, h = m.get(k); if (i && (i.etagMatches ? !h || h[1] !== i.etagMatches : !!h)) return null; m.set(k, [String(t), "e" + ++n]); return {}; }, delete: async (k) => { [].concat(k).forEach((x) => m.delete(x)); }, list: async () => ({ objects: [], truncated: false }) }, env = { BB_ENGINE_PIN: "4071", BRAIN_BUCKET: B };
+  const go = async (pin, ip, e = env) => (await W.default.fetch(new Request("https://w.test/lock/v1/unlock", { method: "POST", headers: { "CF-Connecting-IP": ip }, body: JSON.stringify({ pin }) }), e, { waitUntil() {} })).status, l = []; for (let i = 0; i < 24; i++) l.push(await go("9999", "10.0.0." + i)); same("without its counter the lock still counts all callers together", [l.filter((x) => x === 403).length, l[23]], [21, 429]); same("and without a place to count nobody is let in", await go("4071", "10.0.0.1", { BB_ENGINE_PIN: "4071" }), 503);
+  const nf = async (p) => (await W.default.fetch(new Request("https://w.test" + p), {}, { waitUntil() {} })).status; same("two addresses that never had an answer of their own say so", [await nf("/sporty/find"), await nf("/sporty/health")], [404, 404]); void now; }
+ok("the picks of a game that left the list go too", /dropped\.forEach\(function \(id\) \{ delete pk1\.rows\[id\]; \}\)/.test(file("new-worker.js")));
+{ const N = await import("../tools/team-names.mjs"), pool = [{ id: 1, t: 1e12, h: "Dakota", a: "Bears", hn: ["North Dakota"], an: [] }]; ok("an exact name beats a longer second name with North in it", N.candidates(pool, { t: 1e12, h: "Dakota", a: "Bears", l: "X", li: "x" })[0].lo >= 0.95); ok("and without an exact name it stays another team", N.candidates([{ id: 1, t: 1e12, h: "North Dakota", a: "Bears", hn: [], an: [] }], { t: 1e12, h: "Dakota", a: "Bears", l: "X", li: "x" }).every((c) => c.lo < 0)); }
+{ const re = /!(\/\^\(\[2-9\]\|\\d\{2,\}\)\\\.\/)\.test\(v\)/.exec(file("tools/own-job.mjs")); const r = new RegExp(re[1].slice(1, -1)); same("version ten of the formula is newer than version one", ["1.abc", "2.x", "10.x"].map((v) => r.test(v)), [false, true, true]); }
+{ const { spawnSync } = await import("node:child_process"), src = file("tools/cf-guard.py"), at = src.indexOf("try: used = "), body = src.slice(at, src.indexOf("print(f\"worker requests")); const py = (rows) => spawnSync("python3", ["-c", "import sys,json\ndef out(o,u): print('out',o,u)\nr=json.loads(sys.argv[1])\n" + body + "\nprint('used',used)", JSON.stringify({ data: { viewer: { accounts: [rows] } } })], { encoding: "utf8" }).stdout.trim().split("\n").pop(); same("an answer without numbers stops the job, it does not crash", [py({ workersInvocationsAdaptive: [{ sum: { requests: 7 } }] }), py({}), py({ workersInvocationsAdaptive: [{}] })], ["used 7", "out True ", "out True "].map((x) => x.trim())); }
+ok("the shadow run names its own secret", !/BB_ENGINE_PIN/.test(file("tools/shadow-run.js"))); ok("a record without a finished pick says none", /all\.length \? day\(Math\.min/.test(file("tools/record-job.mjs")));
+ok("what nobody uses is gone", !/resetCardExtrasOnMatchChange|__IH_CLEAR_STALE_REPLAY_SNAPSHOTS__|ihSoftFailBadge/.test(html));
 console.log(good + " passed, " + bad + " failed"); process.exit(bad ? 1 : 0);

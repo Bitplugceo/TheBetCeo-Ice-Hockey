@@ -6,7 +6,7 @@ const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
 let pass = 0, fail = 0;
 const ok = (c, n) => { if (c) pass++; else { fail++; console.log("  FAIL " + n); } };
 const tick = async (n = 10) => { for (let i = 0; i < n; i++) await new Promise((r) => setTimeout(r, 0)); };
-function extract(name) { const i = html.indexOf("function " + name + "("); let d = 0; const j = html.indexOf("{", i);
+function extract(name) { const i = html.indexOf("function " + name + "("); if (html.split(new RegExp("^(?:async )?function " + name.replace(/\$/g, "\\$") + "\\(", "m")).length > 2) throw new Error(name + " is defined twice: the page runs the last one"); let d = 0; const j = html.indexOf("{", i);
   for (let k = j; k < html.length; k++) { if (html[k] === "{") d++; else if (html[k] === "}") { d--; if (!d) return html.slice(i, k + 1); } } }
 
 /* 2,3,4 shared helpers */
@@ -17,18 +17,19 @@ ok(DataQuality.make("constructor", 1) === null && JSON.stringify(DataQuality.mak
 
 /* durable block harness: fake IndexedDB (staged writes, abort rolls back) + fake timers */
 function makeDurable(opts = {}) {
-  const stores = opts.stores || { ls: new Map(), ledger: new Map(), meta: new Map() };
+  /* the page has to make its stores itself, as in a real phone: one it does not make is not there */
+  const stores = opts.stores || {};
   const lsData = opts.lsData || new Map(); const timers = []; let tid = 0;
   class Storage { get length() { return lsData.size; } key(i) { return [...lsData.keys()][i] ?? null; }
     getItem(k) { k = String(k); return lsData.has(k) ? lsData.get(k) : null; }
     setItem(k, v) { lsData.set(String(k), String(v)); } removeItem(k) { lsData.delete(String(k)); } clear() { lsData.clear(); } }
   const ls = new Storage();
-  const db = { objectStoreNames: { contains: () => true }, close() {}, transaction(names, mode) {
+  const db = { objectStoreNames: { contains: (n) => n in stores }, createObjectStore(n) { stores[n] = new Map(); return { createIndex() {} }; }, close() {}, transaction(names, mode) {
     const t = {}, staged = []; let done = false;
     const finish = () => { if (done) return; done = true;
       if (opts.failTx && opts.failTx(names, mode)) t.onerror && t.onerror();
       else { staged.forEach((f) => f()); t.oncomplete && t.oncomplete(); } };
-    t.objectStore = (name) => { const m = stores[name]; return {
+    t.objectStore = (name) => { const m = stores[name]; if (!m) throw new Error("NotFoundError: " + name); return {
       put(v, k) { staged.push(() => { if (name === "ledger") m.set(v.id, v); else m.set(k, v); }); },
       delete(k) { staged.push(() => m.delete(k)); },
       get(k) { const r = {}; queueMicrotask(() => { r.result = m.get(k); r.onsuccess && r.onsuccess(); }); return r; },

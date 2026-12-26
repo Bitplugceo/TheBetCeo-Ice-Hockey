@@ -38,9 +38,9 @@ const still = async (page) => {
   const born = () => page.evaluate(() => window.phoneRoom && window.phoneRoom.status().ready && window.IHAutoParlay && window.IHAutoParlay._state() && window.ihRequestRun && window.ihDayInfo && window.ihFastRepredict ? performance.timeOrigin : 0).catch(() => 0); let last = 0, same = 0;
   for (let i = 0; i < 150 && same < 4; i++) { await new Promise((r) => setTimeout(r, 200)); const t = await born(); same = t && t === last ? same + 1 : 0; last = t; } if (same < 4) throw new Error("the page did not come to rest");
 };
-const phone = async (mode, seed) => {
+const phone = async (seed) => {
   const page = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage(); page.on("pageerror", (e) => errors.push(String(e))); page.on("dialog", (d) => d.accept());
-  await page.addInitScript(({ mode, seed }) => { try { if (document.cookie.includes("seeded")) return; document.cookie = "seeded=1"; Object.keys(seed).forEach((k) => localStorage.setItem(k, seed[k])); } catch (_e) {} }, { mode, seed: seed || {} });
+  await page.addInitScript(({ seed }) => { try { if (document.cookie.includes("seeded")) return; document.cookie = "seeded=1"; Object.keys(seed).forEach((k) => localStorage.setItem(k, seed[k])); } catch (_e) {} }, { seed: seed || {} });
   await page.route("**/*", async (r) => {
     const q = r.request(), u = q.url(), json = (b, status = 200) => r.fulfill({ status, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(b) }); if (u.split("?")[0] === "http://phone.test/") return r.fulfill({ status: 200, contentType: "text/html", body: html });
     const U = new URL(u), p = U.pathname;
@@ -63,7 +63,7 @@ const phone = async (mode, seed) => {
 };
 
 /* 1. the rule itself, and picks as the engine stored them before the order */
-const P0 = await phone("normal");
+const P0 = await phone();
 const made = iso(Date.now() - 3 * HOUR), later = iso(KO * 1000), begun = iso(Date.now() - HOUR);
 const old = (o) => Object.assign({ auto: true, league: "ih_77", eventId: SR, eventDate: later, homeTeam: "Test Bears", awayTeam: "Mock Wolves", createdAt: made, resultStatus: "pending", formula: "1.1b5fta7/last10", fullModel: true,
   bufferSteps: 1, bufferVersion: "IH-BUFFER-LINE-V1", sevenTen: { ok: true, h2h: { status: "PASS" } } }, o);
@@ -102,7 +102,7 @@ const tracker = (page) => page.evaluate(async () => {
   await flushTrackerSave(); await new Promise((r) => setTimeout(r, 600));
   return { all: [...g_trackerState.activePicks, ...g_trackerState.archivedPicks], fix: Object.assign({}, g_ihMidFix), beside: g_trackerState.activePicks.filter((p) => ihScheduledFixtureStartMs(p) > Date.now() && ihOffMidLine(p.line, p.midLine)).length };
 });
-const P1 = await phone("hard"), A = await tracker(P1), get = (l, mk, own) => l.find((p) => p.eventId === SR && p.marketKey === mk && (p.auto !== true) === !!own);
+const P1 = await phone(), A = await tracker(P1), get = (l, mk, own) => l.find((p) => p.eventId === SR && p.marketKey === mk && (p.auto !== true) === !!own);
 ok("every open pick stands on the middle line, each one once", JSON.stringify(brief(A.all)) === JSON.stringify(want) && A.beside === 0, brief(A.all));
 ok("counted: two automatic picks and an own one went back, one stood there already", A.fix.auto === 2 && A.fix.own === 1 && A.fix.twice === 1, A.fix);
 { const b = get(A.all, "team_b"), f = get(A.all, "ft"), p = get(A.all, "p1");
@@ -124,7 +124,7 @@ ok("an automatic pick the one rule would have stopped at the middle line goes ou
 await P1.context().close();
 
 /* 3. a phone that was off meanwhile still holds the old picks: nothing comes back */
-const P2 = await phone("normal", { ["ih_engine_tracker_state_" + USER]: JSON.stringify({ vId: 1, activePicks: R0.keyed.slice(0, 7), archivedPicks: [], deletedSignatures: [], updatedAt: iso(Date.now() - HOUR) }) }), B = await tracker(P2), left = want.filter((x) => x !== "auto 70000001 team_b Over 2.5");
+const P2 = await phone({ ["ih_engine_tracker_state_" + USER]: JSON.stringify({ vId: 1, activePicks: R0.keyed.slice(0, 7), archivedPicks: [], deletedSignatures: [], updatedAt: iso(Date.now() - HOUR) }) }), B = await tracker(P2), left = want.filter((x) => x !== "auto 70000001 team_b Over 2.5");
 ok("its old picks do not come back, on the phone or on the server", JSON.stringify(brief(B.all)) === JSON.stringify(left) && JSON.stringify(brief(onServer())) === JSON.stringify(left), [brief(B.all), brief(onServer())]);
 await P2.context().close();
 
@@ -132,7 +132,7 @@ await P2.context().close();
 [...store.keys()].filter((k) => k.startsWith("kv/tk3:")).forEach((k) => store.delete(k));
 const local = (ms) => { const d = new Date(ms), z = (n) => String(n).padStart(2, "0"); return "" + d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()); }, dk = local(KO * 1000), off = dk === local(Date.now()) ? 0 : 1, key = "ih_77|" + SR;
 const best = { market: "Team B Total", marketKey: "team_b", pick: "Over 1.5", line: 1.5, grade: "A", win: 0.78, edge: 1.4, lock: true, side: "", projection: 2.9 };
-const P3 = await phone("normal", { IH_AUTOPARLAY_V1: JSON.stringify({ v: 1, savedAt: Date.now() - HOUR, cfg: { legs: 8, day: off, leagues: ["ih_77"], minGrade: "B" }, games: { [key]: { key, league: "ih_77", value: SR, home: T[11], away: T[12], eventDate: later, dayKey: dk, status: "play", at: Date.now() - HOUR, best, alts: [best], projections: [] } } }) });
+const P3 = await phone({ IH_AUTOPARLAY_V1: JSON.stringify({ v: 1, savedAt: Date.now() - HOUR, cfg: { legs: 8, day: off, leagues: ["ih_77"], minGrade: "B" }, games: { [key]: { key, league: "ih_77", value: SR, home: T[11], away: T[12], eventDate: later, dayKey: dk, status: "play", at: Date.now() - HOUR, best, alts: [best], projections: [] } } }) });
 const C = await P3.evaluate(async ({ SR, key, KO }) => {
   const wait = async (f, ms) => { const t = performance.now(); while (performance.now() - t < ms) { if (f()) return true; await new Promise((r) => setTimeout(r, 50)); } return false; };
   const AP = window.IHAutoParlay, S = () => AP._state(), before = { status: S().games[key].status, best: S().games[key].best, grade: S().cfg.minGrade };

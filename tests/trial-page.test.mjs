@@ -1,4 +1,4 @@
-/* Browser regression: the rule on the meetings (3 of 5) stops totals only and is just shown for winner and handicap; the NHL is on trial: nothing of it is
+/* Browser regression: in Hard the meetings and the last ten games must both back a pick, in every market, and in Normal both are only shown; the NHL is on trial: nothing of it is
    played, everything of it is judged in the background, and it opens by itself when its own new games have proved it. Synthetic data only, nothing leaves the page. */
 import { createRequire } from "module"; const require = createRequire(import.meta.url); const { chromium } = require("playwright");
 let pass = 0, fail = 0; const ok = (n, c, x) => { if (c) pass++; else { fail++; console.log("  FAIL " + n + (x === undefined ? "" : " — " + JSON.stringify(x).slice(0, 900))); } };
