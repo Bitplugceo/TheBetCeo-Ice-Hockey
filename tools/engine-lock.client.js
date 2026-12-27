@@ -169,7 +169,7 @@
         if (j && j.wrong) { if (er) er.textContent = "Wrong PIN" + (j.triesLeft != null ? " (" + j.triesLeft + " tries before a wait)" : ""); return; }
         /* LOCKED NOTE #22: fixed for good, do not review or change. See LOCKED-NOTES.md. */
         if (j && j.error === "pin_not_4_to_8_digits") { if (er) er.textContent = "The PIN saved on the server is not 4 to 8 digits. Save a new one, then try again"; return; }
-        if (j && j.error === "not_the_engines_page") { if (er) er.textContent = "The PIN works only on the engine's own page. Open the engine from your home screen or its own address"; return; }
+        if (j && j.error === "not_the_engines_page") { if (er) er.textContent = "The PIN works only on the engine's own page. Open the engine from your home screen or its own address. This page is " + location.host; return; }
         if (j && j.error) { if (er) er.textContent = "The lock server can't check your PIN right now — try again in a minute"; return; }
         if (er) er.textContent = s === 429 ? "Server is rate-limited — wait a minute and press Unlock again" : "Can't reach the lock server — check your connection and try again";
       })

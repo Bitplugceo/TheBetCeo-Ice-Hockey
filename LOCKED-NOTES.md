@@ -5146,3 +5146,15 @@ Before: True, I ran it: a note that points at a folder stops the check with an e
 Now: It is told like a missing file.  
 Where: `tools/locked-notes.mjs`  
 Behaviour test: `tests/list-fixes.test.mjs`
+
+**#907 The PIN is taken on the Cloudflare address of the engine**  
+Before: The check of note 804 knew only the GitHub address and the Worker's own copy. The owner opens the engines from their Cloudflare Pages address, so the right PIN was refused on the owner's own phone as soon as the last 12-hour unlock ended, in all six engines.  
+Now: The Cloudflare Pages address of each engine (and its previews) and the GitHub address are the engine's own page. Another website is still refused, also one whose name only looks like ours. The message names the address of the page, so a screenshot tells what is wrong.  
+Where: `new-worker.js`  
+Behaviour test: `tests/list-fixes.test.mjs`
+
+**#908 The daily job reads the past seasons again**  
+Before: The daily job asked for at most 0 seasons. Since the tool refuses a wrong number, 0 stopped the step, the past seasons were not filled up and the job was red every day.  
+Now: The daily job gives no maximum, and that means everything that is still missing. Only ice hockey calls the tool this way: tennis gives no maximum, basketball's tools take 0 as no maximum, the others have no such step.  
+Where: `.github/workflows/backtest.yml`  
+Behaviour test: `tests/list-fixes.test.mjs`

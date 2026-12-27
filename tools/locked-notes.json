@@ -10033,5 +10033,28 @@
    "let t = null; try { t = "
   ],
   "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 907,
+  "title": "The PIN is taken on the Cloudflare address of the engine",
+  "was": "The check of note 804 knew only the GitHub address and the Worker's own copy. The owner opens the engines from their Cloudflare Pages address, so the right PIN was refused on the owner's own phone as soon as the last 12-hour unlock ended, in all six engines.",
+  "now": "The Cloudflare Pages address of each engine (and its previews) and the GitHub address are the engine's own page. Another website is still refused, also one whose name only looks like ours. The message names the address of the page, so a screenshot tells what is wrong.",
+  "file": "new-worker.js",
+  "has": [
+   "!OWN_PAGES.test(from) && from !== url.origin",
+   "(?:[a-z0-9-]+\\.)?thebetceo-(?:basketball|ice-hockey|american-football|baseball|tennis|football)\\.pages\\.dev)$/"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 908,
+  "title": "The daily job reads the past seasons again",
+  "was": "The daily job asked for at most 0 seasons. Since the tool refuses a wrong number, 0 stopped the step, the past seasons were not filled up and the job was red every day.",
+  "now": "The daily job gives no maximum, and that means everything that is still missing. Only ice hockey calls the tool this way: tennis gives no maximum, basketball's tools take 0 as no maximum, the others have no such step.",
+  "file": ".github/workflows/backtest.yml",
+  "has": [
+   "MAX: ${{ github.event.inputs.max || '' }}"
+  ],
+  "test": "tests/list-fixes.test.mjs"
  }
 ]
