@@ -1,3 +1,4 @@
+/* LOCKED NOTE #1119 (LOCKED #1119): issue 182, LOCKED NOTE #1120 (LOCKED #1120): issue 183. Fixed for good, see LOCKED-NOTES.md. */
 /* Phase 5 cross-engine fixes (basketball issues 1-50) that apply to ice hockey.
    Run: node tests/phase5-ih-a.test.mjs */
 import fs from "fs"; import vm from "vm"; import { createRequire } from "module";
@@ -131,5 +132,8 @@ globalThis.actualForMarket = (p) => { const m = String(p.actualScore).match(/^(\
 globalThis.eval(extract("ihValidateManualSettlementScore"));
 ok(ihValidateManualSettlementScore({ marketKey: "ft", side: "over", lineAtPick: 5.5 }, "win", "2-1").ok === false, "47 lineAtPick honoured");
 ok(ihValidateManualSettlementScore({ marketKey: "ft", side: "over" }, "win", "2-1").ok === false, "47 missing line rejected");
+/* weak tests of the list, part 26 */
+{ const v = (p, s, r) => ihValidateManualSettlementScore(Object.assign({ marketKey: "ft", side: "over" }, p), s, r).ok; ok(v({ lineAtPick: 5.5 }, "win", "4-2") === true && v({ lineAtPick: 5.5 }, "loss", "2-1") === true && v({ lineAtPick: 5.5 }, "loss", "4-2") === false && v({ lineAtPick: 5.5, side: "under" }, "win", "2-1") === true && v({ lineAtPick: 6 }, "push", "4-2") === true, "#182 a result by hand that is right is taken, for a win, a loss and a push"); }
+{ const d = makeDurable(); await tick(); await d.durable.ready; await tick(); const text = JSON.stringify({ games: { g9: { t: 9 } }, teams: {} }), put = d.durable.setBig("IH_TEAM_RESULTS_V1", text), now = d.durable.getBig("IH_TEAM_RESULTS_V1"); d.ls.setItem("SOME_KEY", "v1"); const saved = await d.durable.flush(); await d.runTimers(40000); const d2 = makeDurable({ stores: d.stores, lsData: d.lsData }); await tick(); await d2.durable.ready; await tick(); const back = d2.durable.getBig("IH_TEAM_RESULTS_V1"); ok(put !== false && now === text && saved === true && d.stores.ls.has("SOME_KEY") && back === text, "#183 what is written can be read again, also after a new start, and a save that worked says so: " + JSON.stringify([put, now === text, saved, back === text])); }
 console.log((fail ? "FAIL" : "PASS") + " phase5 ih-a: " + pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);

@@ -1,4 +1,5 @@
 /* LOCKED NOTE #324: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+/* LOCKED NOTE #1121 (LOCKED #1121): issue 246. Fixed for good, see LOCKED-NOTES.md. */
 /* Phase 5 / audit issue 193 (LOCKED #193): behaviour tests for locked notes, run on
    the real functions cut out of index.html / new-worker.js / shared files.
    Made-up data only, no live services. A locked note that names this file in its
@@ -129,5 +130,7 @@ ok("issue 4 tier constructor is not a tier", DataQuality.make("constructor", 1) 
     c.applyGate(stands, "nhl") === false && stands.pick === "OVER 5.5" && c.pauseFor("nhl", "ft").paused === false, stands);
 }
 
+/* weak tests of the list, part 26 */
+{ const c = run(extract(worker, "pushVerdict")), say = (home, away) => { const v = c.pushVerdict({ pk: "p", mt: "ft", g: { p: ["p1"], s: "total" }, line: 1.5, side: "over" }, { status: { name: "Finished", _id: 100 }, matchstatus: "result", result: { home: 3, away: 2 }, teams: { home: { name: "A" }, away: { name: "B" } }, periods: { p1: { home, away } } }); return v && v.st; }; ok("#246 a period that is blank, for one team or both, is not nil", [say("", 2), say(2, ""), say(" ", 2), say(undefined, 2)].every((x) => x === "final") && say("0", "2") === "win" && say(0, 1) === "loss", [say("", 2), say(2, ""), say(" ", 2), say(undefined, 2), say("0", "2"), say(0, 1)]); }
 console.log(`phase5-locked-behaviour: ${pass} pass, ${fail} fail`);
 process.exit(fail ? 1 : 0);

@@ -12366,5 +12366,456 @@
    "#2420 the same names two days later is another game; the right one is found beside it; two that fit alike: none"
   ],
   "test": "tests/lines.test.mjs"
+ },
+ {
+  "n": 1119,
+  "title": "Audit issue 182: a result by hand that is right is taken, for a win, a loss and a push",
+  "was": "The check of a score you type in by hand is only tested with wrong scores. A version that refuses every score still passes.",
+  "now": "The test sees it now: a result by hand that is right is taken, for a win, a loss and a push.",
+  "file": "tests/phase5-ih-a.test.mjs",
+  "has": [
+   "#182 a result by hand that is right is taken, for a win, a loss and a push"
+  ],
+  "test": "tests/phase5-ih-a.test.mjs"
+ },
+ {
+  "n": 1120,
+  "title": "Audit issue 183: what is written can be read again, also after a new start, and a save that …",
+  "was": "The test of the big storage never checks that something saved can be read back.",
+  "now": "The test sees it now: what is written can be read again, also after a new start, and a save that worked says so.",
+  "file": "tests/phase5-ih-a.test.mjs",
+  "has": [
+   "#183 what is written can be read again, also after a new start, and a save that worked says so:"
+  ],
+  "test": "tests/phase5-ih-a.test.mjs"
+ },
+ {
+  "n": 1121,
+  "title": "Audit issue 246: a period that is blank, for one team or both, is not nil",
+  "was": "An empty text as a period score is not tested. The engine handles it well.",
+  "now": "The test sees it now: a period that is blank, for one team or both, is not nil.",
+  "file": "tests/phase5-locked-behaviour.test.mjs",
+  "has": [
+   "#246 a period that is blank, for one team or both, is not nil"
+  ],
+  "test": "tests/phase5-locked-behaviour.test.mjs"
+ },
+ {
+  "n": 1122,
+  "title": "Audit issue 610: a remark and a name that is only printed count for nothing",
+  "was": "The check \"every test is started by GitHub\" also accepts a test that is only named in a remark.",
+  "now": "The test sees it now: a remark and a name that is only printed count for nothing.",
+  "file": "tests/run-guard.mjs",
+  "has": [
+   "#610 #1161 a remark and a name that is only printed count for nothing"
+  ],
+  "test": "tests/run-guard.mjs"
+ },
+ {
+  "n": 1123,
+  "title": "Audit issue 634: a longer entry was sent once, at the known length, and opened",
+  "was": "The PIN test passes when nothing was sent.",
+  "now": "The test sees it now: a longer entry was sent once, at the known length, and opened.",
+  "file": "tests/pin-own-page.test.mjs",
+  "has": [
+   "#634 #1165 a longer entry was sent once, at the known length, and opened"
+  ],
+  "test": "tests/pin-own-page.test.mjs"
+ },
+ {
+  "n": 1124,
+  "title": "Audit issue 645: the list of leagues opens on top, a press chooses and the next one lets go, and …",
+  "was": "The Results test does not check which league has which number.",
+  "now": "The test sees it now: the list of leagues opens on top, a press chooses and the next one lets go, and what was chosen is still chosen the next time.",
+  "file": "tests/results-view.test.mjs",
+  "has": [
+   "#645 #1788 #2222 #2432 the list of leagues opens on top, a press chooses and the next one lets go, and what was chosen is still chosen the next time"
+  ],
+  "test": "tests/results-view.test.mjs"
+ },
+ {
+  "n": 1125,
+  "title": "Audit issue 694: rule 1 in full",
+  "was": "The test of your rules only looks for words.",
+  "now": "The test sees it now: rule 1 in full.",
+  "file": "tests/owner-rules.test.mjs",
+  "has": [
+   "#694 #2202 rule 1 in full"
+  ],
+  "test": "tests/owner-rules.test.mjs"
+ },
+ {
+  "n": 1126,
+  "title": "Audit issue 698: the games run by their start, and only at the same start by the chance",
+  "was": "The test of the order by start time has matches that all start at the same time.",
+  "now": "The test sees it now: the games run by their start, and only at the same start by the chance.",
+  "file": "tests/results-view.test.mjs",
+  "has": [
+   "#698 the games run by their start, and only at the same start by the chance"
+  ],
+  "test": "tests/results-view.test.mjs"
+ },
+ {
+  "n": 1127,
+  "title": "Audit issue 808: the table reads the picks of the engine, and one that became NO PLAY is not …",
+  "was": "A Results test passes with an empty list.",
+  "now": "The test sees it now: the table reads the picks of the engine, and one that became NO PLAY is not among them.",
+  "file": "tests/results-view.test.mjs",
+  "has": [
+   "#808 #1461 the table reads the picks of the engine, and one that became NO PLAY is not among them"
+  ],
+  "test": "tests/results-view.test.mjs"
+ },
+ {
+  "n": 1128,
+  "title": "Audit issue 1161: a remark and a name that is only printed count for nothing",
+  "was": "The guard for the test list can be fooled by a comment.",
+  "now": "The test sees it now: a remark and a name that is only printed count for nothing.",
+  "file": "tests/run-guard.mjs",
+  "has": [
+   "#1161 a remark and a name that is only printed count for nothing"
+  ],
+  "test": "tests/run-guard.mjs"
+ },
+ {
+  "n": 1129,
+  "title": "Audit issue 1165: a longer entry was sent once, at the known length, and opened",
+  "was": "A test also passes when no PIN is sent.",
+  "now": "The test sees it now: a longer entry was sent once, at the known length, and opened.",
+  "file": "tests/pin-own-page.test.mjs",
+  "has": [
+   "#1165 a longer entry was sent once, at the known length, and opened"
+  ],
+  "test": "tests/pin-own-page.test.mjs"
+ },
+ {
+  "n": 1130,
+  "title": "Audit issue 1288: a test that can not fail is refused",
+  "was": "The guard for the test list accepts a test that can not fail.",
+  "now": "The test sees it now: a test that can not fail is refused.",
+  "file": "tests/run-guard.mjs",
+  "has": [
+   "#1288 a test that can not fail is refused"
+  ],
+  "test": "tests/run-guard.mjs"
+ },
+ {
+  "n": 1131,
+  "title": "Audit issue 1316: a job or a step that is switched off, or that may fail, is refused",
+  "was": "A guard would accept that all tests are switched off.",
+  "now": "The test sees it now: a job or a step that is switched off, or that may fail, is refused.",
+  "file": "tests/run-guard.mjs",
+  "has": [
+   "#1316 #2425 a job or a step that is switched off, or that may fail, is refused"
+  ],
+  "test": "tests/run-guard.mjs"
+ },
+ {
+  "n": 1132,
+  "title": "Audit issue 1433: a loop counts only for the files it takes",
+  "was": "A new kind of test file could be forgotten.",
+  "now": "The test sees it now: a loop counts only for the files it takes.",
+  "file": "tests/run-guard.mjs",
+  "has": [
+   "#1433 a loop counts only for the files it takes"
+  ],
+  "test": "tests/run-guard.mjs"
+ },
+ {
+  "n": 1133,
+  "title": "Audit issue 1460: the lock is the main pick, also with the lower chance, grade and edge",
+  "was": "A test of the main pick can not tell the rules apart.",
+  "now": "The test sees it now: the lock is the main pick, also with the lower chance, grade and edge.",
+  "file": "tests/results-view.test.mjs",
+  "has": [
+   "#1460 the lock is the main pick, also with the lower chance, grade and edge"
+  ],
+  "test": "tests/results-view.test.mjs"
+ },
+ {
+  "n": 1134,
+  "title": "Audit issue 1461: the table reads the picks of the engine, and one that became NO PLAY is not …",
+  "was": "NO PLAY picks are not tested in Results.",
+  "now": "The test sees it now: the table reads the picks of the engine, and one that became NO PLAY is not among them.",
+  "file": "tests/results-view.test.mjs",
+  "has": [
+   "#1461 the table reads the picks of the engine, and one that became NO PLAY is not among them"
+  ],
+  "test": "tests/results-view.test.mjs"
+ },
+ {
+  "n": 1135,
+  "title": "Audit issue 1462: a running game counts as pending; a push and a void game stand in no card",
+  "was": "Push, VOID and live are not tested on the cards.",
+  "now": "The test sees it now: a running game counts as pending; a push and a void game stand in no card.",
+  "file": "tests/results-view.test.mjs",
+  "has": [
+   "#1462 a running game counts as pending; a push and a void game stand in no card"
+  ],
+  "test": "tests/results-view.test.mjs"
+ },
+ {
+  "n": 1136,
+  "title": "Audit issue 1499: paths that are left out count for nothing",
+  "was": "A guard for the test list misses one way.",
+  "now": "The test sees it now: paths that are left out count for nothing.",
+  "file": "tests/run-guard.mjs",
+  "has": [
+   "#1499 paths that are left out count for nothing"
+  ],
+  "test": "tests/run-guard.mjs"
+ },
+ {
+  "n": 1137,
+  "title": "Audit issue 1500: only .yml and .yaml are workflows",
+  "was": "A guard counts files that are no workflow.",
+  "now": "The test sees it now: only .yml and .yaml are workflows.",
+  "file": "tests/run-guard.mjs",
+  "has": [
+   "#1500 only .yml and .yaml are workflows"
+  ],
+  "test": "tests/run-guard.mjs"
+ },
+ {
+  "n": 1138,
+  "title": "Audit issue 1738: a loop that only prints runs nothing",
+  "was": "A loop that only prints the names would pass. High is too much: the workflows of today really run the tests. (Read, not run.)",
+  "now": "The test sees it now: a loop that only prints runs nothing.",
+  "file": "tests/run-guard.mjs",
+  "has": [
+   "#1738 a loop that only prints runs nothing"
+  ],
+  "test": "tests/run-guard.mjs"
+ },
+ {
+  "n": 1139,
+  "title": "Audit issue 1739: a test in a folder below is seen, and no loop takes it",
+  "was": "Tests in a subfolder are not seen. There is no such folder today. (Read, not run.)",
+  "now": "The test sees it now: a test in a folder below is seen, and no loop takes it.",
+  "file": "tests/run-guard.mjs",
+  "has": [
+   "#1739 a test in a folder below is seen, and no loop takes it"
+  ],
+  "test": "tests/run-guard.mjs"
+ },
+ {
+  "n": 1140,
+  "title": "Audit issue 1786: forty games, then forty more, then the rest; another switch begins again with …",
+  "was": "Never more than 40 games in the test. (Read, not run.)",
+  "now": "The test sees it now: forty games, then forty more, then the rest; another switch begins again with forty.",
+  "file": "tests/results-view.test.mjs",
+  "has": [
+   "#1786 forty games, then forty more, then the rest; another switch begins again with forty"
+  ],
+  "test": "tests/results-view.test.mjs"
+ },
+ {
+  "n": 1141,
+  "title": "Audit issue 1787: the line under the cards",
+  "was": "The line with the hit rate is never read. (Read, not run.)",
+  "now": "The test sees it now: the line under the cards.",
+  "file": "tests/results-view.test.mjs",
+  "has": [
+   "#1787 the line under the cards: share won, how many settled, push and void, and the games"
+  ],
+  "test": "tests/results-view.test.mjs"
+ },
+ {
+  "n": 1142,
+  "title": "Audit issue 1788: the list of leagues opens on top, a press chooses and the next one lets go, and …",
+  "was": "Taking a league off again, and a new start with the saved choice, are never tried. (Read, not run.)",
+  "now": "The test sees it now: the list of leagues opens on top, a press chooses and the next one lets go, and what was chosen is still chosen the next time.",
+  "file": "tests/results-view.test.mjs",
+  "has": [
+   "#1788 #2222 #2432 the list of leagues opens on top, a press chooses and the next one lets go, and what was chosen is still chosen the next time"
+  ],
+  "test": "tests/results-view.test.mjs"
+ },
+ {
+  "n": 1143,
+  "title": "Audit issue 1789: then the chance, then the grade, then the edge, then the name",
+  "was": "In the example the best chance also has the best grade and edge. (Read, not run.)",
+  "now": "The test sees it now: then the chance, then the grade, then the edge, then the name.",
+  "file": "tests/results-view.test.mjs",
+  "has": [
+   "#1789 then the chance, then the grade, then the edge, then the name"
+  ],
+  "test": "tests/results-view.test.mjs"
+ },
+ {
+  "n": 1144,
+  "title": "Audit issue 1791: today is the day of the phone",
+  "was": "I let tomorrow count as today: the test stayed green (22 of 22).",
+  "now": "The test sees it now: today is the day of the phone.",
+  "file": "tests/results-view.test.mjs",
+  "has": [
+   "#1791 #1887 today is the day of the phone: from its first minute to its last, not tomorrow"
+  ],
+  "test": "tests/results-view.test.mjs"
+ },
+ {
+  "n": 1145,
+  "title": "Audit issue 1820: a push to another branch starts nothing for main",
+  "was": "The test does not look on which branch the workflow runs. All of today run on main. (Read, not run.)",
+  "now": "The test sees it now: a push to another branch starts nothing for main.",
+  "file": "tests/run-guard.mjs",
+  "has": [
+   "#1820 a push to another branch starts nothing for main"
+  ],
+  "test": "tests/run-guard.mjs"
+ },
+ {
+  "n": 1146,
+  "title": "Audit issue 1861: a workflow that only a clock starts does not count",
+  "was": "It is enough that a test stands in any workflow, also one that never runs after a change. (Read, not run.)",
+  "now": "The test sees it now: a workflow that only a clock starts does not count.",
+  "file": "tests/run-guard.mjs",
+  "has": [
+   "#1861 a workflow that only a clock starts does not count"
+  ],
+  "test": "tests/run-guard.mjs"
+ },
+ {
+  "n": 1147,
+  "title": "Audit issue 1885: the icon can be seen and pressed",
+  "was": "It is enough that the button exists. (Read, not run.)",
+  "now": "The test sees it now: the icon can be seen and pressed.",
+  "file": "tests/results-view.test.mjs",
+  "has": [
+   "#1885 the icon can be seen and pressed"
+  ],
+  "test": "tests/results-view.test.mjs"
+ },
+ {
+  "n": 1148,
+  "title": "Audit issue 1886: a name with signs of a page in it is only a name",
+  "was": "No name holds a sign like <, so the protection is never tried. (Read, not run.)",
+  "now": "The test sees it now: a name with signs of a page in it is only a name.",
+  "file": "tests/results-view.test.mjs",
+  "has": [
+   "#1886 a name with signs of a page in it is only a name"
+  ],
+  "test": "tests/results-view.test.mjs"
+ },
+ {
+  "n": 1149,
+  "title": "Audit issue 1887: today is the day of the phone",
+  "was": "At 19:00 the day is the same in Nigeria and in world time. (Read, not run.)",
+  "now": "The test sees it now: today is the day of the phone.",
+  "file": "tests/results-view.test.mjs",
+  "has": [
+   "#1887 today is the day of the phone: from its first minute to its last, not tomorrow"
+  ],
+  "test": "tests/results-view.test.mjs"
+ },
+ {
+  "n": 1150,
+  "title": "Audit issue 1927: a loop that skips a test on its next line does not start it",
+  "was": "A \"skip this one\" on the next line is not seen. The workflows of today have no such line. (Read, not run.)",
+  "now": "The test sees it now: a loop that skips a test on its next line does not start it.",
+  "file": "tests/run-guard.mjs",
+  "has": [
+   "#1927 a loop that skips a test on its next line does not start it"
+  ],
+  "test": "tests/run-guard.mjs"
+ },
+ {
+  "n": 1151,
+  "title": "Audit issue 1928: a workflow that only a tag starts does not count",
+  "was": "A workflow that starts only on a tag counts as well. There is none today. (Read, not run.)",
+  "now": "The test sees it now: a workflow that only a tag starts does not count.",
+  "file": "tests/run-guard.mjs",
+  "has": [
+   "#1928 a workflow that only a tag starts does not count"
+  ],
+  "test": "tests/run-guard.mjs"
+ },
+ {
+  "n": 1152,
+  "title": "Audit issue 1929: a longer name, or a name that is only printed, is no test that ran",
+  "was": "A name inside an echo counts as a test that ran. (Read, not run.)",
+  "now": "The test sees it now: a longer name, or a name that is only printed, is no test that ran.",
+  "file": "tests/run-guard.mjs",
+  "has": [
+   "#1929 a longer name, or a name that is only printed, is no test that ran"
+  ],
+  "test": "tests/run-guard.mjs"
+ },
+ {
+  "n": 1153,
+  "title": "Audit issue 2054: a test that ends in .cjs is seen too, another ending is refused",
+  "was": "A file that ends in .test.cjs is not seen. There is none today. (Read, not run.)",
+  "now": "The test sees it now: a test that ends in .cjs is seen too, another ending is refused.",
+  "file": "tests/run-guard.mjs",
+  "has": [
+   "#2054 a test that ends in .cjs is seen too, another ending is refused"
+  ],
+  "test": "tests/run-guard.mjs"
+ },
+ {
+  "n": 1154,
+  "title": "Audit issue 2201: a text beside the workflows does not count",
+  "was": "I read the test of today and it does not look at this. Read only, I did not run a fault for it.",
+  "now": "The test sees it now: a text beside the workflows does not count.",
+  "file": "tests/run-guard.mjs",
+  "has": [
+   "#2201 a text beside the workflows does not count"
+  ],
+  "test": "tests/run-guard.mjs"
+ },
+ {
+  "n": 1155,
+  "title": "Audit issue 2202: rule 1 in full",
+  "was": "True as an observation: the test guards the text of the owner's rules and that every test runs; most rules (for example \"straight to main\") can not be checked by a test at all.",
+  "now": "The test sees it now: rule 1 in full.",
+  "file": "tests/owner-rules.test.mjs",
+  "has": [
+   "#2202 rule 1 in full"
+  ],
+  "test": "tests/owner-rules.test.mjs"
+ },
+ {
+  "n": 1156,
+  "title": "Audit issue 2222: the list of leagues opens on top, a press chooses and the next one lets go, and …",
+  "was": "I read the test of today and it does not look at this. Read only, I did not run a fault for it.",
+  "now": "The test sees it now: the list of leagues opens on top, a press chooses and the next one lets go, and what was chosen is still chosen the next time.",
+  "file": "tests/results-view.test.mjs",
+  "has": [
+   "#2222 #2432 the list of leagues opens on top, a press chooses and the next one lets go, and what was chosen is still chosen the next time"
+  ],
+  "test": "tests/results-view.test.mjs"
+ },
+ {
+  "n": 1157,
+  "title": "Audit issue 2236: every test, .js and .cjs too, is started after a change of the page; never …",
+  "was": "tests/workflows.test.mjs looks only at .test.mjs files. The owner-rules test does look at .test.js too.",
+  "now": "The test sees it now: every test, .js and .cjs too, is started after a change of the page; never started.",
+  "file": "tests/workflows.test.mjs",
+  "has": [
+   "#2236 every test, .js and .cjs too, is started after a change of the page; never started:"
+  ],
+  "test": "tests/workflows.test.mjs"
+ },
+ {
+  "n": 1158,
+  "title": "Audit issue 2425: a job or a step that is switched off, or that may fail, is refused",
+  "was": "\"Go on after an error\" is not seen. No workflow of today uses it for the tests. (Read, not run.)",
+  "now": "The test sees it now: a job or a step that is switched off, or that may fail, is refused.",
+  "file": "tests/run-guard.mjs",
+  "has": [
+   "#2425 a job or a step that is switched off, or that may fail, is refused"
+  ],
+  "test": "tests/run-guard.mjs"
+ },
+ {
+  "n": 1159,
+  "title": "Audit issue 2432: the list of leagues opens on top, a press chooses and the next one lets go, and …",
+  "was": "A saved choice is never there at the start. (Read, not run.)",
+  "now": "The test sees it now: the list of leagues opens on top, a press chooses and the next one lets go, and what was chosen is still chosen the next time.",
+  "file": "tests/results-view.test.mjs",
+  "has": [
+   "#2432 the list of leagues opens on top, a press chooses and the next one lets go, and what was chosen is still chosen the next time"
+  ],
+  "test": "tests/results-view.test.mjs"
  }
 ]
