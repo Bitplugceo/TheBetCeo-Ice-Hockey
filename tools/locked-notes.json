@@ -14415,5 +14415,16 @@
    "#runBtn::after,#clearBtn::after,#inputsCopyBtn::after{inset:-8px}"
   ],
   "test": "tests/touch-area-page.test.mjs"
+ },
+ {
+  "n": 1305,
+  "title": "The test of the missing meetings reads the clock once",
+  "was": "Now and then the test counted eight meetings where nine were made up: the clock ticked between two of them, they lay just under a day apart, and the engine rightly took them for one match.",
+  "now": "The clock is read once for all made-up matches. The engine did not change. Only tennis runs this part; the text of the test is the same in hockey, American football, baseball and tennis. Not in basketball and football: no such test there.",
+  "file": "tests/meetings-gap-page.test.mjs",
+  "has": [
+   "const now = Date.now() /* read once: a tick between two of them"
+  ],
+  "test": "tests/meetings-gap-page.test.mjs"
  }
 ]

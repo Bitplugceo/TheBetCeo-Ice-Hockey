@@ -7535,3 +7535,9 @@ Before: Run, Clear and the icons at the top were small for a finger.
 Now: The look is the same. A bigger area around each button reacts, as far as the next button allows. The lock icon stays as ordered. The owner's choice of 27 December 2026, the same in all six engines.  
 Where: `index.html`  
 Behaviour test: `tests/touch-area-page.test.mjs`
+
+**#1305 The test of the missing meetings reads the clock once**  
+Before: Now and then the test counted eight meetings where nine were made up: the clock ticked between two of them, they lay just under a day apart, and the engine rightly took them for one match.  
+Now: The clock is read once for all made-up matches. The engine did not change. Only tennis runs this part; the text of the test is the same in hockey, American football, baseball and tennis. Not in basketball and football: no such test there.  
+Where: `tests/meetings-gap-page.test.mjs`  
+Behaviour test: `tests/meetings-gap-page.test.mjs`
