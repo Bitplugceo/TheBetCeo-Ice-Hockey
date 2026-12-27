@@ -1,3 +1,4 @@
+/* LOCKED NOTE #1172 (LOCKED #1172): issue 249. Fixed for good, see LOCKED-NOTES.md. */
 /* Past seasons: which games are kept, how older seasons are found, and that a finished season is read only once. Test data only, no network.
    Run: node tests/season-store.test.mjs */
 import { packGame, readSeason, fill, source, rivals, SINCE } from "../tools/season-store.mjs"; import { daysToAsk, toRead, onDay, runFill } from "../tools/season-fill.mjs";
@@ -36,6 +37,7 @@ ok("and adds its new game without losing or doubling an old one", next.file.game
 const other = await fill(src.ask, 78, [4], null, null, now); ok("a season of another competition is not mixed in", other === null);
 let calls = 0; const no = source({ fetch: async () => { calls++; return { status: 403, ok: false }; }, wait: async () => {} }); let why = ""; try { for (let i = 0; i < 9; i++) await no.ask("x/" + i); } catch (e) { why = e.message; } ok("a source that refuses is left alone", /refuses/.test(why) && calls === 5, [why, calls]);
 ok("the teams that met most often come first", rivals(one.file.games).pairs.length > 2 && rivals(one.file.games).teams.length === 4);
+{ const g = (a, b2) => [0, 0, a, b2], R = rivals([g(5, 9), g(9, 5), g(5, 9), g(2, 7), g(7, 2), g(9, 1), g(3, 9)]); ok("#249 who met most often comes first, who played most often too", JSON.stringify([R.pairs, R.teams.slice(0, 3)]) === '[["5/9","2/7","1/9","3/9"],[9,5,2]]', R); }
 /* which competitions there are, and what is read again */
 { const all = new Map(), lists = { "sport_matches/4/2026-12-20/1": { sport: { realcategories: [{ name: "USA", tournaments: [{ name: "NHL", _utid: 234, seasonid: 4, matches: [{ _id: 1 }] }] }, { name: "Simulated Reality League", tournaments: [{ name: "SRL", _utid: 9, seasonid: 5, matches: [] }] }] } } };
   await onDay(async (p) => (lists[p] ? { data: lists[p] } : null), "2026-12-20", all); ok("the day lists name the competitions, without the simulated ones", all.size === 1 && all.get(234).sids[0] === 4 && all.get(234).country === "USA", [...all]);

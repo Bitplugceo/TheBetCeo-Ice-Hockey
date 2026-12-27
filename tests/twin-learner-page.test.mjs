@@ -1,3 +1,4 @@
+/* LOCKED NOTE #1180 (LOCKED #1180): issue 258. Fixed for good, see LOCKED-NOTES.md. */
 /* What was wrong in basketball and stood in ice hockey too: the side of a handicap, the tracker's list and upload, the learner's memory and texts, boxes with a comma at the end. Made-up data,
    nothing leaves the page. */
 import { createRequire } from "node:module"; import fs from "node:fs"; const { chromium } = createRequire(import.meta.url)("playwright");
@@ -5,7 +6,8 @@ let pass = 0, fail = 0; const ok = (n, c, x) => { if (c) pass++; else { fail++; 
 const file = new URL("../index.html", import.meta.url), src = fs.readFileSync(file, "utf8").replace(/^[ \t]*\/\* LOCKED NOTE #\d+: [^\n]*\*\/\n/gm, ""), browser = await chromium.launch(), page = await browser.newPage({ viewport: { width: 393, height: 800 } }), errors = [], said = [];
 page.on("pageerror", (e) => errors.push(String(e && e.message))); page.on("dialog", (d) => { said.push(d.message()); d.dismiss().catch(() => {}); });
 await page.route("**/*", (r) => { const u = r.request().url(); if (u.startsWith("file:")) return r.continue(); return u.includes("/lock/v1/") ? r.fulfill({ status: 200, headers: { "Access-Control-Allow-Origin": "*" }, contentType: "application/json", body: '{"ok":true,"configured":false,"locked":false}' }) : r.abort(); });
-await page.goto(file.href); await page.waitForFunction(() => window.IHAutoParlay && window.ihOmega && window.ihDurable !== undefined || window.IHAutoParlay); await page.waitForTimeout(1500);
+await page.goto(file.href); await page.waitForFunction(() => window.IHAutoParlay && window.ihOmega && document.readyState === "complete"); await page.waitForTimeout(1500);
+ok("#258 what this test calls is really there: no check is passed over", (await page.evaluate(() => [typeof (window.ihMatchupProfiles || (typeof ihMatchupProfiles === "function" && ihMatchupProfiles)), typeof (window.ihWipeMatchState || (typeof ihWipeMatchState === "function" && ihWipeMatchState)), typeof ihPickSide, typeof ihKeepActive])).join());
 const run = async (n, f, a) => { try { return await page.evaluate(f, a); } catch (e) { fail++; console.log("  FAIL " + n + " — " + String(e && e.message).slice(0, 300)); return {}; } };
 
 eq("a handicap keeps its side, a total its direction", await run("side", () => [ihPickSide({ pick: "TEAM B +1.5" }), ihPickSide({ pick: "TEAM A -1.5" }), ihTotalSide({ pick: "OVER 5.5", side: "over" }), ihTotalSide({ pick: "UNDER 5.5" })]), ["away", "home", "OVER", "UNDER"]);

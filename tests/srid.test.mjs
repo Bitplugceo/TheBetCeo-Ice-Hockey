@@ -1,3 +1,4 @@
+/* LOCKED NOTE #1175 (LOCKED #1175): issue 252. Fixed for good, see LOCKED-NOTES.md. */
 /* SR-ID-V1 (ice hockey): a slip built from a Cloudbet game is booked under the game's SportyBet id (from Sportradar's
    fixture list) and SportyBet's ice hockey market ids (225->18, 227->19, 228->20); a game with no match is left out.
    Everything outside is faked. Run: node tests/srid.test.mjs */
@@ -29,7 +30,7 @@ const uts = Math.floor(start / 1000);
   const b = sent.length ? JSON.parse(sent[0].body) : null;
   ok(r.status === 200 && b && b.selections.length === 3, "three legs sent, one left out (" + r.status + " " + JSON.stringify(js).slice(0, 200) + ")");
   ok(b && b.selections[0].eventId === "sr:match:72734420" && b.selections[0].marketId === "18" && b.selections[1].marketId === "19" && b.selections[2].marketId === "20", "booked as SportyBet 72734420, markets 18, 19 and 20: " + JSON.stringify(b && b.selections));
-  ok(js.dropped && js.dropped.length === 1 && js.dropped[0].eventId.indexOf(NM) >= 0, "unmatched Cloudbet game listed as dropped");
+  ok(b && JSON.stringify(b.selections.map((x) => [x.eventId, x.marketId, x.specifier, x.outcomeId])) === '[["sr:match:72734420","18","total=5.5","13"],["sr:match:72734420","19","total=3.5","13"],["sr:match:72734420","20","total=2.5","12"]]', "#252 each bet goes out with its own line and its own side: " + JSON.stringify(b && b.selections)); { const days = new Set([start - 3 * 36e5, start, start + 3 * 36e5].map((t) => new Date(t).toISOString().slice(0, 10))); ok(sr.length > 0 && new Set(sr).size === sr.length && sr.every((u) => { const m = /\/sport_matches\/4\/(\d{4}-\d\d-\d\d)\//.exec(u); return m && days.has(m[1]); }), "#252 Sportradar is asked for ice hockey, on the days of the game: " + sr); } ok(js.dropped && js.dropped.length === 1 && js.dropped[0].eventId.indexOf(NM) >= 0, "unmatched Cloudbet game listed as dropped");
   ok(sent.length === 1 && sent[0].kind === "book", "one SportyBet request, on the booking lane");
   ok(sr.length === expectSr, label + ": " + expectSr + " Sportradar fixture-list read(s) (" + sr.length + ")");
 }

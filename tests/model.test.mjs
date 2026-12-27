@@ -1,3 +1,4 @@
+/* LOCKED NOTE #1161 (LOCKED #1161): issue 181, LOCKED NOTE #1168 (LOCKED #1168): issue 240. Fixed for good, see LOCKED-NOTES.md. */
 /* GFX-11: the page's model, the same-market H2H gate and the unified simulation, tested straight from index.html.
    The blocks are cut out of the page by their own markers (no browser, no network) and run on synthetic inputs only. */
 import fs from "fs"; import path from "path"; import { fileURLToPath } from "url"; import { createRequire } from "module"; const F = createRequire(import.meta.url)("../shared/ih-formula.js");
@@ -176,5 +177,10 @@ return { srMatchToHockeyEvent, hockeyPeriodGoals };`)();
   const a = go(null), b = go(H("TESTING", 0.5)), c = go(H("LIVE", 0.5)), d = go(H("LIVE", 0)); ok("tested: the picks stay as they were", ["ft", "p1", "team_a", "handicap"].every((k) => a[k].winProbability === b[k].winProbability && a[k].pick === b[k].pick));
   ok("live: every pick shows the honest chance, the grade follows, the model's chance is kept", ["ft", "team_a", "handicap"].every((k) => free(c[k]) < free(a[k]) && free(c[k]) > 0.5 && Math.abs(c[k].modelWinProbability - a[k].winProbability) < 1e-12 && c[k].winProbabilityRaw === a[k].winProbabilityRaw && (c[k].pick === "NO PLAY" ? !c[k].confidence : c[k].confidence === (free(c[k]) >= 0.65 ? "A" : free(c[k]) >= 0.58 ? "B" : "C"))), JSON.stringify(["ft", "team_a", "handicap"].map((k) => [k, free(a[k]), free(c[k]), a[k].confidence, c[k].confidence])));
   ok("a whole line: the half goal beside it still counts", a.ft.midLine === 6 && free(d.ft) > 0.5 && Math.abs(d.team_a.winProbability - 0.5) < 1e-9 && d.team_a.pick === "NO PLAY", JSON.stringify([a.ft.midLine, a.ft.line, free(d.ft), d.team_a.winProbability, d.team_a.pick])); }
+/* weak tests of the list, part 40 */
+/* the side of a pick, and the same game twice */
+{ const T = (dist, line) => M.totalPick("ft", "Total Goals", dist, line, line, model), up = T([0.1, 0.2, 0.7], 1.5), dn = T([0.5, 0.2, 0.3], 1.5), fav = { lamH: 4.2, lamA: 1.8 }, hc = (m) => M.handicapPick(Object.assign({}, F.scores(m.lamH + m.lamA, m.lamH - m.lamA, [1 / 3, 1 / 3, 1 / 3])), -1.5, "Home", "Away"), a = hc(fav), z = hc({ lamH: 1.8, lamA: 4.2 });
+  ok("#181 the likelier side is the pick: OVER, UNDER, the home side, the away side", /^over/i.test(up.pick) && /over/i.test(up.side) && near(up.winProbability, 0.7, 1e-9) && /^under/i.test(dn.pick) && /under/i.test(dn.side) && near(dn.winProbability, 0.7, 1e-9) && a.side === "TEAM_A" && z.side === "TEAM_B", JSON.stringify([up.pick, up.side, dn.pick, dn.side, a.side, z.side]));
+  const sim = (k) => JSON.stringify(M.ihBuildUnifiedFullMarketSimulation({ league: "T", teamAFT: 3.0, teamBFT: 2.6, seedKey: k, teamAName: "A", teamBName: "B" }).samples), s1 = sim("one"), s2 = sim("one"); ok("#240 the same game gives the same simulation every time, another game another one", s1 === s2 && s1.length > 10000 && s1 !== sim("two"), s1.length); }
 console.log("ice hockey model tests: " + pass + " passed, " + fail + " failed");
 if (fail) process.exit(1);

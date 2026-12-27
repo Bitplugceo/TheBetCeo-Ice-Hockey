@@ -22769,7 +22769,8 @@ var letter = apLetter(l.t);
         save(); render();
       }
        
-      if (ctx.want && fresh) { try { recheckSaved(dk); } catch (eRc) { ctx.lastErr = String(eRc && eRc.message || eRc); } save(); render(); }
+      /* LOCKED NOTE #1160: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+      if (ctx.want && fresh) { try { recheckSaved(dk); } catch (eRc) { ctx.lastErr = ctx.lastErr || String(eRc && eRc.message || eRc); /* what was said about the match list stays */ } save(); render(); }
        
       var reused = 0;
       for (;;) {

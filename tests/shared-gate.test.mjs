@@ -1,3 +1,4 @@
+/* LOCKED NOTE #1174 (LOCKED #1174): issue 251. Fixed for good, see LOCKED-NOTES.md. */
 /* Every SportyBet request of the ice hockey worker goes through the table tennis worker's gate (binding
    SB_SHARED_GATE), named as the ice hockey engine; nothing reaches SportyBet any other way.
    Run: node tests/shared-gate.test.mjs */
@@ -40,7 +41,7 @@ const call = async (env, path, init) => { const r = await W.fetch(new Request("h
 { /* SportyBet refused (19411) */
   const g = fakeGate({ gate: "limited", status: 200, retryAt: Date.now() + 600000, text: JSON.stringify({ bizCode: 19411, message: "rate limit exceeded" }) });
   const r = await call({ SB_SHARED_GATE: g.ns }, "/sporty/booking?code=ABC123");
-  ok(r.body && r.body.error === "rate_limited" && r.body.bizCode === 19411, "a 19411 from SportyBet is reported as rate limited");
+  ok(r.status === 429 && r.body && r.body.retryAfter >= 590, "#251 a refusal of SportyBet is a 429 with the time to wait (" + r.status + " " + JSON.stringify(r.body).slice(0, 160) + ")"); ok(r.body && r.body.error === "rate_limited" && r.body.bizCode === 19411, "a 19411 from SportyBet is reported as rate limited");
 }
 { /* no binding: fail closed, nothing sent */
   const r = await call({}, "/sporty/booking?code=ABC123");

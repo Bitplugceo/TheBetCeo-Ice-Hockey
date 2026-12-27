@@ -1335,7 +1335,8 @@
   "now": "The label of every meeting box counts to ten, as in basketball.",
   "file": "index.html",
   "has": [
-   "if (el.closest(\"#results,#syndicateDashboard,#dropA,#dropB,select,.team-drop,.dropdown-list,button,.last5-label-note\")) return false;"
+   "sp.setAttribute(\"data-required\", \"10\")",
+   "req = parseInt(span.getAttribute(\"data-required\"), 10) || 10"
   ],
   "gone": [
    "data-required=\"5\""
@@ -1349,7 +1350,8 @@
   "file": "tools/engine-lock.client.js",
   "has": [
    "+ \"#engineLockOverlay.hidden{display:none!important}\""
-  ]
+  ],
+  "test": "tests/lock-behaviour-page.test.mjs"
  },
  {
   "n": 118,
@@ -2037,7 +2039,8 @@
   "now": "The lists are read in the rhythm that is written in the code. Fixed in all five engines.",
   "file": "shared/brain-watch.js",
   "has": [
-   "EVERY - AGAIN"
+   "var EVERY = 30 * 6e4, AGAIN = 6e4",
+   "if (!force && (st.file && Date.now() - st.at < EVERY - AGAIN || Date.now() - st.tried < AGAIN)) return"
   ]
  },
  {
@@ -12817,5 +12820,1237 @@
    "#2432 the list of leagues opens on top, a press chooses and the next one lets go, and what was chosen is still chosen the next time"
   ],
   "test": "tests/results-view.test.mjs"
+ },
+ {
+  "n": 1160,
+  "title": "A day that could not be loaded keeps its own message",
+  "was": "When the matches of a day could not be loaded, Auto Parlay said so and what to do. A moment later the check of the saved picks failed too, and its bare \"Failed to fetch\" took the place of that message.",
+  "now": "The first message stays. Basketball, American football and baseball did not have this fault, and football has no such run.",
+  "file": "index.html",
+  "has": [
+   "ctx.lastErr = ctx.lastErr || String(eRc && eRc.message || eRc);"
+  ],
+  "test": "tests/twin-checks-page.test.mjs"
+ },
+ {
+  "n": 1161,
+  "title": "Audit issue 181: the likelier side is the pick",
+  "was": "No test checks that the pick says OVER when the model means OVER: with the two words swapped on a copy, all 39 model tests still passed.",
+  "now": "The test sees it now: the likelier side is the pick.",
+  "file": "tests/model.test.mjs",
+  "has": [
+   "#181 the likelier side is the pick: OVER, UNDER, the home side, the away side"
+  ],
+  "test": "tests/model.test.mjs"
+ },
+ {
+  "n": 1162,
+  "title": "Audit issue 234: new results are counted at once",
+  "was": "No test checks that the evidence rule really takes over inside \"choose\".",
+  "now": "The test sees it now: new results are counted at once.",
+  "file": "tests/lock-rank.test.mjs",
+  "has": [
+   "#234 #1155 new results are counted at once"
+  ],
+  "test": "tests/lock-rank.test.mjs"
+ },
+ {
+  "n": 1163,
+  "title": "Audit issue 235: twelve disagreements are enough",
+  "was": "Two limits of the LOCK rule (12 matches, 0.15 shift) can be changed without a test noticing.",
+  "now": "The test sees it now: twelve disagreements are enough.",
+  "file": "tests/lock-rank.test.mjs",
+  "has": [
+   "#235 #1154 twelve disagreements are enough"
+  ],
+  "test": "tests/lock-rank.test.mjs"
+ },
+ {
+  "n": 1164,
+  "title": "Audit issue 236: and not longer",
+  "was": "No test checks that an expired PIN pass is refused. The engine does refuse it.",
+  "now": "The test sees it now: and not longer.",
+  "file": "tests/lock.test.mjs",
+  "has": [
+   "#236 #919 and not longer"
+  ],
+  "test": "tests/lock.test.mjs"
+ },
+ {
+  "n": 1165,
+  "title": "Audit issue 237: only ${notes.length} notes and ${marks.size} marks are left; there were …",
+  "was": "The guards of the locked notes and blocks would still pass if most of them were deleted.",
+  "now": "The test sees it now: only ${notes.length} notes and ${marks.size} marks are left; there were ${LEAST} notes when this was written, and a note is never taken away.",
+  "file": "tests/locked-notes.test.mjs",
+  "has": [
+   "#237 #611 only ${notes.length} notes and ${marks.size} marks are left; there were ${LEAST} notes when this was written, and a note is never taken away"
+  ],
+  "test": "tests/locked-notes.test.mjs"
+ },
+ {
+  "n": 1166,
+  "title": "Audit issue 238: the mark that is set is a real one, and it names the question that failed",
+  "was": "The \"meetings could not be loaded\" rule is only read in the text of the code, never played through.",
+  "now": "The test sees it now: the mark that is set is a real one, and it names the question that failed.",
+  "file": "tests/meetings-gap-page.test.mjs",
+  "has": [
+   "#238 the mark that is set is a real one, and it names the question that failed"
+  ],
+  "test": "tests/meetings-gap-page.test.mjs"
+ },
+ {
+  "n": 1167,
+  "title": "Audit issue 239: the other side is asked the other way round",
+  "was": "The 6 of 10 rule is only tested for OVER and TEAM A, never separately for UNDER and TEAM B.",
+  "now": "The test sees it now: the other side is asked the other way round.",
+  "file": "tests/meetings-all-page.test.mjs",
+  "has": [
+   "#239 the other side is asked the other way round: six behind it are enough, five of the meetings or of a team that counts are not"
+  ],
+  "test": "tests/meetings-all-page.test.mjs"
+ },
+ {
+  "n": 1168,
+  "title": "Audit issue 240: the same game gives the same simulation every time, another game another one",
+  "was": "No test checks that the same game always gives the same prediction. With pure chance put in, all 39 tests passed.",
+  "now": "The test sees it now: the same game gives the same simulation every time, another game another one.",
+  "file": "tests/model.test.mjs",
+  "has": [
+   "#240 the same game gives the same simulation every time, another game another one"
+  ],
+  "test": "tests/model.test.mjs"
+ },
+ {
+  "n": 1169,
+  "title": "Audit issue 241: the edges of the count",
+  "was": "The DQ badge is not tested at exactly 5 games and not for its MEDIUM colour.",
+  "now": "The test sees it now: the edges of the count.",
+  "file": "tests/match-open-page.test.mjs",
+  "has": [
+   "#241 #695 #1359 the edges of the count: 5, 6 and 7 games are few, 4 are too few, 8 are enough"
+  ],
+  "test": "tests/match-open-page.test.mjs"
+ },
+ {
+  "n": 1170,
+  "title": "Audit issue 245: the uncertainty counts games, not picks",
+  "was": "The uncertainty in the money report is not tested.",
+  "now": "The test sees it now: the uncertainty counts games, not picks.",
+  "file": "tests/money.test.mjs",
+  "has": [
+   "#245 #687 the uncertainty counts games, not picks: +2 and -2 give 70.7; one game alone says nothing"
+  ],
+  "test": "tests/money.test.mjs"
+ },
+ {
+  "n": 1171,
+  "title": "Audit issue 248: the background run ends with this check, in the code and not in a remark",
+  "was": "The check that the background run reports its errors also passes when that line is switched off.",
+  "now": "The test sees it now: the background run ends with this check, in the code and not in a remark.",
+  "file": "tests/run-end.test.mjs",
+  "has": [
+   "#248 the background run ends with this check, in the code and not in a remark"
+  ],
+  "test": "tests/run-end.test.mjs"
+ },
+ {
+  "n": 1172,
+  "title": "Audit issue 249: who met most often comes first, who played most often too",
+  "was": "\"The teams that met most often come first\" is said, but the order is not tested.",
+  "now": "The test sees it now: who met most often comes first, who played most often too.",
+  "file": "tests/season-store.test.mjs",
+  "has": [
+   "#249 who met most often comes first, who played most often too"
+  ],
+  "test": "tests/season-store.test.mjs"
+ },
+ {
+  "n": 1173,
+  "title": "Audit issue 250: the older bet of that market is out, another market and another game stay, …",
+  "was": "The test of \"the newest bet counts\" does not notice when another market drops out.",
+  "now": "The test sees it now: the older bet of that market is out, another market and another game stay, whatever the order.",
+  "file": "tests/record.test.mjs",
+  "has": [
+   "#250 the older bet of that market is out, another market and another game stay, whatever the order"
+  ],
+  "test": "tests/record.test.mjs"
+ },
+ {
+  "n": 1174,
+  "title": "Audit issue 251: a refusal of SportyBet is a 429 with the time to wait",
+  "was": "When SportyBet refuses, the test checks the message and not the status number.",
+  "now": "The test sees it now: a refusal of SportyBet is a 429 with the time to wait.",
+  "file": "tests/shared-gate.test.mjs",
+  "has": [
+   "#251 a refusal of SportyBet is a 429 with the time to wait"
+  ],
+  "test": "tests/shared-gate.test.mjs"
+ },
+ {
+  "n": 1175,
+  "title": "Audit issue 252: each bet goes out with its own line and its own side",
+  "was": "The booking test does not check the OVER/UNDER and the line that are sent for totals.",
+  "now": "The test sees it now: each bet goes out with its own line and its own side.",
+  "file": "tests/srid.test.mjs",
+  "has": [
+   "#252 each bet goes out with its own line and its own side:"
+  ],
+  "test": "tests/srid.test.mjs"
+ },
+ {
+  "n": 1176,
+  "title": "Audit issue 253: the requests from today 00",
+  "was": "The usage test does not check from which day the count starts.",
+  "now": "The test sees it now: the requests from today 00.",
+  "file": "tests/usage.test.mjs",
+  "has": [
+   "#253 #642 #823 the requests from today 00:00 UTC until now"
+  ],
+  "test": "tests/usage.test.mjs"
+ },
+ {
+  "n": 1177,
+  "title": "Audit issue 254: the why box opens and closes with a tap, Enter and Space, and says whether it …",
+  "was": "Opening a table with the keyboard is not tested.",
+  "now": "The test sees it now: the why box opens and closes with a tap, Enter and Space, and says whether it is open.",
+  "file": "tests/table-view.test.mjs",
+  "has": [
+   "#254 #818 the why box opens and closes with a tap, Enter and Space, and says whether it is open"
+  ],
+  "test": "tests/table-view.test.mjs"
+ },
+ {
+  "n": 1178,
+  "title": "Audit issue 255: one game under a known number",
+  "was": "The team-name match \"other way round\" is not tested when the number is already known.",
+  "now": "The test sees it now: one game under a known number.",
+  "file": "tests/team-names.test.mjs",
+  "has": [
+   "#255 one game under a known number: turned only when its teams stand the other way round"
+  ],
+  "test": "tests/team-names.test.mjs"
+ },
+ {
+  "n": 1179,
+  "title": "Audit issue 256: a result that is still missing is asked for again after five minutes, and only …",
+  "was": "No test checks that a result is asked for again after 4 minutes.",
+  "now": "The test sees it now: a result that is still missing is asked for again after five minutes, and only for a game that can be over.",
+  "file": "tests/tracker-light-page.test.mjs",
+  "has": [
+   "#256 a result that is still missing is asked for again after five minutes, and only for a game that can be over:"
+  ],
+  "test": "tests/tracker-light-page.test.mjs"
+ },
+ {
+  "n": 1180,
+  "title": "Audit issue 258: what this test calls is really there",
+  "was": "Some checks of a page test pass by themselves when a function is missing.",
+  "now": "The test sees it now: what this test calls is really there.",
+  "file": "tests/twin-learner-page.test.mjs",
+  "has": [
+   "#258 what this test calls is really there: no check is passed over"
+  ],
+  "test": "tests/twin-learner-page.test.mjs"
+ },
+ {
+  "n": 1181,
+  "title": "Audit issue 259: the list has letters enough and can be scrolled, so that the jump is really …",
+  "was": "Two checks of a page test are silently left out when the page has no list.",
+  "now": "The test sees it now: the list has letters enough and can be scrolled, so that the jump is really tried.",
+  "file": "tests/twin-checks-page.test.mjs",
+  "has": [
+   "#259 #639 the list has letters enough and can be scrolled, so that the jump is really tried"
+  ],
+  "test": "tests/twin-checks-page.test.mjs"
+ },
+ {
+  "n": 1182,
+  "title": "Audit issue 260: normal lets the pick stand and marks on it that Hard would have stopped it, and …",
+  "was": "The mark a pick gets in Normal is not tested.",
+  "now": "The test sees it now: normal lets the pick stand and marks on it that Hard would have stopped it, and why.",
+  "file": "tests/trial-page.test.mjs",
+  "has": [
+   "#260 Normal lets the pick stand and marks on it that Hard would have stopped it, and why"
+  ],
+  "test": "tests/trial-page.test.mjs"
+ },
+ {
+  "n": 1183,
+  "title": "Audit issue 261: a storage that has no such part says so and does not hang, and the page made no …",
+  "was": "One storage test would hang instead of failing.",
+  "now": "The test sees it now: a storage that has no such part says so and does not hang, and the page made no error of its own.",
+  "file": "tests/storage-closed-page.test.mjs",
+  "has": [
+   "#261 a storage that has no such part says so and does not hang, and the page made no error of its own"
+  ],
+  "test": "tests/storage-closed-page.test.mjs"
+ },
+ {
+  "n": 1184,
+  "title": "Audit issue 262: the day menu offers Today and Tomorrow, the chosen one marked",
+  "was": "The test of the day buttons does not check which day they show.",
+  "now": "The test sees it now: the day menu offers Today and Tomorrow, the chosen one marked.",
+  "file": "tests/windows-page.test.mjs",
+  "has": [
+   "#262 #958 the day menu offers Today and Tomorrow, the chosen one marked"
+  ],
+  "test": "tests/windows-page.test.mjs"
+ },
+ {
+  "n": 1185,
+  "title": "Audit issue 317: an empty text guards nothing and is told",
+  "was": "The guard of the locked notes can be fooled, for example when the text stands only in a comment.",
+  "now": "The test sees it now: an empty text guards nothing and is told.",
+  "file": "tests/locked-notes.test.mjs",
+  "has": [
+   "#317 an empty text guards nothing and is told"
+  ],
+  "test": "tests/locked-notes.test.mjs"
+ },
+ {
+  "n": 1186,
+  "title": "Audit issue 620: one slip went out, and it holds the right match, market, line and side of every …",
+  "was": "The booking test does not look at what is really sent to the server.",
+  "now": "The test sees it now: one slip went out, and it holds the right match, market, line and side of every leg and nothing else.",
+  "file": "tests/book-page.test.mjs",
+  "has": [
+   "#620 one slip went out, and it holds the right match, market, line and side of every leg and nothing else"
+  ],
+  "test": "tests/book-page.test.mjs"
+ },
+ {
+  "n": 1187,
+  "title": "Audit issue 627: every test that opens the page is run again",
+  "was": "One browser test is not repeated with a full phone.",
+  "now": "The test sees it now: every test that opens the page is run again.",
+  "file": "tests/full-phone-page.test.mjs",
+  "has": [
+   "#627 #1348 every test that opens the page is run again"
+  ],
+  "test": "tests/full-phone-page.test.mjs"
+ },
+ {
+  "n": 1188,
+  "title": "Audit issue 639: the list has letters enough and can be scrolled, so that the jump is really …",
+  "was": "Two browser tests skip checks without a word and end green.",
+  "now": "The test sees it now: the list has letters enough and can be scrolled, so that the jump is really tried.",
+  "file": "tests/twin-checks-page.test.mjs",
+  "has": [
+   "#639 the list has letters enough and can be scrolled, so that the jump is really tried"
+  ],
+  "test": "tests/twin-checks-page.test.mjs"
+ },
+ {
+  "n": 1189,
+  "title": "Audit issue 640: the run that could not load a match list says so on the screen, with the name …",
+  "was": "Some checks only look for a sentence in the code.",
+  "now": "The test sees it now: the run that could not load a match list says so on the screen, with the name of the league, once.",
+  "file": "tests/twin-checks-page.test.mjs",
+  "has": [
+   "#640 the run that could not load a match list says so on the screen, with the name of the league, once"
+  ],
+  "test": "tests/twin-checks-page.test.mjs"
+ },
+ {
+  "n": 1190,
+  "title": "Audit issue 646: the second raid ends well too",
+  "was": "The second raid in a test may end with FAILED and it still passes.",
+  "now": "The test sees it now: the second raid ends well too.",
+  "file": "tests/raid-page.test.mjs",
+  "has": [
+   "#646 the second raid ends well too"
+  ],
+  "test": "tests/raid-page.test.mjs"
+ },
+ {
+  "n": 1191,
+  "title": "Audit issue 649: the server file that is tested is the one that is sent to Cloudflare",
+  "was": "A test also looks for server files of other sports.",
+  "now": "The test sees it now: the server file that is tested is the one that is sent to Cloudflare.",
+  "file": "tests/app-light-open.test.mjs",
+  "has": [
+   "#649 the server file that is tested is the one that is sent to Cloudflare"
+  ],
+  "test": "tests/app-light-open.test.mjs"
+ },
+ {
+  "n": 1192,
+  "title": "Audit issue 659: every open asks again, also after no connection and after an error page; the …",
+  "was": "The test of the error page does not check that it was not saved.",
+  "now": "The test sees it now: every open asks again, also after no connection and after an error page; the saved copy stays the good one, under every address of the page.",
+  "file": "tests/app-light-open.test.mjs",
+  "has": [
+   "#659 #2164 every open asks again, also after no connection and after an error page; the saved copy stays the good one, under every address of the page"
+  ],
+  "test": "tests/app-light-open.test.mjs"
+ },
+ {
+  "n": 1193,
+  "title": "Audit issue 666: the code holds these two legs and no third one, and the leg that was changed is …",
+  "was": "The booking test does not notice an extra wrong leg.",
+  "now": "The test sees it now: the code holds these two legs and no third one, and the leg that was changed is named with its old and new line.",
+  "file": "tests/book-page.test.mjs",
+  "has": [
+   "#666 #1120 the code holds these two legs and no third one, and the leg that was changed is named with its old and new line"
+  ],
+  "test": "tests/book-page.test.mjs"
+ },
+ {
+  "n": 1194,
+  "title": "Audit issue 681: each PIN went to the server exactly as it was typed, and nothing else",
+  "was": "The page test of the PIN accepts any PIN.",
+  "now": "The test sees it now: each PIN went to the server exactly as it was typed, and nothing else.",
+  "file": "tests/lock-behaviour-page.test.mjs",
+  "has": [
+   "#681 each PIN went to the server exactly as it was typed, and nothing else"
+  ],
+  "test": "tests/lock-behaviour-page.test.mjs"
+ },
+ {
+  "n": 1195,
+  "title": "Audit issue 682: the two questions that waited went out once each",
+  "was": "A waiting question sent twice is not noticed.",
+  "now": "The test sees it now: the two questions that waited went out once each.",
+  "file": "tests/lock-ended-page.test.mjs",
+  "has": [
+   "#682 the two questions that waited went out once each"
+  ],
+  "test": "tests/lock-ended-page.test.mjs"
+ },
+ {
+  "n": 1196,
+  "title": "Audit issue 683: they are counted as games on the line, not as won ones",
+  "was": "The test \"meetings exactly on the line say nothing\" does not check the count.",
+  "now": "The test sees it now: they are counted as games on the line, not as won ones.",
+  "file": "tests/meetings-all-page.test.mjs",
+  "has": [
+   "#683 they are counted as games on the line, not as won ones"
+  ],
+  "test": "tests/meetings-all-page.test.mjs"
+ },
+ {
+  "n": 1197,
+  "title": "Audit issue 686: some meetings are known from the players' own lists, but the list of meetings …",
+  "was": "The test of missing meetings only tries \"none\", not \"some\".",
+  "now": "The test sees it now: some meetings are known from the players' own lists, but the list of meetings did not come.",
+  "file": "tests/meetings-gap-page.test.mjs",
+  "has": [
+   "#686 #796 some meetings are known from the players' own lists, but the list of meetings did not come: still a gap, and nothing of them is counted"
+  ],
+  "test": "tests/meetings-gap-page.test.mjs"
+ },
+ {
+  "n": 1198,
+  "title": "Audit issue 695: the edges of the count",
+  "was": "The border of \"thin data\" (exactly 5 matches) is not tested.",
+  "now": "The test sees it now: the edges of the count.",
+  "file": "tests/match-open-page.test.mjs",
+  "has": [
+   "#695 #1359 the edges of the count: 5, 6 and 7 games are few, 4 are too few, 8 are enough"
+  ],
+  "test": "tests/match-open-page.test.mjs"
+ },
+ {
+  "n": 1199,
+  "title": "Audit issue 709: no error on the page behind a slow source",
+  "was": "A page error in the slow raid is not noticed.",
+  "now": "The test sees it now: no error on the page behind a slow source.",
+  "file": "tests/raid-page.test.mjs",
+  "has": [
+   "#709 no error on the page behind a slow source"
+  ],
+  "test": "tests/raid-page.test.mjs"
+ },
+ {
+  "n": 1200,
+  "title": "Audit issue 780: a long value is read back whole, from the small storage too",
+  "was": "The full-phone test compares only the first letters of a long value.",
+  "now": "The test sees it now: a long value is read back whole, from the small storage too.",
+  "file": "tests/full-phone-page.test.mjs",
+  "has": [
+   "#780 a long value is read back whole, from the small storage too"
+  ],
+  "test": "tests/full-phone-page.test.mjs"
+ },
+ {
+  "n": 1201,
+  "title": "Audit issue 781: the test sees it now",
+  "was": "The full-phone test accepts a test that checks nothing.",
+  "now": "The test sees it now: the test sees it now.",
+  "file": "tests/full-phone-page.test.mjs",
+  "has": [
+   "#781 #1419"
+  ],
+  "test": "tests/full-phone-page.test.mjs"
+ },
+ {
+  "n": 1202,
+  "title": "Audit issue 782: the page itself found its storage full, and no page had room left",
+  "was": "The full-phone test does not check that the phone is really full.",
+  "now": "The test sees it now: the page itself found its storage full, and no page had room left.",
+  "file": "tests/full-phone-page.test.mjs",
+  "has": [
+   "#782 the page itself found its storage full, and no page had room left"
+  ],
+  "test": "tests/full-phone-page.test.mjs"
+ },
+ {
+  "n": 1203,
+  "title": "Audit issue 790: no error of the page in all of this",
+  "was": "A page test does not look for page errors.",
+  "now": "The test sees it now: no error of the page in all of this.",
+  "file": "tests/lock-ended-page.test.mjs",
+  "has": [
+   "#790 no error of the page in all of this"
+  ],
+  "test": "tests/lock-ended-page.test.mjs"
+ },
+ {
+  "n": 1204,
+  "title": "Audit issue 795: a match of tomorrow is looked for in the list of tomorrow, first and only there",
+  "was": "A test does not check which day is loaded.",
+  "now": "The test sees it now: a match of tomorrow is looked for in the list of tomorrow, first and only there.",
+  "file": "tests/match-open-page.test.mjs",
+  "has": [
+   "#795 a match of tomorrow is looked for in the list of tomorrow, first and only there"
+  ],
+  "test": "tests/match-open-page.test.mjs"
+ },
+ {
+  "n": 1205,
+  "title": "Audit issue 796: some meetings are known from the players' own lists, but the list of meetings …",
+  "was": "A test does not check the list of meetings itself.",
+  "now": "The test sees it now: some meetings are known from the players' own lists, but the list of meetings did not come.",
+  "file": "tests/meetings-gap-page.test.mjs",
+  "has": [
+   "#796 some meetings are known from the players' own lists, but the list of meetings did not come: still a gap, and nothing of them is counted"
+  ],
+  "test": "tests/meetings-gap-page.test.mjs"
+ },
+ {
+  "n": 1206,
+  "title": "Audit issue 806: the live list is asked for the games that are on, by their own numbers",
+  "was": "The live-score test gives every match, whatever was asked.",
+  "now": "The test sees it now: the live list is asked for the games that are on, by their own numbers.",
+  "file": "tests/raid-page.test.mjs",
+  "has": [
+   "#806 the live list is asked for the games that are on, by their own numbers"
+  ],
+  "test": "tests/raid-page.test.mjs"
+ },
+ {
+  "n": 1207,
+  "title": "Audit issue 819: a tapped letter puts the first league of that letter at the top of the list",
+  "was": "The test of the letters in the league list only checks that two jumps are the same.",
+  "now": "The test sees it now: a tapped letter puts the first league of that letter at the top of the list.",
+  "file": "tests/twin-checks-page.test.mjs",
+  "has": [
+   "#819 a tapped letter puts the first league of that letter at the top of the list"
+  ],
+  "test": "tests/twin-checks-page.test.mjs"
+ },
+ {
+  "n": 1208,
+  "title": "Audit issue 820: on a dark phone every text of the slip can be read, whatever its colour is …",
+  "was": "The test of dark mode only looks for two colours.",
+  "now": "The test sees it now: on a dark phone every text of the slip can be read, whatever its colour is called.",
+  "file": "tests/twin-checks-page.test.mjs",
+  "has": [
+   "#820 on a dark phone every text of the slip can be read, whatever its colour is called"
+  ],
+  "test": "tests/twin-checks-page.test.mjs"
+ },
+ {
+  "n": 1209,
+  "title": "Audit issue 878: it is the page itself that is sent, from the address that was asked, and none …",
+  "was": "A test does not look at the page that comes back.",
+  "now": "The test sees it now: it is the page itself that is sent, from the address that was asked, and none where there is none.",
+  "file": "tests/app-light-open.test.mjs",
+  "has": [
+   "#878 #1252 it is the page itself that is sent, from the address that was asked, and none where there is none"
+  ],
+  "test": "tests/app-light-open.test.mjs"
+ },
+ {
+  "n": 1210,
+  "title": "Audit issue 901: the copy of the server is asked for once more and not downloaded",
+  "was": "A test does not count the downloads.",
+  "now": "The test sees it now: the copy of the server is asked for once more and not downloaded.",
+  "file": "tests/app-light-open.test.mjs",
+  "has": [
+   "#901 the copy of the server is asked for once more and not downloaded: two questions, one to each place\", n1 === 2 && x.text === \"m9\" && calls.length "
+  ],
+  "test": "tests/app-light-open.test.mjs"
+ },
+ {
+  "n": 1211,
+  "title": "Audit issue 912: the values of others all stay, each at its full length",
+  "was": "A test does not check that other apps' data stay whole.",
+  "now": "The test sees it now: the values of others all stay, each at its full length.",
+  "file": "tests/full-phone-page.test.mjs",
+  "has": [
+   "#912 the values of others all stay, each at its full length"
+  ],
+  "test": "tests/full-phone-page.test.mjs"
+ },
+ {
+  "n": 1212,
+  "title": "Audit issue 917: the unlock is still good after the app was closed and opened",
+  "was": "A test does not check that the unlock lasts after a restart.",
+  "now": "The test sees it now: the unlock is still good after the app was closed and opened.",
+  "file": "tests/lock-ended-page.test.mjs",
+  "has": [
+   "#917 the unlock is still good after the app was closed and opened"
+  ],
+  "test": "tests/lock-ended-page.test.mjs"
+ },
+ {
+  "n": 1213,
+  "title": "Audit issue 921: on each side there are lines that stand and lines that do not",
+  "was": "A test passes when no line ever stands.",
+  "now": "The test sees it now: on each side there are lines that stand and lines that do not.",
+  "file": "tests/meetings-all-page.test.mjs",
+  "has": [
+   "#921 on each side there are lines that stand and lines that do not"
+  ],
+  "test": "tests/meetings-all-page.test.mjs"
+ },
+ {
+  "n": 1214,
+  "title": "Audit issue 922: every case of the rule",
+  "was": "A test never tries a bad recent form.",
+  "now": "The test sees it now: every case of the rule.",
+  "file": "tests/meetings-gap-page.test.mjs",
+  "has": [
+   "#922 #1300 #1857 every case of the rule: a form that fails or is not known stops the pick, one meeting that decides says nothing, two do"
+  ],
+  "test": "tests/meetings-gap-page.test.mjs"
+ },
+ {
+  "n": 1215,
+  "title": "Audit issue 1091: only this engine's own old stores go",
+  "was": "Some parts of the app's own storage are never started in the test.",
+  "now": "The test sees it now: only this engine's own old stores go.",
+  "file": "tests/app-light-open.test.mjs",
+  "has": [
+   "#1091 only this engine's own old stores go"
+  ],
+  "test": "tests/app-light-open.test.mjs"
+ },
+ {
+  "n": 1216,
+  "title": "Audit issue 1092: a phone may read the page and its version from another address, as a page, and …",
+  "was": "The headers of the app copy are not checked.",
+  "now": "The test sees it now: a phone may read the page and its version from another address, as a page, and nothing on the way keeps it.",
+  "file": "tests/app-light-open.test.mjs",
+  "has": [
+   "#1092 a phone may read the page and its version from another address, as a page, and nothing on the way keeps it"
+  ],
+  "test": "tests/app-light-open.test.mjs"
+ },
+ {
+  "n": 1217,
+  "title": "Audit issue 1093: a request that is none of the app's",
+  "was": "A test only sends normal page requests.",
+  "now": "The test sees it now: a request that is none of the app's.",
+  "file": "tests/app-light-open.test.mjs",
+  "has": [
+   "#1093 a request that is none of the app's:"
+  ],
+  "test": "tests/app-light-open.test.mjs"
+ },
+ {
+  "n": 1218,
+  "title": "Audit issue 1120: the code holds these two legs and no third one, and the leg that was changed is …",
+  "was": "A booking with another line is not checked by name.",
+  "now": "The test sees it now: the code holds these two legs and no third one, and the leg that was changed is named with its old and new line.",
+  "file": "tests/book-page.test.mjs",
+  "has": [
+   "#1120 the code holds these two legs and no third one, and the leg that was changed is named with its old and new line"
+  ],
+  "test": "tests/book-page.test.mjs"
+ },
+ {
+  "n": 1219,
+  "title": "Audit issue 1147: the name of this engine stands in the page, so its own values are the ones that …",
+  "was": "A test could run with an empty name.",
+  "now": "The test sees it now: the name of this engine stands in the page, so its own values are the ones that are tried.",
+  "file": "tests/full-phone-page.test.mjs",
+  "has": [
+   "#1147 the name of this engine stands in the page, so its own values are the ones that are tried"
+  ],
+  "test": "tests/full-phone-page.test.mjs"
+ },
+ {
+  "n": 1220,
+  "title": "Audit issue 1252: each place is asked at its own address, for the page of this engine",
+  "was": "A test does not check the server address of the app copy.",
+  "now": "The test sees it now: each place is asked at its own address, for the page of this engine.",
+  "file": "tests/app-light-open.test.mjs",
+  "has": [
+   "#1252 each place is asked at its own address, for the page of this engine"
+  ],
+  "test": "tests/app-light-open.test.mjs"
+ },
+ {
+  "n": 1221,
+  "title": "Audit issue 1264: exactly the legs that moved are named as moved, with the old and the new line",
+  "was": "A move too many in the booking would not be seen.",
+  "now": "The test sees it now: exactly the legs that moved are named as moved, with the old and the new line.",
+  "file": "tests/book-page.test.mjs",
+  "has": [
+   "#1264 #2172 exactly the legs that moved are named as moved, with the old and the new line"
+  ],
+  "test": "tests/book-page.test.mjs"
+ },
+ {
+  "n": 1222,
+  "title": "Audit issue 1296: no error of the page in all of this",
+  "was": "Two PIN tests do not look for page errors.",
+  "now": "The test sees it now: no error of the page in all of this.",
+  "file": "tests/lock-behaviour-page.test.mjs",
+  "has": [
+   "#1296 no error of the page in all of this"
+  ],
+  "test": "tests/lock-behaviour-page.test.mjs"
+ },
+ {
+  "n": 1223,
+  "title": "Audit issue 1297: the name can be reached with the keys, and Enter opens the match; another key …",
+  "was": "Opening a match with the keyboard is not tested.",
+  "now": "The test sees it now: the name can be reached with the keys, and Enter opens the match; another key does not.",
+  "file": "tests/match-open-page.test.mjs",
+  "has": [
+   "#1297 the name can be reached with the keys, and Enter opens the match; another key does not"
+  ],
+  "test": "tests/match-open-page.test.mjs"
+ },
+ {
+  "n": 1224,
+  "title": "Audit issue 1299: a whole line inside the reach stands as well",
+  "was": "Whole lines are missing in a test of the meetings.",
+  "now": "The test sees it now: a whole line inside the reach stands as well.",
+  "file": "tests/meetings-all-page.test.mjs",
+  "has": [
+   "#1299 a whole line inside the reach stands as well"
+  ],
+  "test": "tests/meetings-all-page.test.mjs"
+ },
+ {
+  "n": 1225,
+  "title": "Audit issue 1300: every case of the rule",
+  "was": "A failed meetings check is not tested there.",
+  "now": "The test sees it now: every case of the rule.",
+  "file": "tests/meetings-gap-page.test.mjs",
+  "has": [
+   "#1300 #1857 every case of the rule: a form that fails or is not known stops the pick, one meeting that decides says nothing, two do"
+  ],
+  "test": "tests/meetings-gap-page.test.mjs"
+ },
+ {
+  "n": 1226,
+  "title": "Audit issue 1310: the raid button stands in the report too",
+  "was": "A check skips itself when a button is hidden.",
+  "now": "The test sees it now: the raid button stands in the report too.",
+  "file": "tests/raid-page.test.mjs",
+  "has": [
+   "#1310 the raid button stands in the report too"
+  ],
+  "test": "tests/raid-page.test.mjs"
+ },
+ {
+  "n": 1227,
+  "title": "Audit issue 1311: what a test asks of a page reaches the browser",
+  "was": "A test tool drops the screen size.",
+  "now": "The test sees it now: what a test asks of a page reaches the browser.",
+  "file": "tests/full-phone-page.test.mjs",
+  "has": [
+   "#1311 what a test asks of a page reaches the browser"
+  ],
+  "test": "tests/full-phone-page.test.mjs"
+ },
+ {
+  "n": 1228,
+  "title": "Audit issue 1312: a label belongs to the box beside it, not to another one",
+  "was": "A label that points to the wrong box would pass.",
+  "now": "The test sees it now: a label belongs to the box beside it, not to another one.",
+  "file": "tests/twin-checks-page.test.mjs",
+  "has": [
+   "#1312 a label belongs to the box beside it, not to another one"
+  ],
+  "test": "tests/twin-checks-page.test.mjs"
+ },
+ {
+  "n": 1229,
+  "title": "Audit issue 1348: every test that opens the page is run again",
+  "was": "Two page tests are not run on a \"full phone\".",
+  "now": "The test sees it now: every test that opens the page is run again.",
+  "file": "tests/full-phone-page.test.mjs",
+  "has": [
+   "#1348 every test that opens the page is run again"
+  ],
+  "test": "tests/full-phone-page.test.mjs"
+ },
+ {
+  "n": 1230,
+  "title": "Audit issue 1357: the PIN screen comes up by itself within 15 seconds, without a question or a …",
+  "was": "The PIN screen that comes by itself is not tested.",
+  "now": "The test sees it now: the PIN screen comes up by itself within 15 seconds, without a question or a touch.",
+  "file": "tests/lock-ended-page.test.mjs",
+  "has": [
+   "#1357 the PIN screen comes up by itself within 15 seconds, without a question or a touch"
+  ],
+  "test": "tests/lock-ended-page.test.mjs"
+ },
+ {
+  "n": 1231,
+  "title": "Audit issue 1359: the edges of the count",
+  "was": "The limit of 5 matches is not tested.",
+  "now": "The test sees it now: the edges of the count.",
+  "file": "tests/match-open-page.test.mjs",
+  "has": [
+   "#1359 the edges of the count: 5, 6 and 7 games are few, 4 are too few, 8 are enough"
+  ],
+  "test": "tests/match-open-page.test.mjs"
+ },
+ {
+  "n": 1232,
+  "title": "Audit issue 1360: with ten known the missing answer does not matter",
+  "was": "One case of missing meetings is not tested.",
+  "now": "The test sees it now: with ten known the missing answer does not matter.",
+  "file": "tests/meetings-gap-page.test.mjs",
+  "has": [
+   "#1360 with ten known the missing answer does not matter"
+  ],
+  "test": "tests/meetings-gap-page.test.mjs"
+ },
+ {
+  "n": 1233,
+  "title": "Audit issue 1361: without an unlock the PIN screen comes up, however slow the phone is",
+  "was": "Some page tests wait a fixed time.",
+  "now": "The test sees it now: without an unlock the PIN screen comes up, however slow the phone is.",
+  "file": "tests/lock-behaviour-page.test.mjs",
+  "has": [
+   "#1361 without an unlock the PIN screen comes up, however slow the phone is"
+  ],
+  "test": "tests/lock-behaviour-page.test.mjs"
+ },
+ {
+  "n": 1234,
+  "title": "Audit issue 1406: a full phone",
+  "was": "A full phone is not tested for the app copy.",
+  "now": "The test sees it now: a full phone.",
+  "file": "tests/app-light-open.test.mjs",
+  "has": [
+   "#1406 a full phone: the small files and the old copy make room"
+  ],
+  "test": "tests/app-light-open.test.mjs"
+ },
+ {
+  "n": 1235,
+  "title": "Audit issue 1419: the phone is full whatever path playwright is loaded from, and a browser that …",
+  "was": "Three tests can run without the \"full phone\" they should have.",
+  "now": "The test sees it now: the phone is full whatever path playwright is loaded from, and a browser that can not be made full does not open at all.",
+  "file": "tests/full-phone-page.test.mjs",
+  "has": [
+   "#1419 #1843 the phone is full whatever path playwright is loaded from, and a browser that can not be made full does not open at all"
+  ],
+  "test": "tests/full-phone-page.test.mjs"
+ },
+ {
+  "n": 1236,
+  "title": "Audit issue 1452: a line that was not reached is lost, and one that was hit exactly gives the …",
+  "was": "All picks in the raid test win, so \"everything wins\" would pass.",
+  "now": "The test sees it now: a line that was not reached is lost, and one that was hit exactly gives the stake back.",
+  "file": "tests/raid-page.test.mjs",
+  "has": [
+   "#1452 a line that was not reached is lost, and one that was hit exactly gives the stake back"
+  ],
+  "test": "tests/raid-page.test.mjs"
+ },
+ {
+  "n": 1237,
+  "title": "Audit issue 1453: only what is still being played is open, and no pick is gone",
+  "was": "The end of the raid is not fully checked.",
+  "now": "The test sees it now: only what is still being played is open, and no pick is gone.",
+  "file": "tests/raid-page.test.mjs",
+  "has": [
+   "#1453 only what is still being played is open, and no pick is gone"
+  ],
+  "test": "tests/raid-page.test.mjs"
+ },
+ {
+  "n": 1238,
+  "title": "Audit issue 1454: with a good unlock the PIN screen is away by itself",
+  "was": "A test takes the PIN screen away by hand.",
+  "now": "The test sees it now: with a good unlock the PIN screen is away by itself.",
+  "file": "tests/raid-page.test.mjs",
+  "has": [
+   "#1454 with a good unlock the PIN screen is away by itself"
+  ],
+  "test": "tests/raid-page.test.mjs"
+ },
+ {
+  "n": 1239,
+  "title": "Audit issue 1455: and they are different games, not one game asked for again and again",
+  "was": "A test counts requests, not matches.",
+  "now": "The test sees it now: and they are different games, not one game asked for again and again.",
+  "file": "tests/raid-page.test.mjs",
+  "has": [
+   "#1455 and they are different games, not one game asked for again and again"
+  ],
+  "test": "tests/raid-page.test.mjs"
+ },
+ {
+  "n": 1240,
+  "title": "Audit issue 1489: and all four chances",
+  "was": "Two percentages in the copied slip are not checked.",
+  "now": "The test sees it now: and all four chances.",
+  "file": "tests/twin-checks-page.test.mjs",
+  "has": [
+   "#1489 and all four chances: of the leg, of the slip, of the model and of the stress"
+  ],
+  "test": "tests/twin-checks-page.test.mjs"
+ },
+ {
+  "n": 1241,
+  "title": "Audit issue 1490: each of the two strips has a rule of its own",
+  "was": "A test counts two styles but not which.",
+  "now": "The test sees it now: each of the two strips has a rule of its own.",
+  "file": "tests/twin-checks-page.test.mjs",
+  "has": [
+   "#1490 each of the two strips has a rule of its own"
+  ],
+  "test": "tests/twin-checks-page.test.mjs"
+ },
+ {
+  "n": 1242,
+  "title": "Audit issue 1777: what the raid settled is kept on the phone",
+  "was": "The saved tracker and the upload are not read. (Read, not run.)",
+  "now": "The test sees it now: what the raid settled is kept on the phone.",
+  "file": "tests/raid-page.test.mjs",
+  "has": [
+   "#1777 what the raid settled is kept on the phone"
+  ],
+  "test": "tests/raid-page.test.mjs"
+ },
+ {
+  "n": 1243,
+  "title": "Audit issue 1778: without a network no pick changes",
+  "was": "The picks are not compared in the two scenarios. (Read, not run.)",
+  "now": "The test sees it now: without a network no pick changes.",
+  "file": "tests/raid-page.test.mjs",
+  "has": [
+   "#1778 without a network no pick changes: all open, none won, none gone"
+  ],
+  "test": "tests/raid-page.test.mjs"
+ },
+ {
+  "n": 1244,
+  "title": "Audit issue 1812: the copied slip names the match, the league, the time, the market and the pick …",
+  "was": "Only the chances in the slip are read, not the pick or the match. (Read, not run.)",
+  "now": "The test sees it now: the copied slip names the match, the league, the time, the market and the pick with its line.",
+  "file": "tests/twin-checks-page.test.mjs",
+  "has": [
+   "#1812 the copied slip names the match, the league, the time, the market and the pick with its line"
+  ],
+  "test": "tests/twin-checks-page.test.mjs"
+ },
+ {
+  "n": 1245,
+  "title": "Audit issue 1813: the run that could not load a match list says so on the screen, with the name …",
+  "was": "The message is only looked for in the text of the code, not on the screen. (Read, not run.)",
+  "now": "The test sees it now: the run that could not load a match list says so on the screen, with the name of the league, once.",
+  "file": "tests/twin-checks-page.test.mjs",
+  "has": [
+   "#1813 #640 the run that could not load a match list says so on the screen, with the name of the league, once"
+  ],
+  "test": "tests/twin-checks-page.test.mjs"
+ },
+ {
+  "n": 1246,
+  "title": "Audit issue 1843: the phone is full whatever path playwright is loaded from, and a browser that …",
+  "was": "Only chromium.launch is changed; no page test of today starts a browser in another way. (Read, not run.)",
+  "now": "The test sees it now: the phone is full whatever path playwright is loaded from, and a browser that can not be made full does not open at all.",
+  "file": "tests/full-phone-page.test.mjs",
+  "has": [
+   "#1843 the phone is full whatever path playwright is loaded from, and a browser that can not be made full does not open at all"
+  ],
+  "test": "tests/full-phone-page.test.mjs"
+ },
+ {
+  "n": 1247,
+  "title": "Audit issue 1844: no error on the page, and none in its console",
+  "was": "Errors in the console and failed requests are not collected. (Read, not run.)",
+  "now": "The test sees it now: no error on the page, and none in its console.",
+  "file": "tests/full-phone-page.test.mjs",
+  "has": [
+   "#1844 no error on the page, and none in its console"
+  ],
+  "test": "tests/full-phone-page.test.mjs"
+ },
+ {
+  "n": 1248,
+  "title": "Audit issue 1852: an unlock the server refuses at the start",
+  "was": "I let the page ignore the server's \"this unlock is no longer valid\": the behaviour tests stayed green (9 of 9, 5 of 5, 94 of 94). Only the alarm \"a locked place was changed\" went off.",
+  "now": "The test sees it now: an unlock the server refuses at the start.",
+  "file": "tests/lock-behaviour-page.test.mjs",
+  "has": [
+   "#1852 an unlock the server refuses at the start: the PIN screen comes, the old one is thrown away and nothing is asked with it"
+  ],
+  "test": "tests/lock-behaviour-page.test.mjs"
+ },
+ {
+  "n": 1249,
+  "title": "Audit issue 1853: it says why, as if new, and nothing went out with the unlock that is over",
+  "was": "The check only sees that the PIN screen is there. (Read, not run.)",
+  "now": "The test sees it now: it says why, as if new, and nothing went out with the unlock that is over.",
+  "file": "tests/lock-ended-page.test.mjs",
+  "has": [
+   "#1853 it says why, as if new, and nothing went out with the unlock that is over"
+  ],
+  "test": "tests/lock-ended-page.test.mjs"
+ },
+ {
+  "n": 1250,
+  "title": "Audit issue 1856: the link carries the start of the match, however it is written, so one that has …",
+  "was": "The start time in the link is not read. (Read, not run.)",
+  "now": "The test sees it now: the link carries the start of the match, however it is written, so one that has started is not opened by a tap.",
+  "file": "tests/match-open-page.test.mjs",
+  "has": [
+   "#1856 the link carries the start of the match, however it is written, so one that has started is not opened by a tap"
+  ],
+  "test": "tests/match-open-page.test.mjs"
+ },
+ {
+  "n": 1251,
+  "title": "Audit issue 1857: a team with only four games is not known well enough",
+  "was": "I let the rule accept a form that is not there: all three tests of the 60% rule stayed green (20, 3 and 41). The engine itself is right today.",
+  "now": "The test sees it now: a team with only four games is not known well enough.",
+  "file": "tests/meetings-all-page.test.mjs",
+  "has": [
+   "#1857 a team with only four games is not known well enough: no pick, with meetings behind it or without; five games are enough"
+  ],
+  "test": "tests/meetings-all-page.test.mjs"
+ },
+ {
+  "n": 1252,
+  "title": "Audit issue 1878: the letters of the message can be seen",
+  "was": "A message that can not be seen (no colour, no size) would pass. (Read, not run.)",
+  "now": "The test sees it now: the letters of the message can be seen.",
+  "file": "tests/raid-page.test.mjs",
+  "has": [
+   "#1878 the letters of the message can be seen: not see-through, not tiny, and none of them out of the header"
+  ],
+  "test": "tests/raid-page.test.mjs"
+ },
+ {
+  "n": 1253,
+  "title": "Audit issue 1879: no other word flashed up between the start and the end",
+  "was": "The watcher looks a moment later, so a message that flashes by is missed. (Read, not run.)",
+  "now": "The test sees it now: no other word flashed up between the start and the end.",
+  "file": "tests/raid-page.test.mjs",
+  "has": [
+   "#1879 no other word flashed up between the start and the end"
+  ],
+  "test": "tests/raid-page.test.mjs"
+ },
+ {
+  "n": 1254,
+  "title": "Audit issue 1997: the saved copy is shown when the new page takes longer than a second and a half",
+  "was": "With a wait of 0.2 instead of 1.5 seconds the test stayed green (14 of 14).",
+  "now": "The test sees it now: the saved copy is shown when the new page takes longer than a second and a half.",
+  "file": "tests/app-light-open.test.mjs",
+  "has": [
+   "#1997 the saved copy is shown when the new page takes longer than a second and a half"
+  ],
+  "test": "tests/app-light-open.test.mjs"
+ },
+ {
+  "n": 1255,
+  "title": "Audit issue 2015: a value that was in the large storage already and was then taken away does not …",
+  "was": "The value is deleted before it was ever stored in the large storage. (It matters: 2277 is a real fault close to this place.) (Read, not run.)",
+  "now": "The test sees it now: a value that was in the large storage already and was then taken away does not come back either.",
+  "file": "tests/full-phone-page.test.mjs",
+  "has": [
+   "#2015 a value that was in the large storage already and was then taken away does not come back either"
+  ],
+  "test": "tests/full-phone-page.test.mjs"
+ },
+ {
+  "n": 1256,
+  "title": "Audit issue 2016: a value that never reached the large storage is not there, and the start has …",
+  "was": "The value is never read back and up to three starts pass. (2283, a real fault, hides behind this.) (Read, not run.)",
+  "now": "The test sees it now: a value that never reached the large storage is not there, and the start has waited once for it.",
+  "file": "tests/full-phone-page.test.mjs",
+  "has": [
+   "#2016 a value that never reached the large storage is not there, and the start has waited once for it"
+  ],
+  "test": "tests/full-phone-page.test.mjs"
+ },
+ {
+  "n": 1257,
+  "title": "Audit issue 2021: it is the new value that is kept, not the one of before that has the same length",
+  "was": "The second text is the same as the first one, so a lost write is not seen. (Read, not run.)",
+  "now": "The test sees it now: it is the new value that is kept, not the one of before that has the same length.",
+  "file": "tests/full-phone-page.test.mjs",
+  "has": [
+   "#2021 it is the new value that is kept, not the one of before that has the same length"
+  ],
+  "test": "tests/full-phone-page.test.mjs"
+ },
+ {
+  "n": 1258,
+  "title": "Audit issue 2041: a question with a body waits, and then goes out once with its own method, body …",
+  "was": "The held request is only checked by its address; a POST that comes back as a GET passes. (Read, not run.)",
+  "now": "The test sees it now: a question with a body waits, and then goes out once with its own method, body and headers.",
+  "file": "tests/lock-ended-page.test.mjs",
+  "has": [
+   "#2041 a question with a body waits, and then goes out once with its own method, body and headers"
+  ],
+  "test": "tests/lock-ended-page.test.mjs"
+ },
+ {
+  "n": 1259,
+  "title": "Audit issue 2050: the count carries the past meetings with it",
+  "was": "The meetings sign is never expected to be on. (Read, not run.)",
+  "now": "The test sees it now: the count carries the past meetings with it.",
+  "file": "tests/match-open-page.test.mjs",
+  "has": [
+   "#2050 the count carries the past meetings with it: yes is 1, no is 0"
+  ],
+  "test": "tests/match-open-page.test.mjs"
+ },
+ {
+  "n": 1260,
+  "title": "Audit issue 2063: no needless question for a game, and no list more than twice",
+  "was": "The requests are not counted. (Read, not run.)",
+  "now": "The test sees it now: no needless question for a game, and no list more than twice.",
+  "file": "tests/raid-page.test.mjs",
+  "has": [
+   "#2063 no needless question for a game, and no list more than twice"
+  ],
+  "test": "tests/raid-page.test.mjs"
+ },
+ {
+  "n": 1261,
+  "title": "Audit issue 2120: a note may name only a file of tests",
+  "was": "True: a locked note may name any file as \"its test\", even itself. The guard would then guard nothing. No note does it now.",
+  "now": "The test sees it now: a note may name only a file of tests.",
+  "file": "tests/locked-notes.test.mjs",
+  "has": [
+   "#2120 a note may name only a file of tests:"
+  ],
+  "test": "tests/locked-notes.test.mjs"
+ },
+ {
+  "n": 1262,
+  "title": "Audit issue 2131: the text to break is not there",
+  "was": "True: four locked notes are guarded by a word only, so the fix could be taken out and the guard would stay green.",
+  "now": "The test sees it now: the text to break is not there.",
+  "file": "tests/locked-notes.test.mjs",
+  "has": [
+   "#2131 the text to break is not there:"
+  ],
+  "test": "tests/locked-notes.test.mjs"
+ },
+ {
+  "n": 1263,
+  "title": "Audit issue 2164: every open asks again, also after no connection and after an error page; the …",
+  "was": "I read the test of today and it does not look at this. Read only, I did not run a fault for it.",
+  "now": "The test sees it now: every open asks again, also after no connection and after an error page; the saved copy stays the good one, under every address of the page.",
+  "file": "tests/app-light-open.test.mjs",
+  "has": [
+   "#2164 every open asks again, also after no connection and after an error page; the saved copy stays the good one, under every address of the page"
+  ],
+  "test": "tests/app-light-open.test.mjs"
+ },
+ {
+  "n": 1264,
+  "title": "Audit issue 2172: exactly the legs that moved are named as moved, with the old and the new line",
+  "was": "I read the test of today and it does not look at this. Read only, I did not run a fault for it.",
+  "now": "The test sees it now: exactly the legs that moved are named as moved, with the old and the new line.",
+  "file": "tests/book-page.test.mjs",
+  "has": [
+   "#2172 exactly the legs that moved are named as moved, with the old and the new line"
+  ],
+  "test": "tests/book-page.test.mjs"
+ },
+ {
+  "n": 1265,
+  "title": "Audit issue 2185: a page whose name has a blank, a per cent sign or an accent opens",
+  "was": "I read the test of today and it does not look at this. Read only, I did not run a fault for it.",
+  "now": "The test sees it now: a page whose name has a blank, a per cent sign or an accent opens.",
+  "file": "tests/full-phone-page.test.mjs",
+  "has": [
+   "#2185 a page whose name has a blank, a per cent sign or an accent opens"
+  ],
+  "test": "tests/full-phone-page.test.mjs"
+ },
+ {
+  "n": 1266,
+  "title": "Audit issue 2194: each kind of no has its own words",
+  "was": "I broke the three messages and every check of the messages stayed green; only \"the page runs this same script\" saw a change.",
+  "now": "The test sees it now: each kind of no has its own words.",
+  "file": "tests/lock-behaviour-page.test.mjs",
+  "has": [
+   "#2194 each kind of no has its own words: tries left, the wait in seconds, too many questions, no server, a bad saved PIN, another page"
+  ],
+  "test": "tests/lock-behaviour-page.test.mjs"
+ },
+ {
+  "n": 1267,
+  "title": "Audit issue 2195: each badge has the class and the letter of its level, LOW too",
+  "was": "I gave the LOW badge the class of HIGH and the test stayed green.",
+  "now": "The test sees it now: each badge has the class and the letter of its level, LOW too.",
+  "file": "tests/match-open-page.test.mjs",
+  "has": [
+   "#2195 #241 each badge has the class and the letter of its level, LOW too"
+  ],
+  "test": "tests/match-open-page.test.mjs"
+ },
+ {
+  "n": 1268,
+  "title": "Audit issue 2220: each game that is on stands there with the score of now",
+  "was": "I read the test of today and it does not look at this. Read only, I did not run a fault for it.",
+  "now": "The test sees it now: each game that is on stands there with the score of now.",
+  "file": "tests/raid-page.test.mjs",
+  "has": [
+   "#2220 each game that is on stands there with the score of now"
+  ],
+  "test": "tests/raid-page.test.mjs"
+ },
+ {
+  "n": 1269,
+  "title": "Audit issue 2313: and its explanation says how many games there were and whether they have met",
+  "was": "I took the reason out of the badge and the test stayed green (21 of 21).",
+  "now": "The test sees it now: and its explanation says how many games there were and whether they have met.",
+  "file": "tests/match-open-page.test.mjs",
+  "has": [
+   "#2313 and its explanation says how many games there were and whether they have met"
+  ],
+  "test": "tests/match-open-page.test.mjs"
+ },
+ {
+  "n": 1270,
+  "title": "Audit issue 2330: a finger that slides over the letters, and a mouse, lead to the same places, …",
+  "was": "I read the test of today and it does not look at this. Read only, I did not run a fault for it.",
+  "now": "The test sees it now: a finger that slides over the letters, and a mouse, lead to the same places, and nothing moves after they let go.",
+  "file": "tests/twin-checks-page.test.mjs",
+  "has": [
+   "#2330 a finger that slides over the letters, and a mouse, lead to the same places, and nothing moves after they let go"
+  ],
+  "test": "tests/twin-checks-page.test.mjs"
+ },
+ {
+  "n": 1271,
+  "title": "Audit issue 2379: every open asks again, also after no connection and after an error page; the …",
+  "was": "Nothing shows that the app asks again after a bad answer. (Read, not run.)",
+  "now": "The test sees it now: every open asks again, also after no connection and after an error page; the saved copy stays the good one, under every address of the page.",
+  "file": "tests/app-light-open.test.mjs",
+  "has": [
+   "#2379 #659 #2164 every open asks again, also after no connection and after an error page; the saved copy stays the good one, under every address of th"
+  ],
+  "test": "tests/app-light-open.test.mjs"
  }
 ]
