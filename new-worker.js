@@ -3441,7 +3441,8 @@ async function ihReadUsage(env, fetchImpl) {
     body: JSON.stringify({ query: q, variables: { a: A, s: d0, u: now.toISOString().slice(0, 19) + "Z" } }) });
   let j = null; try { j = await r.json(); } catch (_e) {}
   const acc = j && j.data && j.data.viewer && j.data.viewer.accounts && j.data.viewer.accounts[0];
-  if (!acc) return { ok: false, error: "analytics_unreadable", status: r.status };
+  /* LOCKED NOTE #909: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  if (!acc || r.ok === false) return { ok: false, error: "analytics_unreadable", status: r.status };
   /* an answer with errors, without a list or with a count below nothing is no count */
   /* LOCKED NOTE #701: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   const list = acc.workersInvocationsAdaptive; if (j.errors && j.errors.length || !Array.isArray(list) || list.some((x) => !(x && x.sum && Number(x.sum.requests) >= 0))) return { ok: false, error: "analytics_unreadable", status: r.status };

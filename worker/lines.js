@@ -58,7 +58,8 @@ export async function linesTick(env, bucket, now = Date.now(), ask = cloudbet) {
     const r = await ask(env, linesPath(task, now)), text = String((r && r.text) || "");
     /* only two words are looked for: games without a single line are a failure, a time without games is not */
     if (!whole(text) || r.error) why = String((r && r.error) || "unexpected_answer");
-    else if (text.indexOf('"cutoffTime"') < 0) n = 0;
+    /* LOCKED NOTE #910: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    else if (text.indexOf('"cutoffTime"') < 0) { if (text.indexOf('"competitions"') < 0 && text.trim() !== "{}") why = "unexpected_answer"; else n = 0; } /* an error in an answer that says all is well is no empty list */
     else if (text.indexOf('"outcome"') < 0) why = "games_without_lines";
     else { n = text.length; await piece(bucket, "cb", now, '"task":"' + task + '"', text); }
   } catch (e) { n = null; why = String((e && e.message) || e).slice(0, 120); }

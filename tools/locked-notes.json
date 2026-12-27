@@ -1380,10 +1380,10 @@
   "n": 120,
   "title": "Every test runs by itself",
   "was": "Some tests stood in the repository and no job ever started them.",
-  "now": "Every test is started by a job, and a test looks for one that is forgotten.",
+  "now": "Every test is started by a job, and a test looks for one that is forgotten. (Since 27 Dec 2026 tests/run-guard.mjs reads the workflows line by line, issues 1316 and 2425.)",
   "file": "tests/owner-rules.test.mjs",
   "has": [
-   "ok(\"no line of a workflow joins tests with &&\", !/node tests\\/\\S+ && /.test(W)); ok(\"every test runs by itself; not in a workflow: \" + lost.join(\", \"), !lost.length); }"
+   "ok(\"every test runs by itself; not in a workflow: \" + R.lost.join(\", \"), !R.lost.length && R.n > 40)"
   ]
  },
  {
@@ -1473,10 +1473,10 @@
   "n": 129,
   "title": "No test can fail unseen",
   "was": "Tests joined with && in the middle of a script could fail while the run stayed green.",
-  "now": "Every test stands on a line of its own, and a test looks for joined ones.",
+  "now": "Every test stands on a line of its own, and a test looks for joined ones. (Since 27 Dec 2026 tests/run-guard.mjs reads the workflows line by line, issues 1316 and 2425.)",
   "file": "tests/owner-rules.test.mjs",
   "has": [
-   "ok(\"no line of a workflow joins tests with &&\", !/node tests\\/\\S+ && /.test(W)); ok(\"every test runs by itself; not in a workflow: \" + lost.join(\", \"), !lost.length); }"
+   "ok(\"no line of a workflow hides a failure: \" + R.bad.join(\" / \"), !R.bad.length); ok(\"every test runs by itself; not in a workflow: \" + R.lost.join(\", \"), !R.lost.length && R.n > 40)"
   ]
  },
  {
@@ -10056,5 +10056,2315 @@
    "MAX: ${{ github.event.inputs.max || '' }}"
   ],
   "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 909,
+  "title": "Audit issue 1524: an answer of Cloudflare that is a refusal",
+  "was": "Half an answer about the usage is taken as whole.",
+  "now": "It is not read as a number of requests. Tennis got it first.",
+  "file": "new-worker.js",
+  "has": [
+   "if (!acc || r.ok === false) return { ok: false, error: \"analytics_unreadable\""
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 910,
+  "title": "Audit issue 1424: an error in an answer that says all is well",
+  "was": "A strange answer of a bookmaker is not tested.",
+  "now": "It is a failure of the read, not a time without games.",
+  "file": "worker/lines.js",
+  "has": [
+   "why = \"unexpected_answer\"; else n = 0;"
+  ],
+  "test": "tests/lines.test.mjs"
+ },
+ {
+  "n": 911,
+  "title": "Audit issue 2038: the same line under a new number of Cloudbet",
+  "was": "When Cloudbet gave a match a new number, the same line was written down once more as a move.",
+  "now": "It is no move of the line. Football's file is locked.",
+  "file": "tools/lines-core.mjs",
+  "has": [
+   "mv: x.mv.concat(y.mv.slice(y.mv.length && !moved("
+  ],
+  "test": "tests/lines.test.mjs"
+ },
+ {
+  "n": 912,
+  "title": "Audit issue 2300: lines of the look that could never do anything",
+  "was": "True: some style lines are double or never used. It changes nothing on the screen.",
+  "now": "Each line stands once, and a test looks for doubles.",
+  "file": "index.html",
+  "has": [
+   ".tracker-empty-note {"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 913,
+  "title": "Audit issue 2334: rules of the look that stood twice",
+  "was": "True: a few style lines do nothing. Only tidy work.",
+  "now": "The later one stays, the dead one is gone.",
+  "file": "tests/list-fixes.test.mjs",
+  "has": [
+   "the empty note has one look"
+  ],
+  "test": "tests/list-fixes.test.mjs"
+ },
+ {
+  "n": 914,
+  "title": "Audit issue 792: three losses move the market down by 0.45 points",
+  "was": "A LOCK test accepts a shift in the wrong direction.",
+  "now": "The test sees it now: three losses move the market down by 0.45 points.",
+  "file": "tests/lock-rank.test.mjs",
+  "has": [
+   "#792 three losses move the market down by 0.45 points"
+  ],
+  "test": "tests/lock-rank.test.mjs"
+ },
+ {
+  "n": 915,
+  "title": "Audit issue 793: the first match is really compared",
+  "was": "A LOCK test passes also when nothing was compared.",
+  "now": "The test sees it now: the first match is really compared.",
+  "file": "tests/lock-rank.test.mjs",
+  "has": [
+   "#793 the first match is really compared"
+  ],
+  "test": "tests/lock-rank.test.mjs"
+ },
+ {
+  "n": 916,
+  "title": "Audit issue 918: each league has its own record",
+  "was": "The LOCK rule is only tested with one league.",
+  "now": "The test sees it now: each league has its own record.",
+  "file": "tests/lock-rank.test.mjs",
+  "has": [
+   "#918 #1356 each league has its own record"
+  ],
+  "test": "tests/lock-rank.test.mjs"
+ },
+ {
+  "n": 917,
+  "title": "Audit issue 1154: twelve disagreements are enough",
+  "was": "Exactly 12 is not tested.",
+  "now": "The test sees it now: twelve disagreements are enough.",
+  "file": "tests/lock-rank.test.mjs",
+  "has": [
+   "#1154 twelve disagreements are enough"
+  ],
+  "test": "tests/lock-rank.test.mjs"
+ },
+ {
+  "n": 918,
+  "title": "Audit issue 1155: new results are counted at once",
+  "was": "The memory of the lock rule is not tested.",
+  "now": "The test sees it now: new results are counted at once.",
+  "file": "tests/lock-rank.test.mjs",
+  "has": [
+   "#1155 new results are counted at once"
+  ],
+  "test": "tests/lock-rank.test.mjs"
+ },
+ {
+  "n": 919,
+  "title": "Audit issue 1156: only the last 400 disagreements count",
+  "was": "The window of 400 is not tested.",
+  "now": "The test sees it now: only the last 400 disagreements count.",
+  "file": "tests/lock-rank.test.mjs",
+  "has": [
+   "#1156 only the last 400 disagreements count"
+  ],
+  "test": "tests/lock-rank.test.mjs"
+ },
+ {
+  "n": 920,
+  "title": "Audit issue 1292: a push, a void and an open pick are no loss",
+  "was": "Pushes and open picks are not in the test of the lock rule.",
+  "now": "The test sees it now: a push, a void and an open pick are no loss.",
+  "file": "tests/lock-rank.test.mjs",
+  "has": [
+   "#1292 a push, a void and an open pick are no loss"
+  ],
+  "test": "tests/lock-rank.test.mjs"
+ },
+ {
+  "n": 921,
+  "title": "Audit issue 1356: each league has its own record",
+  "was": "The lock rule per league is not tested.",
+  "now": "The test sees it now: each league has its own record.",
+  "file": "tests/lock-rank.test.mjs",
+  "has": [
+   "#1356 each league has its own record"
+  ],
+  "test": "tests/lock-rank.test.mjs"
+ },
+ {
+  "n": 922,
+  "title": "Audit issue 1430: the line names the rule, the chance and the record",
+  "was": "The words of the lock rule are not checked.",
+  "now": "The test sees it now: the line names the rule, the chance and the record.",
+  "file": "tests/lock-rank.test.mjs",
+  "has": [
+   "#1430 the line names the rule, the chance and the record"
+  ],
+  "test": "tests/lock-rank.test.mjs"
+ },
+ {
+  "n": 923,
+  "title": "Audit issue 1431: grade A stands before B and C",
+  "was": "Grade A is not tested against B in the lock rule.",
+  "now": "The test sees it now: grade A stands before B and C.",
+  "file": "tests/lock-rank.test.mjs",
+  "has": [
+   "#1431 grade A stands before B and C"
+  ],
+  "test": "tests/lock-rank.test.mjs"
+ },
+ {
+  "n": 924,
+  "title": "Audit issue 1432: of two equal picks the first stands",
+  "was": "Two equal picks are not tested in the lock rule.",
+  "now": "The test sees it now: of two equal picks the first stands.",
+  "file": "tests/lock-rank.test.mjs",
+  "has": [
+   "#1432 of two equal picks the first stands"
+  ],
+  "test": "tests/lock-rank.test.mjs"
+ },
+ {
+  "n": 925,
+  "title": "Audit issue 1731: all 1,500 matches are counted, also the lost ones",
+  "was": "Only the win rates are compared, not how many matches are counted. (Read, not run.)",
+  "now": "The test sees it now: all 1,500 matches are counted, also the lost ones.",
+  "file": "tests/lock-rank.test.mjs",
+  "has": [
+   "#1731 all 1,500 matches are counted, also the lost ones"
+  ],
+  "test": "tests/lock-rank.test.mjs"
+ },
+ {
+  "n": 926,
+  "title": "Audit issue 1854: a lead of the current rule never switches",
+  "was": "I made the rule switch on any lead, also a lead of the wrong side, and the test stayed green (24 of 24).",
+  "now": "The test sees it now: a lead of the current rule never switches.",
+  "file": "tests/lock-rank.test.mjs",
+  "has": [
+   "#1854 a lead of the current rule never switches"
+  ],
+  "test": "tests/lock-rank.test.mjs"
+ },
+ {
+  "n": 927,
+  "title": "Audit issue 2043: a match without a noted lock asks the old rule",
+  "was": "I broke this on a copy and the lock-rank test stayed green (24 of 24). The engine itself is right today.",
+  "now": "The test sees it now: a match without a noted lock asks the old rule.",
+  "file": "tests/lock-rank.test.mjs",
+  "has": [
+   "#2043 a match without a noted lock asks the old rule"
+  ],
+  "test": "tests/lock-rank.test.mjs"
+ },
+ {
+  "n": 928,
+  "title": "Audit issue 2044: the numbers of the rule, and never more than 15 points",
+  "was": "I broke this on a copy and the lock-rank test stayed green (24 of 24). The engine itself is right today.",
+  "now": "The test sees it now: the numbers of the rule, and never more than 15 points.",
+  "file": "tests/lock-rank.test.mjs",
+  "has": [
+   "#2044 the numbers of the rule, and never more than 15 points"
+  ],
+  "test": "tests/lock-rank.test.mjs"
+ },
+ {
+  "n": 929,
+  "title": "Audit issue 2045: the reason of the rule has its numbers",
+  "was": "The explanation of the lock is never read. (Read, not run.)",
+  "now": "The test sees it now: the reason of the rule has its numbers.",
+  "file": "tests/lock-rank.test.mjs",
+  "has": [
+   "#2045 the reason of the rule has its numbers"
+  ],
+  "test": "tests/lock-rank.test.mjs"
+ },
+ {
+  "n": 930,
+  "title": "Audit issue 2470: the lock rule stands once in the page",
+  "was": "Only the first script with that name is read. There is one today. (Read, not run.)",
+  "now": "The test sees it now: the lock rule stands once in the page.",
+  "file": "tests/lock-rank.test.mjs",
+  "has": [
+   "#2470 the lock rule stands once in the page"
+  ],
+  "test": "tests/lock-rank.test.mjs"
+ },
+ {
+  "n": 931,
+  "title": "Audit issue 2471: matches of the same start do not teach each other",
+  "was": "I let matches of the same start time learn from each other and the test stayed green (24 of 24).",
+  "now": "The test sees it now: matches of the same start do not teach each other.",
+  "file": "tests/lock-rank.test.mjs",
+  "has": [
+   "#2471 matches of the same start do not teach each other"
+  ],
+  "test": "tests/lock-rank.test.mjs"
+ },
+ {
+  "n": 932,
+  "title": "Audit issue 2472: a chance above 100% is no chance",
+  "was": "I let a chance above 100% through and the test stayed green (24 of 24). The engine itself refuses it correctly today.",
+  "now": "The test sees it now: a chance above 100% is no chance.",
+  "file": "tests/lock-rank.test.mjs",
+  "has": [
+   "#2472 a chance above 100% is no chance"
+  ],
+  "test": "tests/lock-rank.test.mjs"
+ },
+ {
+  "n": 933,
+  "title": "Audit issue 2473: the results of the league and of the market are counted apart",
+  "was": "I broke this on a copy and the lock-rank test stayed green (24 of 24). The engine itself is right today.",
+  "now": "The test sees it now: the results of the league and of the market are counted apart.",
+  "file": "tests/lock-rank.test.mjs",
+  "has": [
+   "#2473 the results of the league and of the market are counted apart"
+  ],
+  "test": "tests/lock-rank.test.mjs"
+ },
+ {
+  "n": 934,
+  "title": "Audit issue 642: without a key or without an account nothing is asked",
+  "was": "The test of the usage counter does not check that nothing is asked without a key, nor the starting time.",
+  "now": "The test sees it now: without a key or without an account nothing is asked.",
+  "file": "tests/usage.test.mjs",
+  "has": [
+   "#642 #1303 #1815 without a key or without an account nothing is asked"
+  ],
+  "test": "tests/usage.test.mjs"
+ },
+ {
+  "n": 935,
+  "title": "Audit issue 823: the requests from today 00",
+  "was": "The usage test does not check what is asked.",
+  "now": "The test sees it now: the requests from today 00.",
+  "file": "tests/usage.test.mjs",
+  "has": [
+   "#823 the requests from today 00:00 UTC until now"
+  ],
+  "test": "tests/usage.test.mjs"
+ },
+ {
+  "n": 936,
+  "title": "Audit issue 824: the whole answer",
+  "was": "The usage test does not check the whole answer.",
+  "now": "The test sees it now: the whole answer.",
+  "file": "tests/usage.test.mjs",
+  "has": [
+   "#824 the whole answer"
+  ],
+  "test": "tests/usage.test.mjs"
+ },
+ {
+  "n": 937,
+  "title": "Audit issue 1303: without a key or without an account nothing is asked",
+  "was": "\"Asks nothing\" is not checked.",
+  "now": "The test sees it now: without a key or without an account nothing is asked.",
+  "file": "tests/usage.test.mjs",
+  "has": [
+   "#1303 #1815 without a key or without an account nothing is asked"
+  ],
+  "test": "tests/usage.test.mjs"
+ },
+ {
+  "n": 938,
+  "title": "Audit issue 1815: without a key or without an account nothing is asked",
+  "was": "I dropped the check for the account and the test stayed green (7 of 7).",
+  "now": "The test sees it now: without a key or without an account nothing is asked.",
+  "file": "tests/usage.test.mjs",
+  "has": [
+   "#1815 without a key or without an account nothing is asked"
+  ],
+  "test": "tests/usage.test.mjs"
+ },
+ {
+  "n": 939,
+  "title": "Audit issue 1917: no network",
+  "was": "I answered 200 on a failure and the test stayed green (7 of 7).",
+  "now": "The test sees it now: no network.",
+  "file": "tests/usage.test.mjs",
+  "has": [
+   "#1917 no network: 503"
+  ],
+  "test": "tests/usage.test.mjs"
+ },
+ {
+  "n": 940,
+  "title": "Audit issue 1918: a POST with JSON, and no space around the key",
+  "was": "I sent GET instead of POST and the test stayed green (7 of 7).",
+  "now": "The test sees it now: a POST with JSON, and no space around the key.",
+  "file": "tests/usage.test.mjs",
+  "has": [
+   "#1918 #2233 a POST with JSON, and no space around the key"
+  ],
+  "test": "tests/usage.test.mjs"
+ },
+ {
+  "n": 941,
+  "title": "Audit issue 2233: a POST with JSON, and no space around the key",
+  "was": "I put this fault into a copy and the test stayed green. The engine itself is right today.",
+  "now": "The test sees it now: a POST with JSON, and no space around the key.",
+  "file": "tests/usage.test.mjs",
+  "has": [
+   "#2233 a POST with JSON, and no space around the key"
+  ],
+  "test": "tests/usage.test.mjs"
+ },
+ {
+  "n": 942,
+  "title": "Audit issue 643: two bad games of 17",
+  "was": "The booking test accepts that most good matches are dropped.",
+  "now": "The test sees it now: two bad games of 17.",
+  "file": "tests/slip-book.test.mjs",
+  "has": [
+   "#643 two bad games of 17: all the other 15 are booked"
+  ],
+  "test": "tests/slip-book.test.mjs"
+ },
+ {
+  "n": 943,
+  "title": "Audit issue 794: the tries left are counted down, and the first wait is 30 seconds",
+  "was": "The PIN test does not check how long you must wait.",
+  "now": "The test sees it now: the tries left are counted down, and the first wait is 30 seconds.",
+  "file": "tests/lock.test.mjs",
+  "has": [
+   "#794 the tries left are counted down, and the first wait is 30 seconds"
+  ],
+  "test": "tests/lock.test.mjs"
+ },
+ {
+  "n": 944,
+  "title": "Audit issue 919: the unlock holds for 12 hours",
+  "was": "The 12 hours of the unlock are not tested.",
+  "now": "The test sees it now: the unlock holds for 12 hours.",
+  "file": "tests/lock.test.mjs",
+  "has": [
+   "#919 the unlock holds for 12 hours"
+  ],
+  "test": "tests/lock.test.mjs"
+ },
+ {
+  "n": 945,
+  "title": "Audit issue 949: what is sent are the games of the slip, untouched",
+  "was": "The booking test does not check what is sent.",
+  "now": "The test sees it now: what is sent are the games of the slip, untouched.",
+  "file": "tests/slip-book.test.mjs",
+  "has": [
+   "#949 what is sent are the games of the slip, untouched"
+  ],
+  "test": "tests/slip-book.test.mjs"
+ },
+ {
+  "n": 946,
+  "title": "Audit issue 1157: another caller is not shut out by the wrong PINs of the first",
+  "was": "Wrong PINs from a second place are not tested.",
+  "now": "The test sees it now: another caller is not shut out by the wrong PINs of the first.",
+  "file": "tests/lock.test.mjs",
+  "has": [
+   "#1157 another caller is not shut out by the wrong PINs of the first"
+  ],
+  "test": "tests/lock.test.mjs"
+ },
+ {
+  "n": 947,
+  "title": "Audit issue 1169: the moved games are named, each with its old and new line",
+  "was": "The names of moved picks are not checked.",
+  "now": "The test sees it now: the moved games are named, each with its old and new line.",
+  "file": "tests/slip-book.test.mjs",
+  "has": [
+   "#1169 the moved games are named, each with its old and new line"
+  ],
+  "test": "tests/slip-book.test.mjs"
+ },
+ {
+  "n": 948,
+  "title": "Audit issue 1481: a stake limit, a missing login and a pause are no refusal of a game",
+  "was": "Three refusals are not tested when booking.",
+  "now": "The test sees it now: a stake limit, a missing login and a pause are no refusal of a game.",
+  "file": "tests/slip-book.test.mjs",
+  "has": [
+   "#1481 a stake limit, a missing login and a pause are no refusal of a game"
+  ],
+  "test": "tests/slip-book.test.mjs"
+ },
+ {
+  "n": 949,
+  "title": "Audit issue 1482: a line that was worked out, or a market that is not open, is no line",
+  "was": "Two kinds of closed lines are not tested when booking.",
+  "now": "The test sees it now: a line that was worked out, or a market that is not open, is no line.",
+  "file": "tests/slip-book.test.mjs",
+  "has": [
+   "#1482 a line that was worked out, or a market that is not open, is no line"
+  ],
+  "test": "tests/slip-book.test.mjs"
+ },
+ {
+  "n": 950,
+  "title": "Audit issue 1483: a refused game is asked for again after half an hour, not before",
+  "was": "The 30 minutes after a refusal are not tested.",
+  "now": "The test sees it now: a refused game is asked for again after half an hour, not before.",
+  "file": "tests/slip-book.test.mjs",
+  "has": [
+   "#1483 a refused game is asked for again after half an hour, not before"
+  ],
+  "test": "tests/slip-book.test.mjs"
+ },
+ {
+  "n": 951,
+  "title": "Audit issue 1484: on a half line no money can come back",
+  "was": "The push chance after a move is not checked.",
+  "now": "The test sees it now: on a half line no money can come back.",
+  "file": "tests/slip-book.test.mjs",
+  "has": [
+   "#1484 on a half line no money can come back"
+  ],
+  "test": "tests/slip-book.test.mjs"
+ },
+ {
+  "n": 952,
+  "title": "Audit issue 1726: twelve wrong PINs at the same moment",
+  "was": "True for this test file (28 of 28 with the fault in it), but the proven-fixes test goes red, so it can not slip through. Worth adding, not urgent: it is not \"High\".",
+  "now": "The test sees it now: twelve wrong PINs at the same moment.",
+  "file": "tests/lock.test.mjs",
+  "has": [
+   "#1726 twelve wrong PINs at the same moment: five are looked at, no more"
+  ],
+  "test": "tests/lock.test.mjs"
+ },
+ {
+  "n": 953,
+  "title": "Audit issue 1804: every other line comes with its own numbers for the booking",
+  "was": "The booking numbers that lines() gives back can be wrong and the test stays green (58 of 58).",
+  "now": "The test sees it now: every other line comes with its own numbers for the booking.",
+  "file": "tests/slip-book.test.mjs",
+  "has": [
+   "#1804 every other line comes with its own numbers for the booking"
+  ],
+  "test": "tests/slip-book.test.mjs"
+ },
+ {
+  "n": 954,
+  "title": "Audit issue 1805: the search says how far it is",
+  "was": "I emptied the progress text and the test stayed green (58 of 58).",
+  "now": "The test sees it now: the search says how far it is.",
+  "file": "tests/slip-book.test.mjs",
+  "has": [
+   "#1805 the search says how far it is"
+  ],
+  "test": "tests/slip-book.test.mjs"
+ },
+ {
+  "n": 955,
+  "title": "Audit issue 1806: a refusal stays a refusal, whatever its words",
+  "was": "I dropped the \"was refused\" guard and the test stayed green (58 of 58).",
+  "now": "The test sees it now: a refusal stays a refusal, whatever its words.",
+  "file": "tests/slip-book.test.mjs",
+  "has": [
+   "#1806 a refusal stays a refusal, whatever its words"
+  ],
+  "test": "tests/slip-book.test.mjs"
+ },
+ {
+  "n": 956,
+  "title": "Audit issue 1909: when the odds say nothing the bookmaker's marked main line is first",
+  "was": "I dropped the bookmaker's main line as fallback and the test stayed green (58 of 58).",
+  "now": "The test sees it now: when the odds say nothing the bookmaker's marked main line is first.",
+  "file": "tests/slip-book.test.mjs",
+  "has": [
+   "#1909 when the odds say nothing the bookmaker's marked main line is first"
+  ],
+  "test": "tests/slip-book.test.mjs"
+ },
+ {
+  "n": 957,
+  "title": "Audit issue 1910: the time to try again may be written as a date",
+  "was": "I dropped the reading of a written time and the test stayed green (58 of 58).",
+  "now": "The test sees it now: the time to try again may be written as a date.",
+  "file": "tests/slip-book.test.mjs",
+  "has": [
+   "#1910 the time to try again may be written as a date"
+  ],
+  "test": "tests/slip-book.test.mjs"
+ },
+ {
+  "n": 958,
+  "title": "Audit issue 1911: a game whose other lines can not be read stays out, the rest is booked",
+  "was": "I took the guard away and the test stayed green (58 of 58).",
+  "now": "The test sees it now: a game whose other lines can not be read stays out, the rest is booked.",
+  "file": "tests/slip-book.test.mjs",
+  "has": [
+   "#1911 a game whose other lines can not be read stays out, the rest is booked"
+  ],
+  "test": "tests/slip-book.test.mjs"
+ },
+ {
+  "n": 959,
+  "title": "Audit issue 2046: a token with one other character is refused",
+  "was": "True for this test file: comparing only the first 8 characters of the token stays green. But the backend test does go red, so it can not slip through. Worth adding, not urgent.",
+  "now": "The test sees it now: a token with one other character is refused.",
+  "file": "tests/lock.test.mjs",
+  "has": [
+   "#2046 a token with one other character is refused"
+  ],
+  "test": "tests/lock.test.mjs"
+ },
+ {
+  "n": 960,
+  "title": "Audit issue 2191: every kind of question gets its own answer",
+  "was": "I put this fault into a copy and the test stayed green. The engine itself is right today.",
+  "now": "The test sees it now: every kind of question gets its own answer.",
+  "file": "tests/lock.test.mjs",
+  "has": [
+   "#2191 #2315 every kind of question gets its own answer"
+  ],
+  "test": "tests/lock.test.mjs"
+ },
+ {
+  "n": 961,
+  "title": "Audit issue 2229: OVER is refused, UNDER of the same game is still asked for",
+  "was": "Partly true. I left the outcome (OVER or UNDER) out of the memory and the test stayed green; leaving the game out is seen.",
+  "now": "The test sees it now: OVER is refused, UNDER of the same game is still asked for.",
+  "file": "tests/slip-book.test.mjs",
+  "has": [
+   "#2229 OVER is refused, UNDER of the same game is still asked for"
+  ],
+  "test": "tests/slip-book.test.mjs"
+ },
+ {
+  "n": 962,
+  "title": "Audit issue 2315: every kind of question gets its own answer",
+  "was": "True for this test file: with the fault in it, it stayed green. But the backend test goes red, so it can not slip through. Worth adding, not urgent.",
+  "now": "The test sees it now: every kind of question gets its own answer.",
+  "file": "tests/lock.test.mjs",
+  "has": [
+   "#2315 every kind of question gets its own answer"
+  ],
+  "test": "tests/lock.test.mjs"
+ },
+ {
+  "n": 963,
+  "title": "Audit issue 2327: a market with its other side closed is no line",
+  "was": "I allowed a market whose other side is closed and the test stayed green (58 of 58).",
+  "now": "The test sees it now: a market with its other side closed is no line.",
+  "file": "tests/slip-book.test.mjs",
+  "has": [
+   "#2327 a market with its other side closed is no line"
+  ],
+  "test": "tests/slip-book.test.mjs"
+ },
+ {
+  "n": 964,
+  "title": "Audit issue 2433: every open line of a game is asked for once, not only the first three",
+  "was": "I raised the limit to 10 other lines and the test stayed green (58 of 58). Only the \"same file in every engine\" alarm rings, and that is not a test of the behaviour.",
+  "now": "The test sees it now: every open line of a game is asked for once, not only the first three.",
+  "file": "tests/slip-book.test.mjs",
+  "has": [
+   "#2433 every open line of a game is asked for once, not only the first three"
+  ],
+  "test": "tests/slip-book.test.mjs"
+ },
+ {
+  "n": 965,
+  "title": "Audit issue 2468: an answer of the lock is never kept, and is JSON",
+  "was": "I let the lock answer be stored for a day and the test stayed green (28 of 28).",
+  "now": "The test sees it now: an answer of the lock is never kept, and is JSON.",
+  "file": "tests/lock.test.mjs",
+  "has": [
+   "#2468 an answer of the lock is never kept, and is JSON"
+  ],
+  "test": "tests/lock.test.mjs"
+ },
+ {
+  "n": 966,
+  "title": "Audit issue 677: as many are judged as there should be",
+  "was": "A test does not notice when more matches are judged than there should be.",
+  "now": "The test sees it now: as many are judged as there should be.",
+  "file": "tests/honest.test.mjs",
+  "has": [
+   "#677 as many are judged as there should be"
+  ],
+  "test": "tests/honest.test.mjs"
+ },
+ {
+  "n": 967,
+  "title": "Audit issue 702: a side that never stands",
+  "was": "The border of the furthest line is not tested exactly.",
+  "now": "The test sees it now: a side that never stands.",
+  "file": "tests/reach.test.mjs",
+  "has": [
+   "#702 a side that never stands: one line past the last one looked at"
+  ],
+  "test": "tests/reach.test.mjs"
+ },
+ {
+  "n": 968,
+  "title": "Audit issue 783: how many the table says were won, the share and its uncertainty",
+  "was": "A test of the honest table does not check the number of wins.",
+  "now": "The test sees it now: how many the table says were won, the share and its uncertainty.",
+  "file": "tests/honest.test.mjs",
+  "has": [
+   "#783 how many the table says were won, the share and its uncertainty"
+  ],
+  "test": "tests/honest.test.mjs"
+ },
+ {
+  "n": 969,
+  "title": "Audit issue 809: which warning",
+  "was": "A test counts warnings but not which.",
+  "now": "The test sees it now: which warning.",
+  "file": "tests/room.test.mjs",
+  "has": [
+   "#809 which warning: one for the requests, one for the storage"
+  ],
+  "test": "tests/room.test.mjs"
+ },
+ {
+  "n": 970,
+  "title": "Audit issue 913: the trust it goes live with is the one that was learnt",
+  "was": "How much the honest chance trusts our number is not tested.",
+  "now": "The test sees it now: the trust it goes live with is the one that was learnt.",
+  "file": "tests/honest.test.mjs",
+  "has": [
+   "#913 the trust it goes live with is the one that was learnt"
+  ],
+  "test": "tests/honest.test.mjs"
+ },
+ {
+  "n": 971,
+  "title": "Audit issue 944: the setting that is chosen is the nearest one of all that were tried",
+  "was": "A test of settings does not check which one was chosen.",
+  "now": "The test sees it now: the setting that is chosen is the nearest one of all that were tried.",
+  "file": "tests/settings.test.mjs",
+  "has": [
+   "#944 the setting that is chosen is the nearest one of all that were tried"
+  ],
+  "test": "tests/settings.test.mjs"
+ },
+ {
+  "n": 972,
+  "title": "Audit issue 946: the leg on the new line has that line, its own numbers for the booking, and …",
+  "was": "A test does not check the SportyBet choice after a move of the line.",
+  "now": "The test sees it now: the leg on the new line has that line, its own numbers for the booking, and says where it came from.",
+  "file": "tests/reach.test.mjs",
+  "has": [
+   "#946 #1780 the leg on the new line has that line, its own numbers for the booking, and says where it came from"
+  ],
+  "test": "tests/reach.test.mjs"
+ },
+ {
+  "n": 973,
+  "title": "Audit issue 951: a line for each day, and the busiest one is the busiest",
+  "was": "A test does not check the numbers per day.",
+  "now": "The test sees it now: a line for each day, and the busiest one is the busiest.",
+  "file": "tests/room.test.mjs",
+  "has": [
+   "#951 #1793 a line for each day, and the busiest one is the busiest"
+  ],
+  "test": "tests/room.test.mjs"
+ },
+ {
+  "n": 974,
+  "title": "Audit issue 1143: a league with a trust of its own uses it, and the lean is taken out",
+  "was": "The honest chance per league is not tested.",
+  "now": "The test sees it now: a league with a trust of its own uses it, and the lean is taken out.",
+  "file": "tests/honest.test.mjs",
+  "has": [
+   "#1143 a league with a trust of its own uses it, and the lean is taken out"
+  ],
+  "test": "tests/honest.test.mjs"
+ },
+ {
+  "n": 975,
+  "title": "Audit issue 1167: untouched means more than 30 days",
+  "was": "The 30 days are not tested exactly.",
+  "now": "The test sees it now: untouched means more than 30 days.",
+  "file": "tests/room.test.mjs",
+  "has": [
+   "#1167 untouched means more than 30 days"
+  ],
+  "test": "tests/room.test.mjs"
+ },
+ {
+  "n": 976,
+  "title": "Audit issue 1168: the limits",
+  "was": "The warning limits are not tested exactly.",
+  "now": "The test sees it now: the limits.",
+  "file": "tests/room.test.mjs",
+  "has": [
+   "#1168 the limits: 60,000 requests and 7 GB are no warning, one more is"
+  ],
+  "test": "tests/room.test.mjs"
+ },
+ {
+  "n": 977,
+  "title": "Audit issue 1170: the 60% hold the limit for UNDER and for both sides of a handicap too",
+  "was": "A limit is only tested for OVER.",
+  "now": "The test sees it now: the 60% hold the limit for UNDER and for both sides of a handicap too.",
+  "file": "tests/reach.test.mjs",
+  "has": [
+   "#1170 the 60% hold the limit for UNDER and for both sides of a handicap too"
+  ],
+  "test": "tests/reach.test.mjs"
+ },
+ {
+  "n": 978,
+  "title": "Audit issue 1173: the report names what it tells",
+  "was": "A report is not checked.",
+  "now": "The test sees it now: the report names what it tells.",
+  "file": "tests/settings.test.mjs",
+  "has": [
+   "#1173 the report names what it tells: total and margin, before and since"
+  ],
+  "test": "tests/settings.test.mjs"
+ },
+ {
+  "n": 979,
+  "title": "Audit issue 1284: seven bets of one game teach no more than one",
+  "was": "Several bets in one match are not tested.",
+  "now": "The test sees it now: seven bets of one game teach no more than one.",
+  "file": "tests/honest.test.mjs",
+  "has": [
+   "#1284 seven bets of one game teach no more than one"
+  ],
+  "test": "tests/honest.test.mjs"
+ },
+ {
+  "n": 980,
+  "title": "Audit issue 1370: each competition gets weights of its own",
+  "was": "Two rules of a settings tool are not tested.",
+  "now": "The test sees it now: each competition gets weights of its own.",
+  "file": "tests/settings.test.mjs",
+  "has": [
+   "#1370 each competition gets weights of its own: form counts where teams differ, not where all is luck"
+  ],
+  "test": "tests/settings.test.mjs"
+ },
+ {
+  "n": 981,
+  "title": "Audit issue 1429: the luck was really judged, on enough games, and refused",
+  "was": "A control test also passes when nothing was judged.",
+  "now": "The test sees it now: the luck was really judged, on enough games, and refused.",
+  "file": "tests/honest.test.mjs",
+  "has": [
+   "#1429 the luck was really judged, on enough games, and refused"
+  ],
+  "test": "tests/honest.test.mjs"
+ },
+ {
+  "n": 982,
+  "title": "Audit issue 1463: the list of the folders, the largest first",
+  "was": "The list of folders in a report is not checked.",
+  "now": "The test sees it now: the list of the folders, the largest first.",
+  "file": "tests/room.test.mjs",
+  "has": [
+   "#1463 the list of the folders, the largest first"
+  ],
+  "test": "tests/room.test.mjs"
+ },
+ {
+  "n": 983,
+  "title": "Audit issue 1464: the requests are read and added up for each day and server",
+  "was": "A part of a report is never run in a test.",
+  "now": "The test sees it now: the requests are read and added up for each day and server.",
+  "file": "tests/room.test.mjs",
+  "has": [
+   "#1464 the requests are read and added up for each day and server"
+  ],
+  "test": "tests/room.test.mjs"
+ },
+ {
+  "n": 984,
+  "title": "Audit issue 1479: the rule on six to ten meetings",
+  "was": "The rule for 6 to 10 meetings is not tested there.",
+  "now": "The test sees it now: the rule on six to ten meetings.",
+  "file": "tests/settings.test.mjs",
+  "has": [
+   "#1479 the rule on six to ten meetings"
+  ],
+  "test": "tests/settings.test.mjs"
+ },
+ {
+  "n": 985,
+  "title": "Audit issue 1779: the first line, the edge and the chance go along with the pick",
+  "was": "I broke this on a copy and the reach test stayed green (20 of 20). The engine itself is right today.",
+  "now": "The test sees it now: the first line, the edge and the chance go along with the pick.",
+  "file": "tests/reach.test.mjs",
+  "has": [
+   "#1779 the first line, the edge and the chance go along with the pick"
+  ],
+  "test": "tests/reach.test.mjs"
+ },
+ {
+  "n": 986,
+  "title": "Audit issue 1780: the leg on the new line has that line, its own numbers for the booking, and …",
+  "was": "True for this test file: a stale line number after a shift stays green here. But the slip-book test does go red, so it can not slip through. Worth adding, not urgent.",
+  "now": "The test sees it now: the leg on the new line has that line, its own numbers for the booking, and says where it came from.",
+  "file": "tests/reach.test.mjs",
+  "has": [
+   "#1780 the leg on the new line has that line, its own numbers for the booking, and says where it came from"
+  ],
+  "test": "tests/reach.test.mjs"
+ },
+ {
+  "n": 987,
+  "title": "Audit issue 1781: a side that always stands",
+  "was": "I told 61 steps instead of 60 and the test stayed green (20 of 20).",
+  "now": "The test sees it now: a side that always stands.",
+  "file": "tests/reach.test.mjs",
+  "has": [
+   "#1781 a side that always stands: the last line looked at"
+  ],
+  "test": "tests/reach.test.mjs"
+ },
+ {
+  "n": 988,
+  "title": "Audit issue 1792: a folder's name is short, and has no long number and no name in it",
+  "was": "I took the cap and the digit rule away and the test stayed green (3 of 3). This matters a little more than most: these names go into a public job log.",
+  "now": "The test sees it now: a folder's name is short, and has no long number and no name in it.",
+  "file": "tests/room.test.mjs",
+  "has": [
+   "#1792 a folder's name is short, and has no long number and no name in it"
+  ],
+  "test": "tests/room.test.mjs"
+ },
+ {
+  "n": 989,
+  "title": "Audit issue 1793: a line for each day, and the busiest one is the busiest",
+  "was": "I took simply the first day in place of the busiest one: the test stayed green (3 of 3).",
+  "now": "The test sees it now: a line for each day, and the busiest one is the busiest.",
+  "file": "tests/room.test.mjs",
+  "has": [
+   "#1793 a line for each day, and the busiest one is the busiest"
+  ],
+  "test": "tests/room.test.mjs"
+ },
+ {
+  "n": 990,
+  "title": "Audit issue 1794: every folder once, with all its numbers",
+  "was": "Only two values of the list are read. (Read, not run.)",
+  "now": "The test sees it now: every folder once, with all its numbers.",
+  "file": "tests/room.test.mjs",
+  "has": [
+   "#1794 every folder once, with all its numbers"
+  ],
+  "test": "tests/room.test.mjs"
+ },
+ {
+  "n": 991,
+  "title": "Audit issue 1880: when the engine does not play it at its own line, it is NO PLAY there, though …",
+  "was": "The example is already refused for another reason. (Read, not run.)",
+  "now": "The test sees it now: when the engine does not play it at its own line, it is NO PLAY there, though the 60% hold.",
+  "file": "tests/reach.test.mjs",
+  "has": [
+   "#1880 when the engine does not play it at its own line, it is NO PLAY there, though the 60% hold"
+  ],
+  "test": "tests/reach.test.mjs"
+ },
+ {
+  "n": 992,
+  "title": "Audit issue 1881: what it says and whether it may be played belong together",
+  "was": "Only the limit or only the text is read. (Read, not run.)",
+  "now": "The test sees it now: what it says and whether it may be played belong together.",
+  "file": "tests/reach.test.mjs",
+  "has": [
+   "#1881 what it says and whether it may be played belong together"
+  ],
+  "test": "tests/reach.test.mjs"
+ },
+ {
+  "n": 993,
+  "title": "Audit issue 1888: it asks for the whole storage and for this account and time; a storage that …",
+  "was": "The made-up parts do not look at what they are asked. (Read, not run.)",
+  "now": "The test sees it now: it asks for the whole storage and for this account and time; a storage that does not answer is no empty one.",
+  "file": "tests/room.test.mjs",
+  "has": [
+   "#1888 it asks for the whole storage and for this account and time; a storage that does not answer is no empty one"
+  ],
+  "test": "tests/room.test.mjs"
+ },
+ {
+  "n": 994,
+  "title": "Audit issue 1889: when the storage can not be read the job ends red and says so",
+  "was": "I let the job end green after a fault and the test stayed green (3 of 3).",
+  "now": "The test sees it now: when the storage can not be read the job ends red and says so.",
+  "file": "tests/room.test.mjs",
+  "has": [
+   "#1889 when the storage can not be read the job ends red and says so"
+  ],
+  "test": "tests/room.test.mjs"
+ },
+ {
+  "n": 995,
+  "title": "Audit issue 2017: no trust is below nothing",
+  "was": "A negative trust passes. (Read, not run.)",
+  "now": "The test sees it now: no trust is below nothing.",
+  "file": "tests/honest.test.mjs",
+  "has": [
+   "#2017 no trust is below nothing"
+  ],
+  "test": "tests/honest.test.mjs"
+ },
+ {
+  "n": 996,
+  "title": "Audit issue 2018: with 299 good games it still waits for one, with 300 it goes live",
+  "was": "The example with few games is already refused for another reason. (Read, not run.)",
+  "now": "The test sees it now: with 299 good games it still waits for one, with 300 it goes live.",
+  "file": "tests/honest.test.mjs",
+  "has": [
+   "#2018 with 299 good games it still waits for one, with 300 it goes live"
+  ],
+  "test": "tests/honest.test.mjs"
+ },
+ {
+  "n": 997,
+  "title": "Audit issue 2186: the uncertainty by hand",
+  "was": "I put this fault into a copy and the test stayed green. The engine itself is right today.",
+  "now": "The test sees it now: the uncertainty by hand.",
+  "file": "tests/honest.test.mjs",
+  "has": [
+   "#2186 #1284 the uncertainty by hand: by game, and with every bet a game of its own"
+  ],
+  "test": "tests/honest.test.mjs"
+ },
+ {
+  "n": 998,
+  "title": "Audit issue 2312: the table has all its parts, in order",
+  "was": "I read the test of today and it does not look at this. Read only, I did not run a fault for it.",
+  "now": "The test sees it now: the table has all its parts, in order.",
+  "file": "tests/honest.test.mjs",
+  "has": [
+   "#2312 the table has all its parts, in order"
+  ],
+  "test": "tests/honest.test.mjs"
+ },
+ {
+  "n": 999,
+  "title": "Audit issue 2322: an away handicap on an easier line, written from either side",
+  "was": "I read the test of today and it does not look at this. Read only, I did not run a fault for it.",
+  "now": "The test sees it now: an away handicap on an easier line, written from either side.",
+  "file": "tests/reach.test.mjs",
+  "has": [
+   "#2322 an away handicap on an easier line, written from either side"
+  ],
+  "test": "tests/reach.test.mjs"
+ },
+ {
+  "n": 1000,
+  "title": "Audit issue 816: a new number of legs and a new order are drawn at once",
+  "was": "A test draws the slip itself, so a button that does not draw would not be noticed.",
+  "now": "The test sees it now: a new number of legs and a new order are drawn at once.",
+  "file": "tests/slip-size-page.test.mjs",
+  "has": [
+   "#816 a new number of legs and a new order are drawn at once"
+  ],
+  "test": "tests/slip-size-page.test.mjs"
+ },
+ {
+  "n": 1001,
+  "title": "Audit issue 817: every meeting box is there, belongs to a field and counts what is typed",
+  "was": "A test accepts that two of the four meeting boxes are gone.",
+  "now": "The test sees it now: every meeting box is there, belongs to a field and counts what is typed.",
+  "file": "tests/slip-size-page.test.mjs",
+  "has": [
+   "#817 every meeting box is there, belongs to a field and counts what is typed"
+  ],
+  "test": "tests/slip-size-page.test.mjs"
+ },
+ {
+  "n": 1002,
+  "title": "Audit issue 818: the why box opens and closes with a tap, Enter and Space, and says whether it …",
+  "was": "Opening the \"why\" box by tap or key has no test in any engine.",
+  "now": "The test sees it now: the why box opens and closes with a tap, Enter and Space, and says whether it is open.",
+  "file": "tests/table-view.test.mjs",
+  "has": [
+   "#818 the why box opens and closes with a tap, Enter and Space, and says whether it is open"
+  ],
+  "test": "tests/table-view.test.mjs"
+ },
+ {
+  "n": 1003,
+  "title": "Audit issue 825: no page errors",
+  "was": "A page test does not look for page errors.",
+  "now": "The test sees it now: no page errors.",
+  "file": "tests/windows-page.test.mjs",
+  "has": [
+   "#825 no page errors"
+  ],
+  "test": "tests/windows-page.test.mjs"
+ },
+ {
+  "n": 1004,
+  "title": "Audit issue 826: a new window is noticed by itself",
+  "was": "A test of booking uses an empty slip.",
+  "now": "The test sees it now: a new window is noticed by itself.",
+  "file": "tests/windows-page.test.mjs",
+  "has": [
+   "#826 a new window is noticed by itself"
+  ],
+  "test": "tests/windows-page.test.mjs"
+ },
+ {
+  "n": 1005,
+  "title": "Audit issue 955: the slip can be split into several codes",
+  "was": "A text is read but not checked.",
+  "now": "The test sees it now: the slip can be split into several codes.",
+  "file": "tests/slip-size-page.test.mjs",
+  "has": [
+   "#955 the slip can be split into several codes"
+  ],
+  "test": "tests/slip-size-page.test.mjs"
+ },
+ {
+  "n": 1006,
+  "title": "Audit issue 958: the day menu offers Today and Tomorrow, the chosen one marked",
+  "was": "The day buttons are read but not checked.",
+  "now": "The test sees it now: the day menu offers Today and Tomorrow, the chosen one marked.",
+  "file": "tests/windows-page.test.mjs",
+  "has": [
+   "#958 the day menu offers Today and Tomorrow, the chosen one marked"
+  ],
+  "test": "tests/windows-page.test.mjs"
+ },
+ {
+  "n": 1007,
+  "title": "Audit issue 1166: why",
+  "was": "The \"why\" box is not tested with a failed check.",
+  "now": "The test sees it now: why.",
+  "file": "tests/table-view.test.mjs",
+  "has": [
+   "#1166 why: a failed check says failed, too few games say so, no meetings say the form decides"
+  ],
+  "test": "tests/table-view.test.mjs"
+ },
+ {
+  "n": 1008,
+  "title": "Audit issue 1314: on the screen CUSTOM really has that room",
+  "was": "A gap is read from the code, not from the screen.",
+  "now": "The test sees it now: on the screen CUSTOM really has that room.",
+  "file": "tests/windows-page.test.mjs",
+  "has": [
+   "#1314 on the screen CUSTOM really has that room"
+  ],
+  "test": "tests/windows-page.test.mjs"
+ },
+ {
+  "n": 1009,
+  "title": "Audit issue 1485: the copied slip says the side",
+  "was": "The side in the copied slip is not checked.",
+  "now": "The test sees it now: the copied slip says the side.",
+  "file": "tests/slip-size-page.test.mjs",
+  "has": [
+   "#1485 the copied slip says the side"
+  ],
+  "test": "tests/slip-size-page.test.mjs"
+ },
+ {
+  "n": 1010,
+  "title": "Audit issue 1486: plus and minus",
+  "was": "The plus and minus buttons are never pressed in a test.",
+  "now": "The test sees it now: plus and minus.",
+  "file": "tests/slip-size-page.test.mjs",
+  "has": [
+   "#1486 plus and minus"
+  ],
+  "test": "tests/slip-size-page.test.mjs"
+ },
+ {
+  "n": 1011,
+  "title": "Audit issue 1487: an edge below zero just under what is needed",
+  "was": "A negative edge is not tested.",
+  "now": "The test sees it now: an edge below zero just under what is needed.",
+  "file": "tests/table-view.test.mjs",
+  "has": [
+   "#1487 an edge below zero just under what is needed: two decimals too"
+  ],
+  "test": "tests/table-view.test.mjs"
+ },
+ {
+  "n": 1012,
+  "title": "Audit issue 1488: why",
+  "was": "A line of the \"why\" box is not tested.",
+  "now": "The test sees it now: why.",
+  "file": "tests/table-view.test.mjs",
+  "has": [
+   "#1488 why: meetings that were not checked"
+  ],
+  "test": "tests/table-view.test.mjs"
+ },
+ {
+  "n": 1013,
+  "title": "Audit issue 1493: closing the last window brings the page back to its place",
+  "was": "The place on the page after closing the last window is not tested.",
+  "now": "The test sees it now: closing the last window brings the page back to its place.",
+  "file": "tests/windows-page.test.mjs",
+  "has": [
+   "#1493 closing the last window brings the page back to its place"
+  ],
+  "test": "tests/windows-page.test.mjs"
+ },
+ {
+  "n": 1014,
+  "title": "Audit issue 1494: a tap opens the menu, a tap on a day chooses it and closes the menu",
+  "was": "A test opens the day menu by itself.",
+  "now": "The test sees it now: a tap opens the menu, a tap on a day chooses it and closes the menu.",
+  "file": "tests/windows-page.test.mjs",
+  "has": [
+   "#1494 a tap opens the menu, a tap on a day chooses it and closes the menu"
+  ],
+  "test": "tests/windows-page.test.mjs"
+ },
+ {
+  "n": 1015,
+  "title": "Audit issue 1495: it asks for the newest version",
+  "was": "The refresh button is not tested to really ask.",
+  "now": "The test sees it now: it asks for the newest version.",
+  "file": "tests/windows-page.test.mjs",
+  "has": [
+   "#1495 it asks for the newest version: without a connection once, with one the page is loaded anew"
+  ],
+  "test": "tests/windows-page.test.mjs"
+ },
+ {
+  "n": 1016,
+  "title": "Audit issue 1808: and the chance of every leg and of all together",
+  "was": "The chances in the copied slip are not read. (Read, not run.)",
+  "now": "The test sees it now: and the chance of every leg and of all together.",
+  "file": "tests/slip-size-page.test.mjs",
+  "has": [
+   "#1808 and the chance of every leg and of all together"
+  ],
+  "test": "tests/slip-size-page.test.mjs"
+ },
+ {
+  "n": 1017,
+  "title": "Audit issue 1809: handicap pick",
+  "was": "I dropped TEAM_A and the test stayed green (15 of 15). The tennis page itself never sends TEAM_A today.",
+  "now": "The test sees it now: handicap pick.",
+  "file": "tests/table-view.test.mjs",
+  "has": [
+   "#1809 handicap pick: every name for the home side and the away side"
+  ],
+  "test": "tests/table-view.test.mjs"
+ },
+ {
+  "n": 1018,
+  "title": "Audit issue 1810: why",
+  "was": "I dropped the guard for a strange grade and the test stayed green (15 of 15).",
+  "now": "The test sees it now: why.",
+  "file": "tests/table-view.test.mjs",
+  "has": [
+   "#1810 why: a grade nobody knows is a dash, no chance is no chance"
+  ],
+  "test": "tests/table-view.test.mjs"
+ },
+ {
+  "n": 1019,
+  "title": "Audit issue 1811: level is less than a twentieth",
+  "was": "I called a lead of 1.8 \"level\" and the test stayed green (15 of 15).",
+  "now": "The test sees it now: level is less than a twentieth.",
+  "file": "tests/table-view.test.mjs",
+  "has": [
+   "#1811 level is less than a twentieth"
+  ],
+  "test": "tests/table-view.test.mjs"
+ },
+ {
+  "n": 1020,
+  "title": "Audit issue 1816: a tap on the refresh button works like Enter, and says anew that there is no …",
+  "was": "The test presses Enter and never taps. (Read, not run.)",
+  "now": "The test sees it now: a tap on the refresh button works like Enter, and says anew that there is no connection.",
+  "file": "tests/windows-page.test.mjs",
+  "has": [
+   "#1816 a tap on the refresh button works like Enter, and says anew that there is no connection"
+  ],
+  "test": "tests/windows-page.test.mjs"
+ },
+ {
+  "n": 1021,
+  "title": "Audit issue 1817: the check on unused styles is not misled by a comment or by half a name",
+  "was": "A class that is only named in a comment counts as used. (Read, not run.)",
+  "now": "The test sees it now: the check on unused styles is not misled by a comment or by half a name.",
+  "file": "tests/windows-page.test.mjs",
+  "has": [
+   "#1817 the check on unused styles is not misled by a comment or by half a name"
+  ],
+  "test": "tests/windows-page.test.mjs"
+ },
+ {
+  "n": 1022,
+  "title": "Audit issue 1912: the number of legs stays between 1 and the most a slip can hold, and what is no …",
+  "was": "I allowed 0 to 99 legs and took the saving away: the slip-size test (9 of 9) and the page test (94 of 94) stayed green.",
+  "now": "The test sees it now: the number of legs stays between 1 and the most a slip can hold, and what is no number changes nothing.",
+  "file": "tests/slip-size-page.test.mjs",
+  "has": [
+   "#1912 the number of legs stays between 1 and the most a slip can hold, and what is no number changes nothing"
+  ],
+  "test": "tests/slip-size-page.test.mjs"
+ },
+ {
+  "n": 1023,
+  "title": "Audit issue 1913: every game stands in it once",
+  "was": "One of the three names is not looked for. (Read, not run.)",
+  "now": "The test sees it now: every game stands in it once.",
+  "file": "tests/slip-size-page.test.mjs",
+  "has": [
+   "#1913 every game stands in it once"
+  ],
+  "test": "tests/slip-size-page.test.mjs"
+ },
+ {
+  "n": 1024,
+  "title": "Audit issue 1914: why",
+  "was": "I dropped the extra lines and the test stayed green (15 of 15).",
+  "now": "The test sees it now: why.",
+  "file": "tests/table-view.test.mjs",
+  "has": [
+   "#1914 why: the lines of the engine itself come last"
+  ],
+  "test": "tests/table-view.test.mjs"
+ },
+ {
+  "n": 1025,
+  "title": "Audit issue 1915: the score is safe text",
+  "was": "True by reading: the test only feeds \"<b>\".",
+  "now": "The test sees it now: the score is safe text.",
+  "file": "tests/table-view.test.mjs",
+  "has": [
+   "#1915 the score is safe text: every sign"
+  ],
+  "test": "tests/table-view.test.mjs"
+ },
+ {
+  "n": 1026,
+  "title": "Audit issue 1920: while several codes are being booked no slip is booked, and the button is free …",
+  "was": "The case \"another booking is running\" and the state of the button are never tried. (Read, not run.)",
+  "now": "The test sees it now: while several codes are being booked no slip is booked, and the button is free again afterwards.",
+  "file": "tests/windows-page.test.mjs",
+  "has": [
+   "#1920 while several codes are being booked no slip is booked, and the button is free again afterwards"
+  ],
+  "test": "tests/windows-page.test.mjs"
+ },
+ {
+  "n": 1027,
+  "title": "Audit issue 1921: the button itself stays where it was and can be tapped again",
+  "was": "The button is read from an old copy, so a button that is gone passes. (Read, not run.)",
+  "now": "The test sees it now: the button itself stays where it was and can be tapped again.",
+  "file": "tests/windows-page.test.mjs",
+  "has": [
+   "#1921 the button itself stays where it was and can be tapped again"
+  ],
+  "test": "tests/windows-page.test.mjs"
+ },
+ {
+  "n": 1028,
+  "title": "Audit issue 2068: the boxes of the last games count to ten too",
+  "was": "Four of the sixteen counters are read. (Read, not run.)",
+  "now": "The test sees it now: the boxes of the last games count to ten too.",
+  "file": "tests/slip-size-page.test.mjs",
+  "has": [
+   "#2068 the boxes of the last games count to ten too"
+  ],
+  "test": "tests/slip-size-page.test.mjs"
+ },
+ {
+  "n": 1029,
+  "title": "Audit issue 2230: a pick under the lowest grade is not shown",
+  "was": "I took the grade filter out and all four tests that show the table stayed green (slip-size, page, results-view, book-page).",
+  "now": "The test sees it now: a pick under the lowest grade is not shown.",
+  "file": "tests/slip-size-page.test.mjs",
+  "has": [
+   "#2230 a pick under the lowest grade is not shown"
+  ],
+  "test": "tests/slip-size-page.test.mjs"
+ },
+ {
+  "n": 1030,
+  "title": "Audit issue 2231: the page holds these words once",
+  "was": "I read the test of today and it does not look at this. Read only, I did not run a fault for it.",
+  "now": "The test sees it now: the page holds these words once.",
+  "file": "tests/table-view.test.mjs",
+  "has": [
+   "#2231 the page holds these words once"
+  ],
+  "test": "tests/table-view.test.mjs"
+ },
+ {
+  "n": 1031,
+  "title": "Audit issue 2328: the order is that of the chance, not of the list; with the same chance the …",
+  "was": "Partly true. The order by chance is checked; I took the last step away (grade, when the chance is the same) and the test stayed green (9 of 9).",
+  "now": "The test sees it now: the order is that of the chance, not of the list; with the same chance the better grade is played.",
+  "file": "tests/slip-size-page.test.mjs",
+  "has": [
+   "#2328 the order is that of the chance, not of the list; with the same chance the better grade is played"
+  ],
+  "test": "tests/slip-size-page.test.mjs"
+ },
+ {
+  "n": 1032,
+  "title": "Audit issue 2329: one void and one push, two of them",
+  "was": "I wrote \"1 voids\" and all checks of behaviour stayed green.",
+  "now": "The test sees it now: one void and one push, two of them.",
+  "file": "tests/table-view.test.mjs",
+  "has": [
+   "#2329 one void and one push, two of them"
+  ],
+  "test": "tests/table-view.test.mjs"
+ },
+ {
+  "n": 1033,
+  "title": "Audit issue 611: ${[...files].join",
+  "was": "The guard of the locked notes does not look in files that no note names, and would accept an empty list.",
+  "now": "The test sees it now: ${[...files].join.",
+  "file": "tests/locked-notes.test.mjs",
+  "has": [
+   "#611 #1353 ${[...files].join(\", \")} names note #${n}, which is not in the list"
+  ],
+  "test": "tests/locked-notes.test.mjs"
+ },
+ {
+  "n": 1034,
+  "title": "Audit issue 617: nothing stands behind the shared file, and only its settings before it",
+  "was": "The test \"the shared file stands once in the page\" does not notice extra code behind it.",
+  "now": "The test sees it now: nothing stands behind the shared file, and only its settings before it.",
+  "file": "tests/brain-watch.test.mjs",
+  "has": [
+   "#617 nothing stands behind the shared file, and only its settings before it"
+  ],
+  "test": "tests/brain-watch.test.mjs"
+ },
+ {
+  "n": 1035,
+  "title": "Audit issue 631: no locked part has disappeared",
+  "was": "The guard of the locked inputs accepts a list that shrank to 5 blocks.",
+  "now": "The test sees it now: no locked part has disappeared.",
+  "file": "tests/locked-inputs.test.mjs",
+  "has": [
+   "#631 #1354 no locked part has disappeared"
+  ],
+  "test": "tests/locked-inputs.test.mjs"
+ },
+ {
+  "n": 1036,
+  "title": "Audit issue 668: the route hands out the whole status, as it was stored",
+  "was": "The test of the brain page checks one field only.",
+  "now": "The test sees it now: the route hands out the whole status, as it was stored.",
+  "file": "tests/brain-watch.test.mjs",
+  "has": [
+   "#668 the route hands out the whole status, as it was stored"
+  ],
+  "test": "tests/brain-watch.test.mjs"
+ },
+ {
+  "n": 1037,
+  "title": "Audit issue 773: a network that is gone",
+  "was": "The brain page is not tested with a broken network.",
+  "now": "The test sees it now: a network that is gone.",
+  "file": "tests/brain-watch.test.mjs",
+  "has": [
+   "#773 a network that is gone: one line that says so, no error that escapes"
+  ],
+  "test": "tests/brain-watch.test.mjs"
+ },
+ {
+  "n": 1038,
+  "title": "Audit issue 803: the PIN stands in no storage of the phone, not turned round or encoded either",
+  "was": "The test \"the PIN is never kept\" looks in one storage only.",
+  "now": "The test sees it now: the PIN stands in no storage of the phone, not turned round or encoded either.",
+  "file": "tests/pin-own-page.test.mjs",
+  "has": [
+   "#803 the PIN stands in no storage of the phone, not turned round or encoded either"
+  ],
+  "test": "tests/pin-own-page.test.mjs"
+ },
+ {
+  "n": 1039,
+  "title": "Audit issue 811: the learning page",
+  "was": "The learning page is only checked for closed boxes.",
+  "now": "The test sees it now: the learning page.",
+  "file": "tests/same-look-page.test.mjs",
+  "has": [
+   "#811 the learning page: the common boxes are there, each with a name and with something in it"
+  ],
+  "test": "tests/same-look-page.test.mjs"
+ },
+ {
+  "n": 1040,
+  "title": "Audit issue 894: handing it out writes and deletes nothing",
+  "was": "A test does not notice when the brain page writes in the storage.",
+  "now": "The test sees it now: handing it out writes and deletes nothing.",
+  "file": "tests/brain-watch.test.mjs",
+  "has": [
+   "#894 handing it out writes and deletes nothing"
+  ],
+  "test": "tests/brain-watch.test.mjs"
+ },
+ {
+  "n": 1041,
+  "title": "Audit issue 902: two looks count for one match only",
+  "was": "The rule \"seen twice before a pick is settled\" is not tested with two different matches.",
+  "now": "The test sees it now: two looks count for one match only.",
+  "file": "tests/decided.test.mjs",
+  "has": [
+   "#902 two looks count for one match only: the first look of another match is a first look"
+  ],
+  "test": "tests/decided.test.mjs"
+ },
+ {
+  "n": 1042,
+  "title": "Audit issue 937: opened again",
+  "was": "The PIN test never opens the app again with the unlock kept.",
+  "now": "The test sees it now: opened again.",
+  "file": "tests/pin-own-page.test.mjs",
+  "has": [
+   "#937 opened again: still unlocked, nothing is asked"
+  ],
+  "test": "tests/pin-own-page.test.mjs"
+ },
+ {
+  "n": 1043,
+  "title": "Audit issue 957: the box behind each prediction, line by line",
+  "was": "The \"why\" box is only checked by its headings.",
+  "now": "The test sees it now: the box behind each prediction, line by line.",
+  "file": "tests/same-look-page.test.mjs",
+  "has": [
+   "#957 #2223 the box behind each prediction, line by line"
+  ],
+  "test": "tests/same-look-page.test.mjs"
+ },
+ {
+  "n": 1044,
+  "title": "Audit issue 1124: every row of the brain with its own number",
+  "was": "Numbers on the Learning page are only half checked.",
+  "now": "The test sees it now: every row of the brain with its own number.",
+  "file": "tests/brain-watch.test.mjs",
+  "has": [
+   "#1124 every row of the brain with its own number"
+  ],
+  "test": "tests/brain-watch.test.mjs"
+ },
+ {
+  "n": 1045,
+  "title": "Audit issue 1134: two matches wait for their second look",
+  "was": "Two matches that wait for a second look are not tested.",
+  "now": "The test sees it now: two matches wait for their second look.",
+  "file": "tests/decided.test.mjs",
+  "has": [
+   "#1134 two matches wait for their second look: the earlier one decides when to look again"
+  ],
+  "test": "tests/decided.test.mjs"
+ },
+ {
+  "n": 1046,
+  "title": "Audit issue 1135: 900 matches are remembered; the 901st takes the place of the oldest one only",
+  "was": "The limit of 900 is not tested.",
+  "now": "The test sees it now: 900 matches are remembered; the 901st takes the place of the oldest one only.",
+  "file": "tests/decided.test.mjs",
+  "has": [
+   "#1135 900 matches are remembered; the 901st takes the place of the oldest one only"
+  ],
+  "test": "tests/decided.test.mjs"
+ },
+ {
+  "n": 1047,
+  "title": "Audit issue 1268: only a question gets the status; another kind of request is refused",
+  "was": "Other kinds of requests are not tested.",
+  "now": "The test sees it now: only a question gets the status; another kind of request is refused.",
+  "file": "tests/brain-watch.test.mjs",
+  "has": [
+   "#1268 only a question gets the status; another kind of request is refused"
+  ],
+  "test": "tests/brain-watch.test.mjs"
+ },
+ {
+  "n": 1048,
+  "title": "Audit issue 1285: the count of each side is its own",
+  "was": "The count of player B is not checked.",
+  "now": "The test sees it now: the count of each side is its own.",
+  "file": "tests/decided.test.mjs",
+  "has": [
+   "#1285 the count of each side is its own"
+  ],
+  "test": "tests/decided.test.mjs"
+ },
+ {
+  "n": 1049,
+  "title": "Audit issue 1313: the numbers on the tiles of the report",
+  "was": "The numbers on the report tiles are not checked.",
+  "now": "The test sees it now: the numbers on the tiles of the report.",
+  "file": "tests/same-look-page.test.mjs",
+  "has": [
+   "#1313 the numbers on the tiles of the report"
+  ],
+  "test": "tests/same-look-page.test.mjs"
+ },
+ {
+  "n": 1050,
+  "title": "Audit issue 1341: an answer that never comes is given up after 15 seconds",
+  "was": "A test does not check the PIN for the brain page.",
+  "now": "The test sees it now: an answer that never comes is given up after 15 seconds.",
+  "file": "tests/brain-watch.test.mjs",
+  "has": [
+   "#1341 an answer that never comes is given up after 15 seconds"
+  ],
+  "test": "tests/brain-watch.test.mjs"
+ },
+ {
+  "n": 1051,
+  "title": "Audit issue 1353: ${[...files].join",
+  "was": "The guard of the locked notes only looks in the named files.",
+  "now": "The test sees it now: ${[...files].join.",
+  "file": "tests/locked-notes.test.mjs",
+  "has": [
+   "#1353 ${[...files].join(\", \")} names note #${n}, which is not in the list"
+  ],
+  "test": "tests/locked-notes.test.mjs"
+ },
+ {
+  "n": 1052,
+  "title": "Audit issue 1354: no locked part has disappeared",
+  "was": "The guard of the locked inputs would allow that most of them disappear.",
+  "now": "The test sees it now: no locked part has disappeared.",
+  "file": "tests/locked-inputs.test.mjs",
+  "has": [
+   "#1354 no locked part has disappeared"
+  ],
+  "test": "tests/locked-inputs.test.mjs"
+ },
+ {
+  "n": 1053,
+  "title": "Audit issue 1415: proven",
+  "was": "A sentence on the Learning page is not checked.",
+  "now": "The test sees it now: proven.",
+  "file": "tests/brain-watch.test.mjs",
+  "has": [
+   "#1415 proven: the whole sentence, it still changes no pick"
+  ],
+  "test": "tests/brain-watch.test.mjs"
+ },
+ {
+  "n": 1054,
+  "title": "Audit issue 1426: parts that do not exist, or the wrong way round, give nothing",
+  "was": "A wrong range is not tested.",
+  "now": "The test sees it now: parts that do not exist, or the wrong way round, give nothing.",
+  "file": "tests/decided.test.mjs",
+  "has": [
+   "#1426 parts that do not exist, or the wrong way round, give nothing"
+  ],
+  "test": "tests/decided.test.mjs"
+ },
+ {
+  "n": 1055,
+  "title": "Audit issue 1436: a pasted PIN opens by itself, with one try",
+  "was": "Pasting the PIN is not tested.",
+  "now": "The test sees it now: a pasted PIN opens by itself, with one try.",
+  "file": "tests/pin-own-page.test.mjs",
+  "has": [
+   "#1436 a pasted PIN opens by itself, with one try"
+  ],
+  "test": "tests/pin-own-page.test.mjs"
+ },
+ {
+  "n": 1056,
+  "title": "Audit issue 1466: the picks stand in one order, the open one first",
+  "was": "The order of the picks in the table is not checked.",
+  "now": "The test sees it now: the picks stand in one order, the open one first.",
+  "file": "tests/same-look-page.test.mjs",
+  "has": [
+   "#1466 the picks stand in one order, the open one first"
+  ],
+  "test": "tests/same-look-page.test.mjs"
+ },
+ {
+  "n": 1057,
+  "title": "Audit issue 1723: the whole game tells home and away apart",
+  "was": "I swapped the home and away total in the page and the shared file: both tests that use them stayed green (19 of 19 and 17 of 17).",
+  "now": "The test sees it now: the whole game tells home and away apart.",
+  "file": "tests/decided.test.mjs",
+  "has": [
+   "#1723 the whole game tells home and away apart"
+  ],
+  "test": "tests/decided.test.mjs"
+ },
+ {
+  "n": 1058,
+  "title": "Audit issue 1764: an entry that is not complete goes nowhere, not to another address either",
+  "was": "Only the requests to the unlock address are counted. (Read, not run.)",
+  "now": "The test sees it now: an entry that is not complete goes nowhere, not to another address either.",
+  "file": "tests/pin-own-page.test.mjs",
+  "has": [
+   "#1764 an entry that is not complete goes nowhere, not to another address either"
+  ],
+  "test": "tests/pin-own-page.test.mjs"
+ },
+ {
+  "n": 1059,
+  "title": "Audit issue 1765: the PIN screen can be seen and its button pressed",
+  "was": "An overlay that can not be seen still counts as shown. (Read, not run.)",
+  "now": "The test sees it now: the PIN screen can be seen and its button pressed.",
+  "file": "tests/pin-own-page.test.mjs",
+  "has": [
+   "#1765 the PIN screen can be seen and its button pressed"
+  ],
+  "test": "tests/pin-own-page.test.mjs"
+ },
+ {
+  "n": 1060,
+  "title": "Audit issue 1807: results can be seen",
+  "was": "Nothing checks that the panels can be seen. (Read, not run.)",
+  "now": "The test sees it now: results can be seen.",
+  "file": "tests/same-look-page.test.mjs",
+  "has": [
+   "#1807 Results can be seen"
+  ],
+  "test": "tests/same-look-page.test.mjs"
+ },
+ {
+  "n": 1061,
+  "title": "Audit issue 1892: grades and predictions in their own colours",
+  "was": "Only the names of the colours are compared, not the colours. (Read, not run.)",
+  "now": "The test sees it now: grades and predictions in their own colours.",
+  "file": "tests/same-look-page.test.mjs",
+  "has": [
+   "#1892 grades and predictions in their own colours"
+  ],
+  "test": "tests/same-look-page.test.mjs"
+ },
+ {
+  "n": 1062,
+  "title": "Audit issue 1893: results",
+  "was": "A missing or a double row is not seen. (Read, not run.)",
+  "now": "The test sees it now: results.",
+  "file": "tests/same-look-page.test.mjs",
+  "has": [
+   "#1893 Results: every pick once, the open one too"
+  ],
+  "test": "tests/same-look-page.test.mjs"
+ },
+ {
+  "n": 1063,
+  "title": "Audit issue 1894: no complaint in the log of the browser, and nobody unknown is asked",
+  "was": "Failed requests and console errors are not collected. (Read, not run.)",
+  "now": "The test sees it now: no complaint in the log of the browser, and nobody unknown is asked.",
+  "file": "tests/same-look-page.test.mjs",
+  "has": [
+   "#1894 no complaint in the log of the browser, and nobody unknown is asked"
+  ],
+  "test": "tests/same-look-page.test.mjs"
+ },
+ {
+  "n": 1064,
+  "title": "Audit issue 1999: a zero is a count, not a missing value",
+  "was": "A zero is never tried. (Read, not run.)",
+  "now": "The test sees it now: a zero is a count, not a missing value.",
+  "file": "tests/decided.test.mjs",
+  "has": [
+   "#1999 a zero is a count, not a missing value"
+  ],
+  "test": "tests/decided.test.mjs"
+ },
+ {
+  "n": 1065,
+  "title": "Audit issue 2048: the mark of note #${x.n} stands in ${at.join",
+  "was": "Two swapped pointers pass. (Read, not run.)",
+  "now": "The test sees it now: the mark of note #${x.n} stands in ${at.join.",
+  "file": "tests/locked-notes.test.mjs",
+  "has": [
+   "#2048 the mark of note #${x.n} stands in ${at.join(\", \")}, not in ${x.file}"
+  ],
+  "test": "tests/locked-notes.test.mjs"
+ },
+ {
+  "n": 1066,
+  "title": "Audit issue 2049: copies of one part count once",
+  "was": "Five copies of one part count as five parts. (Read, not run.)",
+  "now": "The test sees it now: copies of one part count once.",
+  "file": "tests/locked-inputs.test.mjs",
+  "has": [
+   "#2049 copies of one part count once"
+  ],
+  "test": "tests/locked-inputs.test.mjs"
+ },
+ {
+  "n": 1067,
+  "title": "Audit issue 2060: a PIN that became longer",
+  "was": "True and small: when your PIN gets longer, the page still sends after the old number of digits. That costs one wrong try; after two of them the page forgets the length and waits for the whole PIN. A test for it is missing.",
+  "now": "The test sees it now: a PIN that became longer.",
+  "file": "tests/pin-own-page.test.mjs",
+  "has": [
+   "#2060 a PIN that became longer: two early tries, then it opens by itself"
+  ],
+  "test": "tests/pin-own-page.test.mjs"
+ },
+ {
+  "n": 1068,
+  "title": "Audit issue 2174: the last run is told with its own day and time",
+  "was": "With the date of 1970 in \"Last run\" (page and shared file both) the test stayed green.",
+  "now": "The test sees it now: the last run is told with its own day and time.",
+  "file": "tests/brain-watch.test.mjs",
+  "has": [
+   "#2174 the last run is told with its own day and time"
+  ],
+  "test": "tests/brain-watch.test.mjs"
+ },
+ {
+  "n": 1069,
+  "title": "Audit issue 2178: how a count may be written",
+  "was": "With a reader that takes bare digits only, every check of behaviour stayed green.",
+  "now": "The test sees it now: how a count may be written.",
+  "file": "tests/decided.test.mjs",
+  "has": [
+   "#2178 how a count may be written"
+  ],
+  "test": "tests/decided.test.mjs"
+ },
+ {
+  "n": 1070,
+  "title": "Audit issue 2215: a wrong PIN",
+  "was": "The made-up server does answer \"3 tries left\", but no check reads the message.",
+  "now": "The test sees it now: a wrong PIN.",
+  "file": "tests/pin-own-page.test.mjs",
+  "has": [
+   "#2215 a wrong PIN: the page says so, and how many tries are left"
+  ],
+  "test": "tests/pin-own-page.test.mjs"
+ },
+ {
+  "n": 1071,
+  "title": "Audit issue 2223: the box behind each prediction, line by line",
+  "was": "I read the test of today and it does not look at this. Read only, I did not run a fault for it.",
+  "now": "The test sees it now: the box behind each prediction, line by line.",
+  "file": "tests/same-look-page.test.mjs",
+  "has": [
+   "#2223 the box behind each prediction, line by line"
+  ],
+  "test": "tests/same-look-page.test.mjs"
+ },
+ {
+  "n": 1072,
+  "title": "Audit issue 2394: overtime only when the parts add up to the totals",
+  "was": "I dropped the guard and all rule checks stayed green (18 of 18); only the check \"the page has the same text\" rang, because I changed one of the two copies.",
+  "now": "The test sees it now: overtime only when the parts add up to the totals.",
+  "file": "tests/decided.test.mjs",
+  "has": [
+   "#2394 overtime only when the parts add up to the totals"
+  ],
+  "test": "tests/decided.test.mjs"
+ },
+ {
+  "n": 1073,
+  "title": "Audit issue 2474: a note that stands gives nothing",
+  "was": "I switched the \"old fault is back\" check off and the test stayed green (241 of 241 now). This guard watches all locked notes, so it is worth doing first.",
+  "now": "The test sees it now: a note that stands gives nothing.",
+  "file": "tests/locked-notes.test.mjs",
+  "has": [
+   "#2474 a note that stands gives nothing"
+  ],
+  "test": "tests/locked-notes.test.mjs"
+ },
+ {
+  "n": 1074,
+  "title": "Audit issue 2475: a plain run checks and never accepts",
+  "was": "I made a plain run accept changed locked code and the test stayed green (38 of 38). This guard watches the locked code, so it is worth doing first.",
+  "now": "The test sees it now: a plain run checks and never accepts.",
+  "file": "tests/locked-inputs.test.mjs",
+  "has": [
+   "#2475 a plain run checks and never accepts"
+  ],
+  "test": "tests/locked-inputs.test.mjs"
+ },
+ {
+  "n": 1075,
+  "title": "Audit issue 667: after a good run nothing of the private code stays on the machine either",
+  "was": "A test does not check that the private code is cleaned up after a good run.",
+  "now": "The test sees it now: after a good run nothing of the private code stays on the machine either.",
+  "file": "tests/brain-open.test.mjs",
+  "has": [
+   "#667 after a good run nothing of the private code stays on the machine either"
+  ],
+  "test": "tests/brain-open.test.mjs"
+ },
+ {
+  "n": 1076,
+  "title": "Audit issue 687: the uncertainty counts games, not picks",
+  "was": "The uncertainty in the money check is not tested.",
+  "now": "The test sees it now: the uncertainty counts games, not picks.",
+  "file": "tests/money.test.mjs",
+  "has": [
+   "#687 the uncertainty counts games, not picks: +2 and -2 give 70.7; one game alone says nothing"
+  ],
+  "test": "tests/money.test.mjs"
+ },
+ {
+  "n": 1077,
+  "title": "Audit issue 688: sportyBet's price goes before Cloudbet's",
+  "was": "\"SportyBet before Cloudbet\" is not tested in the money check.",
+  "now": "The test sees it now: sportyBet's price goes before Cloudbet's.",
+  "file": "tests/money.test.mjs",
+  "has": [
+   "#688 SportyBet's price goes before Cloudbet's"
+  ],
+  "test": "tests/money.test.mjs"
+ },
+ {
+  "n": 1078,
+  "title": "Audit issue 703: three of three broken is a fault",
+  "was": "The border \"3 of 3 broken\" is not tested.",
+  "now": "The test sees it now: three of three broken is a fault.",
+  "file": "tests/run-end.test.mjs",
+  "has": [
+   "#703 three of three broken is a fault"
+  ],
+  "test": "tests/run-end.test.mjs"
+ },
+ {
+  "n": 1079,
+  "title": "Audit issue 759: the private half stands in its own file only, and in no output",
+  "was": "The test of the private key does not look in the other files and outputs.",
+  "now": "The test sees it now: the private half stands in its own file only, and in no output.",
+  "file": "tests/brain-open.test.mjs",
+  "has": [
+   "#759 the private half stands in its own file only, and in no output"
+  ],
+  "test": "tests/brain-open.test.mjs"
+ },
+ {
+  "n": 1080,
+  "title": "Audit issue 810: gitHub is told the reason itself",
+  "was": "A test does not check the text of an error.",
+  "now": "The test sees it now: gitHub is told the reason itself.",
+  "file": "tests/run-end.test.mjs",
+  "has": [
+   "#810 GitHub is told the reason itself"
+  ],
+  "test": "tests/run-end.test.mjs"
+ },
+ {
+  "n": 1081,
+  "title": "Audit issue 893: the key that is shown is a real one",
+  "was": "A test passes with an empty key.",
+  "now": "The test sees it now: the key that is shown is a real one.",
+  "file": "tests/brain-open.test.mjs",
+  "has": [
+   "#893 the key that is shown is a real one"
+  ],
+  "test": "tests/brain-open.test.mjs"
+ },
+ {
+  "n": 1082,
+  "title": "Audit issue 923: a pick that was not played, one without a result, one still to come and one …",
+  "was": "A test puts all matches on one day, so a rule is not seen.",
+  "now": "The test sees it now: a pick that was not played, one without a result, one still to come and one older than 60 days ask for no day.",
+  "file": "tests/money.test.mjs",
+  "has": [
+   "#923 a pick that was not played, one without a result, one still to come and one older than 60 days ask for no day"
+  ],
+  "test": "tests/money.test.mjs"
+ },
+ {
+  "n": 1083,
+  "title": "Audit issue 924: the whole sentence, word for word",
+  "was": "A test accepts a wrong average price.",
+  "now": "The test sees it now: the whole sentence, word for word.",
+  "file": "tests/money.test.mjs",
+  "has": [
+   "#924 #1159 the whole sentence, word for word"
+  ],
+  "test": "tests/money.test.mjs"
+ },
+ {
+  "n": 1084,
+  "title": "Audit issue 952: a second thing that was lost is told too",
+  "was": "A second lost save is not tested.",
+  "now": "The test sees it now: a second thing that was lost is told too.",
+  "file": "tests/run-end.test.mjs",
+  "has": [
+   "#952 a second thing that was lost is told too"
+  ],
+  "test": "tests/run-end.test.mjs"
+ },
+ {
+  "n": 1085,
+  "title": "Audit issue 1121: a brain that fails makes the run red, and nothing stays",
+  "was": "A failure of the private part is not tested.",
+  "now": "The test sees it now: a brain that fails makes the run red, and nothing stays.",
+  "file": "tests/brain-open.test.mjs",
+  "has": [
+   "#1121 a brain that fails makes the run red, and nothing stays"
+  ],
+  "test": "tests/brain-open.test.mjs"
+ },
+ {
+  "n": 1086,
+  "title": "Audit issue 1122: the key is made as an ed25519 key without a password, in its own folder",
+  "was": "A test does not check how the key is made.",
+  "now": "The test sees it now: the key is made as an ed25519 key without a password, in its own folder.",
+  "file": "tests/brain-open.test.mjs",
+  "has": [
+   "#1122 the key is made as an ed25519 key without a password, in its own folder"
+  ],
+  "test": "tests/brain-open.test.mjs"
+ },
+ {
+  "n": 1087,
+  "title": "Audit issue 1123: a later run changes nothing of the stored key",
+  "was": "A test does not check that the key stays the same.",
+  "now": "The test sees it now: a later run changes nothing of the stored key.",
+  "file": "tests/brain-open.test.mjs",
+  "has": [
+   "#1123 a later run changes nothing of the stored key"
+  ],
+  "test": "tests/brain-open.test.mjs"
+ },
+ {
+  "n": 1088,
+  "title": "Audit issue 1158: a price of 1.00 is no price",
+  "was": "A price of 1.00 is not tested there.",
+  "now": "The test sees it now: a price of 1.00 is no price.",
+  "file": "tests/money.test.mjs",
+  "has": [
+   "#1158 a price of 1.00 is no price"
+  ],
+  "test": "tests/money.test.mjs"
+ },
+ {
+  "n": 1089,
+  "title": "Audit issue 1159: the whole sentence, word for word",
+  "was": "A number in a sentence is not checked.",
+  "now": "The test sees it now: the whole sentence, word for word.",
+  "file": "tests/money.test.mjs",
+  "has": [
+   "#1159 the whole sentence, word for word"
+  ],
+  "test": "tests/money.test.mjs"
+ },
+ {
+  "n": 1090,
+  "title": "Audit issue 1172: what was lost is named",
+  "was": "A word in a message is not checked.",
+  "now": "The test sees it now: what was lost is named.",
+  "file": "tests/run-end.test.mjs",
+  "has": [
+   "#1172 what was lost is named"
+  ],
+  "test": "tests/run-end.test.mjs"
+ },
+ {
+  "n": 1091,
+  "title": "Audit issue 1266: it asks the right store of the right account, with the token",
+  "was": "A wrong key or store would not be seen.",
+  "now": "The test sees it now: it asks the right store of the right account, with the token.",
+  "file": "tests/brain-open.test.mjs",
+  "has": [
+   "#1266 it asks the right store of the right account, with the token"
+  ],
+  "test": "tests/brain-open.test.mjs"
+ },
+ {
+  "n": 1092,
+  "title": "Audit issue 1418: an unknown sport",
+  "was": "A test only checks that a wrong name fails, not how.",
+  "now": "The test sees it now: an unknown sport.",
+  "file": "tests/brain-open.test.mjs",
+  "has": [
+   "#1418 an unknown sport: it says so, asks nothing, fetches nothing, leaves nothing"
+  ],
+  "test": "tests/brain-open.test.mjs"
+ },
+ {
+  "n": 1093,
+  "title": "Audit issue 1465: without a writer of its own it writes to the log",
+  "was": "The real way of writing a message is not tested.",
+  "now": "The test sees it now: without a writer of its own it writes to the log.",
+  "file": "tests/run-end.test.mjs",
+  "has": [
+   "#1465 without a writer of its own it writes to the log"
+  ],
+  "test": "tests/run-end.test.mjs"
+ },
+ {
+  "n": 1094,
+  "title": "Audit issue 1795: a long reason is cut at 160 letters",
+  "was": "I took the limit of 160 characters away and the test stayed green (7 of 7).",
+  "now": "The test sees it now: a long reason is cut at 160 letters.",
+  "file": "tests/run-end.test.mjs",
+  "has": [
+   "#1795 a long reason is cut at 160 letters"
+  ],
+  "test": "tests/run-end.test.mjs"
+ },
+ {
+  "n": 1095,
+  "title": "Audit issue 1835: a program that hangs is stopped and does not hold up the test",
+  "was": "When the program hangs, the test hangs too. (Read, not run.)",
+  "now": "The test sees it now: a program that hangs is stopped and does not hold up the test.",
+  "file": "tests/brain-open.test.mjs",
+  "has": [
+   "#1835 a program that hangs is stopped and does not hold up the test"
+  ],
+  "test": "tests/brain-open.test.mjs"
+ },
+ {
+  "n": 1096,
+  "title": "Audit issue 1858: every day is read, not only the first ones",
+  "was": "I read only the first four days and the test stayed green (6 of 6).",
+  "now": "The test sees it now: every day is read, not only the first ones.",
+  "file": "tests/money.test.mjs",
+  "has": [
+   "#1858 every day is read, not only the first ones"
+  ],
+  "test": "tests/money.test.mjs"
+ },
+ {
+  "n": 1097,
+  "title": "Audit issue 1890: a dry run is fine whatever else it tells",
+  "was": "I broke this on a copy and the run-end test stayed green (7 of 7). The engine itself is right today.",
+  "now": "The test sees it now: a dry run is fine whatever else it tells.",
+  "file": "tests/run-end.test.mjs",
+  "has": [
+   "#1890 a dry run is fine whatever else it tells"
+  ],
+  "test": "tests/run-end.test.mjs"
+ },
+ {
+  "n": 1098,
+  "title": "Audit issue 2173: git gets the key file, which only this user can read, and GitHub's own host key",
+  "was": "I gave ssh a key file that does not exist and the test stayed green.",
+  "now": "The test sees it now: git gets the key file, which only this user can read, and GitHub's own host key.",
+  "file": "tests/brain-open.test.mjs",
+  "has": [
+   "#2173 git gets the key file, which only this user can read, and GitHub's own host key"
+  ],
+  "test": "tests/brain-open.test.mjs"
+ },
+ {
+  "n": 1099,
+  "title": "Audit issue 2316: sportyBet has the market but not this line",
+  "was": "I stopped the search at SportyBet when that market is there without the line, and the test stayed green (6 of 6).",
+  "now": "The test sees it now: sportyBet has the market but not this line.",
+  "file": "tests/money.test.mjs",
+  "has": [
+   "#2316 SportyBet has the market but not this line: Cloudbet's price of the line counts"
+  ],
+  "test": "tests/money.test.mjs"
+ },
+ {
+  "n": 1100,
+  "title": "Audit issue 2389: the brain runs once",
+  "was": "Two runs give the same text. (Read, not run.)",
+  "now": "The test sees it now: the brain runs once.",
+  "file": "tests/brain-open.test.mjs",
+  "has": [
+   "#2389 the brain runs once"
+  ],
+  "test": "tests/brain-open.test.mjs"
+ },
+ {
+  "n": 1101,
+  "title": "Audit issue 1439: the raid that runs asks for the saved picks and names the server that refuses",
+  "was": "The real raid runner is replaced in a test.",
+  "now": "The test sees it now: the raid that runs asks for the saved picks and names the server that refuses.",
+  "file": "tests/raid-page.test.mjs",
+  "has": [
+   "#1439 the raid that runs asks for the saved picks and names the server that refuses"
+  ],
+  "test": "tests/raid-page.test.mjs"
+ },
+ {
+  "n": 1102,
+  "title": "Audit issue 788: the whole address of the read \\",
+  "was": "A test does not check the full address asked at Cloudbet.",
+  "now": "The test sees it now: the whole address of the read \\.",
+  "file": "tests/lines.test.mjs",
+  "has": [
+   "#788 #1850 the whole address of the read \\"
+  ],
+  "test": "tests/lines.test.mjs"
+ },
+ {
+  "n": 1103,
+  "title": "Audit issue 916: the test sees it now",
+  "was": "A refusal of a source is not tested as it is stored.",
+  "now": "The test sees it now: the test sees it now.",
+  "file": "tests/lines.test.mjs",
+  "has": [
+   "#916 #1424"
+  ],
+  "test": "tests/lines.test.mjs"
+ },
+ {
+  "n": 1104,
+  "title": "Audit issue 1152: how much of the day SportyBet covers is told too",
+  "was": "Only one bookmaker's numbers are checked.",
+  "now": "The test sees it now: how much of the day SportyBet covers is told too.",
+  "file": "tests/lines.test.mjs",
+  "has": [
+   "#1152 how much of the day SportyBet covers is told too"
+  ],
+  "test": "tests/lines.test.mjs"
+ },
+ {
+  "n": 1105,
+  "title": "Audit issue 1153: the seven days, from two back to four ahead",
+  "was": "Which seven days is not checked.",
+  "now": "The test sees it now: the seven days, from two back to four ahead.",
+  "file": "tests/lines.test.mjs",
+  "has": [
+   "#1153 the seven days, from two back to four ahead"
+  ],
+  "test": "tests/lines.test.mjs"
+ },
+ {
+  "n": 1106,
+  "title": "Audit issue 1729: the newest piece read twice changes nothing",
+  "was": "I broke it on a copy the way the audit says and the lines test stayed green (66 of 66).",
+  "now": "The test sees it now: the newest piece read twice changes nothing.",
+  "file": "tests/lines.test.mjs",
+  "has": [
+   "#1729 the newest piece read twice changes nothing"
+  ],
+  "test": "tests/lines.test.mjs"
+ },
+ {
+  "n": 1107,
+  "title": "Audit issue 1850: the whole address of the read \\",
+  "was": "True by reading the test: it does not look at this part, so a fault there would stay green.",
+  "now": "The test sees it now: the whole address of the read \\.",
+  "file": "tests/lines.test.mjs",
+  "has": [
+   "#1850 the whole address of the read \\"
+  ],
+  "test": "tests/lines.test.mjs"
+ },
+ {
+  "n": 1108,
+  "title": "Audit issue 1851: a good read writes three times",
+  "was": "True by reading the test: it does not look at this part, so a fault there would stay green.",
+  "now": "The test sees it now: a good read writes three times.",
+  "file": "tests/lines.test.mjs",
+  "has": [
+   "#1851 a good read writes three times: its note, the answer, its note:"
+  ],
+  "test": "tests/lines.test.mjs"
+ },
+ {
+  "n": 1109,
+  "title": "Audit issue 2032: a good read, the whole result",
+  "was": "True by reading the test: it does not look at this part, so a fault there would stay green.",
+  "now": "The test sees it now: a good read, the whole result.",
+  "file": "tests/lines.test.mjs",
+  "has": [
+   "#2032 a good read, the whole result"
+  ],
+  "test": "tests/lines.test.mjs"
+ },
+ {
+  "n": 1110,
+  "title": "Audit issue 2033: names that do not fit",
+  "was": "True by reading the test: it does not look at this part, so a fault there would stay green.",
+  "now": "The test sees it now: names that do not fit.",
+  "file": "tests/lines.test.mjs",
+  "has": [
+   "#2033 names that do not fit: not joined, not by a number nobody has either, only by the right number"
+  ],
+  "test": "tests/lines.test.mjs"
+ },
+ {
+  "n": 1111,
+  "title": "Audit issue 2034: every line closed",
+  "was": "True by reading the test: it does not look at this part, so a fault there would stay green.",
+  "now": "The test sees it now: every line closed.",
+  "file": "tests/lines.test.mjs",
+  "has": [
+   "#2034 every line closed: told as closed, its main line kept"
+  ],
+  "test": "tests/lines.test.mjs"
+ },
+ {
+  "n": 1112,
+  "title": "Audit issue 2035: cloudbet's first list, last list and every move",
+  "was": "True by reading the test: it does not look at this part, so a fault there would stay green.",
+  "now": "The test sees it now: cloudbet's first list, last list and every move.",
+  "file": "tests/lines.test.mjs",
+  "has": [
+   "#2035 Cloudbet's first list, last list and every move"
+  ],
+  "test": "tests/lines.test.mjs"
+ },
+ {
+  "n": 1113,
+  "title": "Audit issue 2036: sportyBet's looks and its total",
+  "was": "True by reading the test: it does not look at this part, so a fault there would stay green.",
+  "now": "The test sees it now: sportyBet's looks and its total.",
+  "file": "tests/lines.test.mjs",
+  "has": [
+   "#2036 SportyBet's looks and its total"
+  ],
+  "test": "tests/lines.test.mjs"
+ },
+ {
+  "n": 1114,
+  "title": "Audit issue 2037: the hourly jobs are late after 84 minutes, not at 83",
+  "was": "True by reading the test: it does not look at this part, so a fault there would stay green.",
+  "now": "The test sees it now: the hourly jobs are late after 84 minutes, not at 83.",
+  "file": "tests/lines.test.mjs",
+  "has": [
+   "#2037 the hourly jobs are late after 84 minutes, not at 83"
+  ],
+  "test": "tests/lines.test.mjs"
+ },
+ {
+  "n": 1115,
+  "title": "Audit issue 2039: every read as often as it should be, in one whole day",
+  "was": "True by reading the test: it does not look at this part, so a fault there would stay green.",
+  "now": "The test sees it now: every read as often as it should be, in one whole day.",
+  "file": "tests/lines.test.mjs",
+  "has": [
+   "#2039 every read as often as it should be, in one whole day"
+  ],
+  "test": "tests/lines.test.mjs"
+ },
+ {
+  "n": 1116,
+  "title": "Audit issue 2187: a match that is on is not written down",
+  "was": "I let the recorder take also a match that is not open any more, and the test stayed green.",
+  "now": "The test sees it now: a match that is on is not written down.",
+  "file": "tests/lines.test.mjs",
+  "has": [
+   "#2187 a match that is on is not written down"
+  ],
+  "test": "tests/lines.test.mjs"
+ },
+ {
+  "n": 1117,
+  "title": "Audit issue 2188: the shares of a day that is covered in part",
+  "was": "I put this fault into a copy and the test stayed green. The engine itself is right today.",
+  "now": "The test sees it now: the shares of a day that is covered in part.",
+  "file": "tests/lines.test.mjs",
+  "has": [
+   "#2188 the shares of a day that is covered in part"
+  ],
+  "test": "tests/lines.test.mjs"
+ },
+ {
+  "n": 1118,
+  "title": "Audit issue 2420: the same names two days later is another game; the right one is found beside …",
+  "was": "I broke it on a copy the way the audit says and the lines test stayed green (66 of 66).",
+  "now": "The test sees it now: the same names two days later is another game; the right one is found beside it; two that fit alike.",
+  "file": "tests/lines.test.mjs",
+  "has": [
+   "#2420 the same names two days later is another game; the right one is found beside it; two that fit alike: none"
+  ],
+  "test": "tests/lines.test.mjs"
  }
 ]
