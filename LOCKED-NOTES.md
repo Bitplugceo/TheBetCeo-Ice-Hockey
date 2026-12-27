@@ -7541,3 +7541,39 @@ Before: Now and then the test counted eight meetings where nine were made up: th
 Now: The clock is read once for all made-up matches. The engine did not change. Only tennis runs this part; the text of the test is the same in hockey, American football, baseball and tennis. Not in basketball and football: no such test there.  
 Where: `tests/meetings-gap-page.test.mjs`  
 Behaviour test: `tests/meetings-gap-page.test.mjs`
+
+**#1306 A tap on the league that is already chosen loads its games once more**  
+Before: A tap on the chosen league did nothing, so a list that had not loaded could not be asked for again. In basketball a load could also be dropped without a word when the page was wiped right after the tap.  
+Now: Owner's order of 27 December 2026: "Yes, fix them all, then relock and push to main". Every tap on a league loads its games. In basketball the load is kept as long as that league is still chosen.  
+Where: `index.html`  
+Behaviour test: `tests/games-used-page.test.mjs`
+
+**#1307 Saved numbers are not used once one of the teams has played since**  
+Before: Numbers that were saved by the automatic run were used for hours, also when one of the teams had played a game in the meantime.  
+Now: Owner's order of 27 December 2026: "Yes, fix them all, then relock and push to main". The coming games of both teams are kept with the numbers. Once such a game is over, everything is fetched again, on the phone and in the background run. Football has no saved numbers: all of its predictions are made anew every hour.  
+Where: `index.html`  
+Behaviour test: `tests/games-used-page.test.mjs`
+
+**#1308 A box never calls the games of an earlier season verified**  
+Before: The box said 10/10 VERIFIED while some of the ten games were from an earlier season.  
+Now: Owner's order of 27 December 2026: "Yes, fix them all, then relock and push to main". The box says "6/10 THIS SEASON + 4 OLDER", and the list of used games marks the older ones. In basketball the home and away boxes hold games of this season only. Which games count did not change: ice hockey, American football and baseball use the last ten over the end of a season on purpose. Tennis has no seasons, and football's winter breaks are too long to tell a season by them.  
+Where: `index.html`  
+Behaviour test: `tests/games-used-page.test.mjs`
+
+**#1309 Rest days count the games of every competition**  
+Before: A cup or European game the day before was not seen, so a team counted as rested.  
+Now: Owner's order of 27 December 2026: "Yes, fix them all, then relock and push to main". The last game in any competition sets the rest days. It never enters the last ten. In ice hockey the rest days are only kept for study. The formulas of baseball, tennis and football use no rest days, and American football's teams play in one competition only.  
+Where: `index.html`  
+Behaviour test: `tests/games-used-page.test.mjs`
+
+**#1310 The list "Games used" under the boxes**  
+Before: The boxes held scores only: not against whom, when, that overtime was left out, or which meetings were left out and why.  
+Now: Owner's order of 27 December 2026: "Yes, fix them all, then relock and push to main". A small list under the boxes names every used game with day, opponent and score, and says what was left out. The same in all six engines (shared/games-used.js).  
+Where: `index.html`  
+Behaviour test: `tests/games-used-page.test.mjs`
+
+**#1311 No cell shows the word "NaN"**  
+Before: Beside NO PLAY stood the word "NaN".  
+Now: Owner's order of 27 December 2026: "Yes, fix them all, then relock and push to main". A cell without a value shows a dash. Older records that hold the word are shown with a dash too.  
+Where: `shared/table-view.js`  
+Behaviour test: `tests/table-view.test.mjs`

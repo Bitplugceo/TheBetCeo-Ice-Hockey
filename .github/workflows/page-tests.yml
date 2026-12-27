@@ -134,6 +134,8 @@ jobs:
           node tests/twin-learner-page.test.mjs || bad="$bad twin-learner-page.test.mjs"
           node tests/twin-checks-page.test.mjs || bad="$bad twin-checks-page.test.mjs"
           node tests/meetings-gap-page.test.mjs || bad="$bad meetings-gap-page.test.mjs"
+          node tests/games-used.test.mjs || bad="$bad games-used.test.mjs"
+          node tests/games-used-page.test.mjs || bad="$bad games-used-page.test.mjs"
           node tests/windows-page.test.mjs || bad="$bad windows-page.test.mjs"
           node tests/book-page.test.mjs || bad="$bad book-page.test.mjs"
           node tests/lock-behaviour-page.test.mjs || bad="$bad lock-behaviour-page.test.mjs"

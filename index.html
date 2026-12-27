@@ -1612,10 +1612,14 @@ try {
   var fin = function (v) { return (typeof v === "number" && Number.isFinite(v)) || (typeof v === "string" && v.trim() !== "" && Number.isFinite(Number(v))); };
   var esc = function (v) { return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   var plus = function (t) { return /^-0(\.0+)?$/.test(t) ? t.slice(1) : Number(t) > 0 ? "+" + t : t; };
-  function num(v) { return fin(v) ? Number(v).toFixed(1).replace(/^-(0\.0)$/, "$1") : "NaN"; }
+  /* Design: a cell without a value shows a dash, never the word "NaN"; an older record that holds the word is shown with a dash too */
+  /* LOCKED NOTE: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  var NONE = "—";
+  function shown(v) { var t = String(v == null ? "" : v).trim(); return !t || /^nan%?$/i.test(t) ? NONE : t; }
+  function num(v) { return fin(v) ? Number(v).toFixed(1).replace(/^-(0\.0)$/, "$1") : NONE; }
   /* one decimal; two only where one would read the same as the needed edge although it is not the same */
   function edge(v, need) {
-    if (!fin(v)) return "NaN"; var x = Number(v), n = fin(need) ? Math.abs(Number(need)) : NaN, a = Math.abs(x), d = 1;
+    if (!fin(v)) return NONE; var x = Number(v), n = fin(need) ? Math.abs(Number(need)) : NaN, a = Math.abs(x), d = 1;
     while (d < 6 && a.toFixed(d) === n.toFixed(d) && Math.abs(a - n) > 1e-6) d++;
     return plus(x.toFixed(d));
   }
@@ -1626,7 +1630,7 @@ try {
   function hcpPick(side, home, away, line) { var h = /^(home|a|team_a)$/i.test(String(side || "")); return team(h ? home || "Home" : away || "Away", fin(line) ? (h ? 1 : -1) * Number(line) : null); }
   /* the side a handicap or a winner is played on, HOME or AWAY; in brackets the side it leans to while it is no play. By how much stands in the "why" box. */
   function side(home, noPlay) { var w = home ? "HOME" : "AWAY"; return noPlay ? "(" + w + ")" : w; }
-  function margin(v, home, away) { if (!fin(v)) return "NaN"; var x = Number(v); return Math.abs(x) < 0.05 ? "level" : (x > 0 ? home : away) + " by " + Math.abs(x).toFixed(1); }
+  function margin(v, home, away) { if (!fin(v)) return NONE; var x = Number(v); return Math.abs(x) < 0.05 ? "level" : (x > 0 ? home : away) + " by " + Math.abs(x).toFixed(1); }
   /* the score of a settled pick, always "110 - 98"; what an older version saved in its own words is read too */
   function score(t) {
     var s = String(t == null ? "" : t).trim(); if (!s || /^(void|nan)$/i.test(s)) return "";
@@ -1657,7 +1661,7 @@ try {
     out.push("H2H check: " + (!h || h === "NONE" ? "no meetings to check, the form decides alone" : h === "GAP" ? "the list of past meetings did not load completely, no pick" : h === "OFF" ? "not checked"
       : Number(h.hits) + "/" + Number(h.used) + " same-market meetings" + (h.need ? " (needed " + Number(h.need) + ")" : "") + " — " + h.result));
     if (x.form && x.form.text) out.push("Form check: last ten " + (x.games || "games") + ", " + x.form.text + " — " + (x.form.status === "PASS" ? "passed" : x.form.status === "FAIL" ? "failed" : "not enough games"));
-    var t = x.projection && x.projection !== "NaN" ? "Projection " + x.projection : ""; if (x.line) t += (t ? " vs line " : "Line ") + x.line; if (x.edge && x.edge !== "NaN") t += (t ? " · edge " : "Edge ") + x.edge + (x.unit || "");
+    var t = shown(x.projection) !== NONE ? "Projection " + x.projection : ""; if (x.line) t += (t ? " vs line " : "Line ") + x.line; if (shown(x.edge) !== NONE) t += (t ? " · edge " : "Edge ") + x.edge + (x.unit || "");
     if (t) out.push(t);
     out.push("Required: " + (x.required || "—"));
     return out.concat(x.more || []).filter(Boolean);
@@ -1676,9 +1680,55 @@ try {
     if (e.key !== "Enter" && e.key !== " " || !e.target || !e.target.matches || !e.target.matches(".tracker-disp-toggle,.tracker-custom-settle-btn,.tracker-settled-edit-btn,.tracker-delete-pick-btn,#trackerHeadTitle")) return;
     e.preventDefault(); e.target.click();
   });
-  return { num: num, edge: edge, hcp: hcp, team: team, hcpPick: hcpPick, side: side, margin: margin, score: score, isVoid: isVoid, word: word, scoreHtml: scoreHtml, counts: counts, onPage: onPage, stale: stale, empty: empty, why: why, toggle: toggle };
+  return { num: num, shown: shown, edge: edge, hcp: hcp, team: team, hcpPick: hcpPick, side: side, margin: margin, score: score, isVoid: isVoid, word: word, scoreHtml: scoreHtml, counts: counts, onPage: onPage, stale: stale, empty: empty, why: why, toggle: toggle };
 });
 /* === TABLE-VIEW END === */
+/* === GAMES-USED BEGIN === */
+/* the same text in every engine: shared/games-used.js */
+/* Design (owner's order of 27 Dec 2026): which games stand behind the numbers. One small list under the boxes names every game that is used, with its day, opponent and score, and says
+   what was left out and why. The rest days, the test "has a team played since these numbers were saved" and the count beside a box are worked out here too, once for all engines.
+   A game here is { t: start in ms, done: it is finished, id, opp: name of the opponent, home, my, their, extra: it went to overtime, old: from an earlier season, other: another competition, note: more about it }. */
+(function (root, make) { var m = make(root); if (typeof module === "object" && module.exports) module.exports = m; root.GamesUsed = m; })(typeof window !== "undefined" ? window : globalThis, function (root) {
+  "use strict";
+  var DAY = 864e5, HOUR = 36e5, OPEN = false, MARKS = null;
+  var esc = function (v) { return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  function day(t) { var d = new Date(Number(t)); return isFinite(d) && Number(t) > 0 ? d.getDate() + " " + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getMonth()] + (Date.now() - d > 300 * DAY ? " " + d.getFullYear() : "") : "?"; }
+  /* the last finished game before this one, in any competition */
+  function last(list, start) { return (list || []).reduce(function (m, g) { return g && g.done && Number(g.t) > 0 && Number(g.t) < start - HOUR && Number(g.t) > m ? Number(g.t) : m; }, 0); }
+  /* full days between that game and this one: 0 = it was yesterday. null = not known, or more than two weeks ago */
+  function rest(list, start) { var l = start > 0 ? last(list, start) : 0; if (!l) return null; var d = Math.max(0, Math.round((start - l) / DAY) - 1); return d <= 14 ? d : null; }
+  /* has one of these games, still to play when the numbers were saved, ended since? long = how long a game takes */
+  /* LOCKED NOTE: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  function playedSince(list, savedAt, now, start, long) { long = long || 2.25 * HOUR; return (list || []).some(function (g) { var t = Number(g && g.t), end = t + long; return !!g && !g.done && !g.other && t > 0 && end > savedAt && end <= now && !(start > 0 && t >= start - HOUR); }); }
+  /* Design: after 75 days without a game a new season has begun. Marks the games of the seasons before it, and says how many of the list belong to this one. rows: the newest first */
+  function season(rows, start, gap) { var t = Number(start) || Date.now(), n = 0, now = true; (rows || []).forEach(function (g) { if (now && t - Number(g.t) > (gap || 75) * DAY) now = false; if (now) n++; else g.old = true; t = Number(g.t); }); return n; }
+  /* the words beside a box of the match that is shown: marks = { a: { all: games of this season in the box, venue: the same for the home or away box }, b }; "" = the engine's own words fit */
+  function label(id, n, need) { var s = !/H2H/.test(id) && MARKS && MARKS[String(id).charAt(0)], k = s ? (/(Home|Away)$/.test(id) ? s.venue : s.all) : null; return k == null || !(n > k) ? "" : count({ n: n, need: need, season: k }); }
+  /* the count beside a box. x = { n: numbers in the box, need, season: finished games of this season, whole: how many of the last ten have all their period scores }; "" = the engine's own words fit */
+  function count(x) {
+    var need = x.need || 10, s = x.season;
+    if (s != null && isFinite(s) && s < need) return s + "/" + need + " THIS SEASON" + (x.n > s ? " + " + (x.n - s) + " OLDER" : "");
+    if (x.whole != null && isFinite(x.whole) && x.whole < need) return x.whole + "/" + need + " COMPLETE";
+    return "";
+  }
+  function row(g) { return "<li>" + esc(day(g.t)) + (g.home == null ? " · " : g.home ? " · home" : " · away") + (g.opp === false ? "" : (g.home == null ? "" : g.home ? " v " : " at ") + esc(g.opp || "unknown opponent")) + (isFinite(g.my) && isFinite(g.their) && g.my != null && g.their != null ? " · <b>" + esc(g.my) + "-" + esc(g.their) + "</b>" : "") + (g.extra ? " · overtime left out" : "") + (g.note ? " · " + esc(g.note) : "") + (g.old ? " · earlier season" : "") + "</li>"; }
+  function part(name, rows, notes, line) { return '<div class="gamesUsedPart"><b>' + esc(name) + "</b>" + (line ? '<div class="gamesUsedNote">' + esc(line) + "</div>" : "") + (rows.length ? "<ol>" + rows.map(row).join("") + "</ol>" : '<div class="gamesUsedNote">No games.</div>') + (notes || []).filter(Boolean).map(function (n) { return '<div class="gamesUsedNote">' + esc(n) + "</div>"; }).join("") + "</div>"; }
+  /* x = { sides: [{ name, rest, rows, notes }], h2h: { rows, notes }, about: what these games are, marks: see label } */
+  function html(x) {
+    return "<summary>Games used</summary>" + (x.about ? '<div class="gamesUsedNote">' + esc(x.about) + "</div>" : "") + x.sides.map(function (s) { return part(s.name, s.rows || [], s.notes, s.rest == null ? "" : s.rest === 0 ? "Played the day before." : "Rest: " + s.rest + (s.rest === 1 ? " day." : " days.")); }).join("") + (x.h2h ? part("Meetings", x.h2h.rows || [], x.h2h.notes) : "");
+  }
+  /* puts the list under an element of the page; null takes it away */
+  function show(under, x) {
+    var doc = root.document; MARKS = x && x.marks || null; if (!doc) return null; var el = doc.getElementById("gamesUsed");
+    if (!x || !under) { if (el) el.remove(); return null; }
+    if (!doc.getElementById("gamesUsedStyle")) { var st = doc.createElement("style"); st.id = "gamesUsedStyle"; st.textContent = "#gamesUsed{margin:8px 0;font-size:12px;line-height:1.45}#gamesUsed summary{cursor:pointer;font-weight:800;padding:6px 0}#gamesUsed .gamesUsedPart{margin:6px 0 10px}#gamesUsed ol{margin:4px 0;padding-left:24px}#gamesUsed .gamesUsedNote{opacity:.8}"; doc.head.appendChild(st); }
+    if (!el) { el = doc.createElement("details"); el.id = "gamesUsed"; el.open = OPEN; el.addEventListener("toggle", function () { OPEN = el.open; }); }
+    if (el.previousElementSibling !== under) under.insertAdjacentElement("afterend", el);
+    var t = html(x); if (el.__text !== t) { el.__text = t; el.innerHTML = t; } return el;
+  }
+  return { day: day, last: last, rest: rest, playedSince: playedSince, season: season, label: label, count: count, html: html, show: show };
+});
+/* === GAMES-USED END === */
 /* === MATCH-OPEN BEGIN === */
 /* the same text in all five engines: shared/match-open.js */
 /* Design (owner's order of 24 Dec 2026): a tap on the name of a match, in Auto Parlay or in Tracked Picks, opens its full prediction page: the home page with that match chosen and its table.
@@ -6495,6 +6545,35 @@ function hockeyProcessTeamEventsCore(events, teamId, label, fixtureTournamentId,
  
  
  
+/* the games behind the numbers of the chosen match: for the small list, for the rest days (every competition counts) and to see later whether a team has played since */
+/* LOCKED NOTE #1310: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+function ihShowGames() { try { GamesUsed.show(document.getElementById("h2hSection"), window.__ihGamesUsed && window.__ihGamesUsed.x || null); if (window.ihUpdateSampleCountLabels) window.ihUpdateSampleCountLabels(); /* the boxes were counted before the seasons were known */ } catch (_e) {} }
+function ihNoteGames(ids, names, meta, startIso, stats, events) {
+  try {
+    const start = Date.parse(String(startIso || "")) || null, next = [], marks = {}, told = (g) => GamesUsed.day(g.t) + " v " + (g.opp || "unknown");
+    const sides = ["A", "B"].map((side, i) => {
+      const id = String(ids[i]), S = stats[i], used = new Set((S.overallGameRows || []).map((r) => String(r.eventId))), who = new Map(), list = [];
+      (events[i] || []).forEach((e) => {
+        if (!hockeyIsEvent(e) || !e.homeTeam || !e.awayTeam || (String(e.homeTeam.id) !== id && String(e.awayTeam.id) !== id)) return;
+        const o = String(e.homeTeam.id) === id ? e.awayTeam : e.homeTeam, st = String(e.status && e.status.type || "").toLowerCase(), season = String(e.seasonId || e._seasonid || "");
+        who.set(String(o.id), String(o.name || o.shortName || "")); if (/postpon|cancel|abandon|walkover|interrupt/.test(st) || !(Number(e.startTimestamp) > 0)) return;
+        list.push({ id: String(e.id), t: Number(e.startTimestamp) * 1000, done: /^(finished|afterextratime|aftershootout|afterpenalties|afterovertime)$/.test(st) || !!(e.status && e.status.finished === true), opp: String(o.name || o.shortName || ""), other: String(hockeyEventTournamentId(e) || "") !== String(meta && meta.id || "") && !(season && season === String(meta && meta.seasonId || "")) });
+      });
+      const row = (r) => ({ t: Date.parse(r.date), home: r.isHome === true, opp: who.get(String(r.opponentId)) || "", my: r.myFT, their: r.oppFT, extra: r.overtime === true }), rows = (S.overallGameRows || []).map(row), venue = ((S.venueGameRows || {})[i ? "away" : "home"] || []).map(row), oldest = rows.length ? rows[rows.length - 1].t : Infinity, rest = GamesUsed.rest(list, start);
+      marks[side.toLowerCase()] = { all: GamesUsed.season(rows, start), venue: GamesUsed.season(venue, start) };
+      /* LOCKED NOTE #1309: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+      if (start && AppState.context.data[side]) AppState.context.data[side].restDays = rest;
+      list.forEach((g) => { if (!g.done && !g.other && g.t > Date.now() - 6 * 36e5 && (!start || g.t < start - 36e5)) next.push({ t: g.t }); });
+      const notes = list.filter((g) => g.done && !g.other && !used.has(g.id) && g.t > oldest && (!start || g.t < start)).map((g) => "Not in the list: " + told(g) + ", its score after regulation time is not known.");
+      list.filter((g) => g.done && g.other && g.t > (start || Date.now()) - 21 * 864e5 && (!start || g.t < start)).slice(0, 5).forEach((g) => notes.push("Other competition, only for the rest days: " + told(g) + "."));
+      return { name: names[i], rest: rest, rows: rows, notes: notes };
+    });
+    const met = window.__h2hEntryCache || [];
+    window.__ihGamesUsed = { start: start, next: next, x: { about: "Only games of this league count, also over the end of a season. Scores are after regulation time: overtime and shootout are left out.", marks: marks, sides: sides,
+      h2h: { rows: met.map((r) => ({ t: r.ts * 1000, home: null, opp: names[0] + " v " + names[1], my: r.aFT, their: r.bFT, extra: r.overtime === true })), notes: met.length ? [] : ["Fewer than two meetings are known, so the last ten games decide alone."] } } };
+    ihShowGames();
+  } catch (e) { try { engineDebug("ihNoteGames failed", { error: e && e.message || String(e) }); } catch (_e) {} }
+}
 function updateTeamUIFromStats(side, stats) {
   if (!stats) return;
   const prefix = side === "A" ? "a" : "b";
@@ -21152,6 +21231,7 @@ _fixtureCache.clear();
    
   window.__lastEventsA = null;
   window.__lastEventsB = null;
+  window.__ihGamesUsed = null; ihShowGames();
   window.__h2hEntryCache = []; window.__h2hGateRows = [];
 }
 
@@ -21918,7 +21998,8 @@ const fixtureSelect = document.getElementById("fixtureSelect");
      
     list.addEventListener("click", function (e) {
       var d = e.target.closest ? e.target.closest(".iho") : null; if (!d || d.dataset.v == null) return;
-      if (sel.value !== d.dataset.v) { sel.value = d.dataset.v; label(); sel.dispatchEvent(new Event("input", { bubbles: true })); sel.dispatchEvent(new Event("change", { bubbles: true })); }
+      /* LOCKED NOTE #1306: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+      /* Design: a tap on the league that is already chosen loads its games once more. */ if (d.dataset.v || sel.value !== d.dataset.v) { sel.value = d.dataset.v; label(); sel.dispatchEvent(new Event("input", { bubbles: true })); sel.dispatchEvent(new Event("change", { bubbles: true })); }
       label(); close();
     });
     
@@ -30522,6 +30603,7 @@ body.dark-mode #apLeagueAZ b.off{color:#4a4d52}
       let h2hInfo = { ok: false, count: 0 };
       try { h2hInfo = extractH2HFromEvents(idA, idB); }
       catch (h2hError) { try { engineDebug("Ice hockey H2H failed", { error: h2hError && h2hError.message || String(h2hError) }); } catch (_e) {} }
+      ihNoteGames([idA, idB], [nameA, nameB], meta, fixtureAsOf, [statsA, statsB], [eventsA, eventsB]);
       const tagA = document.getElementById("aAutoTag");
       const tagB = document.getElementById("bAutoTag");
       if (tagA) tagA.style.display = "inline";
@@ -30907,9 +30989,9 @@ body.dark-mode #apLeagueAZ b.off{color:#4a4d52}
       const play = !!p.confidence;
       const mk = p.marketKey, sided = mk === "winner" || mk === "handicap", both = mk === "winner_total", A = fixture && fixture.home || "Team A", B = fixture && fixture.away || "Team B";
       const proj = Number(both ? p.projGoals : p.proj), edgeV = sided || both ? p.edgeGoals : p.edge, sideA = p.side === "TEAM_A" || /^home/i.test(String(p.side || ""));
-      const projTxt = !Number.isFinite(proj) ? "NaN" : sided ? (play ? TableView.side(sideA) : Number(edgeV) ? TableView.side(Number(edgeV) > 0, true) : "NaN") : TableView.num(proj);
+      const projTxt = !Number.isFinite(proj) ? "—" : sided ? (play ? TableView.side(sideA) : Number(edgeV) ? TableView.side(Number(edgeV) > 0, true) : "—") : TableView.num(proj);
       const cls = !play ? "pred-noplay" : sided || both ? (sideA ? "pred-home" : "pred-away") : (p.side === "Over" ? "pred-over" : "pred-under");
-      html += "<tr><td>" + esc(p.name) + "</td><td>" + projTxt + "</td><td>" + TableView.edge(edgeV) + "</td><td class=\"" + (play ? getConfidenceClass(p.confidence) : "conf-none") + "\">" + esc(p.confidence || "NaN") + "</td>" +
+      html += "<tr><td>" + esc(p.name) + "</td><td>" + projTxt + "</td><td>" + TableView.edge(edgeV) + "</td><td class=\"" + (play ? getConfidenceClass(p.confidence) : "conf-none") + "\">" + TableView.shown(p.confidence) + "</td>" +
         "<td class=\"" + cls + "\" style=\"white-space:nowrap;font-size:11px;" + (play ? "" : "opacity:0.85;") + "\" title=\"" + esc((p.isLock ? (p.lockWhy || "🔒 Lock pick: strongest qualifying pick of this match.") + " " : "") + (play ? p.whyPick : p.noPlayReason)) + "\"><div style=\"display:inline-block\"><span class=\"ih-why-toggle\">" + esc(play ? (mk === "handicap" ? TableView.hcpPick(sideA ? "home" : "away", A, B, p.line) : p.pick) : "NO PLAY ⓘ") + (p.isLock ? " <span class=\"lock\">🔒</span>" : "") + "</span>" +
         "<details class=\"why-pick-details\"><summary style=\"display:none\"></summary><div class=\"why-pick-body\"><ul class=\"why-pick-list\">" +
         shortWhy(p, play, fixture).map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul></div></details></div></td></tr>";
@@ -31246,7 +31328,7 @@ body.dark-mode #apLeagueAZ b.off{color:#4a4d52}
 (function ihFastInstall() {
   "use strict";
   var VERSION = "IH-FAST-1", MAX_AGE_MS = 12 * 3600e3;
-  var WIN_KEYS = ["__ihFixtureNeutral", "__ihSeasonInfo", "__ihH2HInfo", "__fixtureTournamentId", "__h2hEntryCache", "__h2hGateRows", "__ihAutoFillMeta", "__seriesDateCache", "__ihCrossLeague"];
+  var WIN_KEYS = ["__ihFixtureNeutral", "__ihSeasonInfo", "__ihH2HInfo", "__fixtureTournamentId", "__h2hEntryCache", "__h2hGateRows", "__ihAutoFillMeta", "__seriesDateCache", "__ihCrossLeague", "__ihGamesUsed"];
   var EV_KEEP = 20;
   function fieldEls() {
     var out = [];
@@ -31321,6 +31403,7 @@ body.dark-mode #apLeagueAZ b.off{color:#4a4d52}
     var h2h = document.getElementById("h2hAutoTag"); if (h2h) h2h.style.display = (snap.win.__h2hEntryCache || []).length ? "inline" : "none";
     [["a", snap.nA], ["b", snap.nB]].forEach(function (x) { var it = document.getElementById(x[0] + "IntegrityTag"); if (!it) return; var n = Number(x[1]) || 0; it.style.display = n ? "inline" : "none"; it.style.color = n >= 5 ? "#2f8f4a" : "#d98a00"; it.textContent = "· " + n + "/10 games"; });
     try { validateFetchSection(); } catch (_e) {}
+    ihShowGames();
     window.__ihFastApplied = { at: Date.now(), snapshotAt: snap.at, eventId: snap.id };
     return true;
   }
@@ -31330,6 +31413,9 @@ body.dark-mode #apLeagueAZ b.off{color:#4a4d52}
     if (String(snap.id) !== String(o.value) || snap.league !== String((document.getElementById("leagueSelect") || {}).value || "")) return false;
     if (norm(snap.A) !== norm((document.getElementById("teamAName") || {}).value) || norm(snap.B) !== norm((document.getElementById("teamBName") || {}).value)) return false;
     var start = startMsOf(o); if (isFinite(start) && start > 0 && now >= start) return false;
+    /* Design: a game that was still to play when these numbers were saved and is over now counts too: then the stats are fetched again */
+    /* LOCKED NOTE #1307: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    var gu = snap.win && snap.win.__ihGamesUsed; if (gu && GamesUsed.playedSince(gu.next, Number(snap.at), now, start || gu.start, 2.6 * 3600e3)) return false;
     return now - Number(snap.at) >= -60e3 && now - Number(snap.at) <= MAX_AGE_MS;
   }
   var seen = {};
@@ -33755,7 +33841,10 @@ if (window.__ihShadowRun !== true) {
       var n = parseCount(input.value), req = parseInt(span.getAttribute("data-required"), 10) || 10, h2h = span.getAttribute("data-h2h");
       /* LOCKED NOTE #895: fixed for good, do not review or change. See LOCKED-NOTES.md. */
       var label = h2h === "1" ? (n >= 3 ? Math.min(n, req) + "/" + req + " USED" : n + " (needs 3+)") : h2h === "2" ? Math.min(n, req) + "/" + req : badCount(input.value, req) ? n + "/" + req + " CHECK THE NUMBERS" : n >= req ? req + "/" + req + " VERIFIED" : n + "/" + req + " INCOMPLETE";
-      var short = !h2h && n > 0 && n < req && !badCount(input.value, req);
+      /* Design: a box never calls the games of an earlier season verified: it says how many are of this one */
+      /* LOCKED NOTE #1308: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+      var own = !h2h && root.GamesUsed && !badCount(input.value, req) && root.GamesUsed.label(input.id, n, req); if (own) label = own;
+      var short = !own && !h2h && n > 0 && n < req && !badCount(input.value, req);
       if (span.textContent !== label) { if (short) span.innerHTML = '<span class="l10-count-short">' + n + "</span>/" + req + " INCOMPLETE"; else span.textContent = label; updated++; }
     }
     return updated;

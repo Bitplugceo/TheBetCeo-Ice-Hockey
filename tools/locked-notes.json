@@ -14426,5 +14426,71 @@
    "const now = Date.now() /* read once: a tick between two of them"
   ],
   "test": "tests/meetings-gap-page.test.mjs"
+ },
+ {
+  "n": 1306,
+  "title": "A tap on the league that is already chosen loads its games once more",
+  "was": "A tap on the chosen league did nothing, so a list that had not loaded could not be asked for again. In basketball a load could also be dropped without a word when the page was wiped right after the tap.",
+  "now": "Owner's order of 27 December 2026: \"Yes, fix them all, then relock and push to main\". Every tap on a league loads its games. In basketball the load is kept as long as that league is still chosen.",
+  "file": "index.html",
+  "has": [
+   "if (d.dataset.v || sel.value !== d.dataset.v) {"
+  ],
+  "test": "tests/games-used-page.test.mjs"
+ },
+ {
+  "n": 1307,
+  "title": "Saved numbers are not used once one of the teams has played since",
+  "was": "Numbers that were saved by the automatic run were used for hours, also when one of the teams had played a game in the meantime.",
+  "now": "Owner's order of 27 December 2026: \"Yes, fix them all, then relock and push to main\". The coming games of both teams are kept with the numbers. Once such a game is over, everything is fetched again, on the phone and in the background run. Football has no saved numbers: all of its predictions are made anew every hour.",
+  "file": "index.html",
+  "has": [
+   "var gu = snap.win && snap.win.__ihGamesUsed;"
+  ],
+  "test": "tests/games-used-page.test.mjs"
+ },
+ {
+  "n": 1308,
+  "title": "A box never calls the games of an earlier season verified",
+  "was": "The box said 10/10 VERIFIED while some of the ten games were from an earlier season.",
+  "now": "Owner's order of 27 December 2026: \"Yes, fix them all, then relock and push to main\". The box says \"6/10 THIS SEASON + 4 OLDER\", and the list of used games marks the older ones. In basketball the home and away boxes hold games of this season only. Which games count did not change: ice hockey, American football and baseball use the last ten over the end of a season on purpose. Tennis has no seasons, and football's winter breaks are too long to tell a season by them.",
+  "file": "index.html",
+  "has": [
+   "var own = !h2h && root.GamesUsed"
+  ],
+  "test": "tests/games-used-page.test.mjs"
+ },
+ {
+  "n": 1309,
+  "title": "Rest days count the games of every competition",
+  "was": "A cup or European game the day before was not seen, so a team counted as rested.",
+  "now": "Owner's order of 27 December 2026: \"Yes, fix them all, then relock and push to main\". The last game in any competition sets the rest days. It never enters the last ten. In ice hockey the rest days are only kept for study. The formulas of baseball, tennis and football use no rest days, and American football's teams play in one competition only.",
+  "file": "index.html",
+  "has": [
+   "if (start && AppState.context.data[side]) AppState.context.data[side].restDays = rest;"
+  ],
+  "test": "tests/games-used-page.test.mjs"
+ },
+ {
+  "n": 1310,
+  "title": "The list \"Games used\" under the boxes",
+  "was": "The boxes held scores only: not against whom, when, that overtime was left out, or which meetings were left out and why.",
+  "now": "Owner's order of 27 December 2026: \"Yes, fix them all, then relock and push to main\". A small list under the boxes names every used game with day, opponent and score, and says what was left out. The same in all six engines (shared/games-used.js).",
+  "file": "index.html",
+  "has": [
+   "function ihShowGames() { try {"
+  ],
+  "test": "tests/games-used-page.test.mjs"
+ },
+ {
+  "n": 1311,
+  "title": "No cell shows the word \"NaN\"",
+  "was": "Beside NO PLAY stood the word \"NaN\".",
+  "now": "Owner's order of 27 December 2026: \"Yes, fix them all, then relock and push to main\". A cell without a value shows a dash. Older records that hold the word are shown with a dash too.",
+  "file": "shared/table-view.js",
+  "has": [
+   "var NONE = \"—\""
+  ],
+  "test": "tests/table-view.test.mjs"
  }
 ]
