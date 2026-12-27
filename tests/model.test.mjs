@@ -1,4 +1,5 @@
 /* LOCKED NOTE #1161 (LOCKED #1161): issue 181, LOCKED NOTE #1168 (LOCKED #1168): issue 240. Fixed for good, see LOCKED-NOTES.md. */
+/* LOCKED NOTE #1300 (LOCKED #1300): issue 1023. Fixed for good, see LOCKED-NOTES.md. */
 /* GFX-11: the page's model, the same-market H2H gate and the unified simulation, tested straight from index.html.
    The blocks are cut out of the page by their own markers (no browser, no network) and run on synthetic inputs only. */
 import fs from "fs"; import path from "path"; import { fileURLToPath } from "url"; import { createRequire } from "module"; const F = createRequire(import.meta.url)("../shared/ih-formula.js");
@@ -182,5 +183,8 @@ return { srMatchToHockeyEvent, hockeyPeriodGoals };`)();
 { const T = (dist, line) => M.totalPick("ft", "Total Goals", dist, line, line, model), up = T([0.1, 0.2, 0.7], 1.5), dn = T([0.5, 0.2, 0.3], 1.5), fav = { lamH: 4.2, lamA: 1.8 }, hc = (m) => M.handicapPick(Object.assign({}, F.scores(m.lamH + m.lamA, m.lamH - m.lamA, [1 / 3, 1 / 3, 1 / 3])), -1.5, "Home", "Away"), a = hc(fav), z = hc({ lamH: 1.8, lamA: 4.2 });
   ok("#181 the likelier side is the pick: OVER, UNDER, the home side, the away side", /^over/i.test(up.pick) && /over/i.test(up.side) && near(up.winProbability, 0.7, 1e-9) && /^under/i.test(dn.pick) && /under/i.test(dn.side) && near(dn.winProbability, 0.7, 1e-9) && a.side === "TEAM_A" && z.side === "TEAM_B", JSON.stringify([up.pick, up.side, dn.pick, dn.side, a.side, z.side]));
   const sim = (k) => JSON.stringify(M.ihBuildUnifiedFullMarketSimulation({ league: "T", teamAFT: 3.0, teamBFT: 2.6, seedKey: k, teamAName: "A", teamBName: "B" }).samples), s1 = sim("one"), s2 = sim("one"); ok("#240 the same game gives the same simulation every time, another game another one", s1 === s2 && s1.length > 10000 && s1 !== sim("two"), s1.length); }
+/* locked repairs */
+/* 1023 */ { const say = (key, line, proj) => { const p = M.totalPick(key, "Total Goals", [0.02, 0.03, 0.05, 0.1, 0.2, 0.2, 0.2, 0.1, 0.1], line, proj, model); return [p.pick, p.confidenceGrade, /data error/.test(p.noPlayReason)]; };
+  ok(JSON.stringify([say("ft", 55.5, 6), say("ft", 0.5, 7), say("team_a", 9.5, 3), say("p1", 6.5, 2)]) === JSON.stringify([["NO PLAY", "", true], ["NO PLAY", "", true], ["NO PLAY", "", true], ["NO PLAY", "", true]]), "#1023 a total that can not be right is a data error and no play: " + JSON.stringify([say("ft", 55.5, 6), say("ft", 0.5, 7), say("team_a", 9.5, 3), say("p1", 6.5, 2)])); ok(say("ft", 7.5, 5.4)[0] === "Under 7.5" && say("ft", 3.5, 5.4)[0] === "Over 3.5" && say("team_a", 6.5, 3)[0] !== "NO PLAY", "#1023 a line that is only unusual is judged as before"); }
 console.log("ice hockey model tests: " + pass + " passed, " + fail + " failed");
 if (fail) process.exit(1);

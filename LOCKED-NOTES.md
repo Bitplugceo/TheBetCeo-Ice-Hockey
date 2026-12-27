@@ -7337,3 +7337,201 @@ Before: Nothing shows that the app asks again after a bad answer. (Read, not run
 Now: The test sees it now: every open asks again, also after no connection and after an error page; the saved copy stays the good one, under every address of the page.  
 Where: `tests/app-light-open.test.mjs`  
 Behaviour test: `tests/app-light-open.test.mjs`
+
+**#1272 Audit issue 14: stopping one action never stops the request of another**  
+Before: Two requests for the same Sportradar page share one answer; cancelling the first also cancels the second.  
+Now: Stopping one action never stops the request of another; the same action still shares one request. Not in American football, tennis, baseball and football: no such part there, or it was right already.  
+Where: `index.html`  
+Behaviour test: `tests/locked-lines.test.mjs`
+
+**#1273 Audit issue 18: the total of overtime alone is found by its words**  
+Before: The overtime total box can never fill itself.  
+Now: The total of overtime alone is found by its words; no other market is taken for it. Not in American football, tennis, baseball and football: no such part there, or it was right already.  
+Where: `index.html`  
+Behaviour test: `tests/locked-lines.test.mjs`
+
+**#1274 Audit issue 21: a box says whether its line is not in the feed, or is there and could not be read**  
+Before: Lines that are in the feed but could not be read are reported as "not in the line feed".  
+Now: A box says whether its line is not in the feed, or is there and could not be read. Not in American football, tennis, baseball and football: no such part there, or it was right already.  
+Where: `index.html`  
+Behaviour test: `tests/locked-lines.test.mjs`
+
+**#1275 Audit issue 22: a list that was cut off at the page limit is not complete**  
+Before: A match list that was cut off at the page limit is marked complete.  
+Now: A list that was cut off at the page limit is not complete. Not in American football, tennis, baseball and football: no such part there, or it was right already.  
+Where: `index.html`  
+Behaviour test: `tests/locked-lines.test.mjs`
+
+**#1276 Audit issue 24: a saved list with a time in the future has no age and is read again**  
+Before: A saved match list with a date in the future counts as fresh.  
+Now: A saved list with a time in the future has no age and is read again. Not in American football, tennis, baseball and football: no such part there, or it was right already.  
+Where: `index.html`  
+Behaviour test: `tests/locked-lines.test.mjs`
+
+**#1277 Audit issue 25: a check that could never do anything is gone from the search for a game**  
+Before: Small checks that can never do anything.  
+Now: A check that could never do anything is gone from the search for a game. Not in American football, tennis, baseball and football: no such part there, or it was right already.  
+Where: `tests/locked-lines.test.mjs`  
+Behaviour test: `tests/locked-lines.test.mjs`
+
+**#1278 Audit issue 98: when the last 100 games do not load, the last 30 that did load stay**  
+Before: When loading the last 100 games fails, the last 30 that were already loaded are thrown away.  
+Now: When the last 100 games do not load, the last 30 that did load stay. Not in American football, tennis, baseball and football: no such part there, or it was right already.  
+Where: `index.html`  
+Behaviour test: `tests/locked-lines.test.mjs`
+
+**#1279 Audit issue 100: a play minimum is proven on the corrected win chance, the one live play is judged by**  
+Before: The proof of a play minimum uses the raw chance, but the live play uses the corrected chance. Should both use the corrected one? (I would say yes.)  
+Now: A play minimum is proven on the corrected win chance, the one live play is judged by. Not in American football, tennis, baseball and football: no such part there, or it was right already.  
+Where: `index.html`  
+Behaviour test: `tests/locked-lines.test.mjs`
+
+**#1280 Audit issue 125: a gate that hangs is given up after its own wait, SportyBet**  
+Before: If the shared SportyBet gate hangs, the engine waits without a time limit.  
+Now: A gate that hangs is given up after its own wait, SportyBet. Not in football: no such part there, or it was right already.  
+Where: `new-worker.js`  
+Behaviour test: `tests/locked-lines.test.mjs`
+
+**#1281 Audit issue 126: only a line of the whole game is read as one**  
+Before: Cloudbet lines of a single period could pass as full-time; this can only touch the winner market you removed.  
+Now: Only a line of the whole game is read as one: a single period, a half, a quarter or overtime alone is not. Not in American football, tennis, baseball and football: no such part there, or it was right already.  
+Where: `new-worker.js`  
+Behaviour test: `tests/locked-lines.test.mjs`
+
+**#1282 Audit issue 127: 5.5 and 5.50 are one line with one over and one under**  
+Before: The same line written as 5.5 and 5.50 would show twice; Cloudbet does not write it both ways.  
+Now: 5.5 and 5.50 are one line with one over and one under. Not in American football, tennis, baseball and football: no such part there, or it was right already.  
+Where: `new-worker.js`  
+Behaviour test: `tests/locked-lines.test.mjs`
+
+**#1283 Audit issue 128: a league with an odd name**  
+Before: A league with a very odd name (like "Constructor") would crash the Cloudbet list; there is none.  
+Now: A league with an odd name (constructor, __proto__) is a league like any other. Not in American football, tennis, baseball and football: no such part there, or it was right already.  
+Where: `new-worker.js`  
+Behaviour test: `tests/locked-lines.test.mjs`
+
+**#1284 Audit issue 129: an answer of Cloudbet that can not be read**  
+Before: When Cloudbet answers with something unreadable, the good saved copy is not used, and an empty answer is even saved over it.  
+Now: An answer of Cloudbet that can not be read (a web page, null, a bare word) gives the good saved copy, marked old, and is never saved over it. Not in American football, tennis, baseball and football: no such part there, or it was right already.  
+Where: `new-worker.js`  
+Behaviour test: `tests/locked-lines.test.mjs`
+
+**#1285 Audit issue 130: a saved copy with a time in the future is read again**  
+Before: A saved Cloudbet copy with a date in the future would count as fresh; the server's clock does not do that.  
+Now: A saved copy with a time in the future is read again; one of a moment ago, or half a minute ahead by another clock, is used. Not in American football, tennis, baseball and football: no such part there, or it was right already.  
+Where: `new-worker.js`  
+Behaviour test: `tests/locked-lines.test.mjs`
+
+**#1286 Audit issue 133: a power-play number that is not written stays not known, and is not 0**  
+Before: Missing power-play numbers become 0 instead of "not known".  
+Now: A power-play number that is not written stays not known, and is not 0. Not in American football, tennis, baseball and football: no such part there, or it was right already.  
+Where: `new-worker.js`  
+Behaviour test: `tests/locked-lines.test.mjs`
+
+**#1287 Audit issue 143: a game counts only when it says TRADING, or says nothing**  
+Before: A Cloudbet game with status "NOT_TRADING" would be listed; it is not known that Cloudbet uses that word.  
+Now: A game counts only when it says TRADING, or says nothing. Not in American football, baseball and football: no such part there, or it was right already.  
+Where: `new-worker.js`  
+Behaviour test: `tests/locked-lines.test.mjs`
+
+**#1288 Audit issue 154: an empty outcome is left out and the rest of the market stays**  
+Before: One empty outcome from SportyBet crashes the refresh of saved lines, again and again.  
+Now: An empty outcome is left out and the rest of the market stays. Not in American football, tennis, baseball and football: no such part there, or it was right already.  
+Where: `new-worker.js`  
+Behaviour test: `tests/locked-lines.test.mjs`
+
+**#1289 Audit issue 155: the main line is an open one as long as there is one**  
+Before: The main line can be a closed line while an open one is there.  
+Now: The main line is an open one as long as there is one: SportyBet. Not in American football, tennis, baseball and football: no such part there, or it was right already.  
+Where: `new-worker.js`  
+Behaviour test: `tests/locked-lines.test.mjs`
+
+**#1290 Audit issue 156: only a real game number finds a game**  
+Before: A wrongly typed game number still finds a game in the status page.  
+Now: Only a real game number finds a game. Not in American football, tennis, baseball and football: no such part there, or it was right already.  
+Where: `new-worker.js`  
+Behaviour test: `tests/locked-lines.test.mjs`
+
+**#1291 Audit issue 157: one broken country, league or game leaves the others in**  
+Before: One broken tournament in the match list makes all later tournaments disappear for hours.  
+Now: One broken country, league or game leaves the others in. Not in American football, tennis, baseball and football: no such part there, or it was right already.  
+Where: `new-worker.js`  
+Behaviour test: `tests/locked-lines.test.mjs`
+
+**#1292 Audit issue 160: the lines of one stored game go to one listed game, in both lists of the answer**  
+Before: Two games of the same teams within 3 hours would get the same lines; does not happen in ice hockey.  
+Now: The lines of one stored game go to one listed game, in both lists of the answer. Not in American football, tennis, baseball and football: no such part there, or it was right already.  
+Where: `new-worker.js`  
+Behaviour test: `tests/locked-lines.test.mjs`
+
+**#1293 Audit issue 188: the list says how old it truly is, whether it came from memory, and which leagues gave …**  
+Before: The list status says "not from memory" though it can be.  
+Now: The list says how old it truly is, whether it came from memory, and which leagues gave nothing. Not in American football, tennis, baseball and football: no such part there, or it was right already.  
+Where: `new-worker.js`  
+Behaviour test: `tests/locked-lines.test.mjs`
+
+**#1294 Audit issue 189: a copy is saved when someone will read it, and not when nobody will**  
+Before: A saved copy that nobody reads.  
+Now: A copy is saved when someone will read it, and not when nobody will. Not in American football, tennis, baseball and football: no such part there, or it was right already.  
+Where: `new-worker.js`  
+Behaviour test: `tests/locked-lines.test.mjs`
+
+**#1295 Audit issue 219: an answer about another game than the one asked for is refused**  
+Before: When Cloudbet answers with another game than the one asked for, the server passes it on as the right game.  
+Now: An answer about another game than the one asked for is refused. Not in American football, tennis, baseball and football: no such part there, or it was right already.  
+Where: `new-worker.js`  
+Behaviour test: `tests/locked-lines.test.mjs`
+
+**#1296 Audit issue 293: every question of the page has a time limit**  
+Before: Several questions to the server have no time limit. One that hangs stops the settling and the live scores until you reload.  
+Now: Every question of the page has a time limit.  
+Where: `index.html`  
+Behaviour test: `tests/time-limits.test.mjs`
+
+**#1297 Audit issue 367: a match list is loaded anew when the main screen has loaded another one since**  
+Before: Look at Tomorrow on the home page and go back to Auto Parlay for today: a match may be called "gone" because the wrong day is loaded.  
+Now: A match list is loaded anew when the main screen has loaded another one since; else the one that is there is used. Not in American football, baseball and football: no such part there, or it was right already.  
+Where: `index.html`  
+Behaviour test: `tests/locked-lines.test.mjs`
+
+**#1298 Audit issue 433: the question about today**  
+Before: Three questions of the server to others have no time limit and can hold up a round.  
+Now: The question about today.  
+Where: `new-worker.js`  
+Behaviour test: `tests/time-limits.test.mjs`
+
+**#1299 Audit issue 482: a stored count that is damaged**  
+Before: If the file that counts wrong PINs were damaged, counting could stop. The engine writes it whole.  
+Now: A stored count that is damaged.  
+Where: `new-worker.js`  
+Behaviour test: `tests/lock-counter.test.mjs`
+
+**#1300 Audit issue 1023: a total that can not be right is no pick**  
+Before: A total that can not be right still got a pick with grade A; only handicaps had a guard.  
+Now: A total further from our number than any real result can go is taken for a data error: no play, and the reason says so. The owner's choice of 27 December 2026. Basketball, American football and baseball had such a guard already (a range for each line). Football has no line of goals to play.  
+Where: `index.html`  
+Behaviour test: `tests/model.test.mjs`
+
+**#1301 Audit issue 2467: the addresses of one home network**  
+Before: True: only the exact address is counted. Somebody with many addresses gets 4 fresh tries from each one. With a 4-digit PIN that matters.  
+Now: The addresses of one home network (IPv6) are one caller, however they are written; the next home and another kind of address are not.  
+Where: `new-worker.js`  
+Behaviour test: `tests/lock-counter.test.mjs`
+
+**#1302 Audit issue 388: small buttons, a bigger area for the finger**  
+Before: Some buttons in Auto Parlay were small for a finger.  
+Now: The look is the same. A bigger area around each button reacts, as far as the next button allows. The lock icon stays as ordered. The owner's choice of 27 December 2026, the same in all six engines.  
+Where: `index.html`  
+Behaviour test: `tests/touch-area-page.test.mjs`
+
+**#1303 Audit issue 427: small buttons, a bigger area for the finger**  
+Before: Some buttons in Results were small for a finger.  
+Now: The look is the same. A bigger area around each button reacts, as far as the next button allows. The lock icon stays as ordered. The owner's choice of 27 December 2026, the same in all six engines.  
+Where: `index.html`  
+Behaviour test: `tests/touch-area-page.test.mjs`
+
+**#1304 Audit issue 2297: small buttons, a bigger area for the finger**  
+Before: Run, Clear and the icons at the top were small for a finger.  
+Now: The look is the same. A bigger area around each button reacts, as far as the next button allows. The lock icon stays as ordered. The owner's choice of 27 December 2026, the same in all six engines.  
+Where: `index.html`  
+Behaviour test: `tests/touch-area-page.test.mjs`

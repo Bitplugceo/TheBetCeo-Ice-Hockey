@@ -37,9 +37,11 @@ jobs:
           node tests/snapshot.test.mjs
           node tests/lines.test.mjs
           node tests/srid.test.mjs
+          node tests/locked-lines.test.mjs
           node tests/adv.test.mjs
           node tests/list-light.test.mjs
           node tests/lock.test.mjs
+          node tests/lock-counter.test.mjs
           node tests/proven-fixes.test.mjs
 
       # LOCKED NOTE #521: fixed for good, do not review or change. See LOCKED-NOTES.md.

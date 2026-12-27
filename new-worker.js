@@ -176,7 +176,7 @@ export class IceHockeyGate {
     const now0 = Date.now();
     if (op === "lock_try") {
       const pin = String(body.pin || ""), who = "fails:" + String(body.caller || "unknown").slice(0, 80);
-      const one = (await this.state.storage.get(who)) || { n: 0, until: 0 }, all = (await this.state.storage.get("fails:all")) || { n: 0, until: 0 };
+      const one = soundCount(await this.state.storage.get(who), now0), all0 = await this.state.storage.get("fails:all"), all = Object.assign(soundCount(all0, now0), { prevAt: soundCount({ at: all0 && all0.prevAt }, now0).at });
       const until = Math.max(Number(one.until) || 0, Number(all.until) || 0);
       if (until > now0) return this.json({ ok: false, locked: true, retryInMs: until - now0 });
       const set = !!bbPinOf(this.env);
@@ -934,9 +934,16 @@ async function sbSharedGateFetch(env, upstream, kind, maxWaitMs, init) {
   let meta, text = "";
   try {
     const stub = env.SB_SHARED_GATE.get(env.SB_SHARED_GATE.idFromName("tabletennis-" + SB_SHARED_PLACE), { locationHint: SB_SHARED_PLACE });
-    const r = await stub.fetch("https://gate/run", { method: "POST", body: JSON.stringify(req) });
-    try { meta = JSON.parse(r.headers.get("X-Gate") || "{}"); } catch (_e) { meta = null; }
-    text = await r.text();
+    /* the gate waits at most maxWaitMs and gives SportyBet at most 20 seconds more; one that is still silent 5 seconds later hangs */
+    let timer = 0;
+    try {
+      await Promise.race([(async function () {
+        /* LOCKED NOTE #1280: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+        const r = await stub.fetch("https://gate/run", { method: "POST", body: JSON.stringify(req) }), said = r.headers.get("X-Gate"), body = await r.text();
+        try { meta = JSON.parse(said || "{}"); } catch (_e) { meta = null; }
+        text = body;
+      })(), new Promise(function (_ok, no) { timer = setTimeout(function () { no(new Error("gate_timeout")); }, req.maxWaitMs + 25000); })]);
+    } finally { clearTimeout(timer); }
   } catch (e) { return fail(String(e && e.message || e)); }
   if (!meta || !meta.gate) return fail("gate reply unreadable");
   const t1 = Date.now();
@@ -1295,14 +1302,16 @@ function cbCacheKey(kind, id) {
 /* END LOCKED INPUT */
 /* LOCKED INPUT cbFetch: owner order, do not change. */
 async function cbFetch(env, path, cacheKey, freshMs, staleMs) {
-  const now = Date.now();
-  if (freshMs > 0) {
-    const cached = await sbCacheGet(env, cacheKey);
-    const cachedAge = cached && cached.at ? now - cached.at : 0;
-    if (cached && cached.at && cachedAge < freshMs) {
-      try { return { body: JSON.parse(cached.text), cached: true, ageMs: cachedAge }; } catch (_e) {}
-    }
-  }
+  /* the saved copy, when it is younger than maxMs. A copy with a time in the future has no age and is not used (two server clocks may differ by a minute) */
+  const saved = async function (maxMs, stale) {
+    const cached = maxMs > 0 ? await sbCacheGet(env, cacheKey) : null, age = cached && cached.at ? Date.now() - cached.at : NaN;
+    if (!(age > -6e4 && age < maxMs)) return null;
+    let body = null;
+    try { body = JSON.parse(cached.text); } catch (_e) {}
+    return body && typeof body === "object" ? Object.assign({ body: body, cached: true, ageMs: Math.max(0, age) }, stale ? { stale: true } : null) : null;
+  };
+  const fresh = await saved(freshMs, false);
+  if (fresh) return fresh;
   const key = env && env.CLOUDBET_API_KEY ? String(env.CLOUDBET_API_KEY).trim() : "";
   if (!key) return { error: "missing_cloudbet_key" };
   let res = null, text = "";
@@ -1314,26 +1323,20 @@ async function cbFetch(env, path, cacheKey, freshMs, staleMs) {
     text = await sbReadText(res, 20000);
   } catch (e) {
     /* LOCKED NOTE #253: fixed for good, do not review or change. See LOCKED-NOTES.md. */
-    if (staleMs > 0) {
-      const cached = await sbCacheGet(env, cacheKey);
-      const cachedAge = cached && cached.at ? now - cached.at : 0;
-      if (cached && cached.at && cachedAge < staleMs) { try { return { body: JSON.parse(cached.text), cached: true, stale: true, ageMs: cachedAge }; } catch (_e) {} }
-    }
-    return { error: "cloudbet_fetch_failed", detail: String(e && e.message || e) };
+    /* LOCKED NOTE #1285: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    return (await saved(staleMs, true)) || { error: "cloudbet_fetch_failed", detail: String(e && e.message || e) };
   } finally {
     clearTimeout(timer);
   }
   if (!res.ok) {
-    if (staleMs > 0) {
-      const cached = await sbCacheGet(env, cacheKey);
-      const cachedAge = cached && cached.at ? now - cached.at : 0;
-      if (cached && cached.at && cachedAge < staleMs) { try { return { body: JSON.parse(cached.text), cached: true, stale: true, ageMs: cachedAge }; } catch (_e) {} }
-    }
-    return { error: "cloudbet_http_" + res.status, status: res.status, snippet: String(text || "").slice(0, 200) };
+    /* LOCKED NOTE #1284: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    return (await saved(staleMs, true)) || { error: "cloudbet_http_" + res.status, status: res.status, snippet: String(text || "").slice(0, 200) };
   }
   let data = null;
-  try { data = JSON.parse(text); } catch (_e) { return { error: "cloudbet_not_json" }; }
-  await sbCachePut(env, cacheKey, JSON.stringify(data), false);
+  try { data = JSON.parse(text); } catch (_e) {}
+  if (!data || typeof data !== "object") return (await saved(staleMs, true)) || { error: "cloudbet_not_json" };
+  /* LOCKED NOTE #1294: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  if (freshMs > 0 || staleMs > 0) await sbCachePut(env, cacheKey, JSON.stringify(data), false); /* a copy nobody reads is not kept */
   return { body: data, cached: false, ageMs: 0, durationMs: Date.now() - t0, status: res.status };
 }
 /* END LOCKED INPUT */
@@ -1373,13 +1376,14 @@ function cbClassifyMarketKeys(ev) {
 var CB_COMPETITION_ALIASES = {};
 /* LOCKED INPUT cbCanonicalComps: owner order, do not change. */
 function cbCanonicalComps(comps) {
-  const seen = {};
+  /* LOCKED NOTE #1283: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  const seen = Object.create(null);
   const out = [];
   (comps || []).forEach(function (c) {
     const raw = String(c || "").trim();
     if (!raw) return;
     const lower = raw.toLowerCase();
-    const canon = CB_COMPETITION_ALIASES[lower] || raw;
+    const canon = Object.prototype.hasOwnProperty.call(CB_COMPETITION_ALIASES, lower) ? CB_COMPETITION_ALIASES[lower] : raw;
     const k = canon.toLowerCase();
     if (seen[k]) return;
     seen[k] = 1;
@@ -1442,13 +1446,10 @@ function cbMapMarkets(ev) {
     Object.keys(submarkets).forEach(function (sub) {
       const subParams = cbParseKv(sub);
       const period = subParams.period || "ft";
-      if (/^ice_hockey\.(totals|team_total|handicap)$/.test(mk)) { const ps = String(sub || "").split("&").filter(function (x) { return x.indexOf("period=") === 0; }).map(function (x) { return x.slice(7); }); if (ps.some(function (p) { return /^p\d$/i.test(p); })) return; }
-      if (cfg.group === "team_total") {
-        const periods = String(sub || "").split("&").filter(function (x) { return x.indexOf("period=") === 0; }).map(function (x) { return x.slice(7); });
-        const hasQtr = periods.some(function (p) { return /^q\d$/i.test(p); });
-        const hasMain = periods.some(function (p) { return p === "1h" || p === "2h" || p === "ft"; });
-        if (hasQtr && !hasMain) return;
-      }
+      /* a line of the whole game says "ft", or "ot" and "ft"; any other period is another market */
+      const periods = String(sub || "").split("&").filter(function (x) { return x.indexOf("period=") === 0; }).map(function (x) { return x.slice(7); });
+      /* LOCKED NOTE #1281: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+      if (cfg.group !== "quarter_total" && periods.length && (periods.indexOf("ft") < 0 || periods.some(function (p) { return p !== "ft" && p !== "ot"; }))) return;
       let quarterNr = null;
       if (cfg.group === "quarter_total") {
         const qm = /^q(\d)$/.exec(period);
@@ -1477,16 +1478,18 @@ function cbMapMarkets(ev) {
         } else if (cfg.group === "hcp") {
           const h = cbLineNum(p.handicap);
           if (!Number.isFinite(h)) return;
-          lineKey = "hcp=" + p.handicap;
+          /* LOCKED NOTE #1282: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+          lineKey = "hcp=" + h; /* 5.5 and 5.50 are one line */
         } else {
           const t = cbLineNum(p.total);
           if (!Number.isFinite(t)) return;
-          lineKey = "total=" + p.total;
+          lineKey = "total=" + t;
         }
         const key = (cfg.group === "team_total" ? (isHome ? "H|" : "A|") : "") + lineKey;
         const o = cbOutcome(s.outcome, cfg.group, homeName, awayName);
         if (!o) return;
         if (!lines[key]) lines[key] = { params: p, isHome: isHome, outcomes: [] };
+        if (lines[key].outcomes.some(function (oc) { return oc.id === o.id; })) return;
         lines[key].outcomes.push({ id: o.id, desc: o.desc, status: 0, isActive: useSuspended ? 0 : 1 });
         if (!useSuspended) (lines[key].even = lines[key].even || {})[o.id] = 1 / price;
       });
@@ -1564,7 +1567,7 @@ async function cbAggregate(env, rawComps, fresh) {
   const cachedAge = cached && cached.at ? Date.now() - cached.at : 0;
   let all = null;
   let staleAgeMs = 0;
-  if (!fresh && cached && cached.at && cachedAge < CB_LIST_FRESH_MS) {
+  if (!fresh && cached && cached.at && cachedAge > -6e4 && cachedAge < CB_LIST_FRESH_MS) {
     try { all = JSON.parse(cached.text); } catch (_e) {}
     /* LOCKED NOTE #292: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     if (!Array.isArray(all)) all = null;
@@ -1576,7 +1579,7 @@ async function cbAggregate(env, rawComps, fresh) {
     const results = await Promise.all(dates.map(function (d) {
       return cbFetch(env, "/fixtures?sport=ice_hockey&date=" + d, cbCacheKey("fx", d), fresh ? 1 : CB_FX_FRESH_MS, CB_STALE_MS);
     }));
-    const byComp = {};
+    const byComp = Object.create(null);
     const errors = [];
     results.forEach(function (r, ri) {
       if (!r.body || !Array.isArray(r.body.competitions)) {
@@ -1631,12 +1634,12 @@ async function cbAggregate(env, rawComps, fresh) {
     if (!staleAgeMs && !partial) await sbCachePut(env, aggKey, JSON.stringify(all), false);
   }
   /* LOCKED NOTE #293: fixed for good, do not review or change. See LOCKED-NOTES.md. */
-  const aggCached = usedCache, aggAge = usedCache ? cachedAge : 0;
+  const aggCached = usedCache, aggAge = usedCache ? Math.max(0, cachedAge) : 0;
   if (!comps.length) return { tournaments: all, cached: aggCached, ageMs: aggAge, stale: staleAgeMs > 0, staleAgeMs: staleAgeMs, partial: partial, errors: aggErrors };
-  const want = {};
+  const want = Object.create(null);
   comps.forEach(function (c) { want[String(c).toLowerCase()] = 1; });
   const filtered = all.filter(function (t) { return want[String(t.id || "").toLowerCase()]; });
-  const have = {};
+  const have = Object.create(null);
   filtered.forEach(function (t) { have[String(t.id || "").toLowerCase()] = 1; });
   const unmatchedComps = comps.filter(function (c) { return !have[String(c).toLowerCase()]; });
   return { tournaments: filtered, cached: aggCached, ageMs: aggAge, stale: staleAgeMs > 0, staleAgeMs: staleAgeMs, partial: partial, errors: aggErrors, unmatchedComps: unmatchedComps };
@@ -1646,14 +1649,17 @@ async function cbAggregate(env, rawComps, fresh) {
 async function cbAggregateComps(env, rawComps) {
   const comps = cbCanonicalComps(rawComps);
   const tournaments = [];
-  const errors = [];
-  let staleAgeMs = 0;
+  const errors = [], unmatchedComps = [];
+  /* LOCKED NOTE #1293: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  let staleAgeMs = 0, ageMs = 0, saved = 0;
   for (const comp of comps) {
     const r = await cbFetch(env, "/competitions/" + encodeURIComponent(comp), cbCacheKey("comp", comp), CB_COMP_FRESH_MS, CB_STALE_MS);
     if (!r.body || !Array.isArray(r.body.events)) {
       errors.push({ comp: comp, error: r.error || "no_events", detail: r.detail || r.snippet || null });
+      unmatchedComps.push(comp);
       continue;
     }
+    if (r.cached) { saved++; ageMs = Math.max(ageMs, Number(r.ageMs) || 0); }
     if (r.stale) staleAgeMs = Math.max(staleAgeMs, Number(r.ageMs) || 0);
     const d = r.body;
     const compInfo = {
@@ -1667,7 +1673,7 @@ async function cbAggregateComps(env, rawComps) {
       const sbEv = cbEventFromCloudbet(e, compInfo);
       if (sbEv) events.push(sbEv);
     }
-    if (!events.length) continue;
+    if (!events.length) { unmatchedComps.push(comp); continue; }
     events.sort(function (a, b) { return (a.estimateStartTime || 0) - (b.estimateStartTime || 0); });
     tournaments.push({
       id: compInfo.compKey,
@@ -1678,7 +1684,7 @@ async function cbAggregateComps(env, rawComps) {
     });
   }
   if (!tournaments.length && errors.length) return { error: errors[0].error, detail: errors[0].detail, errors: errors };
-  return { tournaments: tournaments, cached: false, ageMs: 0, stale: staleAgeMs > 0, staleAgeMs: staleAgeMs, partial: errors.length > 0, errors: errors };
+  return { tournaments: tournaments, cached: saved > 0 && saved === comps.length, ageMs: ageMs, stale: staleAgeMs > 0, staleAgeMs: staleAgeMs, partial: errors.length > 0, errors: errors, unmatchedComps: unmatchedComps };
 }
 /* END LOCKED INPUT */
 /* LOCKED INPUT cbEventFromCloudbet: owner order, do not change. */
@@ -1688,7 +1694,8 @@ function cbEventFromCloudbet(e, compInfo) {
   const homeName = String(e && e.home && e.home.name || "").trim();
   const awayName = String(e && e.away && e.away.name || "").trim();
   if (!homeName || !awayName) return null;
-  if (e.status && !/TRADING/.test(String(e.status))) return null;
+  /* LOCKED NOTE #1287: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  if (e.status && String(e.status) !== "TRADING") return null;
   const startRaw = e.startTime || e.cutoffTime || null;
   const startMs = startRaw ? Date.parse(startRaw) : NaN;
   return {
@@ -1745,7 +1752,7 @@ async function cbListRoute(request, url, env) {
   const pageSize = 100;
   const start = (page - 1) * pageSize;
   const pageEvents = flat.slice(start, start + pageSize);
-  const byComp = {};
+  const byComp = Object.create(null);
   for (const e of pageEvents) {
     const k = String(e.__tid || "");
     if (!byComp[k]) {
@@ -1778,6 +1785,8 @@ async function cbEventRoute(request, url, env) {
   if (out.error) {
     return bbSportyJson({ ok: false, error: out.error, detail: out.detail || out.snippet || null, provider: "cloudbet" }, out.error === "missing_cloudbet_key" ? 503 : 502, BB_SPORTY_CORS);
   }
+  /* LOCKED NOTE #1295: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  if (out.body && out.body.id != null && String(out.body.id) !== id) return bbSportyJson({ ok: false, error: "cloudbet_other_event", detail: "Cloudbet answered with another game than the one asked for", provider: "cloudbet" }, 502, BB_SPORTY_CORS);
   const ev = out.body || {};
   const markets = cbMapMarkets(ev);
   const compInfo = {
@@ -2757,7 +2766,8 @@ function getAllowedProxyConfig(targetUrl) {
 var IH_ADV_PREFIX = "ihadv/v1/";
 var IH_ADV_NONE_RETRY_MS = 12 * 3600 * 1000;
 /* LOCKED INPUT ihAdvNum: owner order, do not change. */
-function ihAdvNum(v) { const n = Number(v); return Number.isFinite(n) && n >= 0 ? n : null; }
+/* LOCKED NOTE #1286: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+function ihAdvNum(v) { const n = typeof v === "number" || typeof v === "string" && v.trim() !== "" ? Number(v) : NaN; return Number.isFinite(n) && n >= 0 ? n : null; } /* nothing written is not zero */
 /* END LOCKED INPUT */
 /* LOCKED INPUT ihAdvSlim: owner order, do not change. */
 function ihAdvSlim(doc) {
@@ -3377,6 +3387,13 @@ function ihLockCallerKey(ip) {
   }
   return "v4:" + ip;
 }
+/* a stored count that is damaged starts clean; no wait is ever longer than an hour */
+function soundCount(v, now) {
+  /* LOCKED NOTE #1301: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  const o = v && typeof v === "object" && !Array.isArray(v) ? v : {}, num = (x) => (typeof x === "number" && Number.isFinite(x) && x > 0 ? x : 0), until = num(o.until), at = num(o.at);
+  /* LOCKED NOTE #1299: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  return { n: num(o.n), until: until > now + 3600e3 ? 0 : until, at: at > now ? 0 : at };
+}
 function ihLockWait(n, free, now) { return n > free ? now + Math.min(3600000, 30000 * Math.pow(2, n - free - 1)) : 0; }
 /* Design: With a PIN set, every request needs the unlock token. */
 /* LOCKED NOTE #567: fixed for good, do not review or change. See LOCKED-NOTES.md. */
@@ -3437,7 +3454,8 @@ async function ihReadUsage(env, fetchImpl) {
   if (!T || !A) return { ok: false, error: "usage_token_not_set" };
   const now = new Date(), d0 = now.toISOString().slice(0, 10) + "T00:00:00Z";
   const q = "query($a:String!,$s:Time!,$u:Time!){viewer{accounts(filter:{accountTag:$a}){workersInvocationsAdaptive(limit:1000,filter:{datetime_geq:$s,datetime_leq:$u}){sum{requests}}}}}";
-  const r = await (fetchImpl || fetch)("https://api.cloudflare.com/client/v4/graphql", { method: "POST", headers: { Authorization: "Bearer " + T, "Content-Type": "application/json" },
+  /* LOCKED NOTE #1298: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  const r = await (fetchImpl || fetch)("https://api.cloudflare.com/client/v4/graphql", { method: "POST", signal: AbortSignal.timeout(10000), headers: { Authorization: "Bearer " + T, "Content-Type": "application/json" },
     body: JSON.stringify({ query: q, variables: { a: A, s: d0, u: now.toISOString().slice(0, 19) + "Z" } }) });
   let j = null; try { j = await r.json(); } catch (_e) {}
   const acc = j && j.data && j.data.viewer && j.data.viewer.accounts && j.data.viewer.accounts[0];
@@ -3655,7 +3673,8 @@ function ihsNum(x) { const n = Number(x); return Number.isFinite(n) ? n : null; 
 /* LOCKED INPUT ihsMarket: owner order, do not change. */
 function ihsMarket(m) {
   if (!m || m.id == null) return null;
-  const outs = (Array.isArray(m.outcomes) ? m.outcomes : []).map(function (o) { return { id: String(o.id), desc: String(o.desc || ""), isActive: Number(o.isActive) === 1 && ihsNum(o.odds) > 1 ? 1 : 0 }; });
+  /* LOCKED NOTE #1288: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  const outs = (Array.isArray(m.outcomes) ? m.outcomes : []).filter(function (o) { return o && o.id != null; }).map(function (o) { return { id: String(o.id), desc: String(o.desc || ""), isActive: Number(o.isActive) === 1 && ihsNum(o.odds) > 1 ? 1 : 0 }; });
   const open = Number(m.status) === 0, live = outs.filter(function (o) { return o.isActive === 1; }).length;
   return { id: String(m.id), name: String(m.name || m.desc || ""), desc: String(m.desc || m.name || ""), title: m.title != null ? String(m.title) : undefined, group: m.group != null ? String(m.group) : undefined,
     specifier: String(m.specifier || ""), status: Number(m.status) || 0, favourite: Number(m.favourite) === 1 ? 1 : 0, cbMain: Number(m.favourite) === 1, suspended: !(open && live >= 2), outcomes: outs, provider: "sportybet" };
@@ -3666,8 +3685,12 @@ function ihsMarket(m) {
 function ihsFlagMain(raw, markets) {
   const groups = {};
   markets.forEach(function (m, i) { const k = m.id + "|" + m.specifier.replace(/(?:total|hcp)=[^|&]*/g, ""); (groups[k] = groups[k] || []).push(i); });
-  Object.values(groups).forEach(function (ix) {
+  Object.values(groups).forEach(function (all) {
+    /* the main line is one of the open lines, as long as there is one */
+    /* LOCKED NOTE #1289: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    const open = all.filter(function (i) { return !markets[i].suspended; }), ix = open.length ? open : all;
     if (ix.some(function (i) { return markets[i].cbMain; })) return;
+    all.forEach(function (i) { markets[i].cbMain = false; });
     let best = ix[0], gap = Infinity;
     ix.forEach(function (i) { const q = (raw[i].outcomes || []).map(function (o) { return Number(o && o.odds); }), d = q.length === 2 && q[0] > 1 && q[1] > 1 ? Math.abs(1 / q[0] - 1 / q[1]) : Infinity; if (d < gap - 1e-9) { gap = d; best = i; } });
     markets[best].cbMain = true;
@@ -3773,11 +3796,18 @@ async function ihsRefresh(env, now) {
     meta.log.push({ at: now, page: page, status: out.status, biz: biz, error: meta.lastErr }); await put("meta.json", meta); return { ok: false, job: "snapshot", error: meta.lastErr };
   }
   meta.pauseMs = 0; meta.pausedUntil = 0; meta.lastErr = null; meta.lastOkAt = now;
-  const merged = ihsMerge(snap, body, page, now, IHS_PAGE), files = ihsFiles(merged, now);
-  meta.log.push({ at: now, page: page, status: out.status, rows: ihsRawCount(body), n: merged.n, nPages: merged.nPages });
-  await put("snap.json", merged);
-  await Promise.all(Object.keys(files).map(function (k) { return put(k, files[k]); }));
-  meta.listPages = files["index.json"].pages; await put("meta.json", meta);
+  let merged = null;
+  try {
+    merged = ihsMerge(snap, body, page, now, IHS_PAGE); const files = ihsFiles(merged, now);
+    meta.log.push({ at: now, page: page, status: out.status, rows: ihsRawCount(body), n: merged.n, nPages: merged.nPages });
+    await put("snap.json", merged);
+    await Promise.all(Object.keys(files).map(function (k) { return put(k, files[k]); }));
+    meta.listPages = files["index.json"].pages;
+  } catch (e) { /* the page was read, but not kept: it is written down, so the next run goes on */
+    meta.lastErr = "not_kept: " + String(e && e.message || e).slice(0, 160); meta.log.push({ at: now, page: page, status: out.status, error: meta.lastErr });
+    await put("meta.json", meta); return { ok: false, job: "snapshot", page: page, error: meta.lastErr };
+  }
+  await put("meta.json", meta);
   return { ok: true, job: "snapshot", page: page, n: merged.n, read: { text: out.text, page: page, at: now } };
 }
 /* END LOCKED INPUT */
@@ -3791,7 +3821,8 @@ async function ihsStatusRoute(env, url) {
     lastAt: meta.lastAt || null, lastOkAt: meta.lastOkAt || null, lastErr: meta.lastErr || null, lastErrBody: meta.lastErrBody || null, pausedUntil: meta.pausedUntil || 0, limitedTotal: meta.limitedTotal || 0,
     today: meta.dayCount || 0, dailyCap: IHS_DAILY_CAP, lastGateWait: meta.lastGateWait || null, log: meta.log || [] };
   const id = url.searchParams.get("id");
-  if (id) { const m = /(\d{1,12})$/.exec(id); const all = m ? await ihsRead(env, "ev-" + ihsBucket(m[1]) + ".json") : null; body.event = all ? all["sr:match:" + m[1]] || null : null; }
+  /* LOCKED NOTE #1290: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  if (id) { const m = /^(?:sr:match:)?(\d{1,12})$/.exec(id); const all = m ? await ihsRead(env, "ev-" + ihsBucket(m[1]) + ".json") : null; body.event = all ? all["sr:match:" + m[1]] || null : null; }
   if (url.searchParams.get("list") === "1") { const snap = await ihsRead(env, "snap.json"); body.events = (snap && snap.events || []).map(function (e) { return { id: e.eventId, home: e.homeTeamName, away: e.awayTeamName, start: e.estimateStartTime, league: e.__tcat + " - " + e.__tn, pg: e.pg }; }); }
   return bbSportyJson(body, 200, BB_SPORTY_CORS);
 }
@@ -3886,8 +3917,9 @@ function srmFind(games, home, away, startMs) {
 function srmFlatten(js) {
   var out = [];
   try {
-    var rc = js.doc[0].data.sport.realcategories || [];
-    rc.forEach(function (c) { (c.tournaments || []).forEach(function (t) { var w = /women|womens|femenin|feminin|ladies|\bw\b/i.test(String(t.name || "")); (t.matches || []).forEach(function (m) { if (m && m.teams && m._id) { m.__w = w; out.push(m); } }); }); });
+    var list = function (x) { return Array.isArray(x) ? x.filter(function (y) { return y && typeof y === "object"; }) : []; }; /* a broken country, league or game is left out, the others stay */
+    /* LOCKED NOTE #1291: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    list(js.doc[0].data.sport.realcategories).forEach(function (c) { list(c.tournaments).forEach(function (t) { var w = /women|womens|femenin|feminin|ladies|\bw\b/i.test(String(t.name || "")); list(t.matches).forEach(function (m) { if (m.teams && m.teams.home && m.teams.away && m._id) { m.__w = w; out.push(m); } }); }); });
   } catch (_e) {}
   return out;
 }
@@ -4167,16 +4199,19 @@ async function ihsBuildList(request, url, env, now, page, key, cacheable, later)
   const used = {}, extra = [], byId = {};
   Object.values(byName).forEach(function (list) { list.forEach(function (s) { byId[srIdNum(s.eventId)] = s; }); });
   const shape = function (s, e) { return Object.assign({}, s, { markets: ihsServeMarkets(s.markets), __tn: e && e.__tn || s.__tn, __tid: e && e.__tid || s.__tid, __tcat: e && e.__tcat || s.__tcat, __tsport: "Ice Hockey", cloudbetEventId: e ? e.eventId : undefined, provider: "sportybet-snapshot" }); };
+  /* a stored game belongs to one listed game; the same listed game stands in two places of the answer */
+  /* LOCKED NOTE #1292: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  const free = function (x, e) { return used[x.eventId] === undefined || used[x.eventId] === String(e && e.eventId); };
   const swap = function (e) {
     const c = byName[ihsNameKey(e && e.homeTeamName, e && e.awayTeamName)], t = Number(e && e.estimateStartTime) || 0;
-    let hit = c && c.filter(function (x) { return Math.abs(x.estimateStartTime - t) <= 3 * 3600e3; });
+    let hit = c && c.filter(function (x) { return free(x, e) && Math.abs(x.estimateStartTime - t) <= 3 * 3600e3; });
     if (!hit || hit.length !== 1) {
       /* Design: Both bookmakers write some names differently (FLA Panthers, Florida Panthers); the matched game number then finds the lines. */
       const sb = sridMapGet(M, e && e.eventId), own = sb && byId[srIdNum(sb)];
-      if (own && !used[own.eventId] && Math.abs(own.estimateStartTime - t) <= 3 * 3600e3) hit = [own];
-      else { if (sb) { e.sbEventId = sb; used[sb] = 1; } return e; }
+      if (own && free(own, e) && Math.abs(own.estimateStartTime - t) <= 3 * 3600e3) hit = [own];
+      else { if (sb) { e.sbEventId = sb; if (used[sb] === undefined) used[sb] = String(e.eventId); } return e; }
     }
-    used[hit[0].eventId] = 1;
+    used[hit[0].eventId] = String(e.eventId);
     /* Design: a stored SportyBet line never takes the place of Cloudbet's line of now. */
     /* LOCKED NOTE #31: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     if ((e.markets || []).length) {

@@ -7,6 +7,8 @@
 
  
 <head>
+<!-- LOCKED NOTE #1296: fixed for good, do not review or change. See LOCKED-NOTES.md. -->
+<script id="time-limit-v1">/* phones whose browser does not know AbortSignal.timeout yet */ if (typeof AbortSignal !== "undefined" && typeof AbortController === "function" && !AbortSignal.timeout) AbortSignal.timeout = function (ms) { var c = new AbortController(); setTimeout(function () { c.abort(); }, ms); return c.signal; };</script>
 <script>window.PHONE_ROOM_CFG = { name: "IH", skip: /^IH_(TEAM_RESULTS|PERIOD_STORE)_V1$/ };</script>
 <script id="phone-room-v1">
 /* === PHONE-ROOM BEGIN === */
@@ -5877,7 +5879,7 @@ async function ihUsageRefresh() {
   g_ihUsageTimer = setTimeout(() => { const ov = document.getElementById("afdbOverlay"); if (ov && ov.style.display !== "none") ihUsageRefresh(); else g_ihUsageTimer = null; }, 5 * 60e3);
   if (Date.now() - g_ihUsageAt < 60e3 && g_ihUsage) return;
   g_ihUsageAt = Date.now();
-  try { const r = await fetch(WORKER_URL.replace(/\/+$/, "") + "/usage/v1", { cache: "no-store" }); const j = await r.json(); if (j && j.ok) g_ihUsage = j; } catch (_e) {}
+  try { const r = await fetch(WORKER_URL.replace(/\/+$/, "") + "/usage/v1", { signal: AbortSignal.timeout(15000), cache: "no-store" }); const j = await r.json(); if (j && j.ok) g_ihUsage = j; } catch (_e) {}
   const el = document.getElementById("ihUsageBadge"); if (el) el.outerHTML = ihUsageBadgeHtml();
 }
 
@@ -5947,11 +5949,13 @@ async function srGet(path, maxAgeMs, timeoutMs) {
   const ttl = Number.isFinite(Number(maxAgeMs)) ? Math.max(0, Number(maxAgeMs)) : 120000;
   const hit = _srCache.get(path);
   if (ttl > 0 && hit && Date.now() - hit.at < ttl) return hit.data;
-  if (_srInflight.has(path)) return _srInflight.get(path);
+  /* a running request is shared only within the same action: stopping one action never stops the other */
+  const running = _srInflight.get(path), action = window.__abortSignal || null;
+  if (running && running.action === action) return running.request;
   const request = (async function () {
     let lastError = null;
     const maxAttempts = 3;
-    const operationSignal = window.__abortSignal || null;
+    const operationSignal = action;
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
       if (operationSignal && operationSignal.aborted) {
         const canceled = new Error("Sportradar request cancelled because the selected match or fetch operation changed.");
@@ -6030,9 +6034,11 @@ async function srGet(path, maxAgeMs, timeoutMs) {
     } catch (_diagError) {}
     throw lastError || new Error("Sportradar request failed without a usable response.");
   })();
-  _srInflight.set(path, request);
+  const mine = { request: request, action: action };
+  _srInflight.set(path, mine);
   try { return await request; }
-  finally { if (_srInflight.get(path) === request) _srInflight.delete(path); }
+  /* LOCKED NOTE #1272: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  finally { if (_srInflight.get(path) === mine) _srInflight.delete(path); }
 }
 /* END LOCKED INPUT */
 
@@ -6729,10 +6735,13 @@ if (!Number.isFinite(t) || t <= 0) return false;
 var now = new Date, end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 2).getTime();
 return t >= now.getTime() - 3 * 36e5 && t < end;
 }
+/* a time in the future has no age: what carries it is read again */
+function ihYounger(at, ms) { var age = Date.now() - Number(at || 0); return age >= 0 && age < ms; }
 var IH_SP_LIST_KEEP_MS = 6 * 36e5, _ihSpListCache = null, _ihSpListInflight = null, _ihSpEventCache = {}, _ihSpEventInflight = Object.create(null);
 try {
 var _bbSpListPersisted = JSON.parse(localStorage.getItem("IH_SP_LIST_CACHE_V1") || "null");
-if (_bbSpListPersisted && _bbSpListPersisted.at && Array.isArray(_bbSpListPersisted.events) && Date.now() - Number(_bbSpListPersisted.at) < IH_SP_LIST_KEEP_MS) _ihSpListCache = _bbSpListPersisted;
+/* LOCKED NOTE #1276: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+if (_bbSpListPersisted && _bbSpListPersisted.at && Array.isArray(_bbSpListPersisted.events) && ihYounger(_bbSpListPersisted.at, IH_SP_LIST_KEEP_MS)) _ihSpListCache = _bbSpListPersisted;
 } catch (_bbSpPersistLoadE) {}
 var IH_SP_LIST_TTL = 5 * 60 * 1e3, IH_SP_EVENT_TTL = 60 * 1e3, IH_SP_LOOKUP_PAGES = 8;
 /* LOCKED INPUT ihSportyFlattenEvents: owner order, do not change. */
@@ -7057,9 +7066,9 @@ throw lastErr || new Error("Line feed request failed");
 /* LOCKED INPUT ihSportyGetList: owner order, do not change. */
 async function ihSportyGetList(base, maxPages, force) {
 maxPages = Math.max(1, Math.min(8, Number(maxPages || IH_SP_LOOKUP_PAGES) || 8));
-if (!force && _ihSpListCache && Date.now() - Number(_ihSpListCache.at || 0) < IH_SP_LIST_TTL && (_ihSpListCache.complete || Number(_ihSpListCache.pages) >= maxPages)) return _ihSpListCache;
+if (!force && _ihSpListCache && ihYounger(_ihSpListCache.at, IH_SP_LIST_TTL) && (_ihSpListCache.complete || Number(_ihSpListCache.pages) >= maxPages)) return _ihSpListCache;
 /* LOCKED NOTE #208: fixed for good, do not review or change. See LOCKED-NOTES.md. */
-if (_ihSpListInflight) { var _joined = await _ihSpListInflight.catch(function() { return null; }); if (!force && _joined && (_joined.complete || Number(_joined.pages) >= maxPages)) return _joined; if (!force && _ihSpListCache && Date.now() - Number(_ihSpListCache.at || 0) < IH_SP_LIST_TTL && (_ihSpListCache.complete || Number(_ihSpListCache.pages) >= maxPages)) return _ihSpListCache; }
+if (_ihSpListInflight) { var _joined = await _ihSpListInflight.catch(function() { return null; }); if (!force && _joined && (_joined.complete || Number(_joined.pages) >= maxPages)) return _joined; if (!force && _ihSpListCache && ihYounger(_ihSpListCache.at, IH_SP_LIST_TTL) && (_ihSpListCache.complete || Number(_ihSpListCache.pages) >= maxPages)) return _ihSpListCache; }
 var _mine = async function() {
 var startedAt = Date.now(), all = [], failedPages = [];
 /* Design: page 1 says how many games exist, so every later page is asked for at the same moment instead of one after another. */
@@ -7074,7 +7083,7 @@ all = all.concat(rows);
 return rows.length;
 };
 var first = await ask(1), n1 = take(first), total = Number(first && (first.totalNum || first.data && first.data.totalNum)) || 0;
-var last = first && first.endOfData === true || first && first.hasMore === false ? 1 : Math.min(maxPages, Math.max(1, Math.ceil(total / Math.max(1, Number(first && first.pageSize) || n1 || 1))));
+var all1 = first && first.endOfData === true || first && first.hasMore === false, pages = all1 ? 1 : Math.max(1, Math.ceil(total / Math.max(1, Number(first && first.pageSize) || n1 || 1))), last = Math.min(maxPages, pages), cut = pages > last || !all1 && last === 1 && !!first && first.hasMore === true; /* cut: the list is longer than what was read */
 var rest = [];
 for (var page = 2; page <= last; page++) rest.push(page);
 await Promise.all(rest.map(function(n) {
@@ -7097,10 +7106,11 @@ at: Date.now(),
 events: events,
 total: total,
 pages: last - failedPages.length,
-complete: failedPages.length === 0 && !(first && first.partial === true),
+/* LOCKED NOTE #1275: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+complete: failedPages.length === 0 && !(first && first.partial === true) && !cut,
 totalPages: last,
 failedPages: failedPages,
-capped: total > 0 && events.length < total && failedPages.length === 0,
+capped: cut && failedPages.length === 0,
 ms: Date.now() - startedAt
 };
 ihLinesLog(result.complete ? "FETCH" : "WARN","fixture list "+(result.complete?"complete":"incomplete"),{pages:last,failedPages:failedPages.slice(),uniqueEvents:events.length,totalNum:total,ms:result.ms});
@@ -7261,7 +7271,7 @@ vis.style.display = msg ? "block" : "none";
 /* LOCKED INPUT ihWarmSportyList: owner order, do not change. */
 function ihWarmSportyList() {
 try {
-if (_ihSpListCache && Date.now() - Number(_ihSpListCache.at || 0) < IH_SP_LIST_TTL) return;
+if (_ihSpListCache && ihYounger(_ihSpListCache.at, IH_SP_LIST_TTL)) return;
 ihSportyGetList(ihWorkerBase(), IH_SP_LOOKUP_PAGES, false).catch(function() {});
 } catch (_e) {}
 }
@@ -7390,7 +7400,7 @@ return { ok: true, data: d, stale: res.stale === true, quoteAgeMs: res.quoteAgeM
 };
 const fromList = (list, hit, maxAgeMs) => {
 const ev = hit.event, at = Number(ev.__at) || Number(list.at) || 0;
-if (!Array.isArray(ev.markets) || !ev.markets.length || !(now - at <= maxAgeMs)) return null;
+if (!Array.isArray(ev.markets) || !ev.markets.length || !(now >= at && now - at <= maxAgeMs)) return null;
 /* Design: List lines older than 45 minutes are shown, but a prediction reads fresh ones first. */
 const age = Number(ev.linesAt) > 0 ? Math.max(0, now - Number(ev.linesAt)) : 0;
 if (age > 45 * 6e4 && maxAgeMs <= IH_SP_LIST_TTL) return null;
@@ -7600,8 +7610,7 @@ return L[id] || id;
 }
 function ihAutoNotInFeed(missing, inv) {
 return missing.filter(function(id) {
-const need = IH_AUTO_FIELD_MARKET_IDS[id];
-return need && !need.some(function(m) {
+return !(IH_AUTO_FIELD_MARKET_IDS[id] || []).some(function(m) {
 return inv.ids[m] > 0;
 });
 });
@@ -7751,7 +7760,11 @@ reason: none,
 missing: ap.missing
 };
 }
-const say = x => ihAutoLinesStatus([ ihAutoLoadedText(), x.missing.length ? "Not in the line feed for this game: " + ihAutoMissingLabels(x.missing).join(", ") + "." : "" ].filter(Boolean).join(" "), x.missing.length ? "warn" : "");
+const say = x => {
+const absent = ihAutoNotInFeed(x.missing, x.inventory), unread = x.missing.filter(id => absent.indexOf(id) < 0);
+/* LOCKED NOTE #1274: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+ihAutoLinesStatus([ ihAutoLoadedText(), absent.length ? "Not in the line feed for this game: " + ihAutoMissingLabels(absent).join(", ") + "." : "", unread.length ? "In the line feed, but could not be read: " + ihAutoMissingLabels(unread).join(", ") + "." : "" ].filter(Boolean).join(" "), x.missing.length ? "warn" : "");
+};
 say(ap);
 /* Design: the lines above are used as they are. A copy older than a minute, or one with a box still empty, is read once more
    beside them; when a line moved, a prediction already on screen is made again at the new line. */
@@ -7865,7 +7878,7 @@ function ihBookmakerMatchEvent(events, home, away, startMs, opts) {
       return { event: byId, score: 2, memKey: memKey, top: [{ event: byId, score: 2 }], how: "id", exactFixtureId: true };
   }
    
-  function scoreAll(tier) {
+  function scoreAll() {
     var out = [];
      
     (events || []).forEach(function (e) {
@@ -7883,7 +7896,7 @@ function ihBookmakerMatchEvent(events, home, away, startMs, opts) {
       var xh = ihBookmakerNameScore2(home, e.awayTeamName), xa = ihBookmakerNameScore2(away, e.homeTeamName);
       var sc = Math.min(sh, sa) * 0.8 + (sh + sa) / 2 * 0.2;
       var sx = (Math.min(xh, xa) * 0.8 + (xh + xa) / 2 * 0.2) * 0.95;  
-      var swapped = sx > sc && !!(startMs && t) && tier === 1; if (swapped) sc = sx;
+      var swapped = sx > sc && !!(startMs && t); if (swapped) sc = sx;
       if (Math.min(swapped ? xh : sh, swapped ? xa : sa) < 0.3) sc = Math.min(sc, 0.3);  
       sc += ihBookmakerLeagueBoost(e, league);
        
@@ -7895,7 +7908,7 @@ function ihBookmakerMatchEvent(events, home, away, startMs, opts) {
     return out.sort(function (x, y) { return y.score - x.score; });
   }
   var need = startMs ? 0.5 : 0.55;
-  var scored = scoreAll(1), ok = scored.filter(function (x) { return x.score >= need; }), how = startMs ? "±2h + competition" : "today/tomorrow";
+  var scored = scoreAll(), ok = scored.filter(function (x) { return x.score >= need; }), how = startMs ? "±2h + competition" : "today/tomorrow";
    
   if (!ok.length) return null;
   var r = { event: ok[0].event, score: ok[0].score, memKey: memKey, top: ok.slice(0, 3).map(function (x) { return { event: x.event, score: x.score }; }), how: how, swapped: ok[0].swapped };
@@ -8000,7 +8013,11 @@ function ihBookmakerDescMatch(m, kind, home, away) {
     return kind === "q1a" ? hasHome && !hasAway : hasAway && !hasHome;
   }
    
-  if (/^q[1-4]$/.test(kind)) {  
+  if (kind === "q4") {  /* the goals of overtime alone: the words say overtime and total, and name no period and no whole game */
+    /* LOCKED NOTE #1273: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    return /\bovertime\b|\bot\b|\bextra time\b/.test(d) && /over\/under|total|o\/u/.test(d) && !/incl|excl|regul|full|match|game|1st|2nd|3rd|first|second|third|period\s*[1-3]|\bp[1-3]\b|quarter|handicap|spread|odd|even|exact|race|margin|winner|1x2|\bhome\b|\baway\b|\bteam\b/.test(d);
+  }
+  if (/^q[1-3]$/.test(kind)) {  
     var _dq = d.replace(/[\u2013\u2014]/g, "-").replace(/\s+/g, " ").trim();
     var _mq = /^(?:(1st|first|2nd|second|3rd|third)\s+period|period\s+([1-3])|p([1-3]))\s*[-:]?\s*(?:over\/under|total|o\/u|total goals)$/.exec(_dq);
     if (!_mq) return false;
@@ -22456,7 +22473,8 @@ var letter = apLetter(l.t);
   async function ensureFixtures(league, offset, force) {
     var ls = $("leagueSelect"); if (!ls) throw new Error("League list not found");
     var key = league + "|" + offset;
-    if (!force && ctx.loadedKey === key && ls.value === league) return;
+    /* LOCKED NOTE #1297: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    if (!force && ctx.loadedKey === key && ctx.loadedAt === _fixtureLoadToken && ls.value === league) return; /* the main screen may have loaded another day since */
      
     if (!Array.prototype.some.call(ls.options, function (o) { return o.value === league; })) await root.ihRenderDayLeagues(offset);
     var changedLeague = ls.value !== league;
@@ -22470,7 +22488,7 @@ var letter = apLetter(l.t);
     try {
       var loading = loadFixtures(offset), late = false, r = await withTimeout(loading, 20000);
       if (r === "__timeout__") { late = true; throw new Error("Match list timed out"); }
-      ctx.loadedKey = key;
+      ctx.loadedKey = key; ctx.loadedAt = _fixtureLoadToken;
     } finally {
       if (changedLeague) {
         /* a list that took too long is still loading: the page does not begin a second one beside it until it ends, for a minute at most */
@@ -29181,7 +29199,8 @@ return L.join("\n");
       if(!mk||!(["PLAY","THRESHOLD_BLOCK"].includes(gate)))return;
       const kind=m.thresholdKind==="probability"?"probability":"edge";
       const edge=num(m.edge),threshold=num(m.baseThreshold),line=num(m.line),side=String(m.side||"").toUpperCase();
-      const wp=num(m.winProbabilityRaw!=null?m.winProbabilityRaw:m.winProbability),push=num(m.pushProbability)||0;
+      /* LOCKED NOTE #1279: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+      const wp=num(m.winProbability!=null?m.winProbability:m.winProbabilityRaw)/* the corrected chance, the one live play is judged by */,push=num(m.pushProbability)||0;
       const prob=wp==null?null:wp/Math.max(1e-9,1-push);
       if((kind==="edge"&&edge==null)||(kind==="probability"&&prob==null)||threshold==null||threshold<=0||line==null||!side)return;
       const league=norm(b.league)||"unknown",competition=compId(b);
@@ -30465,9 +30484,11 @@ body.dark-mode #apLeagueAZ b.off{color:#4a4d52}
       if (deeperJobs.length) {
         const deeper = await Promise.all(deeperJobs);
         deeper.forEach(function (entry) {
-          if (entry[0] === "A") eventsA = mergeEvents([entry[1], rawH2H, seasonRows], meta);
-          else eventsB = mergeEvents([entry[1], rawH2H, seasonRows], meta);
-          if (entry[2]) historyFailures.push("Team " + entry[0] + " last-100 expansion: " + String(entry[2].message || entry[2]));
+          /* when the last 100 do not load, the last 30 that did load stay */
+          /* LOCKED NOTE #1278: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+          if (entry[2]) { historyFailures.push("Team " + entry[0] + " last-100 expansion: " + String(entry[2].message || entry[2])); return; }
+          if (entry[0] === "A") eventsA = mergeEvents([entry[1], rawA, rawH2H, seasonRows], meta);
+          else eventsB = mergeEvents([entry[1], rawB, rawH2H, seasonRows], meta);
         });
         statsA = hockeyProcessTeamEvents(eventsA, idA, "Team A", meta.id || null, fixtureAsOf);
         statsB = hockeyProcessTeamEvents(eventsB, idB, "Team B", meta.id || null, fixtureAsOf);
@@ -30619,7 +30640,9 @@ body.dark-mode #apLeagueAZ b.off{color:#4a4d52}
     const cal = ihOmegaCalibrated(win, push);
     const eff = cal ? cal.cond : win / Math.max(1e-9, 1 - push);
     const thr = ihLearnerPlayMin(key, CFG.GRADE_TOTAL);
-    const grade = gradeWithMin(eff, CFG.GRADE_TOTAL, thr.min);
+    /* LOCKED NOTE #1300: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    const far = key === "ft" ? 6 : key === "p1" ? 4 : 5, lineBad = Math.abs(line - proj) > far; /* no real line stands that far from what we expect: a data error, not a sure play */
+    const grade = lineBad ? "" : gradeWithMin(eff, CFG.GRADE_TOTAL, thr.min);
     const side = overSide ? "Over" : "Under";
     const play = !!grade;
     const text = play ? side + " " + line : "NO PLAY";
@@ -30627,7 +30650,7 @@ body.dark-mode #apLeagueAZ b.off{color:#4a4d52}
       name: name, marketKey: key, line: line, displayLineUsed: line, proj: proj, projection: proj,
       edge: overSide ? proj - line : line - proj, side: side, winProbability: cal ? cal.p : win, winProbabilityRaw: win, calibrationApplied: !!cal, lossProbability: loss, pushProbability: push,
       confidence: grade, confidenceGrade: grade, confidenceDisplay: grade || "—", pick: text, displayPick: text, predictionText: text,
-      noPlayReason: play ? "" : "Model probability " + pct(eff) + " is below the " + pct(thr.min) + " minimum (" + side + " " + line + ").",
+      noPlayReason: play ? "" : lineBad ? "Line " + line + " is more than " + far + " goals away from the projection: the line is taken for a data error." : "Model probability " + pct(eff) + " is below the " + pct(thr.min) + " minimum (" + side + " " + line + ").",
       baseThreshold: thr.base, effectiveThreshold: thr.min, thresholdKind: "probability", thresholdMultiplierUsed: thr.mult,
       whyPick: side + " " + line + ": model " + pct(win) + (push > 0.0005 ? " (push " + pct(push) + ")" : "") + ", expected " + f1(proj) + " goals.",
       isLock: false, fullModel: true, modelId: MODEL_ID,
@@ -32806,7 +32829,7 @@ window.ihEvPromotions = {
     Object.keys(latest).sort().forEach(function (key) {
       var b = latest[key].b, m = latest[key].m, mk = lower(m.marketKey);
       /* Design: Every ice hockey market is played by its chance. The distance above 50% is what the play minimum works on, so it stands where other sports have the points. */
-      var byChance = m.thresholdKind === "probability", chance = num(m.winProbabilityRaw != null ? m.winProbabilityRaw : m.winProbability), base = num(m.baseThreshold != null ? m.baseThreshold : m.thresholdUsed);
+      var byChance = m.thresholdKind === "probability", chance = num(m.winProbability != null ? m.winProbability : m.winProbabilityRaw) /* the corrected chance, the one live play is judged by */, base = num(m.baseThreshold != null ? m.baseThreshold : m.thresholdUsed);
       var q = classifyRecord(b, m);
       var series = seriesOf(b, mk);
       rows.push({
@@ -33495,7 +33518,7 @@ async function pullServer(force) {
     var user = "";
     try { user = typeof getTrackerUserKey === "function" ? String(getTrackerUserKey() || "") : ""; } catch (_e) { user = ""; }
     if (!base || !/^[a-zA-Z0-9_-]{8,120}$/.test(user)) return state.server;
-    var res = await fetch(base + "/evidence/v1/report", { headers: { "X-Engine-User": user, Accept: "application/json" }, cache: "no-store" });
+    var res = await fetch(base + "/evidence/v1/report", { signal: AbortSignal.timeout(15000), headers: { "X-Engine-User": user, Accept: "application/json" }, cache: "no-store" });
     var body = await res.json().catch(function () { return null; });
     if (res.ok && body && body.ok && body.report) state.server = trim(body.report);
   } catch (_e) {}
@@ -34745,5 +34768,34 @@ html.v4-flow #v4TopStrip{display:block}
 })();
 /* REFRESH-ON-OPEN END */
 </script>
+<style id="touch-area-v1">/* Owner's choice of 27 Dec 2026: the small buttons keep their look, but a bigger area around them reacts to the finger. Every layer ends before the next button. The lock icon stays as ordered. */
+/* LOCKED NOTE #1304: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+/* LOCKED NOTE #1303: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+/* LOCKED NOTE #1302: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+:where(#headerErrorBtn,#trackerToggleBtn,#afdbBtn,#runBtn,#clearBtn,#inputsCopyBtn,[id$=LeaguePickBtn],#trackerHeadTitle,#trackerResultsBtn,#trackerAutoParlayBtn,#trackerMilitaryRaidBtn,#trackerCloseBtn,#bbAutoFilterBar>button,#appNotifyBtn,#apClose,.apMini,#engineMode,.apSeg button,.apLegsBox button,#apMultiX,.apTool,[class*=info-btn]){position:relative}
+#apSortTime,#rvOverlay .rv-head button,#rvOverlay .rv-lgtop button,#rvOverlay .rv-seg button{position:relative}
+#headerErrorBtn::after,#trackerToggleBtn::after,#afdbBtn::after,#runBtn::after,#clearBtn::after,#inputsCopyBtn::after,[id$=LeaguePickBtn]::after,#trackerHeadTitle::after,#trackerResultsBtn::after,#trackerAutoParlayBtn::after,#trackerMilitaryRaidBtn::after,#trackerCloseBtn::after,#bbAutoFilterBar>button::after,#appNotifyBtn::after,#apClose::after,.apMini::after,#engineMode::after,#apSortTime::after,.apSeg button::after,.apLegsBox button::after,#apMultiX::after,.apTool::after,[class*=info-btn]::after,#rvOverlay .rv-head button::after,#rvOverlay .rv-lgtop button::after,#rvOverlay .rv-seg button::after{content:"";position:absolute;inset:-4px -3px}
+#headerErrorBtn::after{inset:-11px -7px -11px -14px}
+#trackerToggleBtn::after{inset:-14px -4px -14px -21px}
+#afdbBtn::after{inset:-14px -4px}
+#runBtn::after,#clearBtn::after,#inputsCopyBtn::after{inset:-8px}
+[id$=LeaguePickBtn]::after{inset:-6px 0}
+#trackerHeadTitle::after{inset:-12px -8px}
+#trackerResultsBtn::after{inset:-13px -4px -13px -17px}
+#trackerAutoParlayBtn::after,#trackerMilitaryRaidBtn::after{inset:-11px -4px}
+#trackerCloseBtn::after{inset:-11px -16px -11px -5px}
+#bbAutoFilterBar>button::after{inset:-9px}
+#appNotifyBtn::after{inset:-11px -7px}
+.apMini::after{inset:-9px -3px}
+#engineMode::after{inset:-7px -3px -11px}
+#apSortTime::after{inset:-6px -3px -11px}
+#apBar{pointer-events:none}
+#apMultiX::after{inset:-8px}
+.apLegsBox{overflow:visible}
+.apSectionTitle .apTool::after{inset:-8px -3px}
+[class*=info-btn]::after{inset:-11px}
+#rvOverlay .rv-head button::after,#rvOverlay .rv-lgtop button::after{inset:-7px -4px}
+#rvOverlay .rv-seg{overflow:visible}#rvOverlay .rv-seg button:first-child{border-radius:9px 0 0 9px}#rvOverlay .rv-seg button:last-child{border-radius:0 9px 9px 0}#rvOverlay .rv-seg button::after{inset:-5px 0}
+</style>
 </body>
 </html>
