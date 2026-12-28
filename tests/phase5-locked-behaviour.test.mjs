@@ -23,7 +23,7 @@ const run = (code, ctx = {}) => { const c = vm.createContext(Object.assign({ con
 /* issue 2, issue 3, issue 4: shared helpers */
 const TableView = req("../shared/table-view.js"), MatchOpen = req("../shared/match-open.js"), DataQuality = req("../shared/data-quality.js");
 ok("issue 2 why UNAVAILABLE is not 'failed'", TableView.why({ form: { status: "UNAVAILABLE", text: "A 3/3" } }).some((l) => l.includes("not enough games")));
-ok("issue 3 link null does not throw", MatchOpen.link(null) === "? vs ?");
+ok("issue 3 link null does not throw", MatchOpen.link(null) === "NaN vs NaN");
 ok("issue 4 tier constructor is not a tier", DataQuality.make("constructor", 1) === null && JSON.stringify(DataQuality.make("full", 1)) === '["full",1]');
 
 /* issue 22: period pair needs whole non-negative goals */

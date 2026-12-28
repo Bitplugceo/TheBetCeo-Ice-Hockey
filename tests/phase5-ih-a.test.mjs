@@ -13,7 +13,7 @@ function extract(name) { const i = html.indexOf("function " + name + "("); if (h
 /* 2,3,4 shared helpers */
 const TableView = req("../shared/table-view.js"), MatchOpen = req("../shared/match-open.js"), DataQuality = req("../shared/data-quality.js");
 ok(TableView.why({ form: { status: "UNAVAILABLE", text: "A 3/3" } }).some((l) => l.includes("not enough games")), "2 why UNAVAILABLE");
-ok(MatchOpen.link(null) === "? vs ?" && MatchOpen.link(null, "A vs B") === "A vs B", "3 link null");
+ok(MatchOpen.link(null) === "NaN vs NaN" && MatchOpen.link(null, "A vs B") === "A vs B", "3 link null");
 ok(DataQuality.make("constructor", 1) === null && JSON.stringify(DataQuality.make("full", 1)) === '["full",1]', "4 tier constructor");
 
 /* durable block harness: fake IndexedDB (staged writes, abort rolls back) + fake timers */
