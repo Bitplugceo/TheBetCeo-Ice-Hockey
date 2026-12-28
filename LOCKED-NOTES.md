@@ -4627,8 +4627,8 @@ Where: `index.html`
 Behaviour test: `tests/list-fixes.test.mjs`
 
 **#820 Audit issue 1631: a win chance that is no number in the copied slip**  
-Before: The copied slip could show "NaN%". The table shows a dash.  
-Now: It shows a line, never NaN%. Football copies its slip in another way.  
+Before: The copied slip could show "NaN%". The table showed a dash, and since #1312 it shows "NaN".  
+Now: It shows "NaN", never NaN%. Football copies its slip in another way.  
 Where: `index.html`  
 Behaviour test: `tests/list-fixes.test.mjs`
 
@@ -7572,8 +7572,14 @@ Now: Owner's order of 27 December 2026: "Yes, fix them all, then relock and push
 Where: `index.html`  
 Behaviour test: `tests/games-used-page.test.mjs`
 
-**#1311 No cell shows the word "NaN"**  
+**#1311 No cell shows the word "NaN" (replaced by #1312)**  
 Before: Beside NO PLAY stood the word "NaN".  
-Now: Owner's order of 27 December 2026: "Yes, fix them all, then relock and push to main". A cell without a value shows a dash. Older records that hold the word are shown with a dash too.  
+Now: Owner's order of 27 December 2026: "Yes, fix them all, then relock and push to main". A cell without a value showed a dash, and older records that held the word were shown with a dash too. Replaced on 28 December 2026 by #1312: a missing value now shows "NaN" everywhere.  
 Where: `shared/table-view.js`  
+Behaviour test: `tests/table-view.test.mjs`
+
+**#1312 A missing value shows NaN everywhere, not a dash**  
+Before: Places without a value showed a dash: cells, grades, lines, chances and the other missing numbers and names on the page.  
+Now: Owner's order of 28 December 2026: "NaN" everywhere a value is missing. In shared/table-view.js and in index.html every display dash is now "NaN"; an older record that holds a dash is shown as "NaN" and is still read as missing, and "NaN" is read as missing too, so no check mistakes it for a team, a grade or a pick. Dashes that separate words, mark a range or stand inside a stored key are not values and stay. The same in all six engines.  
+Where: `index.html`  
 Behaviour test: `tests/table-view.test.mjs`

@@ -96,7 +96,7 @@ const C = await page.evaluate(async ({ SR, KO }) => { const H = window.ihEdgeLab
 ok("a closing line is read without a request", C && Number(C.ft && C.ft.line) === 5.5 && C.swapped === false && !calls.length, { C, calls });
 for (const tab of ["clv", "rec", "cal", "pause", "lines", "dq", "tools"]) {
   const h = await page.evaluate((t) => { window.ihEdgeLab.open(t); window.ihEdgeLab.refresh(); const x = document.getElementById("elBody").textContent; window.ihEdgeLab.close(); return x; }, tab);
-  ok("Edge Lab " + tab + " opens without prices", h.length > 40 && !/Could not build|undefined|NaN|\bROI\b|\bodds\b|price|stake/i.test(h), h);
+  ok("Edge Lab " + tab + " opens without prices", h.length > 40 && !/Could not build|undefined|NaN%|\bROI\b|\bodds\b|price|stake/i.test(h), h);
 }
 ok("the learner pages draw without prices", await page.evaluate(() => { const h = String(window.ihGODRender()) + String(window.ihOmega && window.ihOmega.render ? window.ihOmega.render() : ""); return h.length > 500 && !/ROI|undefined|captured price|reference price/i.test(h.replace(/<style[\s\S]*?<\/style>/g, "")); }));
 /* 4. Forget, Predict, and the game has no line any more: its ready prediction stands again */

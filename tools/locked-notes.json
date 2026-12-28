@@ -1581,7 +1581,7 @@
   "now": "Both show the same win chance.",
   "file": "index.html",
   "has": [
-   "+ '<td class=\"apWin\">' + (fin(b.win) ? Math.round(Number(b.win) * 100) + '%' : '—') + '</td></tr>';"
+   "+ '<td class=\"apWin\">' + (fin(b.win) ? Math.round(Number(b.win) * 100) + '%' : 'NaN') + '</td></tr>';"
   ]
  },
  {
@@ -1862,7 +1862,7 @@
   "file": "shared/table-view.js",
   "has": [
    "function score(t) {",
-   "var s = String(t == null ? \"\" : t).trim(); if (!s || /^(void|nan)$/i.test(s)) return \"\";"
+   "var s = String(t == null ? \"\" : t).trim(); if (!s || /^(void|nan)$/i.test(s) || /^[\\u2014\\u2013-]$/.test(s)) return \"\";"
   ]
  },
  {
@@ -9083,11 +9083,11 @@
  {
   "n": 820,
   "title": "Audit issue 1631: a win chance that is no number in the copied slip",
-  "was": "The copied slip could show \"NaN%\". The table shows a dash.",
-  "now": "It shows a line, never NaN%. Football copies its slip in another way.",
+  "was": "The copied slip could show \"NaN%\". The table showed a dash, and since #1312 it shows \"NaN\".",
+  "now": "It shows \"NaN\", never NaN%. Football copies its slip in another way.",
   "file": "index.html",
   "has": [
-   "(fin(b.win) ? Math.round(Number(b.win) * 100) + \"%\" : \"—\")"
+   "(fin(b.win) ? Math.round(Number(b.win) * 100) + \"%\" : \"NaN\")"
   ],
   "test": "tests/list-fixes.test.mjs"
  },
@@ -11266,7 +11266,7 @@
   "now": "The test sees it now: why.",
   "file": "tests/table-view.test.mjs",
   "has": [
-   "#1810 why: a grade nobody knows is a dash, no chance is no chance"
+   "#1810 why: a grade nobody knows is NaN, no chance is no chance"
   ],
   "test": "tests/table-view.test.mjs"
  },
@@ -14484,12 +14484,24 @@
  },
  {
   "n": 1311,
-  "title": "No cell shows the word \"NaN\"",
+  "title": "No cell shows the word \"NaN\" (replaced by #1312)",
   "was": "Beside NO PLAY stood the word \"NaN\".",
-  "now": "Owner's order of 27 December 2026: \"Yes, fix them all, then relock and push to main\". A cell without a value shows a dash. Older records that hold the word are shown with a dash too.",
+  "now": "Owner's order of 27 December 2026: \"Yes, fix them all, then relock and push to main\". A cell without a value showed a dash, and older records that held the word were shown with a dash too. Replaced on 28 December 2026 by #1312: a missing value now shows \"NaN\" everywhere.",
   "file": "shared/table-view.js",
   "has": [
-   "var NONE = \"—\""
+   "var NONE = \"NaN\""
+  ],
+  "test": "tests/table-view.test.mjs"
+ },
+ {
+  "n": 1312,
+  "title": "A missing value shows NaN everywhere, not a dash",
+  "was": "Places without a value showed a dash: cells, grades, lines, chances and the other missing numbers and names on the page.",
+  "now": "Owner's order of 28 December 2026: \"NaN\" everywhere a value is missing. In shared/table-view.js and in index.html every display dash is now \"NaN\"; an older record that holds a dash is shown as \"NaN\" and is still read as missing, and \"NaN\" is read as missing too, so no check mistakes it for a team, a grade or a pick. Dashes that separate words, mark a range or stand inside a stored key are not values and stay. The same in all six engines.",
+  "file": "index.html",
+  "has": [
+   "var NONE = \"NaN\"",
+   "p.homeTeam !== \"—\" && p.homeTeam !== \"NaN\""
   ],
   "test": "tests/table-view.test.mjs"
  }
