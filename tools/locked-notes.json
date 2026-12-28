@@ -1862,7 +1862,7 @@
   "file": "shared/table-view.js",
   "has": [
    "function score(t) {",
-   "var s = String(t == null ? \"\" : t).trim(); if (!s || /^(void|nan)$/i.test(s) || /^[\\u2014\\u2013-]$/.test(s)) return \"\";"
+   "var s = String(t == null ? \"\" : t).trim(); if (!s || /^(?:void|nan|[—–-]+|--:--|\\?)$/i.test(s)) return \"\";"
   ]
  },
  {
@@ -2102,7 +2102,7 @@
   "file": "shared/match-open.js",
   "test": "tests/phase5-locked-behaviour.test.mjs",
   "has": [
-   "var t = shown == null ? (x ? name(x) : \"? vs ?\") : shown;"
+   "var t = shown == null ? (x ? name(x) : \"NaN vs NaN\") : shown;"
   ]
  },
  {

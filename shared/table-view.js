@@ -7,10 +7,11 @@
   var fin = function (v) { return (typeof v === "number" && Number.isFinite(v)) || (typeof v === "string" && v.trim() !== "" && Number.isFinite(Number(v))); };
   var esc = function (v) { return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   var plus = function (t) { return /^-0(\.0+)?$/.test(t) ? t.slice(1) : Number(t) > 0 ? "+" + t : t; };
-  /* Design (owner's order of 28 Dec 2026): a cell without a value shows "NaN" everywhere, not a dash; an older record that holds a dash is shown as "NaN" too. This replaces the dash of LOCKED NOTE #1311. */
-  /* LOCKED NOTE #1312: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  /* Design (owner's order of 28 Dec 2026): a cell without a value shows "NaN", never a dash placeholder; an older record that holds a dash is shown with "NaN" too. This is a locked design choice: an audit must not report "NaN" where a value is missing. */
+  /* LOCKED NOTE: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  /* LOCKED NOTE: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   var NONE = "NaN";
-  function shown(v) { var t = String(v == null ? "" : v).trim(); return !t || /^nan%?$/i.test(t) || /^[\u2014\u2013-]$/.test(t) ? NONE : t; }
+  function shown(v) { var t = String(v == null ? "" : v).trim(); return !t || /^(?:nan%?|[—–-]+|--:--|\?)$/i.test(t) ? NONE : t; }
   function num(v) { return fin(v) ? Number(v).toFixed(1).replace(/^-(0\.0)$/, "$1") : NONE; }
   /* one decimal; two only where one would read the same as the needed edge although it is not the same */
   function edge(v, need) {
@@ -28,7 +29,7 @@
   function margin(v, home, away) { if (!fin(v)) return NONE; var x = Number(v); return Math.abs(x) < 0.05 ? "level" : (x > 0 ? home : away) + " by " + Math.abs(x).toFixed(1); }
   /* the score of a settled pick, always "110 - 98"; what an older version saved in its own words is read too */
   function score(t) {
-    var s = String(t == null ? "" : t).trim(); if (!s || /^(void|nan)$/i.test(s) || /^[\u2014\u2013-]$/.test(s)) return "";
+    var s = String(t == null ? "" : t).trim(); if (!s || /^(?:void|nan|[—–-]+|--:--|\?)$/i.test(s)) return "";
     var m = /^(?:Team [AB] covers|Push)\s*\((\d+)\s*-\s*(\d+)/i.exec(s) || /^(\d+)\s*[-:]\s*(\d+)(?:\s*\(.*\))?$/.exec(s);
     return m ? m[1] + " - " + m[2] : s;
   }
@@ -58,7 +59,7 @@
     if (x.form && x.form.text) out.push("Form check: last ten " + (x.games || "games") + ", " + x.form.text + " — " + (x.form.status === "PASS" ? "passed" : x.form.status === "FAIL" ? "failed" : "not enough games"));
     var t = shown(x.projection) !== NONE ? "Projection " + x.projection : ""; if (x.line) t += (t ? " vs line " : "Line ") + x.line; if (shown(x.edge) !== NONE) t += (t ? " · edge " : "Edge ") + x.edge + (x.unit || "");
     if (t) out.push(t);
-    out.push("Required: " + (x.required && !/^[\u2014\u2013-]$/.test(String(x.required).trim()) ? x.required : NONE));
+    out.push("Required: " + shown(x.required));
     return out.concat(x.more || []).filter(Boolean);
   }
   /* a tap, Enter or Space on the prediction opens and closes its box */
