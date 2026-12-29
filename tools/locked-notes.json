@@ -1117,7 +1117,7 @@
   "file": "index.html",
   "has": [
    "S.run.forgot = 1;",
-   "\"All predictions are forgotten. Tap Predict to analyse the games again.\"",
+   "\"All predictions are forgotten. Tap Build my slip to analyse the games again.\"",
    "if (!S || S.run.forgot || ctx.running || ctx.filling || !S.cfg.leagues.length || !$(\"apModal\").classList.contains(\"open\")) return 0;"
   ],
   "gone": [
@@ -1591,7 +1591,7 @@
   "now": "The page names the league and asks to tap Predict again.",
   "file": "index.html",
   "has": [
-   "\" could not be loaded, tap Predict again\""
+   "\" could not be loaded, tap Build my slip again\""
   ]
  },
  {
