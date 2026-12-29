@@ -11925,9 +11925,10 @@ function parseMarketLine(val) {
   const meta = parseMarketRangeMeta(val);
    
    
-  if (!meta || meta.invalid || meta.isRange) return null;
+  if (!meta || meta.invalid) return null;
   if (!Number.isFinite(meta.mid) || meta.mid <= 0) return null;
-  return meta.mid;
+/* LOCKED NOTE #1641: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  return meta.isRange ? Math.round(meta.mid * 2) / 2 : meta.mid; /* a range, however wide, counts with its middle, to the half */
 }
  
 

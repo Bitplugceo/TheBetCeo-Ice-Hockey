@@ -9250,3 +9250,9 @@ Before: Nothing asked whether the price pays for the win chance: a pick of 62% w
 Now: Owner's order of 29 December 2026: "if price is available use it, if not then let it work like that". After all other rules, a pick with a known price stays only when the win chance it is played on, times that price, is at least 1; else it is NO PLAY with the reason in words, without the number. No price, a suspended line or a line typed by hand: made as always. The stricter form, with the learned honest chance or a margin on top, is NOT used: it is measured every day by the money job (chance times price, kept against dropped, 300 games needed) and tells when it is proven. The learner goes on judging the line alone.  
 Where: `shared/price-rule.js`  
 Behaviour test: `tests/order2.test.mjs`
+
+**#1641 Wide line ranges: no block any more**  
+Before: A line typed as a range, such as 4.5-8.5, was thrown away without a word. There was never a wide-range block here.  
+Now: Owner's order of 29 December 2026: a range, however wide, is no reason for NO PLAY. The middle of it is the line, and the projection and the needed edge decide. The bookmakers' own lines come in as one number, so this is about typed lines only.  
+Where: `index.html`  
+Behaviour test: `tests/order2.test.mjs`

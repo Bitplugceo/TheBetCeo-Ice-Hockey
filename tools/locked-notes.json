@@ -17832,5 +17832,16 @@
    "return p === null || !(c > 0 && c <= 1) || c * p >= 1 - 1e-9;"
   ],
   "test": "tests/order2.test.mjs"
+ },
+ {
+  "n": 1641,
+  "title": "Wide line ranges: no block any more",
+  "was": "A line typed as a range, such as 4.5-8.5, was thrown away without a word. There was never a wide-range block here.",
+  "now": "Owner's order of 29 December 2026: a range, however wide, is no reason for NO PLAY. The middle of it is the line, and the projection and the needed edge decide. The bookmakers' own lines come in as one number, so this is about typed lines only.",
+  "file": "index.html",
+  "has": [
+   "/* a range, however wide, counts with its middle, to the half */"
+  ],
+  "test": "tests/order2.test.mjs"
  }
 ]
