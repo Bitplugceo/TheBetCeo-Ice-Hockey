@@ -9256,3 +9256,15 @@ Before: A line typed as a range, such as 4.5-8.5, was thrown away without a word
 Now: Owner's order of 29 December 2026: a range, however wide, is no reason for NO PLAY. The middle of it is the line, and the projection and the needed edge decide. The bookmakers' own lines come in as one number, so this is about typed lines only.  
 Where: `index.html`  
 Behaviour test: `tests/order2.test.mjs`
+
+**#1642 Design choice of the owner: the learners judge the line at 55%**  
+Before: Reviews wanted the learners to judge by the money that came back.  
+Now: The owner's rule stays: the learners judge the line alone, 55% at the least. A price only serves the pick of the moment, when there is one, and is recorded.  
+Where: `index.html`  
+Behaviour test: `tests/order2.test.mjs`
+
+**#1643 Design choice of the owner: a slip starts with eight legs and shows no price**  
+Before: Reviews wanted fewer legs at the start, and the joint chance, price and return on the slip.  
+Now: The owner read this in full on 29 December 2026 and ordered no change. Eight legs stay the start, the owner can choose any number, and no price is shown.  
+Where: `index.html`  
+Behaviour test: `tests/order2.test.mjs`

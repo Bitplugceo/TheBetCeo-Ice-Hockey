@@ -17843,5 +17843,27 @@
    "/* a range, however wide, counts with its middle, to the half */"
   ],
   "test": "tests/order2.test.mjs"
+ },
+ {
+  "n": 1642,
+  "title": "Design choice of the owner: the learners judge the line at 55%",
+  "was": "Reviews wanted the learners to judge by the money that came back.",
+  "now": "The owner's rule stays: the learners judge the line alone, 55% at the least. A price only serves the pick of the moment, when there is one, and is recorded.",
+  "file": "index.html",
+  "has": [
+   "window.IH_MIN_WIN_RATE = 0.55;"
+  ],
+  "test": "tests/order2.test.mjs"
+ },
+ {
+  "n": 1643,
+  "title": "Design choice of the owner: a slip starts with eight legs and shows no price",
+  "was": "Reviews wanted fewer legs at the start, and the joint chance, price and return on the slip.",
+  "now": "The owner read this in full on 29 December 2026 and ordered no change. Eight legs stay the start, the owner can choose any number, and no price is shown.",
+  "file": "index.html",
+  "has": [
+   "freshCfg() { return { legs: 8,"
+  ],
+  "test": "tests/order2.test.mjs"
  }
 ]
