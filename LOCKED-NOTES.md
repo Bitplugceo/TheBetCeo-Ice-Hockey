@@ -8102,7 +8102,8 @@ Where: `index.html`
 **#1416 Basketball round 2, issue 267: The PIN screen can be scrolled on a short screen**  
 Before: With the keyboard open a part of the card was cut off.  
 Now: The screen scrolls, and the card stays in the middle when it fits.  
-Where: `index.html`
+Where: `index.html`  
+Behaviour test: `tests/round2-page.test.mjs`
 
 **#1417 Basketball round 2, issue 284: The average miss counts only the games it adds up**  
 Before: Returned stakes and games without names made it look smaller.  

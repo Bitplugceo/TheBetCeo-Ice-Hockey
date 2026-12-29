@@ -158,6 +158,7 @@ jobs:
           node tests/table-view.test.mjs || bad="$bad table-view.test.mjs"
           node tests/phase5-ih-a.test.mjs || bad="$bad phase5-ih-a.test.mjs"
           node tests/touch-area-page.test.mjs || bad="$bad touch-area-page.test.mjs"
+          node tests/round2-page.test.mjs || bad="$bad round2-page.test.mjs"
           node tests/same-look-page.test.mjs || bad="$bad same-look-page.test.mjs"
           node tests/live-now-page.test.mjs || bad="$bad live-now-page.test.mjs"
           [ -z "$bad" ] || { echo "::error::failed:$bad"; exit 1; }
