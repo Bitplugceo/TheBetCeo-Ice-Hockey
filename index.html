@@ -7138,6 +7138,10 @@ var _routeKind = /\/sporty\/list(?:\?|$)/i.test(_url) ? "list" : /\/sporty\/even
 var _callSite = String(opts && opts.callSite || "").slice(0, 80) || null;
 var tries = _isMarketRoute ? 2 : Math.max(1, Number(opts.tries) || 1);
 if(_routeKind)ihLinesLog("FETCH","request → "+_routeKind,{url:_url,tries:tries,callSite:_callSite});
+/* LOCKED NOTE #1620: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+/* the feed asked for quiet about this very question: it is not asked again before that time is over. Other games and pages are asked as always, their lines may be ready on the server */
+var _quiet = window.__ihSpQuiet = window.__ihSpQuiet || new Map, _quietKey = _url.replace(/[?&](?:_|fresh|t)=[^&]*/g, ""), _quietLeft = Number(_quiet.get(_quietKey)) - Date.now();
+if (_isMarketRoute && _quietLeft > 0) { var _qe = new Error(IH_SPORTY_RATE_LIMIT_MSG + " (asked for quiet; again in " + Math.ceil(_quietLeft / 1000) + "s)"); _qe.ihRateLimited = true; _qe.retryAfterSeconds = Math.ceil(_quietLeft / 1000); throw _qe; }
 var lastErr = null, needData = opts.needData !== false;
 for (var i = 0; i < tries && (i === 0 || Date.now() - _started < 4000); i++) {
 try {
@@ -7160,7 +7164,8 @@ return null;
 var _status = Number(res.status);
 var _biz = js && js.bizCode != null ? Number(js.bizCode) : null;
 var _rateText = String(js && (js.error || js.message || js.msg || js.innerMsg || js.errMsg || js.reason || js.detail) || "");
-if (_status === 429 || _biz === 42900 || js && js.error === "rate_limited" || _biz === 19411 || /rate.?limit/i.test(_rateText)) {
+/* LOCKED NOTE #1619: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+if (_status === 429 || _biz === 42900 || js && js.error === "rate_limited" || _biz === 19411 || !(res.ok && (_biz === 1e4 || js && js.ok === true)) && /rate.?limit/i.test(_rateText)) {
 var _raHeader = 0;
 try {
 _raHeader = Number(res.headers && typeof res.headers.get === "function" ? res.headers.get("Retry-After") : 0) || 0;
@@ -7173,6 +7178,7 @@ ihLinesLog("ERROR","request refused — "+_routeKind,{url:_url,httpStatus:_statu
 lastErr = new Error(IH_SPORTY_RATE_LIMIT_MSG + " (" + _rateWhy + ")");
 lastErr.ihRateLimited = true;
 lastErr.retryAfterSeconds = _retryAfter;
+if (_isMarketRoute && _retryAfter > 0) { if (_quiet.size > 300) _quiet.clear(); _quiet.set(_quietKey, Date.now() + Math.min(_retryAfter, 120) * 1000); }
 break;
 }
 if (_status === 404 || _biz === 40400 || js && js.error === "event_unavailable") {

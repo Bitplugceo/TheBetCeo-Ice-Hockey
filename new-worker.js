@@ -1382,7 +1382,7 @@ function cbCacheKey(kind, id) {
 }
 /* END LOCKED INPUT */
 /* LOCKED INPUT cbFetch: owner order, do not change. */
-async function cbFetch(env, path, cacheKey, freshMs, staleMs) {
+async function cbFetch(env, path, cacheKey, freshMs, staleMs, stop) {
   /* the saved copy, when it is younger than maxMs. A copy with a time in the future has no age and is not used (two server clocks may differ by a minute) */
   const saved = async function (maxMs, stale) {
     const cached = maxMs > 0 ? await sbCacheGet(env, cacheKey) : null, age = cached && cached.at ? Date.now() - cached.at : NaN;
@@ -1391,23 +1391,28 @@ async function cbFetch(env, path, cacheKey, freshMs, staleMs) {
     try { body = JSON.parse(cached.text); } catch (_e) {}
     return body && typeof body === "object" ? Object.assign({ body: body, cached: true, ageMs: Math.max(0, age) }, stale ? { stale: true } : null) : null;
   };
-  const fresh = await saved(freshMs, false);
+/* LOCKED NOTE #1624: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  /* "fresh" means at most 15 seconds old, never one more question this instant */
+  const fresh = await saved(Math.max(freshMs, 15000), false);
   if (fresh) return fresh;
   const key = env && env.CLOUDBET_API_KEY ? String(env.CLOUDBET_API_KEY).trim() : "";
-  if (!key) return { error: "missing_cloudbet_key" };
+/* LOCKED NOTE #1625: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  if (!key) return (await saved(staleMs, true)) || { error: "missing_cloudbet_key" };
   let res = null, text = "";
   const t0 = Date.now();
   const controller = new AbortController();
-  const timer = setTimeout(function () { controller.abort(); }, 20000);
+  const timer = setTimeout(function () { controller.abort(); }, 20000), ends = function () { controller.abort(); };
+  if (stop) { if (stop.aborted) { clearTimeout(timer); return { error: "cloudbet_stopped" }; } stop.addEventListener("abort", ends, { once: true }); }
   try {
     res = await fetch(CB_BASE + path, { headers: { "X-API-Key": key, "accept": "application/json" }, signal: controller.signal });
     text = await sbReadText(res, 20000);
   } catch (e) {
     /* LOCKED NOTE #253: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     /* LOCKED NOTE #1285: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    if (stop && stop.aborted) return { error: "cloudbet_stopped" };
     return (await saved(staleMs, true)) || { error: "cloudbet_fetch_failed", detail: String(e && e.message || e) };
   } finally {
-    clearTimeout(timer);
+    clearTimeout(timer); if (stop) stop.removeEventListener("abort", ends);
   }
   if (!res.ok) {
     /* LOCKED NOTE #1284: fixed for good, do not review or change. See LOCKED-NOTES.md. */
@@ -1415,7 +1420,7 @@ async function cbFetch(env, path, cacheKey, freshMs, staleMs) {
   }
   let data = null;
   try { data = JSON.parse(text); } catch (_e) {}
-  if (!data || typeof data !== "object") return (await saved(staleMs, true)) || { error: "cloudbet_not_json" };
+  if (!data || typeof data !== "object" || !Object.keys(data).length) return (await saved(staleMs, true)) || { error: "cloudbet_not_json" };
   /* LOCKED NOTE #1294: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   if (freshMs > 0 || staleMs > 0) await sbCachePut(env, cacheKey, JSON.stringify(data), false); /* a copy nobody reads is not kept */
   return { body: data, cached: false, ageMs: 0, durationMs: Date.now() - t0, status: res.status };
@@ -1431,8 +1436,12 @@ function cbParseKv(s) {
   return out;
 }
 /* END LOCKED INPUT */
+/* LOCKED NOTE #1631: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+/* the earliest game first, a game without a start last */
+function cbByStart(a, b) { const t = function (e) { return e && Number(e.estimateStartTime) > 0 ? Number(e.estimateStartTime) : 9e15; }; return t(a) - t(b); }
 /* LOCKED INPUT cbNum: owner order, do not change. */
-function cbNum(v) { const n = Number(v); return Number.isFinite(n) ? n : null; }
+/* LOCKED NOTE #1632: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+function cbNum(v) { if (typeof v !== "number" && (typeof v !== "string" || v.trim() === "")) return null; const n = Number(v); return Number.isFinite(n) ? n : null; }
 /* END LOCKED INPUT */
 /* Design: our total is the one of regular time. Cloudbet calls that one ice_hockey.total; its ice_hockey.totals counts overtime too and is not used. */
 var CB_MARKET_MAP = {
@@ -1533,20 +1542,23 @@ function cbMapMarkets(ev) {
       if (cfg.group !== "quarter_total" && periods.length && (periods.indexOf("ft") < 0 || periods.some(function (p) { return p !== "ft" && p !== "ot"; }))) return;
       let quarterNr = null;
       if (cfg.group === "quarter_total") {
-        const qm = /^q(\d)$/.exec(period);
+/* LOCKED NOTE #1629: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+        const qm = /^q([1-4])$/.exec(period);
         if (!qm) return;
         quarterNr = Number(qm[1]);
       }
       const subData = submarkets[sub] || {};
       const selections = Array.isArray(subData.selections) ? subData.selections : [];
       const anyEnabled = selections.some(function (s) { return s && (!s.status || s.status === "SELECTION_ENABLED"); });
+/* LOCKED NOTE #1623: fixed for good, do not review or change. See LOCKED-NOTES.md. */
       const useSuspended = !anyEnabled && selections.some(function (s) { return s && s.status === "SELECTION_DISABLED"; });
       const lines = {};
       selections.forEach(function (s) {
         if (!s) return;
         if (useSuspended ? s.status !== "SELECTION_DISABLED" : (s.status && s.status !== "SELECTION_ENABLED")) return;
         const price = cbNum(s.price);
-        if (!useSuspended && !(price > 1 && price < 100)) return;
+/* LOCKED NOTE #1628: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+        if (!useSuspended && !(price > 1)) return;
         const p = cbParseKv(s.params);
         let isHome = null;
         if (cfg.group === "team_total") {
@@ -1692,7 +1704,7 @@ async function cbAggregate(env, rawComps, fresh) {
         if (sbEv) events.push(sbEv);
       });
       if (!events.length) return;
-      events.sort(function (a, b) { return (a.estimateStartTime || 0) - (b.estimateStartTime || 0); });
+      events.sort(cbByStart);
       tournaments.push({
         id: compInfo.compKey,
         name: compInfo.compName,
@@ -1755,7 +1767,7 @@ async function cbAggregateComps(env, rawComps) {
       if (sbEv) events.push(sbEv);
     }
     if (!events.length) { unmatchedComps.push(comp); continue; }
-    events.sort(function (a, b) { return (a.estimateStartTime || 0) - (b.estimateStartTime || 0); });
+    events.sort(cbByStart);
     tournaments.push({
       id: compInfo.compKey,
       name: compInfo.compName,
@@ -1779,6 +1791,8 @@ function cbEventFromCloudbet(e, compInfo) {
   if (e.status && String(e.status) !== "TRADING") return null;
   const startRaw = e.startTime || e.cutoffTime || null;
   const startMs = startRaw ? Date.parse(startRaw) : NaN;
+/* LOCKED NOTE #1630: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  if (!Number.isFinite(startMs)) return null; /* a game without a start is no game to predict */
   return {
     eventId: "sr:match:" + id,
     homeTeamName: homeName,
@@ -1829,7 +1843,7 @@ async function cbListRoute(request, url, env) {
       flat.push(e);
     }
   }
-  flat.sort(function (a, b) { return (a.estimateStartTime || 0) - (b.estimateStartTime || 0); });
+  flat.sort(cbByStart);
   const pageSize = 100;
   const start = (page - 1) * pageSize;
   const pageEvents = flat.slice(start, start + pageSize);
@@ -1855,19 +1869,21 @@ async function cbListRoute(request, url, env) {
 }
 /* END LOCKED INPUT */
 /* LOCKED INPUT cbEventRoute: owner order, do not change. */
-async function cbEventRoute(request, url, env) {
+async function cbEventRoute(request, url, env, stop) {
   const rawId = String(url.searchParams.get("id") || "");
   const m = /^(?:sr:match:)?(\d{1,12})$/.exec(rawId);
   if (!m) return bbSportyJson({ ok: false, error: "bad_id", hint: "id must be numeric or sr:match:12345", provider: "cloudbet" }, 400, BB_SPORTY_CORS);
   const id = m[1];
   const fresh = url.searchParams.get("fresh") === "1";
   const cacheKey = cbCacheKey("event", id);
-  const out = await cbFetch(env, "/events/" + id, cacheKey, fresh ? 0 : CB_EVENT_FRESH_MS, CB_STALE_MS);
+  const out = await cbFetch(env, "/events/" + id, cacheKey, fresh ? 0 : CB_EVENT_FRESH_MS, CB_STALE_MS, stop);
   if (out.error) {
     return bbSportyJson({ ok: false, error: out.error, detail: out.detail || out.snippet || null, provider: "cloudbet" }, out.error === "missing_cloudbet_key" ? 503 : 502, BB_SPORTY_CORS);
   }
   /* LOCKED NOTE #1295: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   if (out.body && out.body.id != null && String(out.body.id) !== id) return bbSportyJson({ ok: false, error: "cloudbet_other_event", detail: "Cloudbet answered with another game than the one asked for", provider: "cloudbet" }, 502, BB_SPORTY_CORS);
+/* LOCKED NOTE #1626: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  { const b = out.body || {}, name = function (t) { return !!(t && String(t.name || "").trim()); }; if (!name(b.home) || !name(b.away)) return bbSportyJson({ ok: false, error: "cloudbet_empty_event", detail: "Cloudbet answered without a game", provider: "cloudbet" }, 502, BB_SPORTY_CORS); }
   const ev = out.body || {};
   const markets = cbMapMarkets(ev);
   const compInfo = {
@@ -1949,10 +1965,12 @@ async function cbEventsBatchRoute(request, url, env) {
     u.pathname = "/sporty/event";
     u.search = "?id=" + id + (fresh ? "&fresh=1" : "");
     let timer = null;
+/* LOCKED NOTE #1627: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    const ends = new AbortController();
     try {
       const res = await Promise.race([
-        cbEventRoute(request, u, env),
-        new Promise(function (r) { timer = setTimeout(function () { r(null); }, 9000); })
+        cbEventRoute(request, u, env, ends.signal),
+        new Promise(function (r) { timer = setTimeout(function () { r(null); ends.abort(); }, 9000); })
       ]);
       if (!res || res.status !== 200) { missing.push("sr:match:" + id); return; }
       const body = await res.json();
@@ -3823,7 +3841,7 @@ async function bbPurgeV1Route(request, env) {
 
 var IHS_SPORT = "sr:sport:4";
 var IHS_MARKETS = ["18", "19", "20", "446", "406", "410"];
-var IHS_PAGE = 100, IHS_GAP_MS = 30 * 60e3, IHS_PAUSE0_MS = 10 * 60e3, IHS_PAUSE_MAX_MS = 4 * 3600e3, IHS_PAGE_KEEP_MS = 4 * 3600e3, IHS_DAILY_CAP = 150;
+var IHS_PAGE = 100, IHS_GAP_MS = 10 * 60e3, IHS_RENEW_MS = 30 * 60e3, IHS_PAUSE0_MS = 10 * 60e3, IHS_PAUSE_MAX_MS = 30 * 60e3, IHS_PAGE_KEEP_MS = 4 * 3600e3, IHS_DAILY_CAP = 150;
 var IHS_PREFIX = "ih-sb-snapshot/v1/", IHS_BUCKETS = 16;
 /* LOCKED INPUT ihsListPath: owner order, do not change. */
 function ihsListPath(page, size) { return "factsCenter/pcUpcomingEvents?sportId=" + encodeURIComponent(IHS_SPORT) + "&marketId=" + IHS_MARKETS.join(",") + "&pageSize=" + (size || IHS_PAGE) + "&pageNum=" + page; }
@@ -3878,7 +3896,7 @@ function ihsEvent(e, t) {
 function ihsTours(body) { const d = body && body.data; return Array.isArray(d) ? d : (d && Array.isArray(d.tournaments) ? d.tournaments : []); }
 /* END LOCKED INPUT */
 /* LOCKED INPUT ihsRawCount: owner order, do not change. */
-function ihsRawCount(body) { return ihsTours(body).reduce(function (s, t) { return s + (Array.isArray(t.events) ? t.events.length : 0); }, 0); }
+function ihsRawCount(body) { return ihsTours(body).reduce(function (s, t) { return s + (t && Array.isArray(t.events) ? t.events.length : 0); }, 0); }
 /* END LOCKED INPUT */
 /* LOCKED INPUT ihsMerge: owner order, do not change. */
 function ihsMerge(prev, body, pageNum, at, size) {
@@ -3888,7 +3906,7 @@ function ihsMerge(prev, body, pageNum, at, size) {
   if (old) Object.keys(old.pageAt).forEach(function (pg) { if (+pg !== pageNum && +pg <= nPages && at - old.pageAt[pg] <= IHS_PAGE_KEEP_MS) pageAt[pg] = old.pageAt[pg]; });
   pageAt[pageNum] = at;
   if (old) (old.events || []).forEach(function (e) { if (pageAt[e.pg] && e.pg !== pageNum && e.estimateStartTime > at) byId.set(e.eventId, e); });
-  tours.forEach(function (t) { (t.events || []).forEach(function (e) { const r = ihsEvent(e, t); if (r.skip) { skipped[r.skip] = (skipped[r.skip] || 0) + 1; return; } r.ev.pg = pageNum; byId.set(r.ev.eventId, r.ev); }); });
+  tours.forEach(function (t) { (t && Array.isArray(t.events) ? t.events : []).forEach(function (e) { const r = ihsEvent(e, t); if (r.skip) { skipped[r.skip] = (skipped[r.skip] || 0) + 1; return; } r.ev.pg = pageNum; byId.set(r.ev.eventId, r.ev); }); });
   const events = Array.from(byId.values()).sort(function (x, y) { return x.estimateStartTime - y.estimateStartTime || (x.eventId < y.eventId ? -1 : 1); });
   const times = Object.values(pageAt), have = Object.keys(pageAt).length;
   return { ok: true, v: 1, at: Math.min.apply(null, times), newestAt: Math.max.apply(null, times), n: events.length, pages: have, nPages: nPages, pageSize: pageSize, totalNum: totalNum, pageAt: pageAt,
@@ -3907,8 +3925,10 @@ function ihsDue(snap, meta, now) {
   if (Number(meta.pausedUntil) > now) return { due: false, why: "paused" };
   if (Number(meta.lastAt) && now - Number(meta.lastAt) < IHS_GAP_MS - 30e3) return { due: false, why: "gap" };
   if (!snap || !snap.pageAt || snap.partial) return { due: true, page: ihsNextPage(snap, meta) };
-  const oldest = Math.min.apply(null, Object.values(snap.pageAt));
-  return now - oldest >= (snap.nPages || 1) * IHS_GAP_MS - 30e3 ? { due: true, page: ihsNextPage(snap, meta) } : { due: false, why: "fresh" };
+/* LOCKED NOTE #1621: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  const times = Object.values(snap.pageAt).map(function (v) { return v == null || v === "" || typeof v === "boolean" ? NaN : Number(v); });
+  if (times.length < (snap.nPages || 1) || times.some(function (v) { return !Number.isFinite(v); })) return { due: true, page: ihsNextPage(snap, meta) };
+  return now - Math.min.apply(null, times) >= IHS_RENEW_MS - 30e3 ? { due: true, page: ihsNextPage(snap, meta) } : { due: false, why: "fresh" };
 }
 /* END LOCKED INPUT */
 /* LOCKED INPUT ihsBucket: owner order, do not change. */
@@ -3955,8 +3975,10 @@ async function ihsRefresh(env, now) {
     meta.pauseMs = Math.min(IHS_PAUSE_MAX_MS, meta.pauseMs ? meta.pauseMs * 2 : IHS_PAUSE0_MS); meta.pausedUntil = now + meta.pauseMs; meta.limitedTotal = (meta.limitedTotal || 0) + 1; meta.lastLimitAt = now; meta.lastErr = "rate_limited";
     meta.log.push({ at: now, page: page, status: out.status, biz: biz, limited: true }); await put("meta.json", meta); return { ok: false, job: "snapshot", error: "rate_limited" };
   }
-  if (!body || (biz !== null && biz !== 10000) || !body.data) {
-    meta.lastErr = out.error || ("http_" + out.status + (biz != null ? "_biz_" + biz : "")); meta.lastErrBody = String(out.text || "").slice(0, 300);
+/* LOCKED NOTE #1622: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  const list = body && body.data && (Array.isArray(body.data) ? body.data : body.data.tournaments), broken = !Array.isArray(list) ? "no_list" : list.some(function (t) { return !t || typeof t !== "object" || t.events != null && !Array.isArray(t.events); }) ? "broken_list" : page === 1 && !ihsRawCount(body) && Number(body.data.totalNum) > 0 ? "empty_but_total" : "";
+  if (!body || (biz !== null && biz !== 10000) || !body.data || broken) {
+    meta.lastErr = out.error || (body && body.data && (biz === null || biz === 10000) && broken) || ("http_" + out.status + (biz != null ? "_biz_" + biz : "")); meta.lastErrBody = String(out.text || "").slice(0, 300);
     meta.log.push({ at: now, page: page, status: out.status, biz: biz, error: meta.lastErr }); await put("meta.json", meta); return { ok: false, job: "snapshot", error: meta.lastErr };
   }
   meta.pauseMs = 0; meta.pausedUntil = 0; meta.lastErr = null; meta.lastOkAt = now;
@@ -3996,7 +4018,10 @@ async function ihsStatusRoute(env, url) {
 var SRM_STOP = { basket: 1, basketball: 1, basquete: 1, basquet: 1, baloncesto: 1, pallacanestro: 1, bc: 1, bk: 1, kk: 1, cb: 1, cd: 1, club: 1, the: 1, de: 1, del: 1, da: 1, do: 1, la: 1, le: 1, fc: 1, sc: 1, ac: 1, as: 1, ca: 1, ec: 1, sk: 1, ks: 1, mks: 1, hc: 1, ehc: 1, hk: 1, team: 1, university: 1, univ: 1, of: 1, and: 1, sport: 1, sports: 1, sportiva: 0, ice: 1, hockey: 1 };
 var SRM_GENERIC = { state: 1, st: 1, saint: 1, sankt: 1, san: 1, santa: 1, santo: 1, sao: 1, los: 1, las: 1, el: 1, new: 1, city: 1, north: 1, south: 1, east: 1, west: 1, central: 1, northern: 1, southern: 1, eastern: 1, western: 1, upper: 1, lower: 1, united: 1, real: 1, sporting: 1, athletic: 1, atletico: 1, atletica: 1, tech: 1, am: 1, college: 1, academy: 1, akademija: 1, academia: 1, cal: 1, union: 1, unione: 1, sportiva: 1, polisportiva: 1, women: 1, ladies: 1, jr: 1, ii: 1, iii: 1, b: 1, a: 1, m: 1, u: 1, uni: 1, uc: 1 };
 /* LOCKED INPUT srmNorm: owner order, do not change. */
-function srmNorm(s) { return String(s || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim(); }
+/* LOCKED NOTE #1633: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+/* letters that do not come apart into a letter and an accent */
+var SRM_LETTERS = { "ł": "l", "ø": "o", "đ": "d", "ð": "d", "æ": "ae", "œ": "oe", "ß": "ss", "þ": "th", "ı": "i" };
+function srmNorm(s) { return String(s || "").toLowerCase().replace(/[łøđðæœßþı]/g, function (c) { return SRM_LETTERS[c]; }).normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim(); }
 /* END LOCKED INPUT */
 /* LOCKED INPUT srmWomen: owner order, do not change. */
 function srmWomen(s) { return /\(w\)|\bwomen\b|\bwomens\b|\bfemenin|\bfeminin|\bladies\b|(^|\s)w$/i.test(String(s || "")); }
@@ -4055,6 +4080,12 @@ function srmTeamScore(cb, t, gw) {
     var all = srmToks([t.name, t.mediumname, t.nickname].filter(Boolean).join(" ")), word = function (x) { return x !== ab && x.length >= 4 && !SRM_GENERIC[x]; };
     var own = srmToks(cb).filter(word), theirs = all.filter(word);
     if (!own.length || own.some(function (x) { return theirs.some(function (y) { return srmLike(x, y); }); }) || ab.length >= 4 && all.indexOf(ab) < 0) best = Math.max(best, 0.75);
+  }
+/* LOCKED NOTE #1634: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  /* the club name is known and the other name has an own word that fits none of its words: two different teams */
+  if (best < 1 && t.nickname) {
+    var words = function (l) { return l.filter(function (x) { return x.length >= 4 && !SRM_GENERIC[x] && x !== ab; }); }, mine = words(srmToks(cb)), full = srmToks([t.name, t.mediumname, t.nickname].filter(Boolean).join(" "));
+    if (mine.length && !mine.some(function (x) { return full.some(function (y) { return srmLike(x, y); }); })) best = Math.min(best, 0.55);
   }
   return best;
 }
@@ -4155,10 +4186,18 @@ async function sridMapLoad(env, maxAgeMs) {
 async function sridMapSave(env, M) {
   if (M.bad) return; /* the stored list could not be read: nothing is written over it */
   try {
-    const now = Date.now(), out = {};
-    for (const k of Object.keys(M.map)) { const v = M.map[k]; if (v && now - Number(v.at || 0) < SRID_MAP_KEEP_MS) out[k] = v; }
-    M.map = out; M.rev = null;
-    await env.BRAIN_BUCKET.put(SRID_MAP_KEY, JSON.stringify({ v: 1, at: now, map: out }), { httpMetadata: { contentType: "application/json" } });
+    const now = Date.now(), young = function (v) { return v && now - Number(v.at || 0) < SRID_MAP_KEEP_MS; }, keep = {};
+    for (const k of Object.keys(M.map)) if (young(M.map[k])) keep[k] = M.map[k];
+    M.map = keep; M.rev = null;
+/* LOCKED NOTE #1635: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    /* another run may have saved in the meantime: its matches are put in too, and the file is only written over the one that was read */
+    for (let i = 0; i < 4; i++) {
+      const o = await env.BRAIN_BUCKET.get(SRID_MAP_KEY), old = o ? JSON.parse(await o.text()) : null, out = {};
+      if (old && old.map && typeof old.map === "object") for (const k of Object.keys(old.map)) if (young(old.map[k])) out[k] = old.map[k];
+      for (const k of Object.keys(keep)) { const v = keep[k]; if (!v.job && !(out[k] && Number(out[k].at) > Number(v.at))) out[k] = v; }
+      const done = await env.BRAIN_BUCKET.put(SRID_MAP_KEY, JSON.stringify({ v: 1, at: now, map: out }), Object.assign({ httpMetadata: { contentType: "application/json" } }, o && o.etag ? { onlyIf: { etagMatches: o.etag } } : !o ? { onlyIf: { etagDoesNotMatch: "*" } } : {}));
+      if (done !== null) return;
+    }
   } catch (_e) {}
 }
 /* END LOCKED INPUT */

@@ -556,7 +556,7 @@ Where: `tools/again.mjs`
 
 **#111 Cloudbet's line first, SportyBet asked less often**  
 Before: SportyBet's copy took the place of Cloudbet's line while it was at most 45 minutes old, in the list 90.  
-Now: By the owner's order of 24 Dec 2026 Cloudbet's line stands before SportyBet's in all five engines, whatever number a game is asked by. The main line is the pair closest to 50/50; where Cloudbet shows no price it is the line it lists first. SportyBet's stored copy gives the games Cloudbet does not list, and for 90 minutes a market Cloudbet does not list. SportyBet is asked for one page every 30 minutes, not every 10, because it refused about every second read. Booking has its own lane and does not wait for it.  
+Now: By the owner's order of 24 Dec 2026 Cloudbet's line stands before SportyBet's in all five engines, whatever number a game is asked by. The main line is the pair closest to 50/50; where Cloudbet shows no price it is the line it lists first. SportyBet's stored copy gives the games Cloudbet does not list, and for 90 minutes a market Cloudbet does not list. SportyBet is asked for one page every 30 minutes, not every 10, because it refused about every second read. Booking has its own lane and does not wait for it. Since 29 December 2026, by the owner's order, every page is read again after 30 minutes, one page every ten minutes. Since 29 December 2026, by the owner's order, every page is read again after 30 minutes, one page every ten minutes.  
 Where: `new-worker.js`
 
 **#112 A game without a line shows its ready prediction again after Predict**  
@@ -9117,4 +9117,106 @@ Behaviour test: `tests/order2.test.mjs`
 Before: Basketball's robot was shut out by its own server for hours, predicted nothing and still showed a green mark.  
 Now: When at least half of its questions to the engine's own server are refused or lost and no game gets a usable prediction, the run ends as failed and says why. A quiet day stays green.  
 Where: `tools/run-end.js`  
+Behaviour test: `tests/order2.test.mjs`
+
+**#1619 Basketball round 2 issue 80: A good answer with lines is not thrown away for a word in its message**  
+Before: The words "rate limit" anywhere in a good answer made the engine throw the lines away.  
+Now: The words count only when the answer is no success; a real refusal is known as before.  
+Where: `index.html`  
+Behaviour test: `tests/order2.test.mjs`
+
+**#1620 Basketball round 2 issue 79: When the line feed asks for quiet, the same question is not sent again too early**  
+Before: The time was written down but never used, so the same question went out again at once.  
+Now: The same question waits until that time is over, two minutes at most. Other games are asked as always, because their lines may be ready on the server.  
+Where: `index.html`  
+Behaviour test: `tests/order2.test.mjs`
+
+**#1621 Basketball round 2 issue 192: Stored SportyBet lines are renewed every 30 minutes to an hour**  
+Before: One page of lines was read an hour, so with three pages a line could be three hours old.  
+Now: Every page is read again after 30 minutes, one page at a time, ten minutes apart; a list without readable times is read at once.  
+Where: `new-worker.js`  
+Behaviour test: `tests/order2.test.mjs`
+
+**#1622 Basketball round 2 issue 209: A broken answer of SportyBet does not wipe the stored lines**  
+Before: An answer that called itself good but had no list emptied the stored lines.  
+Now: Such an answer is written down as an error and the stored lines stay.  
+Where: `new-worker.js`  
+Behaviour test: `tests/order2.test.mjs`
+
+**#1623 Design choice of the owner: suspended Cloudbet lines still fill the boxes**  
+Before: This was reported as a fault (basketball round 2 issue 180).  
+Now: Kept on purpose. A line that Cloudbet has closed for a moment is still the line of that game, and predicting on it is better than filling nothing. Do not report or change it.  
+Where: `new-worker.js`  
+Behaviour test: `tests/order2.test.mjs`
+
+**#1624 Basketball round 2 issue 674: A fresh question to Cloudbet is asked once in 15 seconds**  
+Before: A page that asked for fresh lines again and again sent every question on to Cloudbet.  
+Now: A copy younger than 15 seconds answers it.  
+Where: `new-worker.js`  
+Behaviour test: `tests/order2.test.mjs`
+
+**#1625 Basketball round 2 issue 673: Without a key the stored Cloudbet copy still answers**  
+Before: Every other failure used the stored copy, a missing key did not.  
+Now: It does now too.  
+Where: `new-worker.js`  
+Behaviour test: `tests/order2.test.mjs`
+
+**#1626 Basketball round 2 issue 193: An empty Cloudbet answer is no game**  
+Before: An empty answer was kept for a minute and served as a game without names and lines.  
+Now: It counts as a failure: it is not kept, the stored copy answers, or the page is told that the game could not be read.  
+Where: `new-worker.js`  
+Behaviour test: `tests/order2.test.mjs`
+
+**#1627 Basketball round 2 issue 679: A game that takes too long is really given up**  
+Before: After nine seconds the game was called missing, but its question to Cloudbet went on beside the next ones.  
+Now: The question is stopped, so never more than five run at once.  
+Where: `new-worker.js`  
+Behaviour test: `tests/order2.test.mjs`
+
+**#1628 Basketball round 2 issue 196: A long price of 100 or more no longer drops the line**  
+Before: A side with a price of 100 or more was left out, and with it the whole line.  
+Now: Any price above 1 counts.  
+Where: `new-worker.js`  
+Behaviour test: `tests/order2.test.mjs`
+
+**#1629 Basketball round 2 issue 676: Only the quarters 1 to 4 are quarters**  
+Before: A line of a quarter 0 or 9 would have become a market.  
+Now: It is left out.  
+Where: `new-worker.js`  
+Behaviour test: `tests/order2.test.mjs`
+
+**#1630 Basketball round 2 issue 677: A Cloudbet game without a start time is not listed**  
+Before: It was listed as open, with no start.  
+Now: It is left out until Cloudbet gives the start.  
+Where: `new-worker.js`  
+Behaviour test: `tests/order2.test.mjs`
+
+**#1631 Basketball round 2 issue 678: Games without a start time stand at the end of the list**  
+Before: They stood first and could push real games off the list.  
+Now: They stand last.  
+Where: `new-worker.js`  
+Behaviour test: `tests/order2.test.mjs`
+
+**#1632 Basketball round 2 issue 1022: An empty price is no price**  
+Before: An empty price became the number 0.  
+Now: It stays empty.  
+Where: `new-worker.js`  
+Behaviour test: `tests/order2.test.mjs`
+
+**#1633 Basketball round 2 issue 680: Team names with letters like Ł or Ø are matched**  
+Before: "Łódź" became "odz", so its game was never found on the other side.  
+Now: Such letters are written as l, o, ss and so on, as the other feeds write them.  
+Where: `new-worker.js`  
+Behaviour test: `tests/order2.test.mjs`
+
+**#1634 Basketball round 2 issue 199: Two teams with the same short name are kept apart**  
+Before: "UCLA Trojans" could pass for the UCLA Bruins, because the short name alone was enough.  
+Now: When the club name is known and the own word of the other name fits none of its words, they are two teams.  
+Where: `new-worker.js`  
+Behaviour test: `tests/order2.test.mjs`
+
+**#1635 Basketball round 2 issue 684: Two savings of the list of numbers do not lose each other's games**  
+Before: Two runs at the same moment wrote the whole list, and the matches of the first were gone.  
+Now: The stored list is read again, both are put together, and it is only written over the list that was read; otherwise it is tried again.  
+Where: `new-worker.js`  
 Behaviour test: `tests/order2.test.mjs`
