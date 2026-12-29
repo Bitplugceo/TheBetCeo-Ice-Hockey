@@ -345,7 +345,11 @@
     /* all open picks; one that is NO PLAY when its game starts goes out */
     function follow() {
       if (!c.move || c.quiet && c.quiet()) return false; var did = false, out = [];
-      (c.picks() || []).slice().forEach(function (p) { if (!p || !c.open(p)) return; if (isOff(p) && num(c.start(p)) > 0 && c.start(p) <= Date.now()) out.push(p); else if (step(p)) did = true; });
+      /* hold: the page weighs its lists of predictions once for all picks */
+      if (c.hold) c.hold(true);
+      try {
+        (c.picks() || []).slice().forEach(function (p) { if (!p || !c.open(p)) return; if (isOff(p) && num(c.start(p)) > 0 && c.start(p) <= Date.now()) out.push(p); else if (step(p)) did = true; });
+      } finally { if (c.hold) c.hold(false); }
       if (out.length && c.drop(out) !== false) did = true; return did;
     }
     /* a line as the picked side reads it */
@@ -941,6 +945,22 @@ busy: function () { return !!owner && Date.now() - at < 120000; },
       setTimeout(run, 0);
     }, delay || 0);
   };
+/* Design: long work is cut into short pieces, so a finger is always answered at once; learning also waits while the finger moves. A hidden page and the background predictor have no finger to answer: nothing waits there. */
+/* LOCKED NOTE #1647: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+window.ihBreath = (function() {
+var from = 0, waiting = [], line = typeof MessageChannel === "function" ? new MessageChannel : null;
+if (line) line.port1.onmessage = function() { var go = waiting.shift(); if (go) go(); };
+var free = function() { return window.IH_SHADOW === true || document.hidden === true; };
+var turn = function() { return new Promise(function(go) { if (line) { waiting.push(go); line.port2.postMessage(0); } else setTimeout(go, 0); }); };
+var breath = async function(calm) {
+if (free() || !breath.due()) return;
+await turn();
+for (var n = 0; calm && n < 60 && !free() && Date.now() - (Number(window.__ihLastInteract) || 0) < 600; n++) await new Promise(function(go) { setTimeout(go, 250); });
+from = performance.now();
+};
+breath.due = function() { return performance.now() - from > 8; };
+return breath;
+})();
   window.__ihQuietUntil = 0;
   window.__ihLastInteract = 0;
   window.ihBgOk = function () {
@@ -9497,6 +9517,25 @@ if (!other || typeof other !== "object") return;
 AppState.tracker.state = normalizeTrackerState(mergeTrackerStates(AppState.tracker.state, other));
 g_trackerDiskSeen = ihTrackerDiskMark(text);
 }
+/* the picks as text, without the counter of the joins and the time; the same text as JSON.stringify gives, written in short pieces */
+/* LOCKED NOTE #1648: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+async function ihTrackerText(state) {
+const parts = Object.keys(state).filter(k => k !== "vId" && k !== "updatedAt").map(k => {
+const v = state[k];
+return (k === "activePicks" || k === "archivedPicks") && Array.isArray(v) ? { k: k, list: v.slice() } : { k: k, text: JSON.stringify(v) };
+});
+for (const part of parts) {
+if (!part.list) continue;
+const out = [];
+for (const p of part.list) {
+if (window.ihBreath && window.ihBreath.due()) await window.ihBreath();
+out.push(JSON.stringify(p) ?? "null");
+}
+part.text = "[" + out.join(",") + "]";
+}
+return "{" + parts.filter(x => x.text !== undefined).map(x => JSON.stringify(x.k) + ":" + x.text).join(",") + "}";
+}
+let g_ihFullSaveAt = 0;
 async function _saveTrackerStateToLocalUnsafe() {
 try {
     if (g_trackerReadUnsure) {
@@ -9504,23 +9543,34 @@ try {
       if (onDisk) AppState.tracker.state = normalizeTrackerState(mergeTrackerStates(AppState.tracker.state, onDisk));
       if (g_trackerCanonicalReadUnsure) throw new Error("Local storage could not be read; the picks are kept and saved with the next try.");
 }
+const _breath = async () => { if (window.ihBreath) await window.ihBreath(); };
 await ihTrackerJoinOtherTab();
+await _breath();
+/* Design: picks that are just as they were at the last full save are not sorted, counted and written again; every five minutes they are. */
+if (g_ihTrackerSavedBody && Date.now() - g_ihFullSaveAt < 3e5 && Date.now() >= g_ihFullSaveAt) {
+  if (g_ihTrackerSavedBody === getTrackerLocalStateStableKey() + await ihTrackerText(AppState.tracker.state)) return true;
+  await _breath();
+}
 const reconciled = reconcileTrackerBucketConflicts(
       AppState.tracker.state.activePicks,
       AppState.tracker.state.archivedPicks,
     );
     AppState.tracker.state.activePicks = reconciled.activePicks;
     AppState.tracker.state.archivedPicks = reconciled.archivedPicks;
+    await _breath();
     rebuildTrackerStats();
+    await _breath();
     const primaryKey = getTrackerLocalStateStableKey();
      
     if (!primaryKey) {
       throw new Error("Local storage write completely failed (no valid storage key).");
     }
     /* Design: An unchanged tracker is not written again. */
-    const _body = JSON.stringify({ ...AppState.tracker.state, updatedAt: undefined });
+    const _vId = AppState.tracker.state.vId || 1, _stamp = AppState.tracker.state.updatedAt || null;
+    const _body = await ihTrackerText(AppState.tracker.state);
+    g_ihFullSaveAt = Date.now();
     if (g_ihTrackerSavedBody === primaryKey + _body) return true;
-    const payload = _body.slice(0, -1) + ',"updatedAt":' + JSON.stringify(AppState.tracker.state.updatedAt || null) + "}";
+    const payload = _body.slice(0, -1) + ',"vId":' + JSON.stringify(_vId) + ',"updatedAt":' + JSON.stringify(_stamp) + "}";
     g_ihTrackerSavedBody = "";
     const writeResult = await writeAsyncStorage(primaryKey, payload);
      
@@ -9799,7 +9849,7 @@ function getCanonicalTrackedPicksPool() {
         unique.set(key, p);
         return;
       }
-      unique.set(key, resolveTrackedPick(existing, p));
+      unique.set(key, resolveTrackedPick(existing, p, true));
     });
   return [...unique.values()];
 }
@@ -9839,6 +9889,7 @@ if (!s) return;
 }
  
 let g_trackerDerivedState = defaultTrackerDerivedState();
+let g_ihDerivedStale = false;
  
 function makeDerivedBucket(label = "") {
    
@@ -10599,6 +10650,9 @@ const AppState = {
       g_trackerState = v;
     },
     get derived() {
+      /* Design: these numbers are worked out when a prediction or a page asks for them, not after every save. */
+/* LOCKED NOTE #1651: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+      if (g_ihDerivedStale) { g_ihDerivedStale = false; rebuildTrackerDerivedState(); }
       return g_trackerDerivedState;
     },
     set derived(v) {
@@ -11788,16 +11842,21 @@ function safeText(str) {
 
  
  
+/* Design: a team name is worked out once and then remembered; the same few hundred names are asked for thousands of times. */
 function normalizeTeamName(name) {
-   
   /* LOCKED NOTE #1330: fixed for good, do not review or change. See LOCKED-NOTES.md. */
-return String(name || "").toLowerCase().replace(/[øæœßłđðþı]/g, c => ({ "ø": "o", "æ": "ae", "œ": "oe", "ß": "ss", "ł": "l", "đ": "d", "ð": "d", "þ": "th", "ı": "i" })[c]).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/-/g, " ")
+  const memo = normalizeTeamName.memo || (normalizeTeamName.memo = new Map()), raw = String(name || ""), known = memo.get(raw);
+  if (known !== undefined) return known;
+  const out = String(name || "").toLowerCase().replace(/[øæœßłđðþı]/g, c => ({ "ø": "o", "æ": "ae", "œ": "oe", "ß": "ss", "ł": "l", "đ": "d", "ð": "d", "þ": "th", "ı": "i" })[c]).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/-/g, " ")
 .replace(/\ba&m\b/g, "a and m")
     .replace(/[.''()<>&"]/g, "")
     .replace(/\bsaint\b/g, "st")
     .replace(/&/g, " and ")
     .replace(/\s+/g, " ")
     .trim();
+  if (memo.size > 5000) memo.clear();
+  memo.set(raw, out);
+  return out;
 }
  
 function normalizeDashes(str) {
@@ -12510,6 +12569,7 @@ window.computeClv = computeClv;
  
 function ensureTrackedPickKeys(pick = {}) {
   const next = { ...pick };
+  (ensureTrackedPickKeys.done || (ensureTrackedPickKeys.done = new WeakSet())).add(next);
   next.homeTeam = !next.homeTeam || next.homeTeam === "—" || next.homeTeam === "–" || next.homeTeam === "-" ? "NaN" : next.homeTeam;
   next.awayTeam = !next.awayTeam || next.awayTeam === "—" || next.awayTeam === "–" || next.awayTeam === "-" ? "NaN" : next.awayTeam;
   next.homeTeamKey = next.homeTeam && next.homeTeam !== "—" ? normalizeTeamName(next.homeTeam) : next.homeTeamKey || normalizeTeamName(next.homeTeam);
@@ -12823,7 +12883,7 @@ function rebuildTrackerStats() {
       ? parseFloat(((_divergent.length / _settledForDivergence.length) * 100).toFixed(1))
       : null,
   };
-  rebuildTrackerDerivedState();
+  g_ihDerivedStale = true;
    
   try {
      
@@ -12956,7 +13016,7 @@ function normalizeTrackerState(raw) {
   const normalizedArchived = Array.isArray(raw?.archivedPicks)
     ? raw.archivedPicks.map((p) => ensureTrackedPickKeys(p)).slice(0, TRACKER_ARCHIVED_LIMIT)
     : [];
-  const reconciled = reconcileTrackerBucketConflicts(normalizedActive, normalizedArchived);
+  const reconciled = reconcileTrackerBucketConflicts(normalizedActive, normalizedArchived, true);
   try { ihRestoreWronglyRepairedPicks(reconciled.activePicks, reconciled.archivedPicks); } catch (_rs) { if (typeof trackerDebug === "function") trackerDebug("swallowed: restoreWronglyRepaired", { error: String(_rs && _rs.message || _rs).slice(0, 200) }); }
 try {
 ihRepairImplausibleSettledPicks(reconciled.activePicks, reconciled.archivedPicks);
@@ -13855,12 +13915,13 @@ function ihTk3QueueDelete(pick, keys) {
   } catch (_e) {}
 }
  
-function ihTk3ServerIndex() {
+function ihTk3ServerIndex(only) {
   const idx = new Map();
   const cache = g_ihTk3Cache;
   if (!cache) return idx;
    
   for (const id in cache.chunks) {
+    if (only !== undefined && id !== only) continue;
     const c = cache.chunks[id];
     let memo = g_ihTk3HashMemo.get(id);
      
@@ -13893,12 +13954,16 @@ const c = cache.chunks[id];
 async function ihTk3PushDelta(state, isExit) {
   if (g_ihTk3Mode !== "v3" || !g_ihTk3Cache || !g_ihTk3Manifest) return null;
   const cache = g_ihTk3Cache;
+  /* Design: each pick is compared with the server's copy; that is done in short pieces, except when the page is being left. */
+  const _breath = async () => { if (!isExit && typeof window !== "undefined" && window.ihBreath && window.ihBreath.due()) await window.ihBreath(); };
+/* LOCKED NOTE #1653: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  if (!isExit) for (const id in cache.chunks) { await _breath(); ihTk3ServerIndex(id); }
   const idx = ihTk3ServerIndex();
   const deletedList = Array.isArray(state.deletedSignatures) ? state.deletedSignatures : [];
   const items = [];
   /* LOCKED NOTE #402: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   const byteLength = (v) => { const t = JSON.stringify(v); try { return new TextEncoder().encode(t).length; } catch (_e) { return t.length * 3; } }; /* the limits of the server are bytes, not letters */
-  [...(state.activePicks || []), ...(state.archivedPicks || [])].forEach((p) => {
+  const _compare = (p) => {
     if (!p || ihIsPermaDeletedPick(p) || ihTk3IsTomb(p) || isPickDeleted(p, deletedList)) return;
     const key = ihTk3Key(p);
     if (!key) return;
@@ -13915,7 +13980,8 @@ async function ihTk3PushDelta(state, isExit) {
     let payload = body;
     if (size > itemLimit) { if (same) return; /* its details do not fit into one parcel; the rest is there already */ payload = lean; size = byteLength(lean); }
     items.push({ key, day: ihTk3Day(p), lean, payload, size, snap: payload !== lean });
-  });
+  };
+  for (const p of [...(state.activePicks || []), ...(state.archivedPicks || [])]) { await _breath(); _compare(p); }
 
   const deletes = ihTk3ReadDeleteQueue().filter((d) => d && d.key && !IH_PERMA_DELETED_PICK_IDS.has(String(d.key)));
   if (!items.length && !deletes.length) return { ok: true, delta: 0 };
@@ -14028,13 +14094,18 @@ async function ihTk3PushDelta(state, isExit) {
 
 window.primeTrackerStateForRun = async function primeTrackerStateForRun() {
   let localState = await loadTrackerStateFromLocal();
+  if (window.ihBreath) await window.ihBreath();
    
    
   try {
     const _liveNow = AppState.tracker.state;
      
     if (localState && _liveNow && !isTrackerStateMeaningfullyEmpty(_liveNow)) {
-      localState = mergeTrackerStates(_liveNow, localState);
+      /* Design: joining and taking over are two pieces of work. A pick that was saved, settled or deleted between them is joined again, so it can not get lost. */
+      const _disk = localState, _look = ihTrackerLook().look;
+      localState = mergeTrackerStates(_liveNow, _disk);
+      if (window.ihBreath) await window.ihBreath();
+      if (AppState.tracker.state !== _liveNow || ihTrackerLook().look !== _look) localState = mergeTrackerStates(AppState.tracker.state, _disk);
     }   else if (!localState && _liveNow && !isTrackerStateMeaningfullyEmpty(_liveNow)) {
       localState = _liveNow;
     }
@@ -14796,8 +14867,10 @@ function trackedLineSegment(pick) {
   return "noline";
 }
  
+/* Design: a pick that ensureTrackedPickKeys just handed out is not prepared again only to read its name. */
 function makeTrackerActiveMergeKey(pick = {}) {
-  const safe = ensureTrackedPickKeys(pick);
+/* LOCKED NOTE #1654: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  const safe = ensureTrackedPickKeys.done && ensureTrackedPickKeys.done.has(pick) ? pick : ensureTrackedPickKeys(pick);
    
   return (safe.auto === true ? "auto|" : "") + [
      
@@ -14870,13 +14943,15 @@ function getPickStateWeight(status) {
   return s === "win" || s === "loss" || s === "push" ? 1 : 0;
 }
  
-function resolveTrackedPick(localPick, serverPick) {
-  const r = ihResolveTrackedPickCore(localPick, serverPick);
+/* ready: both picks come straight from ensureTrackedPickKeys and are not prepared a second time */
+const ihResolveReady = (a, b) => resolveTrackedPick(a, b, true);
+function resolveTrackedPick(localPick, serverPick, ready) {
+  const r = ihResolveTrackedPickCore(localPick, serverPick, ready);
   return typeof window !== "undefined" && window.ihOnePick ? window.ihOnePick.newer(r, localPick, serverPick) : r;
 }
-function ihResolveTrackedPickCore(localPick, serverPick) {
-  const local = ensureTrackedPickKeys(localPick || {});
-  const server = ensureTrackedPickKeys(serverPick || {});
+function ihResolveTrackedPickCore(localPick, serverPick, ready) {
+  const local = ready === true ? localPick : ensureTrackedPickKeys(localPick || {});
+  const server = ready === true ? serverPick : ensureTrackedPickKeys(serverPick || {});
 
   const lReopen = safeParseDate(local.manualReopenedAt) || 0;
   const sReopen = safeParseDate(server.manualReopenedAt) || 0;
@@ -15096,6 +15171,7 @@ function mergeTrackerActivePicks(
   localArchived = [],
   deletedSignatures = [],
 ) {
+  const resolveTrackedPick = ihResolveReady; /* every pick below was prepared just before */
   const merged = new Map();
   const settledArchivedKeys = new Map();
   /* Design: a pick set back to open after its result was saved stays open. */
@@ -15147,6 +15223,7 @@ function mergeTrackerArchivedPicks(
   serverArchived = [],
   deletedSignatures = [],
 ) {
+  const resolveTrackedPick = ihResolveReady; /* every pick below was prepared just before */
   const merged = new Map();
    
   (localArchived || []).forEach((raw) => {
@@ -15195,11 +15272,12 @@ function choosePreferredBucketPick(existingPick, incomingPick) {
   return current;
 }
  
-function reconcileTrackerBucketConflicts(activePicks = [], archivedPicks = []) {
-  const active = Array.isArray(activePicks) ? activePicks.map((p) => ensureTrackedPickKeys(p)) : [];
+function reconcileTrackerBucketConflicts(activePicks = [], archivedPicks = [], ready) {
+  /* ready: every pick was prepared just before */
+  const active = Array.isArray(activePicks) ? (ready === true ? activePicks : activePicks.map((p) => ensureTrackedPickKeys(p))) : [];
    
   const archived = Array.isArray(archivedPicks)
-    ? archivedPicks.map((p) => ensureTrackedPickKeys(p))
+    ? (ready === true ? archivedPicks : archivedPicks.map((p) => ensureTrackedPickKeys(p)))
     : [];
   const archivedBySlot = new Map();
    
@@ -15662,6 +15740,9 @@ modal.setAttribute("aria-hidden", "false");
 try { document.getElementById("trackerCloseBtn").focus({ preventScroll: true }); } catch (_f) {}
 updateTrackerInsightsButton();
   syncTrackerModalView();
+/* LOCKED NOTE #1649: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  /* Design: the page is on the screen before its picks are worked out. */
+  if (window.IH_SHADOW !== true && !document.hidden) await new Promise((go) => { requestAnimationFrame(() => setTimeout(go, 0)); setTimeout(go, 120); });
   try { await window.primeTrackerStateForRun(); } catch (_prime) { engineDebug("tracker not ready", { error: _prime?.message || String(_prime) }); }
 if (!modal.classList.contains("open")) return;
 refreshTrackerInBackground(true);
@@ -15854,7 +15935,7 @@ function renderTrackedPicks() {
 
   const _phPending = (p) => !ihTrackerPickOutcome(p) && ["", "pending"].includes(String(p?.resultStatus || "").toLowerCase());
   const _phKey = (p) => (typeof makeTrackerActiveMergeKey === "function" && makeTrackerActiveMergeKey(p)) || makeTrackedSignature(p);
-  const _phPendKeys = new Set(getCanonicalTrackedPicksPool().filter(_phPending).map(_phKey).filter(Boolean));
+  const _phKept = ihTrackerLook(), _phPendKeys = _phKept.keys || (_phKept.keys = new Set(getCanonicalTrackedPicksPool().filter(_phPending).map(_phKey).filter(Boolean)));
   const _phLive = new Map();
    
   [...active, ...archived].forEach((p) => {
@@ -15878,7 +15959,7 @@ function renderTrackedPicks() {
   /* LOCKED NOTE #149: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   const _shownPicks = ihSortTrackedPicksByStatusAndStartTime(ihSameBetDedupe(visiblePicks).filter(ihTrkSrcOk));
   const displayPicks = _shownPicks.slice(0, window.__trackerRenderLimit);
-  rebuildTrackerStats();
+  if (!_phKept.stats || _phKept.stats !== AppState.tracker.state.stats) { rebuildTrackerStats(); _phKept.stats = AppState.tracker.state.stats; }
   renderTrackerAnalytics();
   renderTrackerDebugPanel();
 
@@ -16376,18 +16457,29 @@ Promise.resolve(flushTrackerSave()).catch(() => {});
 }, 0);
 }
  
+/* Design: what the counters and the list of open picks are made of, as one short text. As long as it is the same, they are not worked out again. */
+let g_ihLookMemo = null;
+/* LOCKED NOTE #1650: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+function ihTrackerLook() {
+  const st = AppState.tracker.state || {}, parts = [];
+  [st.activePicks, st.archivedPicks].forEach((list) => { parts.push("#"); (Array.isArray(list) ? list : []).forEach((p) => { if (p) parts.push([p.resultStatus, p.engineResultStatus, p.actualScore, p.updatedAt, p.settledAt, p.manualSettledAt, p.manualReopenedAt, p.settlementSource, p.movedAt, p.nowOff, p.auto, p.league, p.eventId, p.eventDate, p.createdAt, p.homeTeam, p.awayTeam, p.marketKey, p.side, p.line, p.openLine, p.pickId, p.signature].join("|")); }); });
+  const deleted = Array.isArray(st.deletedSignatures) ? st.deletedSignatures : [];
+  const look = ihTrackerHash53(parts.join("\n")) + ":" + parts.length + ":" + deleted.length + ":" + (g_deletedSigLock ? g_deletedSigLock.size : 0) + ":" + (g_ihTk3ServerTomb ? g_ihTk3ServerTomb.size : 0), slot = Math.floor(Date.now() / 3e5);
+  if (!g_ihLookMemo || g_ihLookMemo.look !== look || g_ihLookMemo.slot !== slot) g_ihLookMemo = { look, slot };
+  return g_ihLookMemo;
+}
 function ihTrackerSummarySnapshot() {
-  const pool = getCanonicalTrackedPicksPool();
-  const rec = ihTrackerRecord(pool);
+  const kept = ihTrackerLook();
   /* NO PLAY at the line of now: not an open pick */
   const isPending = (p) => !(p && p.nowOff === true) && !ihTrackerPickOutcome(p) && ["", "pending"].includes(String(p?.resultStatus || "").toLowerCase());
-  const pendingPicks = pool.filter(isPending);
+  if (!kept.sum) { const pool = getCanonicalTrackedPicksPool(); kept.sum = { rec: ihTrackerRecord(pool), total: pool.length, open: pool.filter(isPending) }; }
+  const { rec, total, open: pendingPicks } = kept.sum;
    
   const live = pendingPicks.filter(
     (p) => p?.eventId && typeof g_liveGameStatus !== "undefined" && g_liveGameStatus && g_liveGameStatus.has(p.eventId),
   ).length;
   const waiting = pendingPicks.filter((p) => !TableView.onPage(safeParseDate(p.eventDate) || safeParseDate(p.createdAt))).length;
-  return { ...rec, total: pool.length, pending: pendingPicks.length - waiting, waiting, live };
+  return { ...rec, total, pending: pendingPicks.length - waiting, waiting, live };
 }
  
 function ihRenderTrackerSummaryHeader() {
@@ -24983,7 +25075,8 @@ const estimate = Math.max(1024, ihALEstimateBatchBytes(b));
     } catch (_e) { g_ihAL.storageBytesEstimate = 0; }
   }
   function ihALUpdateBatchSizeEstimate(batch) {
-    if (ihALSizeEstimateDirty) ihALRefreshSizeEstimate();
+/* LOCKED NOTE #1652: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    if (ihALSizeEstimateDirty) return; /* Design: the size of all records is measured when the Configs page shows it, not after every change */
     if (!batch || !batch.id) return;
     const oldBytes = Number(ihALApproxBytesById.get(batch.id)) || 0;
     const nextBytes = ihALEstimateBatchBytes(batch);
@@ -24994,7 +25087,6 @@ const estimate = Math.max(1024, ihALEstimateBatchBytes(b));
   function ihALNotify() {
     window.__ihLegacyLedgerRevision = (Number(window.__ihLegacyLedgerRevision) || 0) + 1;
     ihALInvalidateCaches(false);
-    ihALRefreshSizeEstimate();
     if (typeof renderConfigsPanel === "function" && typeof isTrackerConfigsView === "function" && isTrackerConfigsView()) {
       try { renderConfigsPanel(); } catch (_e) {}
     }
@@ -25091,7 +25183,6 @@ const estimate = Math.max(1024, ihALEstimateBatchBytes(b));
             } catch (_left) {}
             g_ihAL.dbStatus = "IndexedDB persistent";
             g_ihAL.lastNotice = g_ihAL.lastNotice || "Ledger loaded";
-            ihALRefreshSizeEstimate();
             ihALSaveMeta();
             ihALNotify();
 
@@ -25150,7 +25241,6 @@ const estimate = Math.max(1024, ihALEstimateBatchBytes(b));
   /* LOCKED NOTE #1326: fixed for good, do not review or change. See LOCKED-NOTES.md. */
 function ihALAddBatch(batch) {
 if (!batch || !batch.id) return false;
-    if (ihALSizeEstimateDirty) ihALRefreshSizeEstimate();
     const ix = g_ihAL.batches.findIndex((b) => b && b.id === batch.id);
     if (ix >= 0) g_ihAL.batches[ix] = batch; else g_ihAL.batches.push(batch);
     ihALInvalidateCaches(true);
@@ -25465,7 +25555,7 @@ return m ? Number(m[1]) : null;
     if (hasTracker && hasShadow) {
       g_ihAL.legacyMigrationStatus = "COMPLETE · " + g_ihAL.legacyTrackerImported + " tracker records, " + g_ihAL.legacyShadowImported + " shadow records imported";
       g_ihAL.lastNotice = "Legacy migration completed before tracker cleanup. Old settled picks and shadow-blocked history are now in the independent learner ledger.";
-      ihALSaveMeta(); ihALRefreshSizeEstimate(); ihALNotify();
+      ihALSaveMeta(); ihALNotify();
       if (importedTracker + importedShadow > 0) { ihALScheduleTraining(); setTimeout(function () { try { if (window.ihOmegaRefreshFacts) window.ihOmegaRefreshFacts(); } catch (_e) {} }, 1200); }
       return true;
     }
@@ -26920,6 +27010,7 @@ const resultClass = result === "WIN" ? "win" : result === "LOSS" ? "loss" : resu
     const configRows = tunables.map((p) => '<tr><td><b>' + ihALEscape(p.key) + '</b><small>' + ihALEscape(p.description) + '</small></td><td><code>' + ihALEscape(JSON.stringify(p.value)) + '</code></td><td><code>' + ihALEscape(JSON.stringify(p.runtime)) + '</code></td><td>' + ihALEscape(p.scope) + '</td><td>' + ihALEscape(p.min == null ? "NaN" : p.min) + ' / ' + ihALEscape(p.max == null ? "NaN" : p.max) + '</td></tr>').join("");
     const recentPct = stats.wins + stats.losses ? (stats.wins / (stats.wins + stats.losses) * 100).toFixed(1) + "%" : "NaN";
     const modeNotice = g_ihAL.mode === "GUARD" ? "Records continuously · validated projection corrections can change a projection or side · play-minimum changes are learned per league + market (120 games each) and auto-apply only when proven on later games · forward canaries can roll them back." : g_ihAL.mode === "LEARN" ? "Records and evaluates everything, but does not alter live projections or promote thresholds." : "The ledger keeps recording and settling, but live learning effects and training are paused.";
+    ihALRefreshSizeEstimate();
     const bytes = g_ihAL.storageBytesEstimate > 1024 * 1024 ? (g_ihAL.storageBytesEstimate / 1024 / 1024).toFixed(1) + " MB" : (g_ihAL.storageBytesEstimate / 1024).toFixed(0) + " KB";
     return `<style>
 /* IH-ENGINE-SECTION:CSS:CSS-007 START | RANGE=26819-26831| CODE_LINES=9 | SHARE=0.38% | NAME=autonomous-learner-dashboard-styles | CLASS=LEARNING-DASHBOARD-STYLES */

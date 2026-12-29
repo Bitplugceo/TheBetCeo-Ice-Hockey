@@ -17908,5 +17908,112 @@
    "mode = \"legacy\""
   ],
   "test": "tests/lock-check-page.test.mjs"
+ },
+ {
+  "n": 1647,
+  "title": "Long work is done in short pieces, so the app answers a finger at once",
+  "was": "Learning, saving and comparing ran in one go. On a phone with all its picks the screen stood still for up to several seconds.",
+  "now": "Long work stops every 8 milliseconds and lets the screen go on; learning also waits while a finger moves, 15 seconds at most each time. A hidden page and the background predictor never wait. The answers stay the same. Basketball has the same pause.",
+  "file": "index.html",
+  "has": [
+   "if (free() || !breath.due()) return;",
+   "return performance.now() - from > 8;"
+  ],
+  "test": "tests/fast-phone.test.mjs"
+ },
+ {
+  "n": 1648,
+  "title": "The picks are saved in short pieces, and only when something changed",
+  "was": "Every save sorted, counted, wrote and compared all picks in one go, also when nothing had changed.",
+  "now": "The text is put together in pieces and is the same as before. Picks that are just as they were at the last full save are not written again; every five minutes the full round is done anyway. The counter of the joins is saved, but it is no change.",
+  "file": "index.html",
+  "has": [
+   "async function ihTrackerText(state) {",
+   "Date.now() - g_ihFullSaveAt < 3e5"
+  ],
+  "test": "tests/fast-phone.test.mjs"
+ },
+ {
+  "n": 1649,
+  "title": "Tracked Picks shows its page first and then works the picks out",
+  "was": "A tap on Tracked Picks showed nothing until all picks were joined, sorted and counted.",
+  "now": "The page opens at once. Joining the stored copy and taking it over are two pieces; a pick that was saved, settled or deleted between them is joined again and can not get lost.",
+  "file": "index.html",
+  "has": [
+   "/* Design: the page is on the screen before its picks are worked out. */",
+   "if (AppState.tracker.state !== _liveNow || ihTrackerLook().look !== _look) localState = mergeTrackerStates(AppState.tracker.state, _disk);"
+  ],
+  "test": "tests/fast-phone.test.mjs"
+ },
+ {
+  "n": 1650,
+  "title": "The counters above Tracked Picks are worked out once per change",
+  "was": "The same counters were worked out three times for every drawing of the page.",
+  "now": "They are kept as long as no pick changed. A result, a score, a new line, NO PLAY, a deletion or a new pick counts at once, and after five minutes they are worked out again anyway.",
+  "file": "index.html",
+  "has": [
+   "function ihTrackerLook() {",
+   "const kept = ihTrackerLook();"
+  ],
+  "test": "tests/fast-phone.test.mjs"
+ },
+ {
+  "n": 1651,
+  "title": "The numbers behind the report are worked out when somebody asks for them",
+  "was": "They were worked out after every save and every drawing, also when nobody looked at them.",
+  "now": "A prediction, the learner or a page that reads them always gets the newest ones, worked out at that moment.",
+  "file": "index.html",
+  "has": [
+   "g_ihDerivedStale = true;",
+   "if (g_ihDerivedStale) {"
+  ],
+  "test": "tests/fast-phone.test.mjs"
+ },
+ {
+  "n": 1652,
+  "title": "The size of the learner's records is measured where it is shown",
+  "was": "All records were turned into text only to know their size, after every change.",
+  "now": "The Configs page measures the size when it draws it.",
+  "file": "index.html",
+  "has": [
+   "if (ihALSizeEstimateDirty) return;"
+  ],
+  "test": "tests/fast-phone.test.mjs"
+ },
+ {
+  "n": 1653,
+  "title": "The picks are compared with the server's copy in short pieces",
+  "was": "Every upload compared all picks in one go; that alone held the screen for up to a second.",
+  "now": "The same comparison, pick by pick with short pauses. When the page is being left it is done without a pause, as before.",
+  "file": "index.html",
+  "has": [
+   "if (!isExit) for (const id in cache.chunks) { await _breath(); ihTk3ServerIndex(id); }",
+   "{ await _breath(); _compare(p); }"
+  ],
+  "test": "tests/fast-phone.test.mjs"
+ },
+ {
+  "n": 1654,
+  "title": "A team name and a prepared pick are worked out once",
+  "was": "The same few hundred team names were cleaned thousands of times, and a pick was prepared again each time its key was read.",
+  "now": "A name is remembered, a pick that was just prepared is not prepared again. A pick that moved to a new line has its new key at once. All names, keys and lists are the same as before.",
+  "file": "index.html",
+  "has": [
+   "normalizeTeamName.memo",
+   "ensureTrackedPickKeys.done && ensureTrackedPickKeys.done.has(pick) ? pick"
+  ],
+  "test": "tests/fast-phone.test.mjs"
+ },
+ {
+  "n": 1655,
+  "title": "The round over all open picks can weigh the predictions once",
+  "was": "The shared file asked the page's lists again for each open pick.",
+  "now": "The page can keep its lists for the round (hold in shared/line-watch.js, the same text in five engines); they are let go after it, also after a fault. Basketball uses it; ice hockey's lists are short, so it has no need for it.",
+  "file": "shared/line-watch.js",
+  "has": [
+   "if (c.hold) c.hold(true);",
+   "finally { if (c.hold) c.hold(false); }"
+  ],
+  "test": "tests/fast-phone.test.mjs"
  }
 ]

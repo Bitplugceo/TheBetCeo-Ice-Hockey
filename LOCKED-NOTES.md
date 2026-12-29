@@ -9286,3 +9286,57 @@ Before: A phone that held any saved unlock, also a made-up one, opened the app a
 Now: At each start the PIN screen stands over the app with "Checking your unlock…" until the server has said yes, usually well under a second. While the server can not be reached the app stays shut, the unlock is kept, and it is asked again by itself (after 3, 6, 12, 24, then every 30 seconds, and as soon as the phone is online). An unlock from another tab is asked for too. A server without a PIN opens nothing. The owner knows and accepts that the app does not open while the server is down. All six engines the same.  
 Where: `tools/engine-lock.client.js`  
 Behaviour test: `tests/lock-check-page.test.mjs`
+
+**#1647 Long work is done in short pieces, so the app answers a finger at once**  
+Before: Learning, saving and comparing ran in one go. On a phone with all its picks the screen stood still for up to several seconds.  
+Now: Long work stops every 8 milliseconds and lets the screen go on; learning also waits while a finger moves, 15 seconds at most each time. A hidden page and the background predictor never wait. The answers stay the same. Basketball has the same pause.  
+Where: `index.html`  
+Behaviour test: `tests/fast-phone.test.mjs`
+
+**#1648 The picks are saved in short pieces, and only when something changed**  
+Before: Every save sorted, counted, wrote and compared all picks in one go, also when nothing had changed.  
+Now: The text is put together in pieces and is the same as before. Picks that are just as they were at the last full save are not written again; every five minutes the full round is done anyway. The counter of the joins is saved, but it is no change.  
+Where: `index.html`  
+Behaviour test: `tests/fast-phone.test.mjs`
+
+**#1649 Tracked Picks shows its page first and then works the picks out**  
+Before: A tap on Tracked Picks showed nothing until all picks were joined, sorted and counted.  
+Now: The page opens at once. Joining the stored copy and taking it over are two pieces; a pick that was saved, settled or deleted between them is joined again and can not get lost.  
+Where: `index.html`  
+Behaviour test: `tests/fast-phone.test.mjs`
+
+**#1650 The counters above Tracked Picks are worked out once per change**  
+Before: The same counters were worked out three times for every drawing of the page.  
+Now: They are kept as long as no pick changed. A result, a score, a new line, NO PLAY, a deletion or a new pick counts at once, and after five minutes they are worked out again anyway.  
+Where: `index.html`  
+Behaviour test: `tests/fast-phone.test.mjs`
+
+**#1651 The numbers behind the report are worked out when somebody asks for them**  
+Before: They were worked out after every save and every drawing, also when nobody looked at them.  
+Now: A prediction, the learner or a page that reads them always gets the newest ones, worked out at that moment.  
+Where: `index.html`  
+Behaviour test: `tests/fast-phone.test.mjs`
+
+**#1652 The size of the learner's records is measured where it is shown**  
+Before: All records were turned into text only to know their size, after every change.  
+Now: The Configs page measures the size when it draws it.  
+Where: `index.html`  
+Behaviour test: `tests/fast-phone.test.mjs`
+
+**#1653 The picks are compared with the server's copy in short pieces**  
+Before: Every upload compared all picks in one go; that alone held the screen for up to a second.  
+Now: The same comparison, pick by pick with short pauses. When the page is being left it is done without a pause, as before.  
+Where: `index.html`  
+Behaviour test: `tests/fast-phone.test.mjs`
+
+**#1654 A team name and a prepared pick are worked out once**  
+Before: The same few hundred team names were cleaned thousands of times, and a pick was prepared again each time its key was read.  
+Now: A name is remembered, a pick that was just prepared is not prepared again. A pick that moved to a new line has its new key at once. All names, keys and lists are the same as before.  
+Where: `index.html`  
+Behaviour test: `tests/fast-phone.test.mjs`
+
+**#1655 The round over all open picks can weigh the predictions once**  
+Before: The shared file asked the page's lists again for each open pick.  
+Now: The page can keep its lists for the round (hold in shared/line-watch.js, the same text in five engines); they are let go after it, also after a fault. Basketball uses it; ice hockey's lists are short, so it has no need for it.  
+Where: `shared/line-watch.js`  
+Behaviour test: `tests/fast-phone.test.mjs`

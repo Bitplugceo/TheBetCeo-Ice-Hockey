@@ -72,6 +72,7 @@ jobs:
           node tests/list-fixes.test.mjs || bad="$bad list-fixes.test.mjs"
           node tests/round2.test.mjs || bad="$bad round2.test.mjs"
           node tests/order2.test.mjs || bad="$bad order2.test.mjs"
+          node tests/fast-phone.test.mjs || bad="$bad fast-phone.test.mjs"
           node tests/shared-gate.test.mjs || bad="$bad shared-gate.test.mjs"
           node tests/money.test.mjs || bad="$bad money.test.mjs"
           node tests/fast.test.mjs || bad="$bad fast.test.mjs"
