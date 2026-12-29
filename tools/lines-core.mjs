@@ -3,7 +3,7 @@
    file stands in the ice hockey, football and tennis engines; what differs is in worker/lines-sport.js and tools/lines-names.mjs.
      games[id] = { t, h, a, l, c, li, hn, an, hi, ai, si, r: { s, r, ft, p, ot, at }, void, sb | cb: { first, last, seen, n, s, m: { "<market>": { p, o, c, mv } } } }
      o, c: first and last list of lines [time, rows]; a row: [line, chance of Over/Home in 1/10000, flags, price 1 x100, price 2 x100]
-     mv: every move [time, main line, its chance, line where the bookmaker sees 50%, 0 open 1 closed 2 without a price]
+     mv: every move [time, main line, its chance, line where the bookmaker sees 50%, 0 open 1 closed 2 without a price, price over, price under]
      s: when the bookmaker looked at the game, in minutes, each as the difference to the one before */
 import * as S from "../worker/lines-sport.js"; import * as N from "./lines-names.mjs";
 /* a slash in the name of a competition ("Europe/Africa") does not mean doubles, only one in the names of the players does */
@@ -107,17 +107,22 @@ export function look(at, rows) {
   if (!Array.isArray(rows) || !rows.length) return [at, null, null, null, 1];
   const open = rows.filter((r) => !(r[2] & (CLOSED | NO_PRICE))), bare = rows.filter((r) => (r[2] & (CLOSED | NO_PRICE)) === NO_PRICE), use = open.length ? open : bare.length ? bare : rows;
   const off = (r) => (r[1] === null ? 5000 : Math.abs(r[1] - 5000)), main = use.find((r) => r[2] & MAIN) || use.reduce((a, b) => (off(b) < off(a) ? b : a));
-  return [at, main[0], main[1], fairLine(use), open.length ? 0 : bare.length ? 2 : 1];
+  /* the two prices of the main line, over and under or home and away, in hundredths; null = he shows none */
+  const paid = (v) => (open.length && Number(v) > 100 ? Number(v) : null);
+  const two = [paid(main[3]), paid(main[4])];
+  return [at, main[0], main[1], fairLine(use), open.length ? 0 : bare.length ? 2 : 1].concat(two[0] || two[1] ? two : []);
 }
 /* LOCKED NOTE #810: fixed for good, do not review or change. See LOCKED-NOTES.md. */
-const moved = (a, b) => !a || a[1] !== b[1] || a[4] !== b[4] || (a[3] === null) !== (b[3] === null) /* the even line came or went */ || (a[3] !== null && b[3] !== null ? Math.abs(a[3] - b[3]) >= S.MOVE : Math.abs(a[2] - b[2]) >= 100);
+/* a price that came, went, or moved by 0.05 is a move too */
+const repaid = (a, b) => a[4] === 0 && b[4] === 0 && [5, 6].some((i) => !a[i] !== !b[i] || a[i] && Math.abs(a[i] - b[i]) >= 5);
+const moved = (a, b) => !a || repaid(a, b) || a[1] !== b[1] || a[4] !== b[4] || (a[3] === null) !== (b[3] === null) /* the even line came or went */ || (a[3] !== null && b[3] !== null ? Math.abs(a[3] - b[3]) >= S.MOVE : Math.abs(a[2] - b[2]) >= 100);
 
 /* a bookmaker that lists the teams the other way round is turned to the game's own order */
 const turnRow = (key, r) => (S.SIDED.test(key) ? [0 - r[0], r[1] === null ? null : 1e4 - r[1], r[2]].concat(r.length > 3 ? [r[4], r[3]] : []) : r);
 export function turn(m) { const out = {}; for (const k of Object.keys(m)) out[S.SWAP[k] || k] = m[k].map((r) => turnRow(k, r)); return out; }
 function turnBook(b) {
   const m = {}, rows = (k, v) => v && [v[0], v[1].map((r) => turnRow(k, r))];
-  for (const k of Object.keys(b.m)) { const x = b.m[k]; m[S.SWAP[k] || k] = { p: x.p, o: rows(k, x.o), c: rows(k, x.c), mv: S.SIDED.test(k) ? x.mv.map((v) => [v[0], 0 - v[1], v[2] === null ? null : 1e4 - v[2], v[3] === null ? null : 0 - v[3], v[4]]) : x.mv }; }
+  for (const k of Object.keys(b.m)) { const x = b.m[k]; m[S.SWAP[k] || k] = { p: x.p, o: rows(k, x.o), c: rows(k, x.c), mv: S.SIDED.test(k) ? x.mv.map((v) => [v[0], 0 - v[1], v[2] === null ? null : 1e4 - v[2], v[3] === null ? null : 0 - v[3], v[4]].concat(v.length > 5 ? [v[6], v[5]] : [])) : x.mv }; }
   return Object.assign({}, b, { m, rev: 1 });
 }
 

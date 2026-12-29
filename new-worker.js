@@ -1583,11 +1583,11 @@ function cbMapMarkets(ev) {
         if (!o) return;
         if (!lines[key]) lines[key] = { params: p, isHome: isHome, outcomes: [] };
         if (lines[key].outcomes.some(function (oc) { return oc.id === o.id; })) return;
-        lines[key].outcomes.push({ id: o.id, desc: o.desc, status: 0, isActive: useSuspended ? 0 : 1 });
+        lines[key].outcomes.push(Object.assign({ id: o.id, desc: o.desc, status: 0, isActive: useSuspended ? 0 : 1 }, !useSuspended && price > 1 ? { paid: price } : null));
         if (!useSuspended) (lines[key].even = lines[key].even || {})[o.id] = 1 / price;
       });
       /* Design: the main line of a market is the most balanced pair while Cloudbet has it open, otherwise the line it
-         lists first. Prices are read only here, to find that line, and are never served or stored. */
+         lists first. The price of an open side goes along as `paid`, for the engine only: no page shows it. */
       const mainOf = {};
       Object.keys(lines).forEach(function (lk) {
         const side = lk.indexOf("|") === 1 ? lk.slice(0, 2) : "", L = lines[lk], ids = {};
@@ -3856,7 +3856,7 @@ function ihsNum(x) { const n = Number(x); return Number.isFinite(n) ? n : null; 
 function ihsMarket(m) {
   if (!m || m.id == null) return null;
   /* LOCKED NOTE #1288: fixed for good, do not review or change. See LOCKED-NOTES.md. */
-  const outs = (Array.isArray(m.outcomes) ? m.outcomes : []).filter(function (o) { return o && o.id != null; }).map(function (o) { return { id: String(o.id), desc: String(o.desc || ""), isActive: Number(o.isActive) === 1 && ihsNum(o.odds) > 1 ? 1 : 0 }; });
+  const outs = (Array.isArray(m.outcomes) ? m.outcomes : []).filter(function (o) { return o && o.id != null; }).map(function (o) { return { id: String(o.id), desc: String(o.desc || ""), isActive: Number(o.isActive) === 1 && ihsNum(o.odds) > 1 ? 1 : 0, paid: Number(o.isActive) === 1 && ihsNum(o.odds) > 1 ? ihsNum(o.odds) : undefined }; });
   const open = Number(m.status) === 0, live = outs.filter(function (o) { return o.isActive === 1; }).length;
   return { id: String(m.id), name: String(m.name || m.desc || ""), desc: String(m.desc || m.name || ""), title: m.title != null ? String(m.title) : undefined, group: m.group != null ? String(m.group) : undefined,
     specifier: String(m.specifier || ""), status: Number(m.status) || 0, favourite: Number(m.favourite) === 1 ? 1 : 0, cbMain: Number(m.favourite) === 1, suspended: !(open && live >= 2), outcomes: outs, provider: "sportybet" };

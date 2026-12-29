@@ -1817,6 +1817,33 @@ ls.setItem(k, JSON.stringify(o)); } catch (_e) { if (typeof trackerDebug === "fu
   return { day: day, last: last, rest: rest, apart: apart, playedSince: playedSince, season: season, recent: recent, label: label, count: count, html: html, show: show, known: known };
 });
 /* === GAMES-USED END === */
+/* === PRICE-RULE BEGIN === */
+/* the same text in the five engines that predict lines: shared/price-rule.js */
+/* Design (owner's order of 29 Dec 2026): when the bookmaker shows a price it is kept and used, and it is known to the engine only: no page shows it.
+   A pick whose own win chance does not pay for itself at that price (chance times price below 1) is NO PLAY. A pick without a price is made as always.
+   chance: the win chance without the part that ends level, 0 to 1; list(): every open price of one game, by market, line and side */
+(function (root, make) { var m = make(); if (typeof module === "object" && module.exports) module.exports = m; root.PriceRule = m; })(typeof window !== "undefined" ? window : globalThis, function () {
+  "use strict";
+  var WHY = "The bookmaker pays too little for this pick: at its own win chance it would lose money over time.";
+  function price(v) { var n = typeof v === "number" || typeof v === "string" && v.trim() ? Number(v) : NaN; return n > 1 && n < 1000 ? n : null; }
+  function shut(v) { return v === false || String(v) === "0" || String(v).toLowerCase() === "false"; }
+  function keeps(chance, paid) { var c = typeof chance === "number" ? chance : NaN, p = price(paid); return p === null || !(c > 0 && c <= 1) || c * p >= 1 - 1e-9; }
+  function key(market, spec, outcome) { return [market, String(spec == null ? "" : spec).replace(/&/g, "|"), outcome].join("#"); }
+  function list(markets) {
+    var out = {};
+    (Array.isArray(markets) ? markets : []).forEach(function (m) {
+      if (!m || typeof m !== "object" || m.suspended === true || m.derived === true || m.status != null && String(m.status) !== "0") return;
+      (Array.isArray(m.outcomes) ? m.outcomes : []).forEach(function (o) {
+        var p = o && typeof o === "object" && !shut(o.isActive) && !shut(o.active) && o.id != null ? price(o.paid != null ? o.paid : o.odds) : null;
+        if (p !== null) out[key(m._rid != null ? m._rid : m.id, m.specifier, o.id)] = p;
+      });
+    });
+    return out;
+  }
+  function of(prices, market, spec, outcome) { var k = key(market, spec, outcome); return prices && typeof prices === "object" && Object.prototype.hasOwnProperty.call(prices, k) ? price(prices[k]) : null; }
+  return { WHY: WHY, price: price, keeps: keeps, list: list, of: of };
+});
+/* === PRICE-RULE END === */
 /* === MATCH-OPEN BEGIN === */
 /* the same text in all five engines: shared/match-open.js */
 /* Design (owner's order of 24 Dec 2026): a tap on the name of a match, in Auto Parlay or in Tracked Picks, opens its full prediction page: the home page with that match chosen and its table.
@@ -2591,6 +2618,23 @@ function ih710ApplyGate(p, rawMarketInputs) {
     return fail("GATE_EXECUTION_ERROR", String(e && e.message || e || "Unknown error; fail-closed."));
   }
 }
+/* the price of each pick at its own line, when the bookmaker shows one; a pick it can not pay is NO PLAY (shared/price-rule.js) */
+const IH_PRICE_FIELD = { ft: "ftMarket", p1: "p1Market", team_a: "teamAMarket", team_b: "teamBMarket", handicap: "handicapMarket" };
+function ihPricePass(picks) {
+  const v = window.__ihSportyVerifiedEvent, stash = window.__ihLineStash || {}; if (!v || !Array.isArray(picks) || String(v.fixture) !== String(byIdOf("fixtureSelect"))) return 0;
+  const e = Object.keys(stash).map((k) => stash[k]).filter((x) => x && x.lines && String(x.eventId) === String(v.eventId)).sort((a, b) => b.at - a.at)[0]; if (!e) return 0; let n = 0;
+  picks.forEach((p) => {
+    if (!p || typeof p !== "object") return; const mk = String(p.marketKey || "").toLowerCase(), rec = e.lines[IH_PRICE_FIELD[mk]], ln = Number(p.line), side = String(p.side || "").toUpperCase(); if (!rec || p.line == null || !Number.isFinite(ln)) return;
+    const row = Math.abs(Number(rec.line) - ln) < 1e-6 ? rec : (rec.ladder || []).find((x) => Math.abs(Number(x.line) - ln) < 1e-6); if (!row) return;
+    const out = mk === "handicap" ? (side === "TEAM_A" ? row.outcomeA : row.outcomeB) : side === "OVER" ? "12" : side === "UNDER" ? "13" : null;
+    p.paid = PriceRule.of(e.prices, row.marketId || rec.marketId, row.specifier, out);
+    const push = Number(p.pushProbability) || 0, c = Number(p.winProbability) / Math.max(1e-9, 1 - push);
+    if (p.pick === "NO PLAY" || p.noPlay === true || PriceRule.keeps(c, p.paid)) return;
+    p.blockedPick = p.blockedPick || p.pick; forcePickNoPlayWithNote(p, PriceRule.WHY); p.noPlay = true; p.status = "NO PLAY"; n++;
+  });
+  return n;
+}
+function byIdOf(id) { const x = document.getElementById(id); return x && x.value || ""; }
 window.ih710 = { check: ih710Check, applyGate: ih710ApplyGate, h2h: ih710H2H, h2hMargins: ih710H2HMargins, qualification: ih710H2HQualification, config: IH_710 };
  
  
@@ -6915,7 +6959,8 @@ name: o.name,
 label: o.label,
 status: o.status,
 isActive: o.isActive,
-active: o.active
+active: o.active,
+paid: o.paid
 };
 }).filter(Boolean);
 }
@@ -7754,7 +7799,7 @@ try {
 const evId = ihALNormCbEventId(r.eventId || r.event && r.event.eventId || data.eventId), lines = ihLineEntry(r, parsed);
 if (evId && Object.keys(lines).length) {
 window.__ihLineStash = window.__ihLineStash || {};
-window.__ihLineStash[ihALStashKey(league, evId, engA, engB)] = { at: Date.now(), eventId: evId, lines: lines };
+window.__ihLineStash[ihALStashKey(league, evId, engA, engB)] = { at: Date.now(), eventId: evId, lines: lines, prices: PriceRule.list(markets) };
 window.__ihSportyVerifiedEvent = { eventId: evId, fixture: String(document.getElementById("fixtureSelect")?.value || ""), league: String(league || ""), at: Date.now() };
 }
 } catch (_pe) {}
@@ -21276,6 +21321,7 @@ function ihLabelRestore(snap) {
 
 function ihWipeMatchState(reason) {
   window.__ihMatchGen = (window.__ihMatchGen || 0) + 1;
+  window.__ihGamesUsed = null; ihShowGames(); /* the games of the match before are forgotten */
   try { if (g_activeFetchController) { g_activeFetchController.abort(); g_activeFetchController = null; } } catch (_e) {}
   window.__espnCoreFetchGen = (window.__espnCoreFetchGen || 0) + 1;
    
@@ -25601,7 +25647,7 @@ if ((type === "checkbox" || type === "radio") && !el.checked) return;
           reason,
           confidence: ihNormalizeGradeLabel(p.confidence || p.confidenceDisplay || "UNRATED"),
           winProbability: ihALNum(p.winProbability),
-          winProbabilityRaw: ihALNum(p.winProbabilityRaw),
+          winProbabilityRaw: ihALNum(p.winProbabilityRaw), paid: PriceRule.price(p.paid) || undefined,
           pushProbability: ihALNum(p.pushProbability),
           baseThreshold,
           thresholdUsed,
@@ -31816,6 +31862,7 @@ body.dark-mode #apLeagueAZ b.off{color:#4a4d52}
       const out = runModel(inp, base, fixture, rate);
       try { if (typeof window.applyIHMarketGate === "function") window.applyIHMarketGate(out.picks, inp, league, typeof inp !== "undefined" ? inp : null); } catch (_gateErr) { try { engineDebug && engineDebug("IH market gate failed", { error: _gateErr && _gateErr.message || String(_gateErr) }); } catch (_gdErr) {} }
       (out.picks || []).forEach(function (p) { try { if (typeof window.ihApplyAutoPauseGate === "function") window.ihApplyAutoPauseGate(p, league); } catch (_apErr) { ihGateFailed(p, "auto-pause"); } });
+      try { ihPricePass(out.picks); } catch (_priceErr) {}
       try {
         const _unifiedSim = ihBuildUnifiedFullMarketSimulation({
           league: league, teamAFT: out.model.lamH, teamBFT: out.model.lamA, size: out.model.size, share: out.model.share, model: out.model,
@@ -31849,7 +31896,7 @@ body.dark-mode #apLeagueAZ b.off{color:#4a4d52}
           return Object.assign({}, p, {
             dataQuality: quality,
             league: league, eventId: fm.eventId || "", eventDate: fm.eventDate || null, homeTeam: fm.homeTeam || home, awayTeam: fm.awayTeam || away,
-            homeId: selectedTeamIds.A || null, awayId: selectedTeamIds.B || null, marketName: p.name, lineAtPick: p.line, createdAt: now, inputSource: MODEL_ID, modelVersion: MODEL_ID,
+            homeId: selectedTeamIds.A || null, awayId: selectedTeamIds.B || null, marketName: p.name, lineAtPick: p.line, paidAtPick: PriceRule.price(p.paid) || undefined, createdAt: now, inputSource: MODEL_ID, modelVersion: MODEL_ID,
           }, window.IH_SHADOW === true ? { auto: true } : {});
         });
         /* LOCKED NOTE #442: fixed for good, do not review or change. See LOCKED-NOTES.md. */
