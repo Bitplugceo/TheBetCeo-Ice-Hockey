@@ -1,3 +1,4 @@
+import "./no-pin-open.mjs";
 /* LIST-LIGHT-V1 (ice hockey): while the SportyBet snapshot is partial the mixed list page is built once and then
    served as stored text; Cloudbet -> SportyBet ids are remembered in one map; a SportyBet id of a Cloudbet game reads
    that game back. Everything outside is faked. Run: node tests/list-light.test.mjs */

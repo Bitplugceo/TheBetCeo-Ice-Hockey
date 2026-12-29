@@ -1,3 +1,4 @@
+import "./no-pin-open.mjs";
 /* /learn-sync/v1 (IH-LEARN-SYNC-V1): the learner ledger's home on the server. Uploads are kept per record id, listed
    with the time each was written, read back 40 at a time; a deleted record becomes a tombstone that is never stored
    again; records older than 120 days are refused and removed. Synthetic records only.

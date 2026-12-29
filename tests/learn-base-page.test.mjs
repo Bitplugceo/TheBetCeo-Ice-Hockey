@@ -1,3 +1,4 @@
+import { serverSaysUnlocked } from "./page-unlocked.mjs";
 /* IH-LEARN-BASE-V1 / IH-LEARN-LEGACY-V2 / IH-LEARN-LINES-V1 page side. The whole-slate run restores the learner's base
    (records, learnt settings, which records it has read), downloads only what is new, and saves the base again with
    one run per match. Imported tracker picks count for training (home side and league filled in). The replay check
@@ -24,6 +25,7 @@ const legacy = { id: "IHAL-LEGACY-TRACKER-syn1", source: "legacy-tracker-import"
 const server = { b: new Map([[withLine.id, withLine], [noLine.id, noLine], [legacy.id, legacy]]), up: { [withLine.id]: now - 39 * H, [noLine.id]: now - 33 * H, [legacy.id]: now - 44 * H }, gets: [], posts: [] };
 const browser = await chromium.launch(); const page = await browser.newPage();
 const errors = []; page.on("pageerror", (e) => errors.push(String(e)));
+await page.addInitScript(serverSaysUnlocked, true);
 await page.route("**/*", async (r) => {
   const u = r.request().url();
   if (u.startsWith("file:")) return r.continue();
@@ -72,6 +74,7 @@ const page2 = await browser.newPage(); page2.on("pageerror", (e) => errors.push(
 await page2.route("**/*", (r) => page.context().pages()[0] && r.request().url().startsWith("file:") ? r.continue() : r.abort());
 const ctx2 = await browser.newContext(); const p2 = await ctx2.newPage(); await page2.close();
 p2.on("pageerror", (e) => errors.push(String(e)));
+await p2.addInitScript(serverSaysUnlocked, true);
 await p2.route("**/*", async (r) => {
   const u = r.request().url();
   if (u.startsWith("file:")) return r.continue();

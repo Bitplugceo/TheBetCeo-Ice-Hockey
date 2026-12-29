@@ -1,3 +1,4 @@
+import { serverSaysUnlocked } from "./page-unlocked.mjs";
 /* IH-ADV-V1 learner side, in the real page: the special-teams blend goes live only when it cuts the goal error on
    later unseen games, every settled game counts (with or without a line or a price), a live weight is switched off when
    later games show harm, the setting survives the learner base, and the learner page shows it. Synthetic records only;
@@ -16,7 +17,7 @@ await page.route("**/*", async (r) => {
   if (url.pathname === "/lock/v1/check") return J({ ok: true, configured: false, valid: true });
   return r.abort();
 });
-await page.goto("file://" + path.join(__dirname, "..", "index.html"));
+await page.addInitScript(serverSaysUnlocked, true); await page.goto("file://" + path.join(__dirname, "..", "index.html"));
 await page.waitForTimeout(3500);
 
 /* 240 settled games. "good": the special-teams projection is where the goals land, the model's own is 0.6 off.
@@ -70,7 +71,7 @@ ok("'At a glance' shows the special-teams weight while it is live", R.glanceLive
 /* a projection that is no better is never switched on */
 const page2 = await browser.newPage(); page2.on("pageerror", (e) => errors.push(String(e)));
 await page2.route("**/*", (r) => (r.request().url().startsWith("file:") ? r.continue() : r.abort()));
-await page2.goto("file://" + path.join(__dirname, "..", "index.html"));
+await page2.addInitScript(serverSaysUnlocked, true); await page2.goto("file://" + path.join(__dirname, "..", "index.html"));
 await page2.waitForTimeout(3500);
 const R2 = await page2.evaluate(async () => {
   const now = Date.now(), H = 3600e3; let seed = 11; const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };

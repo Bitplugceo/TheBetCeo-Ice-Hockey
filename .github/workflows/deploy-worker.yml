@@ -42,6 +42,7 @@ jobs:
           node tests/list-light.test.mjs
           node tests/lock.test.mjs
           node tests/lock-counter.test.mjs
+          node tests/no-pin-shut.test.mjs
           node tests/proven-fixes.test.mjs
 
       # LOCKED NOTE #521: fixed for good, do not review or change. See LOCKED-NOTES.md.

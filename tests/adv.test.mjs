@@ -1,3 +1,4 @@
+import "./no-pin-open.mjs";
 /* IH-ADV-V1 worker side: GET /ih/adv?ids= returns the special-teams numbers (power-play goals, power plays, penalties,
    penalty minutes, puck possession) for up to 20 finished matches. Each match is read from Sportradar once and then
    served from R2; a match with no numbers is asked again only after 12 hours. Sportradar is a fake here (synthetic

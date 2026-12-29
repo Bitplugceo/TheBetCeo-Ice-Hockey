@@ -3540,7 +3540,7 @@ async function bbLockMakeToken(env, nowMs) {
 function bbPinOf(env) { const p = String(env && env.BB_ENGINE_PIN || "").trim(); return /^\d{4,8}$/.test(p) ? p : ""; }
 function bbPinBad(env) { return !bbPinOf(env) && String(env && env.BB_ENGINE_PIN || "").trim() !== ""; }
 async function bbLockTokenValid(env, token, nowMs) {
-  if (bbPinBad(env)) return false;
+  if (!bbPinOf(env)) return false;
   const m = /^v2\.(\d{10,16})\.([0-9a-f]{64})$/.exec(String(token || ""));
   if (!m || !(Number(m[1]) > nowMs) || Number(m[1]) > nowMs + BB_LOCK_TTL_MS + 60000) return false;
   const key = await ihLockSecret(env);
@@ -3573,9 +3573,13 @@ function soundCount(v, now) {
 function ihLockWait(n, free, now) { return n > free ? now + Math.min(3600000, 30000 * Math.pow(2, n - free - 1)) : 0; }
 /* Design: With a PIN set, every request needs the unlock token. */
 /* LOCKED NOTE #567: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+/* the tests of the other parts run a server without a PIN. Only code inside the same process can set this mark; no setting, address or request can */
+function lockTestMark(env) { return !ihPinConfigured(env) && globalThis[Symbol.for("engine-lock.tests")] === true; }
 function ihPinConfigured(env) { return bbPinBad(env) || !!bbPinOf(env); }
 async function ihLockGate(request, env) {
-  if (request.method === "OPTIONS" || !ihPinConfigured(env)) return { request: request };
+  /* LOCKED NOTE #1645: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  /* Owner's order (29 Dec 2026): without a PIN the engine locks itself. It never stands open because a PIN is gone. */
+  if (request.method === "OPTIONS" || lockTestMark(env)) return { request: request };
   const u = new URL(request.url);
   if (u.pathname.startsWith("/lock/v1/")) return { request: request };
   const lk = u.searchParams.get("lk");
@@ -3688,7 +3692,7 @@ async function ihFastRoute(request, url, env) {
     return jsonResponse({ ok: true, at: now, n: Object.keys(rowsI).length, index: true, rows: rowsI }, 200, noStore);
   }
   if (request.method !== "POST") return jsonResponse({ ok: false, error: "method_not_allowed" }, 405, noStore);
-  if (ihPinConfigured(env) && !(await bbLockTokenValid(env, request.headers.get("X-IH-Lock"), now)))
+  if (!lockTestMark(env) && !(await bbLockTokenValid(env, request.headers.get("X-IH-Lock"), now)))
     return jsonResponse({ ok: false, error: "locked" }, 403, noStore);
   var text = await request.text();
   if (text.length > 200 * IH_FAST_MAX_BYTES) return jsonResponse({ ok: false, error: "too_large" }, 413, noStore);

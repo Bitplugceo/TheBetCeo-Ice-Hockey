@@ -1,3 +1,4 @@
+import "./no-pin-open.mjs";
 /* /ih/fast: saved stats for fast predict. Only verified snapshots of matches not yet started are kept; saving needs
    the PIN lock token when the PIN is set; files go at kickoff; an older save never replaces a newer one.
    Run: node tests/fast.test.mjs */

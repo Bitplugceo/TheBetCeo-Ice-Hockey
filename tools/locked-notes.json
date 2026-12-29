@@ -196,7 +196,7 @@
   "file": "tools/engine-lock.client.js",
   "has": [
    "ask(\"/lock/v1/check?token=\" + encodeURIComponent(asked), { cache: \"no-store\" }).then(function (a) { var j = a[1];",
-   "if (j && j.configured === true) { mode = \"worker\"; retries = 0; if (j.valid === true ? tok() : newer(asked)) hide(); else show(\"\"); return; }"
+   "if (j.valid === true && asked && tok() === asked) { sure = asked; hide(); }"
   ]
  },
  {
@@ -6337,10 +6337,10 @@
   "n": 571,
   "title": "Audit issue 2040: unlocked in another tab",
   "was": "True and still live, but small: when you unlock the engine in one tab, another tab that stands on the PIN screen stays there until you load it again. Their text only says how to test it.",
-  "now": "A tab that stands on the PIN screen opens too.",
+  "now": "A tab that stands on the PIN screen opens too. Since the owner's order of 29 December 2026 (#1646) it asks the server first.",
   "file": "tools/engine-lock.client.js",
   "has": [
-   "if (o && !o.classList.contains(\"hidden\")) hide(); });"
+   "if (o && !o.classList.contains(\"hidden\")) check(); });"
   ],
   "test": "tests/list-fixes.test.mjs"
  },
@@ -8933,7 +8933,7 @@
   "now": "It does not stay in the page. Basketball empties the box already.",
   "file": "tools/engine-lock.client.js",
   "has": [
-   "mode = \"legacy\"; if (inp) inp.value = \"\"; typed = 0;"
+   "mode = \"nopin\"; if (inp) inp.value = \"\"; typed = 0;"
   ],
   "test": "tests/list-fixes.test.mjs"
  },
@@ -9106,10 +9106,10 @@
   "n": 822,
   "title": "Audit issue 1646: a PIN that is set while the app stands open",
   "was": "If you switch the PIN on for the first time while the app is open, the open page does not ask for it.",
-  "now": "The app asks for it at the next request.",
+  "now": "The app asks for it at the next request. Since the owner's order of 29 December 2026 (#1646) a page never stands open without an unlock.",
   "file": "tools/engine-lock.client.js",
   "has": [
-   "var used = mode === \"legacy\" ? \"\" : tok();"
+   "var used = tok();"
   ],
   "test": "tests/list-fixes.test.mjs"
  },
@@ -9645,10 +9645,10 @@
   "n": 871,
   "title": "Audit issue 2291: an error page that says there is no PIN",
   "was": "True in the code, but harmless: every answer that says \"not locked\" opens the screen, whatever the HTTP number. The data stay closed, because the server checks each request by itself.",
-  "now": "Only a good answer opens the engine without a PIN.",
+  "now": "Since the owner's order of 29 December 2026 (#1646) no answer opens the engine without a PIN; the page says that none is saved.",
   "file": "tools/engine-lock.client.js",
   "has": [
-   "a[0] >= 200 && a[0] < 300 && j && (j.configured === false"
+   "a[0] >= 200 && a[0] < 300 && j && j.configured === false) { mode = \"nopin\";"
   ],
   "test": "tests/list-fixes.test.mjs"
  },
@@ -17857,9 +17857,9 @@
  },
  {
   "n": 1643,
-  "title": "Not decided by the owner, left as it is: a slip starts with eight legs and shows no price",
+  "title": "Decided by the owner: a slip starts with eight legs and shows no price",
   "was": "Reviews wanted fewer legs at the start, and the joint chance, price and return on the slip.",
-  "now": "It stood in the list the owner got on 29 December 2026. The owner's order did not name it, so nothing was changed; the owner has not decided on it and still can. Eight legs stay the start, the owner can choose any number, and no price is shown.",
+  "now": "The owner decided it on 29 December 2026: eight legs stay the start (yes to keep eight), and no joint chance, price or return is shown (no). The owner can still choose any number of legs.",
   "file": "index.html",
   "has": [
    "freshCfg() { return { legs: 8,"
@@ -17876,5 +17876,37 @@
    "const bar = 2 + Math.log10(Math.max(1, looks));"
   ],
   "test": "tests/order2.test.mjs"
+ },
+ {
+  "n": 1645,
+  "title": "Owner's order of 29 December 2026: a server without a PIN locks itself",
+  "was": "When the PIN was taken off the server, every question about data was answered to anybody.",
+  "now": "Without a PIN nothing is answered but the lock's own two questions. No PIN and no made-up unlock opens it. All six engines the same. The tests of other parts run a server without a PIN; they set a mark inside their own process, which no setting, address or request can do, and which never opens a server that has a PIN.",
+  "file": "new-worker.js",
+  "has": [
+   "Symbol.for(\"engine-lock.tests\")]",
+   "request.method === \"OPTIONS\" || lockTestMark(env)"
+  ],
+  "gone": [
+   "request.method === \"OPTIONS\" || !ihPinConfigured(env)"
+  ],
+  "test": "tests/no-pin-shut.test.mjs"
+ },
+ {
+  "n": 1646,
+  "title": "Owner's order of 29 December 2026: the app opens only when the server has said that the unlock counts",
+  "was": "A phone that held any saved unlock, also a made-up one, opened the app at once, also without the server. Somebody with the open phone in the hand could see what is saved on it. On a server without a PIN the page opened by itself.",
+  "now": "At each start the PIN screen stands over the app with \"Checking your unlock…\" until the server has said yes, usually well under a second. While the server can not be reached the app stays shut, the unlock is kept, and it is asked again by itself (after 3, 6, 12, 24, then every 30 seconds, and as soon as the phone is online). An unlock from another tab is asked for too. A server without a PIN opens nothing. The owner knows and accepts that the app does not open while the server is down. All six engines the same.",
+  "file": "tools/engine-lock.client.js",
+  "has": [
+   "stand(tok() ? \"Can't reach the server to check your unlock",
+   "if (tok()) stand(CHECKING);",
+   "if (j.valid === true && asked && tok() === asked) { sure = asked; hide(); }"
+  ],
+  "gone": [
+   "if (tok()) { hide(); return; }",
+   "mode = \"legacy\""
+  ],
+  "test": "tests/lock-check-page.test.mjs"
  }
 ]

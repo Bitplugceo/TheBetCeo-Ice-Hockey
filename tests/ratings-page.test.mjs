@@ -1,3 +1,4 @@
+import "./no-pin-open.mjs";
 /* The ratings of the day on their way from the storage to the page: the Worker's route hands out the stored file as it is, the page's own script reads it
    and finds a game by its Sportradar number or by its two teams and its day. Cut straight from index.html, run without a browser; made-up games only.
    Run: node tests/ratings-page.test.mjs */

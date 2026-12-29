@@ -1,3 +1,4 @@
+import "./no-pin-open.mjs";
 /* LOCKED NOTE #943 (LOCKED #943): issue 794, LOCKED NOTE #944 (LOCKED #944): issue 919, LOCKED NOTE #946 (LOCKED #946): issue 1157, LOCKED NOTE #952 (LOCKED #952): issue 1726, LOCKED NOTE #959 (LOCKED #959): issue 2046, LOCKED NOTE #960 (LOCKED #960): issue 2191, LOCKED NOTE #962 (LOCKED #962): issue 2315, LOCKED NOTE #965 (LOCKED #965): issue 2468. Fixed for good, see LOCKED-NOTES.md. */
 /* LOCKED NOTE #1164 (LOCKED #1164): issue 236. Fixed for good, see LOCKED-NOTES.md. */
 /* PIN lock (GFX-12): tokens are signed with a random key, not the PIN; expiry is capped at 12 hours; wrong PINs are

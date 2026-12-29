@@ -1,3 +1,4 @@
+import "./no-pin-open.mjs";
 /* LOCKED NOTE #1174 (LOCKED #1174): issue 251. Fixed for good, see LOCKED-NOTES.md. */
 /* Every SportyBet request of the ice hockey worker goes through the table tennis worker's gate (binding
    SB_SHARED_GATE), named as the ice hockey engine; nothing reaches SportyBet any other way.

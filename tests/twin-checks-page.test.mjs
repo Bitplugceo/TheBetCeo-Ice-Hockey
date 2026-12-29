@@ -1,3 +1,4 @@
+import { serverSaysUnlocked } from "./page-unlocked.mjs";
 /* LOCKED NOTE #1160 (LOCKED #1160): A day that could not be loaded keeps its own message. */
 /* LOCKED NOTE #1181 (LOCKED #1181): issue 259, LOCKED NOTE #1188 (LOCKED #1188): issue 639, LOCKED NOTE #1189 (LOCKED #1189): issue 640, LOCKED NOTE #1207 (LOCKED #1207): issue 819, LOCKED NOTE #1208 (LOCKED #1208): issue 820, LOCKED NOTE #1228 (LOCKED #1228): issue 1312, LOCKED NOTE #1240 (LOCKED #1240): issue 1489, LOCKED NOTE #1241 (LOCKED #1241): issue 1490, LOCKED NOTE #1244 (LOCKED #1244): issue 1812, LOCKED NOTE #1245 (LOCKED #1245): issue 1813, LOCKED NOTE #1270 (LOCKED #1270): issue 2330. Fixed for good, see LOCKED-NOTES.md. */
 /* What was wrong in basketball and stood in this engine too: the letters beside the league list, the texts in dark mode, the chance in a copied slip, a day change during a run, a match list that
@@ -7,7 +8,7 @@ let pass = 0, fail = 0; const ok = (n, c, x) => { if (c) pass++; else { fail++; 
 const file = new URL("../index.html", import.meta.url), src = fs.readFileSync(file, "utf8"), browser = await chromium.launch(), page = await browser.newPage({ viewport: { width: 393, height: 800 } }), errors = [];
 page.on("pageerror", (e) => errors.push(String(e && e.message))); page.on("dialog", (d) => d.dismiss().catch(() => {}));
 await page.route("**/*", (r) => { const u = r.request().url(); if (u.startsWith("file:")) return r.continue(); return u.includes("/lock/v1/") ? r.fulfill({ status: 200, headers: { "Access-Control-Allow-Origin": "*" }, contentType: "application/json", body: '{"ok":true,"configured":false,"locked":false}' }) : r.abort(); });
-await page.goto(file.href); await page.waitForFunction(() => window.IHAutoParlay || window.TTAutoParlay || window.BBAutoParlay); await page.waitForTimeout(1200);
+await page.addInitScript(serverSaysUnlocked, true); await page.goto(file.href); await page.waitForFunction(() => window.IHAutoParlay || window.TTAutoParlay || window.BBAutoParlay); await page.waitForTimeout(1200);
 await page.evaluate(() => { const o = document.getElementById("engineLockOverlay"); if (o) o.remove(); window.AP = window.IHAutoParlay || window.TTAutoParlay || window.BBAutoParlay; });
 
 let r = await page.evaluate(() => {

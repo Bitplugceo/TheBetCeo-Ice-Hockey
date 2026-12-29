@@ -1,3 +1,4 @@
+import "./no-pin-open.mjs";
 /* Browser regression: an ice hockey handicap reads like the bookmaker writes it, from the side that is picked, on every screen; a whole-number
    handicap is played at its .5 line. Synthetic data only, nothing leaves the page. */
 import { createRequire } from "module"; const require = createRequire(import.meta.url); const { chromium } = require("playwright");
@@ -36,7 +37,7 @@ await page.route("**/*", async (r) => {
     if (/^stats_season_fixtures2\//.test(q)) return json(r, doc({ matches: past(11, 13, 3, 2).concat(past(12, 14, 2, 3)) }));
     return json(r, doc({}), 404);
   }
-  if (p.includes("/lock/v1/")) return json(r, { ok: true, locked: false });
+  if (p.includes("/lock/v1/")) return json(r, { ok: true, configured: true, valid: true });
   if (p.endsWith("/sporty/list")) return json(r, { ok: true, bizCode: 10000, totalNum: 1, endOfData: true, builtAt: Date.now(), data: { totalNum: 1, tournaments: [{ id: "77", name: "Test League", categoryName: "Test", events: [event] }] } });
   if (p.endsWith("/ih/fast") && U.searchParams.get("picks")) return json(r, { ok: true, rows: savedRows });
   if (p.endsWith("/ih/fast")) return json(r, { ok: true, rows: {} });

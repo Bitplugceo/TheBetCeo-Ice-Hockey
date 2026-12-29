@@ -1,3 +1,5 @@
+import "./no-pin-open.mjs";
+import { serverSaysUnlocked } from "./page-unlocked.mjs";
 /* Browser regression: ice hockey plays the bookmaker's middle line and nothing else (the owner's order of 22 Dec 2026). A new pick stays on the main line
    however safe the next listed line looks, and a whole number still gets its half goal. Open picks stored one step beside the middle line go back to it, on the
    phone and on the server, and never come back; games that have started stay as they were played. A prediction of an older formula is made again, and Auto
@@ -41,6 +43,7 @@ const still = async (page) => {
 const phone = async (seed) => {
   const page = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage(); page.on("pageerror", (e) => errors.push(String(e))); page.on("dialog", (d) => d.accept());
   await page.addInitScript(({ seed }) => { try { if (document.cookie.includes("seeded")) return; document.cookie = "seeded=1"; Object.keys(seed).forEach((k) => localStorage.setItem(k, seed[k])); } catch (_e) {} }, { seed: seed || {} });
+  await page.addInitScript(serverSaysUnlocked, true);
   await page.route("**/*", async (r) => {
     const q = r.request(), u = q.url(), json = (b, status = 200) => r.fulfill({ status, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(b) }); if (u.split("?")[0] === "http://phone.test/") return r.fulfill({ status: 200, contentType: "text/html", body: html });
     const U = new URL(u), p = U.pathname;

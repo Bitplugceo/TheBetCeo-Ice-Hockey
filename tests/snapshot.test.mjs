@@ -1,3 +1,4 @@
+import "./no-pin-open.mjs";
 /* IH-SB-SNAPSHOT-V1: the cron reads one SportyBet list page through the SHARED gate (owner ih), stores every market
    with its real id, never sends a second request in the same run, pauses on a rate limit, and does nothing while the
    gate says it is the other engine's turn. Run: node tests/snapshot.test.mjs */

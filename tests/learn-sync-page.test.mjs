@@ -1,3 +1,4 @@
+import { serverSaysUnlocked } from "./page-unlocked.mjs";
 /* IH-LEARN-SYNC-V1 page side: the app downloads the learner records the worker has and it lacks, uploads its own, and a
    record deleted here becomes a tombstone on the worker. The worker is a fake in this test (synthetic records only);
    every other request is aborted. Run: node tests/learn-sync-page.test.mjs */
@@ -11,6 +12,7 @@ const rec = (id, o) => Object.assign({ id, league: "nhl", eventId: "sr:" + id, e
 const server = { b: new Map([["S1", rec("S1")], ["S2", rec("S2")]]), up: { S1: now - 1000, S2: now - 1000 }, posts: [], deletes: [], tombs: [] };
 const browser = await chromium.launch(); const page = await browser.newPage();
 const errors = []; page.on("pageerror", (e) => errors.push(String(e)));
+await page.addInitScript(serverSaysUnlocked, true);
 await page.route("**/*", async (r) => {
   const u = r.request().url();
   if (u.startsWith("file:")) return r.continue();

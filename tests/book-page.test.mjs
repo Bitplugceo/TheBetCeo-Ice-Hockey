@@ -1,3 +1,4 @@
+import { serverSaysUnlocked } from "./page-unlocked.mjs";
 /* LOCKED NOTE #1186 (LOCKED #1186): issue 620, LOCKED NOTE #1193 (LOCKED #1193): issue 666, LOCKED NOTE #1218 (LOCKED #1218): issue 1120, LOCKED NOTE #1221 (LOCKED #1221): issue 1264, LOCKED NOTE #1264 (LOCKED #1264): issue 2172. Fixed for good, see LOCKED-NOTES.md. */
 /* Booking a slip (the owner's order of 23 Dec 2026): a line that has moved is booked on the line of now and named, a game is left out only when nothing of its market fits, and one refused leg
    does not stop the others. The page's own code runs over a made-up line list; nothing leaves the page. */
@@ -5,6 +6,7 @@ import { createRequire } from "module"; const require = createRequire(import.met
 let pass = 0, fail = 0; const ok = (n, c, x) => { if (c) pass++; else { fail++; console.log("  FAIL " + n + (x === undefined ? "" : " — " + JSON.stringify(x).slice(0, 1200))); } };
 const browser = await chromium.launch(), page = await browser.newPage(), errors = [], sent = [], KO = Math.floor(Date.now() / 1000) * 1000 + 5 * 36e5; let bad = () => false;
 page.on("pageerror", (e) => errors.push(String(e)));
+await page.addInitScript(serverSaysUnlocked, true);
 await page.route("**/*", async (r) => { const u = r.request().url(); if (u.startsWith("file:")) return r.continue(); if (u.includes("/lock/v1/check")) return r.fulfill({ status: 200, headers: { "Access-Control-Allow-Origin": "*" }, contentType: "application/json", body: JSON.stringify({ ok: true, configured: false }) }); if (!u.includes("/sporty/book")) return r.abort();
   const H = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*" }; if (r.request().method() === "OPTIONS") return r.fulfill({ status: 204, headers: H });
   const S = JSON.parse(r.request().postData()).selections; sent.push(S); return S.some(bad) ? r.fulfill({ status: 422, headers: H, contentType: "application/json", body: JSON.stringify({ ok: false, error: "invalid event data, no market there", reason: "selection_not_found", bizCode: 19000 }) }) : r.fulfill({ status: 200, headers: H, contentType: "application/json", body: JSON.stringify({ ok: true, data: { shareCode: "CODE01" } }) }); });

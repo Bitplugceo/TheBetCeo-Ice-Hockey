@@ -559,7 +559,7 @@ window.ENGINE_LOCK_CFG = { base: "https://thebetceo-icehockey.dianatiaseca06.wor
   /* the unlock another tab got in the meantime, or "" */
   /* LOCKED NOTE #18: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   function newer(used) { if (mem && String(mem.token) === used) mem = null; var t = tok(); return t && t !== used ? t : ""; }
-  function open() { return mode === "legacy" || !!tok(); }
+  function open() { return !!tok(); }
   var CSS = "#engineLockOverlay{position:fixed;inset:0;z-index:2147483646;background:#0c0c0e;display:flex;align-items:center;justify-content:center;padding:24px;padding-top:max(24px,env(safe-area-inset-top));padding-bottom:max(24px,env(safe-area-inset-bottom));box-sizing:border-box}"
     + "#engineLockOverlay.hidden{display:none!important}"
     + "#engineLockOverlay{overflow-y:auto;height:100vh;height:100dvh}#engineLockOverlay>*{margin:auto}"
@@ -615,6 +615,13 @@ window.ENGINE_LOCK_CFG = { base: "https://thebetceo-icehockey.dianatiaseca06.wor
   function hide() { pendingShow = null; plain(); var o = document.getElementById("engineLockOverlay"); if (!o) return; o.classList.add("hidden"); var i = o.querySelector("#engineLockInput"); if (i) i.value = ""; typed = 0; }
   /* the server answered: the line under the title no longer says that it did not */
   function plain() { var o = document.getElementById("engineLockOverlay"), s = o && o.querySelector(".engine-lock-sub"); if (s) s.textContent = "Enter PIN to unlock"; }
+  /* LOCKED NOTE #1646: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  /* Owner's order (29 Dec 2026): the page opens only when the server has said that the unlock of this device counts. Until then, and while the server can not be reached, the PIN screen stands over it; the unlock itself is kept. */
+  var sure = ""; /* the unlock that the server has confirmed */
+  var CHECKING = "Checking your unlock…", NO_PIN = "No PIN is saved on the server, so the engine stays locked", again = 0;
+  function stand(t) { var o = overlay(); if (!o) return; o.classList.remove("hidden"); sub(t); }
+  function later(ms) { clearTimeout(again); again = setTimeout(function () { if (mode !== "unreachable") return; if (document.hidden) return later(5000); check(); }, ms); }
+  window.addEventListener("online", function () { if (mode === "unreachable") later(500); });
   function sub(t) { var o = overlay(); var s = o && o.querySelector(".engine-lock-sub"); if (s) s.textContent = t; }
   function waitOpen(init, input) {
     return new Promise(function (res, rej) {
@@ -645,7 +652,7 @@ window.ENGINE_LOCK_CFG = { base: "https://thebetceo-icehockey.dianatiaseca06.wor
     var self = this;
     function run() {
       var lim = limited(input, init);
-      var used = mode === "legacy" ? "" : tok(); /* no PIN is set: asked without one; when one was set meanwhile, the server says so below */
+      var used = tok();
       return nf.call(self, used ? withTok(input, u, used) : input, lim).then(function (res) {
         if (!res || res.status !== 401) return res;
         return res.clone().json().catch(function () { return null; }).then(function (j) {
@@ -662,7 +669,7 @@ window.ENGINE_LOCK_CFG = { base: "https://thebetceo-icehockey.dianatiaseca06.wor
   setInterval(ended, 15000);
   document.addEventListener("visibilitychange", function () { if (!document.hidden) ended(); });
   /* unlocked in another tab: this one opens too */
-  window.addEventListener("storage", function (e) { if (e.key !== KEY || !tok()) return; var o = document.getElementById("engineLockOverlay"); if (o && !o.classList.contains("hidden")) hide(); });
+  window.addEventListener("storage", function (e) { if (e.key !== KEY || !tok()) return; var o = document.getElementById("engineLockOverlay"); if (o && !o.classList.contains("hidden")) check(); });
   /* [status, answer] of the lock server, or a fault after 15 seconds without one */
   function ask(path, init) {
     return new Promise(function (res, rej) {
@@ -674,14 +681,14 @@ window.ENGINE_LOCK_CFG = { base: "https://thebetceo-icehockey.dianatiaseca06.wor
     var t = load(), asked = String(t && t.token || "");
     /* LOCKED NOTE #19: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     ask("/lock/v1/check?token=" + encodeURIComponent(asked), { cache: "no-store" }).then(function (a) { var j = a[1];
-      if (j && j.configured === true) { mode = "worker"; retries = 0; if (j.valid === true ? tok() : newer(asked)) hide(); else show(""); return; }
-      if (a[0] >= 200 && a[0] < 300 && j && (j.configured === false || j.locked === false)) { mode = "legacy"; retries = 0; hide(); return; } /* only a good answer opens the engine without a PIN */
+      if (j && j.configured === true) { mode = "worker"; retries = 0; if (j.valid === true && asked && tok() === asked) { sure = asked; hide(); } else if (newer(asked)) { if (tok() === sure) hide(); else check(); /* the unlock of another tab is asked for too */ } else show(""); return; }
+      if (a[0] >= 200 && a[0] < 300 && j && j.configured === false) { mode = "nopin"; retries = 0; show(""); sub(NO_PIN); return; } /* a server without a PIN opens nothing */
       throw new Error("lock check: unexpected answer");
     }).catch(function () {
+      if (sure && tok() === sure) { mode = "worker"; hide(); return; }
       mode = "unreachable";
-      if (tok()) { hide(); return; }
-      show(""); sub("Enter PIN to unlock (lock server not reachable — check your connection)");
-      if (++retries <= 20) setTimeout(function () { if (mode === "unreachable") check(); }, 30000);
+      stand(tok() ? "Can't reach the server to check your unlock — trying again" : "Enter PIN to unlock (lock server not reachable — check your connection)");
+      later(Math.min(30000, 3000 * Math.pow(2, retries++)));
     });
   }
   function unlock(own) {
@@ -694,8 +701,8 @@ window.ENGINE_LOCK_CFG = { base: "https://thebetceo-icehockey.dianatiaseca06.wor
     ask("/lock/v1/unlock", { method: "POST", cache: "no-store", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ pin: pin }) })
       .then(function (a) {
         var s = a[0], j = a[1];
-        if (j && j.ok && j.token) { save({ token: String(j.token), exp: until(j.exp) }); keepLen(pin.length); missed = typed = 0; mode = "worker"; if (er) er.textContent = ""; if (inp) inp.value = ""; hide(); return; }
-        if (s >= 200 && s < 300 && j && j.configured === false) { mode = "legacy"; if (inp) inp.value = ""; typed = 0; /* a typed PIN never stays in the page */ hide(); return; }
+        if (j && j.ok && j.token) { sure = String(j.token); save({ token: sure, exp: until(j.exp) }); keepLen(pin.length); missed = typed = 0; mode = "worker"; if (er) er.textContent = ""; if (inp) inp.value = ""; hide(); return; }
+        if (s >= 200 && s < 300 && j && j.configured === false) { mode = "nopin"; if (inp) inp.value = ""; typed = 0; /* a typed PIN never stays in the page */ if (er) er.textContent = ""; sub(NO_PIN); return; }
         emptied(inp, pin);
         if (j && j.wrong && own === true && ++missed >= 2) { missed = 0; keepLen(0); }
         if (j && (j.locked || j.retryInMs > 0)) { if (er) er.textContent = "Too many wrong PINs — try again in " + Math.ceil(Number(j.retryInMs || 0) / 1000) + "s"; return; }
@@ -711,10 +718,10 @@ window.ENGINE_LOCK_CFG = { base: "https://thebetceo-icehockey.dianatiaseca06.wor
   }
   /* called by the first line of the page itself: the PIN screen stands over the page before anything of it is drawn */
   var early = false;
-  function cover() { var o = overlay(); if (!o) return; early = true; if (!tok()) o.classList.remove("hidden"); }
+  function cover() { var o = overlay(); if (!o) return; early = true; if (tok()) stand(CHECKING); else o.classList.remove("hidden"); }
   window.__engineLock = { mode: function () { return mode; }, token: tok, show: show, check: check, cover: cover };
-  window.engineRelock = function () { mode = mode === "legacy" ? "legacy" : "worker"; if (mode === "legacy") return; show(""); };
-  function boot() { var o = overlay(); if (!o) return; var i = document.getElementById("engineLockInput"); if (i && !early) i.value = ""; /* what is typed while the page still loads stays */ if (pendingShow !== null) show(pendingShow); else if (!tok()) { o.classList.remove("hidden"); if (i) try { i.focus(); } catch (_f) { } } check(); }
+  window.engineRelock = function () { mode = "worker"; show(""); };
+  function boot() { var o = overlay(); if (!o) return; var i = document.getElementById("engineLockInput"); if (i && !early) i.value = ""; /* what is typed while the page still loads stays */ if (pendingShow !== null) show(pendingShow); else if (tok()) stand(CHECKING); else { o.classList.remove("hidden"); if (i) try { i.focus(); } catch (_f) { } } check(); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();
 </script>
