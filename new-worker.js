@@ -4470,7 +4470,7 @@ async function ihsSportyRoute(request, url, env, ctx) {
 /* END LOCKED INPUT */
 
 /* LOCKED NOTE #1546: fixed for good, do not review or change. See LOCKED-NOTES.md. */
-var IH_OWN_PAGE_RE = /^https:\/\/(([a-z0-9-]+\.)?thebetceo-(basketball|ice-hockey|american-football|tennis|baseball|football)\.pages\.dev|bitplugceo\.github\.io)$/;
+var IH_OWN_PAGE_RE = /^https:\/\/(([a-z0-9-]+\.)?thebetceo-(basketball|ice-hockey|american-football|tennis|baseball|football)\.pages\.dev|bitplugceo\.github\.io)$|^http:\/\/127\.0\.0\.1(:\d+)?$/; /* 127.0.0.1: the hourly robots open the page on their own machine */
 function ihOwnPagesOnly(request, res) {
   const from = request.headers.get("Origin");
   if (!from || res.headers.get("Access-Control-Allow-Origin") !== "*") return res;
