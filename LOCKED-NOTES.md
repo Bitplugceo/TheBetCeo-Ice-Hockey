@@ -9220,3 +9220,15 @@ Before: Two runs at the same moment wrote the whole list, and the matches of the
 Now: The stored list is read again, both are put together, and it is only written over the list that was read; otherwise it is tried again.  
 Where: `new-worker.js`  
 Behaviour test: `tests/order2.test.mjs`
+
+**#1636 No prediction stays old: made again after three hours and twenty minutes, or when the line moves half a point**  
+Before: The page used a saved prediction up to twelve hours old.  
+Now: Owner's order of 29 December 2026: the page uses none older than six hours, as American football, tennis and baseball do. The background run makes each prediction again after 200 minutes, or when a line moves half a point.  
+Where: `index.html`  
+Behaviour test: `tests/order2.test.mjs`
+
+**#1637 The recent form counts games of this season and the last one, nothing older**  
+Before: The last ten games, and the last ten at home or away, were filled up from any older season.  
+Now: Owner's order of 29 December 2026: "Anything older than last season should be counted out but if it's still within the range of this current season and last then it's acceptable". One shared rule in all engines: a game of the last twelve months always counts, one older than two years never, and between them the breaks between seasons are counted (tennis: calendar years). The meetings of the two teams have their own rule, and the team ratings weigh old games down by themselves.  
+Where: `index.html`  
+Behaviour test: `tests/order2.test.mjs`
