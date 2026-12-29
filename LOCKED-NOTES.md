@@ -9094,3 +9094,9 @@ Where: `index.html`
 Before: A number typed into a second-half or quarter box after a fetch still counted as fetched, so the prediction could go on with the old numbers.  
 Now: Every box of scored and allowed points, also of the second half and the quarters, and the meetings of the second half, say that the numbers are yours.  
 Where: `index.html`
+
+**#1615 The hourly robots may read the server's answers**  
+Before: Since only the engines' own pages may read them, the hourly robots, which open the page on their own machine (127.0.0.1), were shut out and could predict nothing.  
+Now: A page on 127.0.0.1 counts as our own; every other page stays shut out.  
+Where: `new-worker.js`  
+Behaviour test: `tests/round2.test.mjs`
