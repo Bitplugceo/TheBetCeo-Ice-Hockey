@@ -1,7 +1,7 @@
 "use strict";
 const http = require("http"), fs = require("fs"), path = require("path"), zlib = require("zlib");
 const { chromium } = require("playwright");
-const { endRun } = require("./run-end.js");
+const { endRun, watchOwn } = require("./run-end.js");
 /* no request may wait without end */
 /* LOCKED NOTE #468: fixed for good, do not review or change. See LOCKED-NOTES.md. */
 const fetch = (url, opt) => globalThis.fetch(url, Object.assign({ signal: AbortSignal.timeout(120000) }, opt));
@@ -38,6 +38,7 @@ function serve() {
   /* no step in the page may wait without end: after ten minutes it counts as failed and the run goes on or ends with its report */
   /* LOCKED NOTE #833: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   { const ask = page.evaluate.bind(page); page.evaluate = (fn, arg) => { let timer = 0; return Promise.race([ask(fn, arg), new Promise((_y, no) => { timer = setTimeout(() => no(new Error("no answer from the page within ten minutes")), 600e3); })]).finally(() => clearTimeout(timer)); }; }
+  const own = watchOwn(page, (u) => /workers\.dev/.test(u));
   const errors = []; page.on("pageerror", (e) => errors.push(String(e && e.message || e).slice(0, 300)));
   const wk = { n: 0, by: {} }, count = (u) => { wk.n++; const k = new URL(u).pathname + (/[?&]url=/.test(u) ? " (Sportradar proxy)" : ""); wk.by[k] = (wk.by[k] || 0) + 1; };
   page.on("request", (q) => { const u = q.url(); if (/workers\.dev/.test(u)) count(u); });
@@ -260,5 +261,5 @@ function serve() {
   await browser.close(); srv.close();
   if (!out.length && slates.every((s) => !s.listed)) process.exitCode = 1;
   /* LOCKED NOTE #520: fixed for good, do not review or change. See LOCKED-NOTES.md. */
-  const up = learner.upload || {}; if (endRun({ dry: DRY, unread: slates.length && slates.every((x) => x.unread) ? slates[0].unread : "", games: out.filter((x) => !/^inside the 30/.test(x.skipped || "")).length, errors: out.filter((x) => x.error || /^match not in/.test(x.skipped || "")).length, saves: [{ what: "loaded statistics", made: fast.verified, kept: fast.saved, why: fast.error }, { what: "learner records", made: up.error ? 1 : up.left, kept: up.uploaded, why: up.error }, { what: "picks", made: tracker.error || tracker.syncError ? 1 : 0, kept: 0, why: tracker.error || tracker.syncError }] })) process.exitCode = 1;
+  const up = learner.upload || {}; if (endRun({ dry: DRY, asked: own.asked, lost: own.lost, useful: out.filter((x) => x.lines).length, unread: slates.length && slates.every((x) => x.unread) ? slates[0].unread : "", games: out.filter((x) => !/^inside the 30/.test(x.skipped || "")).length, errors: out.filter((x) => x.error || /^match not in/.test(x.skipped || "")).length, saves: [{ what: "loaded statistics", made: fast.verified, kept: fast.saved, why: fast.error }, { what: "learner records", made: up.error ? 1 : up.left, kept: up.uploaded, why: up.error }, { what: "picks", made: tracker.error || tracker.syncError ? 1 : 0, kept: 0, why: tracker.error || tracker.syncError }] })) process.exitCode = 1;
 })().catch((e) => { console.error(e); process.exit(1); });
