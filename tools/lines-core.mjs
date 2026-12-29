@@ -82,7 +82,7 @@ export function packCloudbet(answer, at) {
 
 /* Sportradar's list of every game of one UTC day, with the final score, the score of regular time and each period where the game has them */
 export function packScores(js, day, at) {
-  const g = [], data = js && js.doc && js.doc[0] && js.doc[0].data, cats = (data && data.sport && data.sport.realcategories) || [], team = (x) => { x = x || {}; return [String(x.name || ""), String(x.mediumname || ""), String(x.nickname || ""), String(x.abbr || "")]; }, pair = (x) => (x && whole(x.home) && whole(x.away) ? [Number(x.home), Number(x.away)] : undefined);
+  const g = [], data = js && js.doc && js.doc[0] && js.doc[0].data, cats = data && data.sport && Array.isArray(data.sport.realcategories) ? data.sport.realcategories : [], team = (x) => { x = x || {}; return [String(x.name || ""), String(x.mediumname || ""), String(x.nickname || ""), String(x.abbr || "")]; }, pair = (x) => (x && whole(x.home) && whole(x.away) ? [Number(x.home), Number(x.away)] : undefined);
   for (const c of cats) for (const t of (c && Array.isArray(c.tournaments) ? c.tournaments : [])) for (const m of (t && Array.isArray(t.matches) ? t.matches : [])) {
     if (!m || !m._id || !m.teams || !m.teams.home || !m.teams.away || blocked([c.name, t.name], m.teams.home.name, m.teams.away.name)) continue;
     /* LOCKED NOTE #727: fixed for good, do not review or change. See LOCKED-NOTES.md. */
@@ -103,6 +103,8 @@ export function fairLine(rows) {
 }
 /* one look at one market: [time, main line, its chance, fair line, state: 0 open, 1 closed, 2 shown without a price] */
 export function look(at, rows) {
+  /* LOCKED NOTE #1574: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  if (!Array.isArray(rows) || !rows.length) return [at, null, null, null, 1];
   const open = rows.filter((r) => !(r[2] & (CLOSED | NO_PRICE))), bare = rows.filter((r) => (r[2] & (CLOSED | NO_PRICE)) === NO_PRICE), use = open.length ? open : bare.length ? bare : rows;
   const off = (r) => (r[1] === null ? 5000 : Math.abs(r[1] - 5000)), main = use.find((r) => r[2] & MAIN) || use.reduce((a, b) => (off(b) < off(a) ? b : a));
   return [at, main[0], main[1], fairLine(use), open.length ? 0 : bare.length ? 2 : 1];
@@ -133,6 +135,7 @@ function addLines(book, at, m) {
   if (at <= (book.seen || 0)) return false; /* a piece folded before */
   const min = Math.round(at / 60e3), sum = (book.s || (book.s = [])).reduce((x, y) => x + y, 0); book.s.push(min - sum); book.seen = at; book.n = (book.n || 0) + 1; book.m = book.m || {};
   for (const k of Object.keys(m)) {
+    if (!Array.isArray(m[k]) || !m[k].length) continue;
     const x = book.m[k] || (book.m[k] = { o: null, c: null, mv: [] }), v = look(at, m[k]), bet = v[4] === 0;
     /* the first and the last list of lines: open ones, or lines without a price as long as the market was never open (p) */
     if (bet || (v[4] === 2 && !x.p)) { if (!x.o || (bet && !x.p)) x.o = [at, m[k]]; x.c = [at, m[k]]; if (bet) x.p = 1; }
@@ -204,5 +207,5 @@ export function coverage(games, now) {
 export function pieceCount() { const c = () => ({ pieces: 0, looks: 0, ids: new Set(), open: 0, bare: 0, shut: 0, mk: {} }); return { sb: c(), cb: c(), sr: c() }; }
 export function countPiece(all, piece) {
   const c = all[piece.src]; if (!c) return; c.pieces++;
-  for (const g of piece.g) { c.looks++; c.ids.add(g.i); if (piece.src !== "sr") for (const k of Object.keys(g.m)) c.mk[k] = (c.mk[k] || 0) + 1; if (piece.src !== "sr" && g.m[S.TOTAL]) c[["open", "shut", "bare"][look(0, g.m[S.TOTAL])[4]]]++; }
+  for (const g of Array.isArray(piece.g) ? piece.g : []) { if (!g || !g.m) continue; c.looks++; c.ids.add(g.i); if (piece.src !== "sr") for (const k of Object.keys(g.m)) c.mk[k] = (c.mk[k] || 0) + 1; if (piece.src !== "sr" && g.m[S.TOTAL]) c[["open", "shut", "bare"][look(0, g.m[S.TOTAL])[4]]]++; }
 }

@@ -17,4 +17,5 @@ export function bring(file, had) {
 }
 const load = async (store, ut) => { const file = await store.json(SS_PREFIX + "ut/" + ut + ".json.gz"); return file && bring(file, Number(ut) === NHL ? await store.json(KEY) : null); };
 const plan = async (store) => { const index = await store.json(SS_PREFIX + "index.json"), list = Object.entries(index.leagues).filter((x) => x[1].games >= 60).sort((x, y) => y[1].games - x[1].games).map((x) => x[0]); return { list, parts: PARTS, valid: Date.UTC(2024, 6, 1) / 1000, later: LATER_FROM, groups: { NHL: [NHL] }, scale: 0.1, show: 60, detail: [NHL] }; };
-if (!isMainThread && workerData && workerData.settings) await thread(load); else if (isMainThread && process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) main(fileURLToPath(import.meta.url), plan).catch((e) => { console.log("::error::Settings: " + ((e && e.stack) || e)); process.exit(1); });
+if (!isMainThread && workerData && workerData.settings) await thread(load); else /* LOCKED NOTE #1579: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+if (isMainThread && process.argv[1] && fs.existsSync(process.argv[1]) && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) main(fileURLToPath(import.meta.url), plan).catch((e) => { console.log("::error::Settings: " + ((e && e.stack) || e)); process.exit(1); });

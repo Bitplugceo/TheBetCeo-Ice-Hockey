@@ -7583,3 +7583,1513 @@ Before: Places without a value showed a dash: cells, grades, lines, chances and 
 Now: Owner's order of 28 December 2026: "NaN" everywhere a value is missing. In shared/table-view.js and in index.html every display dash is now "NaN"; an older record that holds a dash is shown as "NaN" and is still read as missing, and "NaN" is read as missing too, so no check mistakes it for a team, a grade or a pick. Dashes that separate words, mark a range or stand inside a stored key are not values and stay. The same in all six engines.  
 Where: `index.html`  
 Behaviour test: `tests/table-view.test.mjs`
+
+**#1313 Basketball round 2, issue 186: A moved handicap the engine does not believe in**  
+Before: A handicap whose line had moved could be booked on a line that the engine's own number does not reach.  
+Now: The engine's own number must stand on the right side of the new handicap line too; else the game is left out.  
+Where: `shared/slip-book.js`
+
+**#1314 Basketball round 2, issue 23: A senior team is not its under-24 team**  
+Before: U24 was not known as an age, so a senior team and its under-24 team counted as the same team.  
+Now: Every age from U10 to U39 is known, at both places that compare names.  
+Where: `index.html`
+
+**#1315 Basketball round 2, issue 57: The note of an earlier game is not used for other teams**  
+Before: After a fetch without choosing a game, a change of the teams could leave the number and the date of the earlier game on the new one.  
+Now: The saved note counts only for the two teams it was made for.  
+Where: `index.html`
+
+**#1316 Basketball round 2, issue 61: One list of words for games that were not played**  
+Before: Suspended, delayed, interrupted, void, no contest, retired and disqualified were known at some places and not at others, so such a game stayed open and was later cleaned away.  
+Now: The tracker, the learner, the hourly result job and the phone messages use the same words: some are void at once, the others 48 hours after the start. In ice hockey the learner closes such a match too; before, it left it open for good.  
+Where: `index.html`
+
+**#1317 Basketball round 2, issue 47: Two open tabs do not lose each other's picks**  
+Before: Each tab wrote its whole list of picks, so the later save of one tab wiped the picks that the other tab had just saved.  
+Now: Before it writes, a tab looks if the storage was changed by somebody else, and then joins both lists. What was deleted in one tab stays deleted.  
+Where: `index.html`
+
+**#1318 Basketball round 2, issue 63: A final score that is corrected later corrects our result too**  
+Before: The first final score was kept for ever. When the source corrected it later, the tracker, the learner, the list of blocked picks and the hourly job never noticed.  
+Now: For 72 hours after it was settled a result is looked at again, at most every 12 hours for each game. It is changed only when the score really is another one, the old result stays noted in correctedFrom, and a result set by hand is never touched. In ice hockey this is done on the phone; the server settles a match once.  
+Where: `index.html`
+
+**#1319 Basketball round 2, issue 176: The learner's proof is honest with few games**  
+Before: The proof used the normal curve, which is too sure with few games, and a difference that never changed counted as full proof.  
+Now: It uses the t curve for the number of games, and a difference that never changes is no proof.  
+Where: `index.html`
+
+**#1320 Basketball round 2, issue 11: The warning on win chances looks at the newest picks too**  
+Before: The only warning came when all picks of all time together were more than 5 points off. A bad stretch now, or one bad group, was not told.  
+Now: The last 1,000 picks are judged by themselves, a gap above 3 points that is more than luck is told, and so is every group of 100 or more picks that is off.  
+Where: `index.html`
+
+**#1321 Basketball round 2, issue 213: Two runs can never both open the private brain**  
+Before: Two runs at the same moment could both read the mark as free, and two first runs could each make a key.  
+Now: Every run first writes a mark of its own, before the key is read or made. The oldest mark wins, the others wait or leave. The older mark (note #1005) stays as well.  
+Where: `tools/brain-open.mjs`
+
+**#1322 Basketball round 2, issue 166: The gain on the closing line is counted from the line of the pick's first day**  
+Before: A pick that moves with the line is settled at the line where it stands. The gain on the closing line was counted from that same moved line, so it was always zero.  
+Now: The gain and the line movement are counted from the first line of the pick. Settling stays as it was.  
+Where: `index.html`
+
+**#1323 Basketball round 2, issue 124: A game that starts while it is being predicted is no pick**  
+Before: The start was looked at only before the long prediction. A game that began meanwhile could still be shown as a play.  
+Now: The start is looked at again before the calculation and before the result is saved.  
+Where: `index.html`
+
+**#1324 Basketball round 2, issue 1: A cut-down copy never costs the full one**  
+Before: When the storage of the phone was full, only a cut-down copy of the picks could be saved, and then the older full copies were cleared away.  
+Now: The older copies are cleared only when the whole copy was saved.  
+Where: `index.html`
+
+**#1325 Basketball round 2, issue 1107: The first screen does not wait for the title font**  
+Before: The page waited for a font of another site before it showed anything.  
+Now: The font of the title comes in afterwards. The other steps (loading parts of the page only when they are opened) were not done: they would cut the page in pieces, which this product does not do.  
+Where: `index.html`
+
+**#1326 Basketball round 2, issue 144: A prediction without a date is not called saved**  
+Before: The page said "Saved" although it had thrown the prediction away.  
+Now: It says that it was not saved, and why.  
+Where: `index.html`
+
+**#1327 Basketball round 2, issue 230: The full backup holds Auto Parlay and the old study too, and says what it leaves out**  
+Before: The file promised everything, but two stores were missing.  
+Now: Both are in the file and come back with it; what is left out on purpose is named.  
+Where: `index.html`
+
+**#1328 Basketball round 2, issue 283: The profile of two teams keeps leagues and home games apart**  
+Before: Games at either home, and in different leagues, were put in one row.  
+Now: League and home team are part of the row; when the home team is not known, nothing is guessed.  
+Where: `index.html`
+
+**#1329 Basketball round 2, issue 285: Rest and start of a game belong to the team that was picked**  
+Before: A pick on HOME got the rest days of Team A, also when Team A played away.  
+Now: The place of Team A decides; when it is not known, nothing is counted.  
+Where: `index.html`
+
+**#1330 Basketball round 2, issue 310: Team names with accents and hyphens are the same team everywhere**  
+Before: "Fenerbahçe" and "Fenerbahce" were two teams at one place of the page.  
+Now: Accents and hyphens are folded there as at the other places, and old saved names are made anew.  
+Where: `index.html`
+
+**#1331 Basketball round 2, issue 351: The report and the debug page show what is new**  
+Before: They were drawn again only after a change of the picks, not for another league or a new line in the log.  
+Now: Everything they show decides whether they are drawn again.  
+Where: `index.html`
+
+**#1332 Basketball round 2, issue 354: "Confirmed" needs thirty results**  
+Before: Six results were enough for "Confirmed strength".  
+Now: Under thirty it is called a candidate, and a strong team needs ten.  
+Where: `index.html`
+
+**#1333 Basketball round 2, issue 364: A pick that is opened again leaves no old result behind**  
+Before: Its score and its entry in the accuracy list stayed.  
+Now: Both go, and the numbers made of that list are worked out again. Ice hockey keeps no accuracy list, so only the version of the old result goes.  
+Where: `index.html`
+
+**#1334 Basketball round 2, issue 498: The league button never shows an old league**  
+Before: After "Clear" it kept the name of the league before.  
+Now: It looks at the chosen league all the time.  
+Where: `index.html`
+
+**#1335 Basketball round 2, issue 511: The hint for random slips knows which games were used**  
+Before: It looked at the wrong place and never warned.  
+Now: It counts the unused games.  
+Where: `index.html`
+
+**#1336 Basketball round 2, issue 513: "Clear" clears only the leagues that are shown**  
+Before: It also cleared leagues hidden by the search.  
+Now: Hidden ones stay as they are, as with "Select all shown".  
+Where: `index.html`
+
+**#1337 Basketball round 2, issue 535: The shown size of the store is the real one**  
+Before: Large parts of a record were not counted.  
+Now: The record is measured as it is stored.  
+Where: `index.html`
+
+**#1338 Basketball round 2, issue 536: The size of a record is measured again after it grew**  
+Before: The first size was kept for good.  
+Now: It is measured anew.  
+Where: `index.html`
+
+**#1339 Basketball round 2, issue 548: Games that start together are never on both sides of a test**  
+Before: The list was cut by number, so two games of the same minute could be learned from and tested on.  
+Now: The cut stands between two starting times.  
+Where: `index.html`
+
+**#1340 Basketball round 2, issue 550: The number of learning games is the real one**  
+Before: Double and unusable ones were counted too.  
+Now: Only games that the learner really uses are counted.  
+Where: `index.html`
+
+**#1341 Basketball round 2, issue 552: Learning starts after enough games that really count**  
+Before: Games without a result and mixed competitions moved the count.  
+Now: Only games with a win, a loss or a push count, each in its own competition and season.  
+Where: `index.html`
+
+**#1342 Basketball round 2, issue 553: A learned model that is replaced is kept for the way back**  
+Before: A small change took the place of the old model without a note or a copy.  
+Now: Every change is written down, and the last one holds the whole old model.  
+Where: `index.html`
+
+**#1343 Basketball round 2, issue 554: A new threshold is judged only by predictions made after it**  
+Before: Older predictions of the same game were counted too.  
+Now: They are left out before counting.  
+Where: `index.html`
+
+**#1344 Basketball round 2, issue 556: An imported learner is really taken over**  
+Before: Its values were dropped wherever the phone had one already.  
+Now: The imported values win; what it does not have stays.  
+Where: `index.html`
+
+**#1345 Basketball round 2, issue 561: A trap or a good pocket needs games in both halves**  
+Before: When one half had no games, the whole was taken for it.  
+Now: Both halves must have games of their own.  
+Where: `index.html`
+
+**#1346 Basketball round 2, issue 569: Looking again and again does not make luck a proof**  
+Before: Every run tested anew with the full chance of a lucky result.  
+Now: The more often a rule was tested, the stronger its proof must be.  
+Where: `index.html`
+
+**#1347 Basketball round 2, issue 578: Looking for results asks once and counts right**  
+Before: A game that is not over was asked for twice, and the counts were wrong.  
+Now: Only a missing answer is asked for again; results from the memory are counted as such. In ice hockey: a match that was answered but is not over is not asked for a second time.  
+Where: `index.html`
+
+**#1348 Basketball round 2, issue 581: The table of refused picks shows corrected results**  
+Before: It looked only at the number of results, so a correction changed nothing.  
+Now: Everything that is counted decides whether it is worked out anew.  
+Where: `index.html`
+
+**#1349 Basketball round 2, issue 584: The learner page names every way that changes picks by itself**  
+Before: The automatic pause and the tuner were not named, and test values looked like live ones.  
+Now: Each has its own line, and test values are called tests.  
+Where: `index.html`
+
+**#1350 Basketball round 2, issue 585: The list of decisions shows every kind**  
+Before: A new or unknown kind of refusal was left out.  
+Now: Every kind that was counted has its row.  
+Where: `index.html`
+
+**#1351 Basketball round 2, issue 593: A refused pick also says that its market is on hold**  
+Before: The hold was shown only on picks that were not refused for another reason.  
+Now: It is added to the reason; the pick itself does not change.  
+Where: `index.html`
+
+**#1352 Basketball round 2, issue 596: The quality badge is judged by a real difference**  
+Before: One more win in twenty was called proof.  
+Now: The difference must be bigger than luck.  
+Where: `index.html`
+
+**#1353 Basketball round 2, issue 597: A notice that could not be shown comes again**  
+Before: It was marked as sent before it was shown.  
+Now: It is marked only when it was shown.  
+Where: `index.html`
+
+**#1354 Basketball round 2, issue 601: A learned change is judged only by predictions made after it**  
+Before: Predictions from before the change counted when the game came later.  
+Now: They are left out.  
+Where: `index.html`
+
+**#1355 Basketball round 2, issue 632: The server watches only picks it can settle**  
+Before: A pick that it can not settle was handed over, and the phone stayed silent.  
+Now: Such a pick stays with the phone, which tells the result.  
+Where: `index.html`
+
+**#1356 Basketball round 2, issue 666: Failures while settling and learning are written down**  
+Before: They were passed over in silence at nine places.  
+Now: Each one leaves a line in the debug list; the server says how many deletions failed.  
+Where: `index.html`
+
+**#1357 Basketball round 2, issue 855: On a small phone the words of the top line do not lie on each other**  
+Before: The middle part could cover the name and the buttons.  
+Now: On narrow screens the parts stand beside each other.  
+Where: `index.html`
+
+**#1358 Basketball round 2, issue 856: The words in the report tables can be read**  
+Before: They were 8 points small.  
+Now: They are 11 points; a wide table moves sideways on a phone.  
+Where: `index.html`
+
+**#1359 Basketball round 2, issue 857: Three empty style rules are gone**  
+Before: They did nothing.  
+Now: They are taken out.  
+Where: `index.html`
+
+**#1360 Basketball round 2, issue 864: The window of tracked picks is a window for a screen reader too**  
+Before: It had no name, and the keyboard stayed behind it.  
+Now: It has a name; the keyboard goes in and comes back out.  
+Where: `index.html`
+
+**#1361 Basketball round 2, issue 865: The hidden screens of the siren are written on the page**  
+Before: Only a mouse could see that two taps open more.  
+Now: A small line under the title says it.  
+Where: `index.html`
+
+**#1362 Basketball round 2, issue 866: Small clocks rest while the page is not seen**  
+Before: Four of them went on in the background and used the battery.  
+Now: They wait until the page is seen again.  
+Where: `index.html`
+
+**#1363 Basketball round 2, issue 867: Dates of past games are found under the name they were kept under**  
+Before: They were kept as "scored" and looked for as "any".  
+Now: Both use "scored".  
+Where: `index.html`
+
+**#1364 Basketball round 2, issue 903: The keyboard keeps its place when the list is drawn again**  
+Before: Every new drawing threw it back to the top of the page.  
+Now: The buttons above the list stay, and in the list the same button is chosen again.  
+Where: `index.html`
+
+**#1365 Basketball round 2, issue 905: A hidden page does not wait longer and longer**  
+Before: Every look while the page was hidden made the next one later.  
+Now: Such a look does not count.  
+Where: `index.html`
+
+**#1366 Basketball round 2, issue 906: Two calls make one upload, not two**  
+Before: Each call at once started its own.  
+Now: The second takes the place of the first.  
+Where: `index.html`
+
+**#1367 Basketball round 2, issue 908: A market without a win has an empty bar**  
+Before: The bar was a little filled.  
+Now: Zero is zero.  
+Where: `index.html`
+
+**#1368 Basketball round 2, issue 953: The leagues stand in the order of the alphabet**  
+Before: Inside a letter they stood as they were typed.  
+Now: They are sorted by name.  
+Where: `index.html`
+
+**#1369 Basketball round 2, issue 955: A pick shows one line, not two**  
+Before: When the text held an older line, the new one was put behind it.  
+Now: The new one takes its place; a number inside a team name stays.  
+Where: `index.html`
+
+**#1370 Basketball round 2, issue 962: "Markets" counts markets**  
+Before: Two picks of one market counted as two.  
+Now: Each market counts once.  
+Where: `index.html`
+
+**#1371 Basketball round 2, issue 963: One pick is "1 leg"**  
+Before: It said "1 legs".  
+Now: The word fits the number.  
+Where: `index.html`
+
+**#1372 Basketball round 2, issue 965: Used games are counted once**  
+Before: Each stood under two names and counted twice.  
+Now: Only one of the names counts.  
+Where: `index.html`
+
+**#1373 Basketball round 2, issue 987: The help on the learner says what the page really does**  
+Before: It said "read only" and "everything", and neither was true.  
+Now: It names the button, and the number of changes that are listed.  
+Where: `index.html`
+
+**#1374 Basketball round 2, issue 989: Copy says whether it worked**  
+Before: The buttons said nothing, also when nothing was copied.  
+Now: "Copied" or "Copy failed" stands on the button for a moment.  
+Where: `index.html`
+
+**#1375 Basketball round 2, issue 991: A closing line of unknown age is not called fresh**  
+Before: Without a time it counted as fresh.  
+Now: The time must be known.  
+Where: `index.html`
+
+**#1376 Basketball round 2, issue 992: A handicap with a typed closing line waits for nothing**  
+Before: It counted as waiting for ever.  
+Now: A closing line is a closing line.  
+Where: `index.html`
+
+**#1377 Basketball round 2, issue 995: The quality table shows the draws with the line**  
+Before: The number of picks was larger than wins and losses together.  
+Now: Pushes stand there as the third number.  
+Where: `index.html`
+
+**#1378 Basketball round 2, issue 996: Two devices with the same code hold the same picks**  
+Before: The code left out the grade, the text of the pick and the closing value.  
+Now: They are part of it, and the words say what is compared.  
+Where: `index.html`
+
+**#1379 Basketball round 2, issue 1003: The round refresh button lies in the corner**  
+Before: It lay over the text in the middle of the right side.  
+Now: It starts at the bottom right, and the pages end a little higher so that it covers nothing.  
+Where: `index.html`
+
+**#1380 Basketball round 2, issue 1004: A corrected pick is told to the server at once**  
+Before: When only the side changed, the server heard of it hours later.  
+Now: Any change of the list is sent.  
+Where: `index.html`
+
+**#1381 Basketball round 2, issue 1119: A page that nobody touches rests**  
+Before: Two looks ran every second and a half for hours.  
+Now: After three minutes without a touch they run every fifteen seconds; a touch wakes them.  
+Where: `index.html`
+
+**#1382 Basketball round 2, issue 670: A corrected final score replaces the first one in the list of past games**  
+Before: The first score stayed for ever.  
+Now: The game still counts once, with its newest score.  
+Where: `new-worker.js`
+
+**#1383 Basketball round 2, issue 724: The list of games is at most a minute old**  
+Before: The server kept it for half an hour, though the page wanted it fresh.  
+Now: Games: one minute. Seasons and history as before.  
+Where: `new-worker.js`
+
+**#1384 Basketball round 2, issue 1017: A new round has its own starting time**  
+Before: The time of the first round stood there for ever.  
+Now: It is set when the round starts.  
+Where: `new-worker.js`
+
+**#1385 Basketball round 2, issue 1018: Records that are too large count too**  
+Before: They were read, but not taken off the allowance of one look.  
+Now: Every record that was read counts.  
+Where: `new-worker.js`
+
+**#1386 Basketball round 2, issue 1027: A second store that never existed is gone from the code**  
+Before: It could never be used.  
+Now: The line is taken out.  
+Where: `new-worker.js`
+
+**#1387 Basketball round 2, issue 1031: Pages that only look never write**  
+Before: Looking at the list of stored things could write the maintenance mark.  
+Now: Only the ways that write may set it.  
+Where: `new-worker.js`
+
+**#1388 Basketball round 2, issue 1006: A game without a competition number is counted once in the overview**  
+Before: It stood there a second time under a made-up competition "?".  
+Now: That row is only made when the number is known.  
+Where: `index.html`
+
+**#1389 Basketball round 2, issue 1013: A refused bet is remembered, however its line is written**  
+Before: "164.50" and "164.5" counted as two, so it was asked again.  
+Now: The number counts, not the way it is written.  
+Where: `shared/slip-book.js`
+
+**#1390 Basketball round 2, issue 1115: A stored first line says from how many bookmakers it comes**  
+Before: Nobody could tell a real line from the middle of several.  
+Now: The number and the names are kept, and the study says how many first lines come from one bookmaker.  
+Where: `tools/past-lines.mjs`
+
+**#1391 Basketball round 2, issue 1099: Files with keys can not be uploaded by mistake**  
+Before: Only one kind of them was on the list.  
+Now: .env files are on it too.  
+Where: `.gitignore`
+
+**#1392 Basketball round 2, issue 14: A broken backup file changes nothing**  
+Before: It was put back as far as it went, and the app said it was restored.  
+Now: The whole file is looked at first; a broken one is refused with the reason.  
+Where: `index.html`
+
+**#1393 Basketball round 2, issue 53: One failed loading of the picks does not block the next**  
+Before: After an early fault the same failed answer came back until the page was opened anew.  
+Now: The next try is a new one.  
+Where: `index.html`
+
+**#1394 Basketball round 2, issue 55: Of two copies on this phone the better one stays**  
+Before: The last one won, also an open one over a settled one.  
+Now: They are weighed like the copies of the server.  
+Where: `index.html`
+
+**#1395 Basketball round 2, issue 56: One game with two ways to write its number is one game**  
+Before: The number with and without "sr:match:" were two games, so a pick could stand twice and a delete did not hold.  
+Now: Both ways are the same when picks are put together and when deletes are looked up. Nothing that is saved is renamed.  
+Where: `index.html`
+
+**#1396 Basketball round 2, issue 58: The highest quarter settled by hand takes one number**  
+Before: Two filled team boxes were added up to the whole game.  
+Now: The one number is asked for.  
+Where: `index.html`
+
+**#1397 Basketball round 2, issue 59: Settling by hand looks at the line of the pick**  
+Before: The first look took the line of now and could refuse a right result.  
+Now: It takes the line at the pick, like the second look.  
+Where: `index.html`
+
+**#1398 Basketball round 2, issue 60: A refused settling by hand changes nothing**  
+Before: The score was written first and looked at afterwards.  
+Now: It is looked at first.  
+Where: `index.html`
+
+**#1399 Basketball round 2, issue 62: An early result of the second half can be taken back too**  
+Before: When the score was corrected, only the other early results were looked at again.  
+Now: All early results are, by the same rule: two reads a minute apart.  
+Where: `index.html`
+
+**#1400 Basketball round 2, issue 65: One rule says that a game is over**  
+Before: Three places each had their own, and "final quarter" was over for one of them.  
+Now: They all ask the same one.  
+Where: `index.html`
+
+**#1401 Basketball round 2, issue 66: "Not completed" and "final quarter" are no end of a game**  
+Before: One such word anywhere in a text ended it.  
+Now: The text has to say it by itself, and never while the game is before or in play.  
+Where: `index.html`
+
+**#1402 Basketball round 2, issue 103: Lines of the old match do not fall into a new one**  
+Before: A name typed while the lines were on their way got the lines of the match before.  
+Now: Typing a name makes the old answer too late.  
+Where: `index.html`
+
+**#1403 Basketball round 2, issue 104: Rest days of the American leagues are counted by their calendar**  
+Before: They were counted by hours, so an early game and a late one the next day had a free day between them.  
+Now: For those leagues the days of the American East count. Elsewhere it stays as it was.  
+Where: `shared/games-used.js`
+
+**#1404 Basketball round 2, issue 118: When a safety gate fails, there is no pick**  
+Before: The pick stayed as if the gate had let it through.  
+Now: It becomes NO PLAY and says which gate failed.  
+Where: `index.html`
+
+**#1405 Basketball round 2, issue 142: A deleted number may come back as a new record**  
+Before: It stayed on the list of the deleted, also after the storage had said it is gone.  
+Now: It is taken off the list then.  
+Where: `index.html`
+
+**#1406 Basketball round 2, issue 143: A deleted record does not come back from the small store**  
+Before: The rest of the small store was read without asking the list of the deleted.  
+Now: It is asked.  
+Where: `index.html`
+
+**#1407 Basketball round 2, issue 145: One team is never home and away at once**  
+Before: With a missing word one team was read twice.  
+Now: The named side is taken first; when it stays unclear, nothing is settled.  
+Where: `index.html`
+
+**#1408 Basketball round 2, issue 154: The auto-pause judges each record itself**  
+Before: It believed the stored result, also when side, line and score said something else.  
+Now: The result is worked out again; a record that can not be judged is left out.  
+Where: `index.html`
+
+**#1409 Basketball round 2, issue 155: When the auto-pause can not be worked out, nothing is played**  
+Before: An error switched it off without a word.  
+Now: The last good answer counts; without one the picks are held as NO PLAY, and the next look tries again.  
+Where: `index.html`
+
+**#1410 Basketball round 2, issue 228: Two heavy jobs never run side by side**  
+Before: After two minutes the lock was open, also when the first job was still at work.  
+Now: The lock is renewed while the job runs, for 20 minutes at most.  
+Where: `index.html`
+
+**#1411 Basketball round 2, issue 233: The question before a restore says that settings go back**  
+Before: It did not say that newer items stay and that settings are the ones of the backup's day.  
+Now: It says both.  
+Where: `index.html`
+
+**#1412 Basketball round 2, issue 234: The restore names what did not come back**  
+Before: It said that all of it was kept, also for items that were refused.  
+Now: Each one is named, and whether it was refused or did not fit.  
+Where: `index.html`
+
+**#1413 Basketball round 2, issue 235: A plain date is shown as that day everywhere**  
+Before: West of Greenwich it was the day before.  
+Now: It is read as the day on the phone.  
+Where: `index.html`
+
+**#1414 Basketball round 2, issue 237: The learner's page counts a returned stake like the other page**  
+Before: The same picks had two different scores of how good the chances are.  
+Now: Both take the chance without the returned stakes.  
+Where: `index.html`
+
+**#1415 Basketball round 2, issue 242: Women, Womens and Ladies are the same word in a team's name**  
+Before: The same team did not fit when it was written in another way.  
+Now: The words count as one.  
+Where: `index.html`
+
+**#1416 Basketball round 2, issue 267: The PIN screen can be scrolled on a short screen**  
+Before: With the keyboard open a part of the card was cut off.  
+Now: The screen scrolls, and the card stays in the middle when it fits.  
+Where: `index.html`
+
+**#1417 Basketball round 2, issue 284: The average miss counts only the games it adds up**  
+Before: Returned stakes and games without names made it look smaller.  
+Now: Only the added ones are counted.  
+Where: `index.html`
+
+**#1418 Basketball round 2, issue 293: A voided pick is counted as void**  
+Before: It was in no count and stood as a problem of the data.  
+Now: It has its own count.  
+Where: `index.html`
+
+**#1419 Basketball round 2, issue 296: A strange name does not break the breakdown**  
+Before: The name __proto__ got no line and changed the page itself.  
+Now: It has its own line.  
+Where: `index.html`
+
+**#1420 Basketball round 2, issue 297: Two games with the same number in two leagues are two games**  
+Before: The learner counted them as one.  
+Now: League and source belong to the number.  
+Where: `index.html`
+
+**#1421 Basketball round 2, issue 298: The report follows a change of the picks**  
+Before: When the time of the last change was the same, the old numbers stayed.  
+Now: The picks themselves are compared too.  
+Where: `index.html`
+
+**#1422 Basketball round 2, issue 299: The alarm of the storage goes out when saving works again**  
+Before: Two of its four wordings stayed red.  
+Now: All four go out; other alarms stay.  
+Where: `index.html`
+
+**#1423 Basketball round 2, issue 301: A date like 20261228 is that day**  
+Before: It became a day in 1970, and a wrong time became a wrong date.  
+Now: It is read as a date; what is no time is not used.  
+Where: `index.html`
+
+**#1424 Basketball round 2, issue 309: An apostrophe in a name is safe everywhere**  
+Before: Two of the cleaners left it as it is.  
+Now: All of them clean it.  
+Where: `index.html`
+
+**#1425 Basketball round 2, issue 322: Every pick is checked on today's numbers**  
+Before: One that had been checked before was not looked at again.  
+Now: It is checked each time.  
+Where: `index.html`
+
+**#1426 Basketball round 2, issue 329: One damaged pick does not stop the list of picks**  
+Before: A field of the wrong kind broke the loading.  
+Now: It is read as empty.  
+Where: `index.html`
+
+**#1427 Basketball round 2, issue 330: Two games of the same teams are two games in the best-pick test**  
+Before: Without a number of the game they were one.  
+Now: The day belongs to it.  
+Where: `index.html`
+
+**#1428 Basketball round 2, issue 334: A damaged list of the server is refused**  
+Before: An empty one was accepted and broke the exchange of the picks.  
+Now: It is refused.  
+Where: `index.html`
+
+**#1429 Basketball round 2, issue 335: A waiting deletion keeps its day**  
+Before: When it was there twice, the one without a day won.  
+Now: The day is kept, also when it comes later.  
+Where: `index.html`
+
+**#1430 Basketball round 2, issue 336: A pick that was just accepted is known in its new form**  
+Before: The old form stayed in memory, so it could be sent again.  
+Now: It is read again.  
+Where: `index.html`
+
+**#1431 Basketball round 2, issue 337: The live quarters never go back**  
+Before: An answer with fewer quarters took the place of the fuller one, and one team could stand on both sides.  
+Now: What is known stays, and half named teams are refused.  
+Where: `index.html`
+
+**#1432 Basketball round 2, issue 340: One broken live game does not stop the others**  
+Before: The other games of its league stood still.  
+Now: It is skipped.  
+Where: `index.html`
+
+**#1433 Basketball round 2, issue 345: An empty entry in the archive does not stop the tidying**  
+Before: It broke the list of the names.  
+Now: It is skipped.  
+Where: `index.html`
+
+**#1434 Basketball round 2, issue 346: Two picks never share one name**  
+Before: With a | inside a team name two different picks could look the same.  
+Now: That sign is replaced; all other names stay as they were.  
+Where: `index.html`
+
+**#1435 Basketball round 2, issue 347: The page returns to its place after the list of picks**  
+Before: Opened twice, it forgot the place; closed at once, its clocks started all the same.  
+Now: The first place is kept, and nothing starts in a closed window.  
+Where: `index.html`
+
+**#1436 Basketball round 2, issue 349: One damaged letter does not empty the list of picks**  
+Before: The whole table was not drawn.  
+Now: The letter is packed, and the buttons still find the pick.  
+Where: `index.html`
+
+**#1437 Basketball round 2, issue 350: Damaged numbers of the health page are not shown**  
+Before: They came out as NaN, Invalid Date or as page code.  
+Now: They count as not there.  
+Where: `index.html`
+
+**#1438 Basketball round 2, issue 352: A report that failed is built again**  
+Before: It counted as shown, although it was not.  
+Now: It only counts when it is on the page.  
+Where: `index.html`
+
+**#1439 Basketball round 2, issue 353: The card of the closing lines counts only what it shows**  
+Before: Picks without a direction were in the number, but in no row.  
+Now: They are left out of both.  
+Where: `index.html`
+
+**#1440 Basketball round 2, issue 357: A pick with an apostrophe in its name can be edited**  
+Before: The click did nothing.  
+Now: The apostrophe is packed.  
+Where: `index.html`
+
+**#1441 Basketball round 2, issue 361: A team called Overland is no OVER**  
+Before: The first letters were enough.  
+Now: The whole word has to be there.  
+Where: `index.html`
+
+**#1442 Basketball round 2, issue 365: A damaged button does not break the settling**  
+Before: Its text could not be read and the click stopped.  
+Now: It is used as it is.  
+Where: `index.html`
+
+**#1443 Basketball round 2, issue 367: A postponed game is voided, however its start is saved**  
+Before: A start saved as a number was not read.  
+Now: It is read like everywhere else.  
+Where: `index.html`
+
+**#1444 Basketball round 2, issue 370: A team without the word home or away is not taken twice**  
+Before: The other team was read as itself, so a game was a tie or had the wrong score.  
+Now: The two teams are always two.  
+Where: `index.html`
+
+**#1445 Basketball round 2, issue 371: A score is a whole number or no score**  
+Before: 99.6 and 112abc were read as scores.  
+Now: They are not believed.  
+Where: `index.html`
+
+**#1446 Basketball round 2, issue 372: The name of a market counts in every spelling**  
+Before: A pick on "FT" passed the check and was never settled.  
+Now: Capitals and spaces do not matter.  
+Where: `index.html`
+
+**#1447 Basketball round 2, issue 373: A side is OVER or UNDER, nothing in between**  
+Before: A word that holds both, or "cover", counted as OVER.  
+Now: Only the word itself counts.  
+Where: `index.html`
+
+**#1448 Basketball round 2, issue 382: A pick is only kept when it was surely made before the start**  
+Before: Without a readable start time it was kept.  
+Now: It is refused; only games that you type in yourself, which have no start time, are kept as before.  
+Where: `index.html`
+
+**#1449 Basketball round 2, issue 395: A day without a time stays that day**  
+Before: West of London it became the day before, and 30 February was a day.  
+Now: The day is read as it is written, and an impossible one is refused.  
+Where: `index.html`
+
+**#1450 Basketball round 2, issue 403: The picks of the server count, also when the phone can not keep a copy**  
+Before: A full phone threw them away.  
+Now: They are used, and the copy is written the next time.  
+Where: `index.html`
+
+**#1451 Basketball round 2, issue 404: A pick keeps its newest details**  
+Before: The older ones of the app could win, and a pick without a name got those of another.  
+Now: The newest win, and a pick without a name gets none.  
+Where: `index.html`
+
+**#1452 Basketball round 2, issue 405: Every pick fits into a parcel to the server**  
+Before: One with a very long text was never sent.  
+Now: Long texts are shortened; its name never is.  
+Where: `index.html`
+
+**#1453 Basketball round 2, issue 476: Two games never count as one in the results**  
+Before: Games of two leagues with the same number, or without a real number, were one.  
+Now: League and day belong to the number.  
+Where: `index.html`
+
+**#1454 Basketball round 2, issue 497: A league can be chosen with the keyboard**  
+Before: The rows could not be reached.  
+Now: Tab, Enter and the space key work, and Enter in the search box takes the first one.  
+Where: `index.html`
+
+**#1455 Basketball round 2, issue 510: A long booking code says how many games it has, also after a reload**  
+Before: It showed 60 games before and 51 after.  
+Now: It shows 50 and "+10 more" both times.  
+Where: `index.html`
+
+**#1456 Basketball round 2, issue 512: "Clear" clears the games too**  
+Before: They came back as soon as a league was chosen.  
+Now: They are gone. Booking codes and the tracker stay.  
+Where: `index.html`
+
+**#1457 Basketball round 2, issue 514: The fingerprint of a prediction stays the same after saving**  
+Before: An empty field changed it, and a circle made it a new one each time.  
+Now: It is made like the saved text.  
+Where: `index.html`
+
+**#1458 Basketball round 2, issue 522: The learner saves its state also when a list in it is broken**  
+Before: It stopped with a mistake.  
+Now: A broken list is saved as an empty one.  
+Where: `index.html`
+
+**#1459 Basketball round 2, issue 523: A damaged spare store does not stop the saving**  
+Before: It counted as full, and nothing was saved any more.  
+Now: The damaged text is put aside and the saving goes on.  
+Where: `index.html`
+
+**#1460 Basketball round 2, issue 525: The learner's store repairs itself**  
+Before: When its list was missing, the engine gave up without a word.  
+Now: The list is made anew, and a delete that failed is tried again.  
+Where: `index.html`
+
+**#1461 Basketball round 2, issue 537: An old winner result without a sign is not guessed**  
+Before: "won by 7" counted for Team A, whoever won.  
+Now: Only a margin that names Team A is read.  
+Where: `index.html`
+
+**#1462 Basketball round 2, issue 538: A score of two teams is no quarter total**  
+Before: For the highest and the lowest quarter one of its numbers was taken.  
+Now: It is not used.  
+Where: `index.html`
+
+**#1463 Basketball round 2, issue 539: The record of a prediction never holds a PIN or a box that is off**  
+Before: Such a field on the screen would have been copied.  
+Now: Both are left out.  
+Where: `index.html`
+
+**#1464 Basketball round 2, issue 540: Home and away names of a saved prediction stand on the right side**  
+Before: With Team A away and no names from the list they were turned round.  
+Now: The side of Team A decides; when it is not known the names stay empty.  
+Where: `index.html`
+
+**#1465 Basketball round 2, issue 544: Games without a key do not become one in the learning**  
+Before: All of them were one row.  
+Now: The number of the game or of the record is used, and without any it is left out.  
+Where: `index.html`
+
+**#1466 Basketball round 2, issue 546: A broken factor picks nothing**  
+Before: With it every market counted as chosen.  
+Now: The test of the factor gives nothing then.  
+Where: `index.html`
+
+**#1467 Basketball round 2, issue 555: A learner backup that is damaged at its end is refused**  
+Before: It was taken in as if it were whole.  
+Now: The end is read too.  
+Where: `index.html`
+
+**#1468 Basketball round 2, issue 557: An import never writes over a store it can not read**  
+Before: A damaged list was replaced, and entries without a number were lost.  
+Now: It stops, and such entries stay.  
+Where: `index.html`
+
+**#1469 Basketball round 2, issue 560: The first entry of the overseer's book is checked too**  
+Before: A change of it was not seen.  
+Now: It has to fit its own mark.  
+Where: `index.html`
+
+**#1470 Basketball round 2, issue 562: The brain's test runs again when a result was corrected**  
+Before: Only the number of rows was looked at.  
+Now: Everything it reads is looked at.  
+Where: `index.html`
+
+**#1471 Basketball round 2, issue 563: The bigger model takes only real numbers**  
+Before: A blank, a yes or a list counted as 0 or 1.  
+Now: They are left out.  
+Where: `index.html`
+
+**#1472 Basketball round 2, issue 568: The lab goes on only from a whole and matching stop**  
+Before: A damaged or older one was used without a word.  
+Now: Then it starts from the beginning.  
+Where: `index.html`
+
+**#1473 Basketball round 2, issue 570: A wrong score in a row of games moves nothing**  
+Before: It was taken out, and every later game stood in the wrong place.  
+Now: The whole row is not used then.  
+Where: `index.html`
+
+**#1474 Basketball round 2, issue 576: Impossible chances do not teach the calibration**  
+Before: 1.4 or a minus was bent into the range.  
+Now: Only real chances of a pick are used.  
+Where: `index.html`
+
+**#1475 Basketball round 2, issue 577: The calibration is made from the rows that were tested**  
+Before: Rows without a time or a game were used at the end.  
+Now: They stay out.  
+Where: `index.html`
+
+**#1476 Basketball round 2, issue 579: The list of waiting games is whole and does not empty itself**  
+Before: Two different picks on one line were one, and a list that was not loaded yet cleared it.  
+Now: Every pick is kept, and nothing is cleared before the records are there.  
+Where: `index.html`
+
+**#1477 Basketball round 2, issue 586: A push is not shown as a loss in the lab**  
+Before: Old results without the number of losses counted every push as one.  
+Now: It says that the losses were not saved.  
+Where: `index.html`
+
+**#1478 Basketball round 2, issue 587: Every information button opens the text of its own card**  
+Before: Two cards with a similar title shared one.  
+Now: The text belongs to the key too.  
+Where: `index.html`
+
+**#1479 Basketball round 2, issue 588: The bigger model also starts when the records come late**  
+Before: After a minute it gave up for good.  
+Now: It looks again every ten seconds, and a failed start is noted.  
+Where: `index.html`
+
+**#1480 Basketball round 2, issue 592: The automatic pause sees every change of a record**  
+Before: The league, the checks, the line and the grade were not looked at.  
+Now: Everything it uses is looked at, at most once a second.  
+Where: `index.html`
+
+**#1481 Basketball round 2, issue 594: The side of a pick is read from its own words only**  
+Before: "Hanover" or "UNDERDOGS" in a team name counted.  
+Now: The word beside the line counts.  
+Where: `index.html`
+
+**#1482 Basketball round 2, issue 595: The average of the closing lines is a sum of numbers**  
+Before: A number saved as text was put behind the others.  
+Now: It is read as a number first.  
+Where: `index.html`
+
+**#1483 Basketball round 2, issue 603: A damaged report is shown as far as it goes**  
+Before: The whole Evidence Centre was blank without a word.  
+Now: What is whole is shown, and a failure is named.  
+Where: `index.html`
+
+**#1484 Basketball round 2, issue 605: Only whole scores up to 300 count as a row of games**  
+Before: A 1.5 or a 9000 was taken as a score.  
+Now: The row is not used then, in all three places. In ice hockey a team never scores more than 60.  
+Where: `index.html`
+
+**#1485 Basketball round 2, issue 633: The win chance on the results page is at most 100%**  
+Before: With a push it could be more, and the pick then went to the end.  
+Now: It is held between 0 and 100%.  
+Where: `index.html`
+
+**#1486 Basketball round 2, issue 634: A game with a damaged date is still shown today**  
+Before: It was hidden, though the day it was saved is known.  
+Now: That day is used.  
+Where: `index.html`
+
+**#1487 Basketball round 2, issue 849: Without a line no game counts as a tie**  
+Before: Every one did.  
+Now: Nothing is counted then.  
+Where: `index.html`
+
+**#1488 Basketball round 2, issue 852: Two names are never more than the same**  
+Before: A word that stood twice counted twice.  
+Now: Each word counts once, and 1 is the most.  
+Where: `index.html`
+
+**#1489 Basketball round 2, issue 853: A name of blanks reads "Team A"**  
+Before: The box of the earlier meetings showed the blanks.  
+Now: They count as no name.  
+Where: `index.html`
+
+**#1490 Basketball round 2, issue 875: A league with letters like ł, ß or ø keeps its name**  
+Before: Those letters fell out of its key.  
+Now: They are written as l, ss and o.  
+Where: `index.html`
+
+**#1491 Basketball round 2, issue 876: A remembered line without a time does not stay for ever**  
+Before: It never got too old.  
+Now: It is left out.  
+Where: `index.html`
+
+**#1492 Basketball round 2, issue 878: A number in the log is shown as a number**  
+Before: It became an empty pair of brackets.  
+Now: It is written as it is, in both logs.  
+Where: `index.html`
+
+**#1493 Basketball round 2, issue 883: A warning of the loading that is no list does not stop the page**  
+Before: One text instead of a list broke it.  
+Now: It is shown as one warning.  
+Where: `index.html`
+
+**#1494 Basketball round 2, issue 896: A name that fits both teams is not called HOME**  
+Before: The home team was asked first.  
+Now: The exact name wins; a part counts only when it fits one team.  
+Where: `index.html`
+
+**#1495 Basketball round 2, issue 897: The edge in points is right for old picks too**  
+Before: When it was saved as 0.05 it came out a hundred times too small.  
+Now: The way it was saved is looked at.  
+Where: `index.html`
+
+**#1496 Basketball round 2, issue 898: A wrong live clock is not shown**  
+Before: "1:75" or "12:34abc" was read as a time.  
+Now: Only the part of the game is shown then.  
+Where: `index.html`
+
+**#1497 Basketball round 2, issue 899: An endless number is no date**  
+Before: It was given on as one.  
+Now: It counts as no date.  
+Where: `index.html`
+
+**#1498 Basketball round 2, issue 901: A typed game changes its number at your midnight and needs both teams**  
+Before: It changed at midnight in London, and one name was enough.  
+Now: Your own day counts, and both names are needed.  
+Where: `index.html`
+
+**#1499 Basketball round 2, issue 902: A pick without a league is not called "Select league"**  
+Before: The first entry of the league box fitted the empty name.  
+Now: It has no league name then.  
+Where: `index.html`
+
+**#1500 Basketball round 2, issue 907: A market with ties only is neither the best nor the weakest**  
+Before: Its empty percentage mixed up the order.  
+Now: It goes to the end of the list and is not judged.  
+Where: `index.html`
+
+**#1501 Basketball round 2, issue 910: The winner can be typed in for every old pick**  
+Before: When the market stood only in its record, HOME was refused.  
+Now: The record is looked at too.  
+Where: `index.html`
+
+**#1502 Basketball round 2, issue 914: The label under a team never says more than 10/10**  
+Before: It could say 15/10, and a wrong side wrote on team B.  
+Now: It stops at 10, with whole numbers.  
+Where: `index.html`
+
+**#1503 Basketball round 2, issue 918: A game of SportyBet is remembered under any name**  
+Before: One special name was lost.  
+Now: The store has no names of its own.  
+Where: `index.html`
+
+**#1504 Basketball round 2, issue 921: The search makes the right letters bold**  
+Before: With some foreign letters it was one place off.  
+Now: The found letters themselves are bold.  
+Where: `index.html`
+
+**#1505 Basketball round 2, issue 937: An empty date does not hide the real one**  
+Before: The game fell out of the list.  
+Now: The first date that is there counts.  
+Where: `index.html`
+
+**#1506 Basketball round 2, issue 954: The 30th of February is no day**  
+Before: It was read as a day in March.  
+Now: It is refused.  
+Where: `index.html`
+
+**#1507 Basketball round 2, issue 964: Two games of a slip are the same only with the same number**  
+Before: The same last figures were enough.  
+Now: The whole number counts.  
+Where: `index.html`
+
+**#1508 Basketball round 2, issue 969: Two games never share one place in the store of captures**  
+Before: Names with a line in them could mix.  
+Now: The four parts are kept apart.  
+Where: `index.html`
+
+**#1509 Basketball round 2, issue 974: Two changes of one moment stay two**  
+Before: They had the same number, and an import kept one.  
+Now: The number names the test too.  
+Where: `index.html`
+
+**#1510 Basketball round 2, issue 975: The list of the learner shows the last games that have picks**  
+Before: Forty empty ones on top hid all the others.  
+Now: It goes on until forty picks are found.  
+Where: `index.html`
+
+**#1511 Basketball round 2, issue 976: A broken row in the list of the learner shows no broken text**  
+Before: It showed Invalid Date and NaN.  
+Now: Only real dates and numbers are shown. Where a value is missing it says NaN, as the owner ordered for ice hockey.  
+Where: `index.html`
+
+**#1512 Basketball round 2, issue 977: A league with a strange name has no group**  
+Before: It could get something that is no group.  
+Now: It is G? then.  
+Where: `index.html`
+
+**#1513 Basketball round 2, issue 978: Each league and market has its own line in the Overseer**  
+Before: Names with a line in them could mix.  
+Now: The two are kept apart.  
+Where: `index.html`
+
+**#1514 Basketball round 2, issue 980: A broken saved list does not stop the learner's log**  
+Before: The log and the saving broke off.  
+Now: It starts with an empty list.  
+Where: `index.html`
+
+**#1515 Basketball round 2, issue 982: A change of no points is no change**  
+Before: A tiny one was reported as a huge one.  
+Now: It has to be half a point or more.  
+Where: `index.html`
+
+**#1516 Basketball round 2, issue 983: A settled run is not counted as one that waits**  
+Before: Every state with a certain word counted.  
+Now: Only one with an open pick counts.  
+Where: `index.html`
+
+**#1517 Basketball round 2, issue 984: Two different errors stay two**  
+Before: Their texts were glued together and could be the same.  
+Now: They are kept apart.  
+Where: `index.html`
+
+**#1518 Basketball round 2, issue 985: The list of errors goes back to forty**  
+Before: One was taken away for each new one, so a long list stayed long.  
+Now: The oldest go until forty are left.  
+Where: `index.html`
+
+**#1519 Basketball round 2, issue 986: The cards of the learner show NaN where there is no number**  
+Before: They could show NaN, Infinity or undefined.  
+Now: They show "NaN", the owner's order of 28 December 2026.  
+Where: `index.html`
+
+**#1520 Basketball round 2, issue 994: The Edge Lab always opens with a marked page**  
+Before: An unknown one showed Auto-Pause without a mark.  
+Now: It opens the first page.  
+Where: `index.html`
+
+**#1521 Basketball round 2, issue 1005: The look for a new version leaves nothing behind**  
+Before: After each one without an answer an ear stayed open.  
+Now: It is closed each time.  
+Where: `index.html`
+
+**#1522 Basketball round 2, issue 187: The server takes a result only from the game that was asked for**  
+Before: The same number can be another game in another source, and its score was taken.  
+Now: The number, the names and the day are compared; a wrong one is refused, also one that was taken before. Ice hockey asks one source only.  
+Where: `new-worker.js`
+
+**#1523 Basketball round 2, issue 189: No open game falls off the server's list**  
+Before: When the list was full, the oldest ones were forgotten.  
+Now: They are noted and come first in the next round.  
+Where: `new-worker.js`
+
+**#1524 Basketball round 2, issue 190: An empty score is no result**  
+Before: It counted as 0 and closed the game.  
+Now: Both scores have to be whole numbers.  
+Where: `new-worker.js`
+
+**#1525 Basketball round 2, issue 191: A damaged file on the server is not taken for a missing one**  
+Before: It read as empty and could be written over.  
+Now: It is read again, and then it counts as unreadable.  
+Where: `new-worker.js`
+
+**#1526 Basketball round 2, issue 200: A missing part of the saved picks is said, not hidden**  
+Before: The answer was an empty list and OK.  
+Now: It is an error, and the phone asks again.  
+Where: `new-worker.js`
+
+**#1527 Basketball round 2, issue 201: A pick that is deleted without its day is deleted everywhere**  
+Before: It stayed in the list, in the count and in its record.  
+Now: The server looks for its day.  
+Where: `new-worker.js`
+
+**#1528 Basketball round 2, issue 202: A damaged record of a day is never written on**  
+Before: It passed a loose look and got worse.  
+Now: It has to be whole; otherwise nothing is written.  
+Where: `new-worker.js`
+
+**#1529 Basketball round 2, issue 204: A pause of the server in an unknown form stays a pause**  
+Before: It was replaced by "no pause".  
+Now: It is not touched; only a form that does not say "on" is made new.  
+Where: `new-worker.js`
+
+**#1530 Basketball round 2, issue 664: The list of the server's store does not hold up the reading of lines**  
+Before: Everything waited until it was done.  
+Now: It is made beside it.  
+Where: `new-worker.js`
+
+**#1531 Basketball round 2, issue 667: A broken note of the server's work does not stop the work**  
+Before: A missing list or a wrong place in it blocked it for good.  
+Now: It is put right when it is taken up.  
+Where: `new-worker.js`
+
+**#1532 Basketball round 2, issue 668: A record that is tried again is counted once**  
+Before: After a failed save it was counted twice.  
+Now: The counts go back too.  
+Where: `new-worker.js`
+
+**#1533 Basketball round 2, issue 669: A record that can never be read is not tried for ever**  
+Before: It stood on the list again every half hour.  
+Now: It waits until it is written anew.  
+Where: `new-worker.js`
+
+**#1534 Basketball round 2, issue 671: A score that can not be is kept out of the repair**  
+Before: Minus points, half points or a wrong sum were taken.  
+Now: They are left out.  
+Where: `new-worker.js`
+
+**#1535 Basketball round 2, issue 687: A deleted pick stays deleted for good**  
+Before: After five thousand the oldest were forgotten and could come back.  
+Now: All are kept.  
+Where: `new-worker.js`
+
+**#1536 Basketball round 2, issue 689: A corrected pick wins over the wrong one of the same moment**  
+Before: The one that was there first stayed.  
+Now: The later settling by hand counts, and a settled one before an open one.  
+Where: `new-worker.js`
+
+**#1537 Basketball round 2, issue 690: A tracker state that is too long loses the oldest picks, not the newest**  
+Before: The list was cut before it was sorted, so the newest picks could go.  
+Now: A list over the limit is sorted by date first.  
+Where: `new-worker.js`
+
+**#1538 Basketball round 2, issue 691: A damaged parcel of picks is refused as a whole**  
+Before: A parcel with a wrong list or a deletion without a proper name was accepted, and a deletion of nonsense was kept for good.  
+Now: Such a parcel is refused before anything is written.  
+Where: `new-worker.js`
+
+**#1539 Basketball round 2, issue 693: A saved answer of the scores source is only given for the same question**  
+Before: Language, time zone and extra words of the address were left out of the name of the saved answer.  
+Now: They are part of the name; the usual question keeps its name.  
+Where: `new-worker.js`
+
+**#1540 Basketball round 2, issue 694: A damaged evidence report on the server is said to be damaged**  
+Before: It was sent on as a good answer that nobody can read.  
+Now: The server says evidence_unreadable and the caller tries again.  
+Where: `new-worker.js`
+
+**#1541 Basketball round 2, issue 695: Two evidence reports of the same moment are both kept, and one from the future is refused**  
+Before: The second one was missing in the past reports, and a report with a clock that runs ahead became the newest.  
+Now: The second gets its own name; a report more than an hour ahead is refused before anything is stored.  
+Where: `new-worker.js`
+
+**#1542 Basketball round 2, issue 705: The retired clearing of the store does not come back by accident**  
+Before: Any word in its switch, also the word false, turned it on again.  
+Now: Only one exact phrase does.  
+Where: `new-worker.js`
+
+**#1543 Basketball round 2, issue 706: The clearing of the store says what is really gone**  
+Before: It said ok and counted the same records several times when a deletion failed.  
+Now: It counts before and after, and says when something is left.  
+Where: `new-worker.js`
+
+**#1544 Basketball round 2, issue 707: A deleted learner record stays deleted**  
+Before: Only the last 20,000 deletions were kept; older ones came back.  
+Now: All are kept and sent to the devices.  
+Where: `new-worker.js`
+
+**#1545 Basketball round 2, issue 717: A deletion of learner records says when it is too long or holds bad names**  
+Before: Only the first 200 were deleted, the rest was left without a word.  
+Now: More than 200 are refused before anything is deleted; names that can not be right are counted in the answer.  
+Where: `new-worker.js`
+
+**#1546 Basketball round 2, issue 720: Only the engines' own pages may read the server's answers in a browser**  
+Before: Any website could read them if it had the key.  
+Now: The server names the page that asks, and only when it is one of the engines' pages. The public copy of the app stays open to all.  
+Where: `new-worker.js`
+
+**#1547 Basketball round 2, issue 725: The keys for the notifications are tried before they are trusted**  
+Before: A pair of two halves that do not belong together was kept, and no notification could be signed.  
+Now: The pair signs a test word; when that fails a new pair takes its place.  
+Where: `new-worker.js`
+
+**#1548 Basketball round 2, issue 726: A game that stands level is not told as won or lost**  
+Before: A game can be marked as ended while the extra time is still to come.  
+Now: The message waits until there is a winner.  
+Where: `new-worker.js`
+
+**#1549 Basketball round 2, issue 728: A new phone does not push another one out of the notifications**  
+Before: The seventh phone took the place of the oldest without a word.  
+Now: It is refused, and the app says why. A phone that signs up again is no new one.  
+Where: `new-worker.js`
+
+**#1550 Basketball round 2, issue 729: A damaged list of picks does not empty the list of games that are watched**  
+Before: Anything that was no list was taken for an empty one.  
+Now: It is refused and nothing changes.  
+Where: `new-worker.js`
+
+**#1551 Basketball round 2, issue 1016: No game stands twice on the list of games to settle**  
+Before: A record that the store named twice was asked for twice.  
+Now: Each name stands once.  
+Where: `new-worker.js`
+
+**#1552 Basketball round 2, issue 1019: A list of records that can not go on stops at once**  
+Before: It was read two hundred times from the start before it failed.  
+Now: It fails at once, and a record that is named twice keeps its newest time.  
+Where: `new-worker.js`
+
+**#1553 Basketball round 2, issue 1020: The reason of a refused booking names what really happened**  
+Before: A message with several words named the wrong one.  
+Now: A game that is over and odds that changed come first.  
+Where: `new-worker.js`
+
+**#1554 Basketball round 2, issue 1028: The same name written many times counts once**  
+Before: A question with one name 41 times was refused as too long.  
+Now: The names are counted after the doubles are gone.  
+Where: `new-worker.js`
+
+**#1555 Basketball round 2, issue 1037: The server fetches from the data sources only at its own address and only to read**  
+Before: Any address and any kind of request was passed on.  
+Now: Everything else is answered with not found.  
+Where: `new-worker.js`
+
+**#1556 Basketball round 2, issue 1038: A phone whose keys are damaged is taken off the list of notifications**  
+Before: It was tried again with every message and never removed.  
+Now: It goes when it is read or when its keys can not be used. A fault of the server's own key takes no phone off.  
+Where: `new-worker.js`
+
+**#1557 Basketball round 2, issue 730: One damaged part of an answer does not lose all the lines of that hour**  
+Before: One empty entry stopped the whole reading.  
+Now: What can not be read is left out, the rest is kept.  
+Where: `tools/lines-core.mjs`
+
+**#1558 Basketball round 2, issue 736: A missing number of requests is not taken for nothing used**  
+Before: An empty number was read as zero, so the jobs thought the whole day was left.  
+Now: It is said that the count can not be read.  
+Where: `new-worker.js`
+
+**#1559 Basketball round 2, issue 175: Two lists of scores stay side by side when one score is missing**  
+Before: A missing score was taken out of one list only, so all games after it were compared with the wrong ones.  
+Now: The whole game is left out of both lists.  
+Where: `index.html`
+
+**#1560 Basketball round 2, issue 177: Games without a number are not taken for one and the same game**  
+Before: They all had the same empty name, so only one of them was kept.  
+Now: The name is made of league, teams and day; a game without these is left out and counted.  
+Where: `index.html`
+
+**#1561 Basketball round 2, issue 637: An empty score is missing, not zero**  
+Before: A score of blanks was read as 0.  
+Now: It is left out.  
+Where: `index.html`
+
+**#1562 Basketball round 2, issue 638: Results of handicap and winner are checked against the score too**  
+Before: Only over and under were checked.  
+Now: Every market is worked out again; a winner needs no line.  
+Where: `index.html`
+
+**#1563 Basketball round 2, issue 639: The result of a game is not lost when an older copy is the one that counts**  
+Before: The copy saved before the game was kept without the result that a later copy had.  
+Now: The result is taken over when side and line are the same.  
+Where: `index.html`
+
+**#1564 Basketball round 2, issue 655: Impossible numbers of the brain are not shown as true**  
+Before: A count below zero, half a game or more wins than picks was shown.  
+Now: Such a file is refused.  
+Where: `shared/brain-watch.js`
+
+**#1565 Basketball round 2, issue 656: One game has one lock, also when its picks carry different numbers**  
+Before: Two groups of picks that a third one joined kept a lock each.  
+Now: The groups are put together.  
+Where: `shared/line-watch.js`
+
+**#1566 Basketball round 2, issue 657: A copy that does not count carries no lock**  
+Before: A lean, a test or a replaced copy of the strongest pick showed the lock too.  
+Now: Only a pick that counts can carry it.  
+Where: `shared/line-watch.js`
+
+**#1567 Basketball round 2, issue 659: A closed door is not taken for a refused game**  
+Before: When the server said locked or limit in another place of its answer, the slip was searched for a bad game.  
+Now: Both places are read.  
+Where: `shared/slip-book.js`
+
+**#1568 Basketball round 2, issue 660: Only the game that was left out is taken off the slip**  
+Before: Another game whose number ended the same could go too.  
+Now: The whole number is compared.  
+Where: `shared/slip-book.js`
+
+**#1569 Basketball round 2, issue 661: Another line is only offered when it is open and has a price**  
+Before: Lines without a price, or closed ones written as words, were offered.  
+Now: They are left out.  
+Where: `shared/slip-book.js`
+
+**#1570 Basketball round 2, issue 662: An empty booking code is no code**  
+Before: It was shown as if the slip had been booked.  
+Now: The app says that no code was made.  
+Where: `shared/slip-book.js`
+
+**#1571 Basketball round 2, issue 663: A handicap side that is not known is shown without a team**  
+Before: It was shown as the away team.  
+Now: Only the line stands there then.  
+Where: `shared/table-view.js`
+
+**#1572 Basketball round 2, issue 1015: The box with the reasons shows real numbers only**  
+Before: It could print NaN, undefined and a chance above 100%.  
+Now: A chance that can not be is left out; without a count of meetings it says that there were none to check.  
+Where: `shared/table-view.js`
+
+**#1573 Basketball round 2, issue 1014: One moved line is tried once**  
+Before: The same line in other writings was tried again and again.  
+Now: Each line stands in the list once.  
+Where: `shared/slip-book.js`
+
+**#1574 Basketball round 2, issue 217: One damaged piece of the line recorder does not stop the others**  
+Before: The whole job ended there.  
+Now: It is counted as unreadable and stays where it is.  
+Where: `tools/lines-core.mjs`
+
+**#1575 Basketball round 2, issue 218: The lines of a past game go to the game with the same score**  
+Before: Two games of the same teams close together could be mixed up.  
+Now: The one with the same score is taken; without one, only a single game whose score is at most three points off.  
+Where: `tools/past-lines.mjs`
+
+**#1576 Basketball round 2, issue 220: A pick that ended on the line gives the stake back in the count of money**  
+Before: It was missing there.  
+Now: It counts as a played pick that brought back its stake.  
+Where: `tools/money-core.mjs`
+
+**#1577 Basketball round 2, issue 754: A past handicap written the wrong way round is left out**  
+Before: The side with the points was turned.  
+Now: It is found by the prices for the winner and left out.  
+Where: `tools/past-lines-job.mjs`
+
+**#1578 Basketball round 2, issue 764: The job that studies the settings ends when no competition has games**  
+Before: It waited for ever.  
+Now: It says so and ends with a fault.  
+Where: `tools/settings-run.mjs`
+
+**#1579 Basketball round 2, issue 1044: A tool can be read by another program that has no file of its own**  
+Before: It broke off at the question whether it was started itself.  
+Now: It is read and starts nothing.  
+Where: `tools/settings-job.mjs`
+
+**#1580 Basketball round 2, issue 13: The backup file holds no key of the tracker**  
+Before: The name of the shelf on the server was in the file.  
+Now: It is left out, in saving and in restoring; the picks themselves are in it as before.  
+Where: `index.html`
+
+**#1581 Basketball round 2, issue 125: A saved pick of another league is not taken for this game**  
+Before: A saved pick was taken for a game when the two team names matched, also when it came from another league, such as the women's game of the same two schools.  
+Now: The league must be the same too.  
+Where: `index.html`
+
+**#1582 Basketball round 2, issue 146: Without knowing which team is Team A nothing is settled for it**  
+Before: It was taken for the away team.  
+Now: The numbers of the teams stay empty until it is known; the total of the game counts as before.  
+Where: `index.html`
+
+**#1583 Basketball round 2, issue 147: An early score of a quarter or half has to be a real number**  
+Before: A yes or an empty text became 1 or 0.  
+Now: It is missing then.  
+Where: `index.html`
+
+**#1584 Basketball round 2, issue 149: A real pick that can not be judged stays open**  
+Before: It was closed as "only watched" and nobody saw it.  
+Now: It stays open and says why.  
+Where: `index.html`
+
+**#1585 Basketball round 2, issue 156: A closing handicap is a line one could bet**  
+Before: A closed line, or one without prices, could be kept as the closing line of a handicap pick.  
+Now: Only open lines with prices count. When there is none, no closing line is kept.  
+Where: `index.html`
+
+**#1586 Basketball round 2, issue 165: Opening a saved game takes over its empty fields too**  
+Before: What was empty in the saved game kept the value of the game before.  
+Now: Every saved field is put back, an empty one as empty.  
+Where: `index.html`
+
+**#1587 Basketball round 2, issue 188: The status page of the server does not show your sync name**  
+Before: It stood there in full.  
+Now: It is covered.  
+Where: `new-worker.js`
+
+**#1588 Basketball round 2, issue 266: White words on green and orange can be read**  
+Before: White on those colours was too weak to read well.  
+Now: The greens and the orange behind white words are darker; their meaning is the same.  
+Where: `index.html`
+
+**#1589 Basketball round 2, issue 292: A save that did not fit is told on the screen**  
+Before: It only stood in the log.  
+Now: A red line says that this save did not happen; caches were already cleared for it before.  
+Where: `index.html`
+
+**#1590 Basketball round 2, issue 300: A line that tells a failure is not shown as fine**  
+Before: One harmless word in it was enough.  
+Now: The harmless words are taken out first; what is left decides.  
+Where: `index.html`
+
+**#1591 Basketball round 2, issue 341: A corrected pick goes to the server after the start**  
+Before: It was only sent when a number of picks or results had changed.  
+Now: The picks themselves are compared.  
+Where: `index.html`
+
+**#1592 Basketball round 2, issue 343: A later correction wins over the old copy in the archive**  
+Before: It was dropped, because the old copy was older than some days.  
+Now: The two are compared, and the better one goes to the archive.  
+Where: `index.html`
+
+**#1593 Basketball round 2, issue 344: A settled pick without a good date leaves the open list**  
+Before: It stayed there for ever.  
+Now: The time of the settling counts then; without any date it goes at once.  
+Where: `index.html`
+
+**#1594 Basketball round 2, issue 501: Every coming game is made anew after a change of the rules**  
+Before: A game whose start was saved in another way was forgotten.  
+Now: The same reader of the start is used.  
+Where: `index.html`
+
+**#1595 Basketball round 2, issue 631: The history behind the locks is renewed when its numbers change**  
+Before: A changed chance, closing line or grade was not seen.  
+Now: They are part of the sign that is compared.  
+Where: `index.html`
+
+**#1596 Basketball round 2, issue 688: The server writes team names like the app**  
+Before: Letters with accents fell out, and other scripts were empty.  
+Now: It follows the rule of the app.  
+Where: `new-worker.js`
+
+**#1597 Basketball round 2, issue 692: The picture of a pick follows the pick**  
+Before: It stayed as it was first saved, and it stayed after the pick was deleted.  
+Now: A newer pick brings a newer picture; a deleted pick takes its picture along.  
+Where: `new-worker.js`
+
+**#1598 Basketball round 2, issue 709: A list of learner records never holds more than was asked for**  
+Before: Strange names in the store made the pages uneven and the list too long.  
+Now: It stops at the limit and says that there is more.  
+Where: `new-worker.js`
+
+**#1599 Basketball round 2, issue 727: Each phone gets the message about a settled pick once**  
+Before: When one phone could not be reached, it never got it, or the others got it twice.  
+Now: It is written down which phones have it; only the others are tried again.  
+Where: `new-worker.js`
+
+**#1600 Basketball round 2, issue 741: The replay puts the games in order of time itself**  
+Before: With games in another order it judged nothing and said nothing.  
+Now: It sorts a copy first.  
+Where: `tools/backtest-core.mjs`
+
+**#1601 Basketball round 2, issue 744: A run that ran out of time looks at the same days again**  
+Before: The days counted as read, so competitions found there could be forgotten.  
+Now: The date only moves on when the whole list is done, and wrong numbers for the run are refused.  
+Where: `tools/season-fill.mjs`
+
+**#1602 Basketball round 2, issue 763: The table of settings does not look at the games kept for the proof**  
+Before: It showed them for every setting, so they were no proof any more.  
+Now: It shows the middle part of the time; the newest games are only used once, at the end. Every setting gets the weights of its own sums (issue 762).  
+Where: `tools/settings-core.mjs`
+
+**#1603 Basketball round 2, issue 179: Games that were a test do not become practice at the next look**  
+Before: The learn, test and last part were shares of a growing list, so with every new game older test games slid into the learn part.  
+Now: From 120 games on the dates of the parts are kept with the question. They are set anew only when there are twice as many games, so that the new test part has only games that were never a test part before.  
+Where: `index.html`
+
+**#1604 Basketball round 2, issue 718: A deleted learner record is not handed out, also when its file could not be deleted**  
+Before: The server said all was well, and the record came back.  
+Now: The answer names the ones that failed and the device tries again; a deleted record is left out of every list.  
+Where: `new-worker.js`
+
+**#1605 Basketball round 2, issue 342: Two games known by Team A and Team B stay two**  
+Before: A dash stood in place of the names, so all of them were one game.  
+Now: The dash counts as no name.  
+Where: `index.html`
+
+**#1606 Basketball round 2, issue 759: The number of another source is not taken for ours**  
+Before: A game was found by the end of its number, whoever gave it.  
+Now: Only our own numbers count; other games are found by their teams.  
+Where: `tools/record-core.mjs`
+
+**#1607 Basketball round 2, issue 54: The old rules for picks on the server say that they are old**  
+Before: Two copies gave different answers, and nobody could see that one is not used any more.  
+Now: The server's old copy is marked: it only runs in the old way of saving, which is switched off.  
+Where: `new-worker.js`
+
+**#1608 Basketball round 2, issue 904: The used storage is shown in real bytes**  
+Before: Signs were counted, and each one takes two bytes.  
+Now: It is counted double.  
+Where: `index.html`
+
+**#1609 Basketball round 2, issue 710: A learner record is only given back under its own name**  
+Before: A record that stood at the wrong place was handed out for another one.  
+Now: It counts as missing.  
+Where: `new-worker.js`
+
+**#1610 Basketball round 2, issue 987: The help on the learner says what the page really does**  
+Before: It said "read only" and "everything", and neither was true.  
+Now: It names the button, and the number of changes that are listed.  
+Where: `index.html`
+
+**#1611 Basketball round 2, issue 1097: The filter buttons react on a finger's width**  
+Before: The room to tap was given to a row of another name, so All, My picks and Auto were too low for a finger; the check passed over a button that it did not find.  
+Now: The room belongs to the row that is there, and the check tells when a button is missing.  
+Where: `index.html`
+
+**#1612 Basketball round 2, issue 422: A live game without a score is not shown as 0-0**  
+Before: When the league's feed had no score yet, the page showed 0-0.  
+Now: No score stays no score, for each team on its own.  
+Where: `index.html`
+
+**#1613 Basketball round 2, issue 952: Two empty steps are gone**  
+Before: They did nothing.  
+Now: They are taken out.  
+Where: `index.html`
+
+**#1614 Basketball round 2, issue 120: Numbers typed for the second half or a quarter are used**  
+Before: A number typed into a second-half or quarter box after a fetch still counted as fetched, so the prediction could go on with the old numbers.  
+Now: Every box of scored and allowed points, also of the second half and the quarters, and the meetings of the second half, say that the numbers are yours.  
+Where: `index.html`

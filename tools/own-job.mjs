@@ -15,7 +15,7 @@ export const realOf = (g) => ({ ft: g[4] + g[5], team_a: g[4], team_b: g[5], p1:
 /* rows: the learner's records; stored: match number -> { g: the stored game, r: its rating of that morning }; mids: "<game>|<market>" -> middle line of an old, moved pick */
 export function betsOf(rows, stored, mids, now = Date.now()) {
   const loose = []; const best = new Map(), out = [], n = { records: 0, open: 0, none: 0, moved: 0, turned: 0, rated: 0 };
-  for (const b of rows) { const id = (/(\d+)$/.exec(String((b && b.eventId) || "")) || [])[1], t = Number(b && b.eventDateMs), at = Number(b && b.capturedAtMs); if (!id || !(t > 0) || !(at > 0) || !(at < t) || !Array.isArray(b.markets)) continue; const o = best.get(id); if (!o || at > o.at) best.set(id, { id, t, at, b }); }
+  for (const b of rows) { const id = (/^(?:sr:match:)?(\d+)$/.exec(String((b && b.eventId) || "")) || [])[1], t = Number(b && b.eventDateMs), at = Number(b && b.capturedAtMs); if (!id || !(t > 0) || !(at > 0) || !(at < t) || !Array.isArray(b.markets)) continue; const o = best.get(id); if (!o || at > o.at) best.set(id, { id, t, at, b }); }
   for (const { id, t, at, b } of best.values()) {
     n.records++; const s = stored.get(Number(id)), real = s && s.g ? realOf(s.g) : null, of = (k) => { const m = b.markets.find((x) => x && String(x.marketKey).toLowerCase() === k); return m ? num(m.actualValue) : null; };
     /* the record may hold the two teams the other way round than the source */
@@ -34,7 +34,7 @@ export function betsOf(rows, stored, mids, now = Date.now()) {
 export function late(rows, picks, stored, now) {
   const say = (name, ids) => { const l = [...ids.values()], fin = [...ids.keys()].filter((id) => (stored.get(Number(id)) || {}).g).length; return name + " " + l.length + (l.length ? " (final score in our storage: " + fin + "; began " + [[1, 2], [2, 4], [4, 8], [8, 999]].map(([a, b]) => a + (b > 900 ? "+" : "-" + b) + " days ago: " + l.filter((t) => now - t >= a * 864e5 && now - t < b * 864e5).length).join(", ") + ")" : ""); };
   const L = new Map(), done = new Set(), T = new Map();
-  for (const b of rows) { const id = (/(\d+)$/.exec(String((b && b.eventId) || "")) || [])[1], t = Number(b && b.eventDateMs); if (!id || !(t > 0) || !Array.isArray(b.markets)) continue; if (b.markets.some((m) => m && num(m.actualValue) !== null)) done.add(id); else if (t < now - 864e5) L.set(id, t); } for (const id of done) L.delete(id);
+  for (const b of rows) { const id = (/^(?:sr:match:)?(\d+)$/.exec(String((b && b.eventId) || "")) || [])[1], t = Number(b && b.eventDateMs); if (!id || !(t > 0) || !Array.isArray(b.markets)) continue; if (b.markets.some((m) => m && num(m.actualValue) !== null)) done.add(id); else if (t < now - 864e5) L.set(id, t); } for (const id of done) L.delete(id);
   for (const p of picks) if (!["win", "loss", "push", "void", "cancelled"].includes(p.status) && p.start > 0 && p.start < now - 864e5) T.set(p.game, p.start);
   return "Older than a day without a result: " + say("learner", L) + "; " + say("tracked picks, games", T) + ".";
 }

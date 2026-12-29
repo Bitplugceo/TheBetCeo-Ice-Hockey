@@ -34,7 +34,8 @@ async function main() {
   for (let i = 0; i < keys.length; i += 6) for (const [k, text] of await Promise.all(keys.slice(i, i + 6).map(async (k) => [k, await store.text(k)]))) {
     /* LOCKED NOTE #715: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     let p = null; try { p = JSON.parse(text); p = p.src === "cb" ? packCloudbet(p.raw, p.at) : packSporty(p.raw, p.page, p.at); } catch (_e) { p = null; } if (!p) { bad++; if (now - keyAt(k) > DAY) stuck++; continue; }
-    rows += foldPiece(st, p); countPiece(seen, p); done.push(k);
+    /* LOCKED NOTE #1574: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+    try { rows += foldPiece(st, p); countPiece(seen, p); done.push(k); } catch (e) { bad++; console.log("::warning::A piece could not be read: " + String((e && e.message) || e).slice(0, 120)); }
   }
   for (const day of scoreDays(now, !have.length)) { const p = await readScores(day); if (!p) { console.log("::warning::The games of " + day + " could not be read."); continue; } foldPiece(st, p); countPiece(seen, p); }
   const j = joinCloudbet(st, await known(store).catch(() => ({}))), soon = j.missing.filter((g) => g.t < now + 36 * HOUR);

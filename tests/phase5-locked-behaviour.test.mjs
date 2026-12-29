@@ -71,7 +71,7 @@ ok("issue 4 tier constructor is not a tier", DataQuality.make("constructor", 1) 
 
 /* issue 164: a null/blank period is never graded as 0-0 */
 {
-  const c = run(extract(worker, "pushVerdict"));
+  const c = run((worker.match(/^const PUSH_(?:NEVER|LATER)\b.*$/gm) || []).join("\n") + "\n" + extract(worker, "pushVerdict"));
   const w = { pk: "p", mt: "ft", g: { p: ["p1"], s: "total" }, line: 1.5, side: "over" };
   const m = { status: { name: "Finished", _id: 100 }, matchstatus: "result", result: { home: 3, away: 2 },
               teams: { home: { name: "A" }, away: { name: "B" } }, periods: { p1: { home: null, away: 1 } } };
@@ -113,7 +113,7 @@ ok("issue 4 tier constructor is not a tier", DataQuality.make("constructor", 1) 
   const c = run([extract(html, "alState"), extract(html, "pauseFor"), extract(html, "applyGate")].join("\n"), {
     window: { ihALGetState: () => state, __ihALBridge: { init: () => { kicks++; } } },
     lc: (v) => String(v == null ? "" : v).toLowerCase().trim(), TRIAL: {}, CFG: { lm: { min: 1 } },
-    scopes: () => new Map(), trials: () => [],
+    scopes: () => new Map(), trials: () => [], scopeCache: {},
     forcePickNoPlayWithNote: (p, why) => { p.pick = "NO PLAY"; p.displayPick = "NO PLAY"; p.noPlayReason = why; },
   });
   const held = { pick: "OVER 5.5", marketKey: "ft", league: "nhl" };
@@ -131,6 +131,6 @@ ok("issue 4 tier constructor is not a tier", DataQuality.make("constructor", 1) 
 }
 
 /* weak tests of the list, part 26 */
-{ const c = run(extract(worker, "pushVerdict")), say = (home, away) => { const v = c.pushVerdict({ pk: "p", mt: "ft", g: { p: ["p1"], s: "total" }, line: 1.5, side: "over" }, { status: { name: "Finished", _id: 100 }, matchstatus: "result", result: { home: 3, away: 2 }, teams: { home: { name: "A" }, away: { name: "B" } }, periods: { p1: { home, away } } }); return v && v.st; }; ok("#246 a period that is blank, for one team or both, is not nil", [say("", 2), say(2, ""), say(" ", 2), say(undefined, 2)].every((x) => x === "final") && say("0", "2") === "win" && say(0, 1) === "loss", [say("", 2), say(2, ""), say(" ", 2), say(undefined, 2), say("0", "2"), say(0, 1)]); }
+{ const c = run((worker.match(/^const PUSH_(?:NEVER|LATER)\b.*$/gm) || []).join("\n") + "\n" + extract(worker, "pushVerdict")), say = (home, away) => { const v = c.pushVerdict({ pk: "p", mt: "ft", g: { p: ["p1"], s: "total" }, line: 1.5, side: "over" }, { status: { name: "Finished", _id: 100 }, matchstatus: "result", result: { home: 3, away: 2 }, teams: { home: { name: "A" }, away: { name: "B" } }, periods: { p1: { home, away } } }); return v && v.st; }; ok("#246 a period that is blank, for one team or both, is not nil", [say("", 2), say(2, ""), say(" ", 2), say(undefined, 2)].every((x) => x === "final") && say("0", "2") === "win" && say(0, 1) === "loss", [say("", 2), say(2, ""), say(" ", 2), say(undefined, 2), say("0", "2"), say(0, 1)]); }
 console.log(`phase5-locked-behaviour: ${pass} pass, ${fail} fail`);
 process.exit(fail ? 1 : 0);

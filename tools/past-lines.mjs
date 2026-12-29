@@ -1,7 +1,8 @@
 /* Design: The bookmakers' lines of past games. ESPN keeps for most games of the American leagues what its bookmakers showed at the start of the game, for
    the later ones also their first line. With them the past seasons can be played against real lines: how much is a number of our own worth beside the
    line, and does it see where a line moves. Every game is asked once. Nothing here goes through the Worker, and nothing of it is shown.
-     <seasons>/<league>-lines.json.gz  { v, at, games: { "<ESPN game>": row } }   row: [bookmakers, last, first] or 0 when there is none
+     <seasons>/<league>-lines.json.gz  { v, at, games: { "<ESPN game>": row } }   row: [bookmakers, last, first, bookmakers with a first line, their names] or 0 when there is none;
+     the source does not say when a first line was shown, so a win against it is only a hint
      last, first: [handicap of the home side, total, price home wins, price away wins, price home handicap, away handicap, over, under] or 0; prices are
      decimal, null where unknown; several bookmakers count as their middle one */
 export const CORE = "https://sports.core.api.espn.com/v2/sports/";
@@ -19,12 +20,12 @@ function side(x, when) {
 const top = (x) => { const h = x.homeTeamOdds || {}, a = x.awayTeamOdds || {}; return [num(x.spread), num(x.overUnder) > 0 ? num(x.overUnder) : null, decimal(h.moneyLine), decimal(a.moneyLine), decimal(h.spreadOdds), decimal(a.spreadOdds), decimal(x.overOdds), decimal(x.underOdds)]; };
 const join = (l) => (l.length ? l[0].map((_v, i) => middle(l.map((r) => r[i]))) : 0), some = (r) => r && (r[0] !== null || r[1] !== null || r[2] !== null);
 export function rowOf(body) {
-  const items = ((body && body.items) || []).filter((x) => x && x.provider), last = [], first = [];
+  const items = ((body && body.items) || []).filter((x) => x && x.provider), last = [], first = [], who = [];
   for (const x of items) {
-    const name = String(x.provider.name || ""); if (NO_BOOK.test(name)) continue; const t = top(x); if (FIRST.test(name)) { if (some(t)) first.push(t); continue; }
-    const c = side(x, "close"), l = c && some(c) ? t.map((v, i) => (c[i] !== null ? c[i] : v)) : t, o = side(x, "open"); if (some(l)) last.push(l); if (o && some(o)) first.push(o);
+    const name = String(x.provider.name || ""); if (NO_BOOK.test(name)) continue; const t = top(x); if (FIRST.test(name)) { if (some(t)) { first.push(t); who.push(name); } continue; }
+    const c = side(x, "close"), l = c && some(c) ? t.map((v, i) => (c[i] !== null ? c[i] : v)) : t, o = side(x, "open"); if (some(l)) last.push(l); if (o && some(o)) { first.push(o); who.push(name); }
   }
-  return last.length || first.length ? [last.length, join(last), join(first)] : 0;
+  return last.length || first.length ? [last.length, join(last), join(first), who.length, [...new Set(who)].join(", ")] : 0;
 }
 /* reads the games of a list that are not stored yet, newest first, at most `max` of them. games: [[ESPN id, start (s)], ...] */
 export async function readLines(ask, path, games, stored, now, max = 6000, threads = 8) {
@@ -52,7 +53,8 @@ export function joinGames(list, stored) {
   const S = stored.slice().sort((x, y) => x[1] - y[1]), at = (t) => { let lo = 0, hi = S.length; while (lo < hi) { const m = (lo + hi) >> 1; if (S[m][1] < t) lo = m + 1; else hi = m; } return lo; }, near = (t, w) => { const o = []; for (let i = at(t - w); i < S.length && S[i][1] <= t + w; i++) o.push(S[i]); return o; }, votes = new Map(), vote = (a, b) => { const m = votes.get(a) || (votes.set(a, new Map()), votes.get(a)); m.set(b, (m.get(b) || 0) + 1); };
   for (const g of list) { const fit = near(g[1], 3 * 3600).filter((s) => (s[4] === g[4] && s[5] === g[5]) || (s[4] === g[5] && s[5] === g[4])); if (fit.length !== 1) continue; const s = fit[0], flip = !(s[4] === g[4] && s[5] === g[5]); if (g[4] === g[5]) continue; vote(g[2], flip ? s[3] : s[2]); vote(g[3], flip ? s[2] : s[3]); }
   const who = new Map(); for (const [a, m] of votes) { const v = [...m].sort((x, y) => y[1] - x[1]), all = v.reduce((x, y) => x + y[1], 0); if (v[0][1] >= 3 && v[0][1] >= 0.6 * all) who.set(a, v[0][0]); }
-  const out = new Map(); for (const g of list) { const h = who.get(g[2]), a = who.get(g[3]); if (h === undefined || a === undefined) continue; const s = near(g[1], 14 * 3600).filter((x) => (x[2] === h && x[3] === a) || (x[2] === a && x[3] === h)).sort((x, y) => Math.abs(x[1] - g[1]) - Math.abs(y[1] - g[1]))[0]; if (s && !out.has(s[0])) out.set(s[0], [g[0], s[2] !== h]); }
+  /* LOCKED NOTE: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  const out = new Map(); for (const g of list) { const h = who.get(g[2]), a = who.get(g[3]); if (h === undefined || a === undefined) continue; const fit = near(g[1], 14 * 3600).filter((x) => (x[2] === h && x[3] === a) || (x[2] === a && x[3] === h)), off = (x) => (x[2] === h ? Math.abs(x[4] - g[4]) + Math.abs(x[5] - g[5]) : Math.abs(x[4] - g[5]) + Math.abs(x[5] - g[4])), same = fit.filter((x) => off(x) === 0), close = same.length ? same : fit.filter((x) => off(x) <= 3), s = close.length === 1 ? close[0] : null; if (s && !out.has(s[0])) out.set(s[0], [g[0], s[2] !== h]); }
   return { joined: out, teams: who.size, asked: list.length };
 }
 /* the lines of a game seen from the other side */

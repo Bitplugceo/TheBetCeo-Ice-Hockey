@@ -14504,5 +14504,3037 @@
    "p.homeTeam !== \"—\" && p.homeTeam !== \"NaN\""
   ],
   "test": "tests/table-view.test.mjs"
+ },
+ {
+  "n": 1313,
+  "title": "Basketball round 2, issue 186: A moved handicap the engine does not believe in",
+  "was": "A handicap whose line had moved could be booked on a line that the engine's own number does not reach.",
+  "now": "The engine's own number must stand on the right side of the new handicap line too; else the game is left out.",
+  "file": "shared/slip-book.js",
+  "has": [
+   "if (hcp && h && isFinite(own) && h * (/^(over|under)$/.test(who) ? now - own : own + now) >= 0) return null; /* own is the home margin. With HOME or AWAY, now is the home line: together they are the e"
+  ]
+ },
+ {
+  "n": 1314,
+  "title": "Basketball round 2, issue 23: A senior team is not its under-24 team",
+  "was": "U24 was not known as an age, so a senior team and its under-24 team counted as the same team.",
+  "now": "Every age from U10 to U39 is known, at both places that compare names.",
+  "file": "index.html",
+  "has": [
+   "ladies|u[1-3][0-9]|ii|iii"
+  ],
+  "gone": [
+   "u1[0-9]|u2[0-3]|ii"
+  ]
+ },
+ {
+  "n": 1315,
+  "title": "Basketball round 2, issue 57: The note of an earlier game is not used for other teams",
+  "was": "After a fetch without choosing a game, a change of the teams could leave the number and the date of the earlier game on the new one.",
+  "now": "The saved note counts only for the two teams it was made for.",
+  "file": "index.html",
+  "has": [
+   "const both = (x, y, h, a) => !!x && !!y && (x === h && y === a || x === a && y === h), ids = typeof selectedTeamIds !== \"undefined\" && selectedTeamIds || {};"
+  ]
+ },
+ {
+  "n": 1316,
+  "title": "Basketball round 2, issue 61: One list of words for games that were not played",
+  "was": "Suspended, delayed, interrupted, void, no contest, retired and disqualified were known at some places and not at others, so such a game stayed open and was later cleaned away.",
+  "now": "The tracker, the learner, the hourly result job and the phone messages use the same words: some are void at once, the others 48 hours after the start. In ice hockey the learner closes such a match too; before, it left it open for good.",
+  "file": "index.html",
+  "has": [
+   "function ihNotPlayedKind(status) {\nconst t = status"
+  ]
+ },
+ {
+  "n": 1317,
+  "title": "Basketball round 2, issue 47: Two open tabs do not lose each other's picks",
+  "was": "Each tab wrote its whole list of picks, so the later save of one tab wiped the picks that the other tab had just saved.",
+  "now": "Before it writes, a tab looks if the storage was changed by somebody else, and then joins both lists. What was deleted in one tab stays deleted.",
+  "file": "index.html",
+  "has": [
+   "function ihTrackerHash53(str) { let h1 = 3735928559, h2 = 1103547991; const t = String(str == null ? \"\" : str); for (let i = 0; i < t.length; i++) { const ch = t.charCodeAt(i); h1 = Math.imul(h1 ^ ch,"
+  ]
+ },
+ {
+  "n": 1318,
+  "title": "Basketball round 2, issue 63: A final score that is corrected later corrects our result too",
+  "was": "The first final score was kept for ever. When the source corrected it later, the tracker, the learner, the list of blocked picks and the hourly job never noticed.",
+  "now": "For 72 hours after it was settled a result is looked at again, at most every 12 hours for each game. It is changed only when the score really is another one, the old result stays noted in correctedFrom, and a result set by hand is never touched. In ice hockey this is done on the phone; the server settles a match once.",
+  "file": "index.html",
+  "has": [
+   "Object.assign(again, { correctedFrom: { resultStatus: before.result, actualScore: before.score, at: now }, corrections: (Number(pick.corrections) || 0) + 1 });"
+  ]
+ },
+ {
+  "n": 1319,
+  "title": "Basketball round 2, issue 176: The learner's proof is honest with few games",
+  "was": "The proof used the normal curve, which is too sure with few games, and a difference that never changed counted as full proof.",
+  "now": "It uses the t curve for the number of games, and a difference that never changes is no proof.",
+  "file": "index.html",
+  "has": [
+   "return tCdf(mean(v) / (s / Math.sqrt(v.length)), v.length - 1);"
+  ]
+ },
+ {
+  "n": 1320,
+  "title": "Basketball round 2, issue 11: The warning on win chances looks at the newest picks too",
+  "was": "The only warning came when all picks of all time together were more than 5 points off. A bad stretch now, or one bad group, was not told.",
+  "now": "The last 1,000 picks are judged by themselves, a gap above 3 points that is more than luck is told, and so is every group of 100 or more picks that is off.",
+  "file": "index.html",
+  "has": [
+   "if (now.dec >= 300 && real(nowGap, now.avgP, now.dec)) notes.push("
+  ]
+ },
+ {
+  "n": 1321,
+  "title": "Basketball round 2, issue 213: Two runs can never both open the private brain",
+  "was": "Two runs at the same moment could both read the mark as free, and two first runs could each make a key.",
+  "now": "Every run first writes a mark of its own, before the key is read or made. The oldest mark wins, the others wait or leave. The older mark (note #1005) stays as well.",
+  "file": "tools/brain-open.mjs",
+  "has": [
+   "if (live && live.length && live[0].key === lock)"
+  ]
+ },
+ {
+  "n": 1322,
+  "title": "Basketball round 2, issue 166: The gain on the closing line is counted from the line of the pick's first day",
+  "was": "A pick that moves with the line is settled at the line where it stands. The gain on the closing line was counted from that same moved line, so it was always zero.",
+  "now": "The gain and the line movement are counted from the first line of the pick. Settling stays as it was.",
+  "file": "index.html",
+  "has": [
+   "const ihPublishedLine = (p) => { const v = [p && p.midLine, p && p.openLine, p && p.lineAtPick, p && p.line].find((x) => ihStrictFinite(x)); return v === undefined ? NaN : Number(v); };"
+  ]
+ },
+ {
+  "n": 1323,
+  "title": "Basketball round 2, issue 124: A game that starts while it is being predicted is no pick",
+  "was": "The start was looked at only before the long prediction. A game that began meanwhile could still be shown as a play.",
+  "now": "The start is looked at again before the calculation and before the result is saved.",
+  "file": "index.html",
+  "has": [
+   "var startedMeanwhile = function () { if (!hasStarted(g)) return false; g.status = \"gone\"; g.err = \"Already started\"; g.at = Date.now(); return true; };"
+  ]
+ },
+ {
+  "n": 1324,
+  "title": "Basketball round 2, issue 1: A cut-down copy never costs the full one",
+  "was": "When the storage of the phone was full, only a cut-down copy of the picks could be saved, and then the older full copies were cleared away.",
+  "now": "The older copies are cleared only when the whole copy was saved.",
+  "file": "index.html",
+  "has": [
+   "_canonOk = await writeAsyncStorage(canonicalKey, _text) === _text;"
+  ]
+ },
+ {
+  "n": 1325,
+  "title": "Basketball round 2, issue 1107: The first screen does not wait for the title font",
+  "was": "The page waited for a font of another site before it showed anything.",
+  "now": "The font of the title comes in afterwards. The other steps (loading parts of the page only when they are opened) were not done: they would cut the page in pieces, which this product does not do.",
+  "file": "index.html",
+  "has": [
+   "media=\"print\" onload=\"this.media='all'\" />"
+  ]
+ },
+ {
+  "n": 1326,
+  "title": "Basketball round 2, issue 144: A prediction without a date is not called saved",
+  "was": "The page said \"Saved\" although it had thrown the prediction away.",
+  "now": "It says that it was not saved, and why.",
+  "file": "index.html",
+  "has": [
+   "g_ihAL.lastNotice = \"Run not saved: the game has no date.\";"
+  ]
+ },
+ {
+  "n": 1327,
+  "title": "Basketball round 2, issue 230: The full backup holds Auto Parlay and the old study too, and says what it leaves out",
+  "was": "The file promised everything, but two stores were missing.",
+  "now": "Both are in the file and come back with it; what is left out on purpose is named.",
+  "file": "index.html",
+  "has": [
+   "note: \"App-data backup: saved app data, tracked picks, team-results memory, learner settings, the Auto Parlay and the Omega store. Not in it: the learner RUNS (the worker keeps them, and the Export fu"
+  ]
+ },
+ {
+  "n": 1328,
+  "title": "Basketball round 2, issue 283: The profile of two teams keeps leagues and home games apart",
+  "was": "Games at either home, and in different leagues, were put in one row.",
+  "now": "League and home team are part of the row; when the home team is not known, nothing is guessed.",
+  "file": "index.html",
+  "has": [
+   "const lg = String(r.league || \"?\").toLowerCase(), _roleA = String(r.roleA || \"\").toLowerCase(), _known = _roleA === \"home\" || _roleA === \"away\";"
+  ]
+ },
+ {
+  "n": 1329,
+  "title": "Basketball round 2, issue 285: Rest and start of a game belong to the team that was picked",
+  "was": "A pick on HOME got the rest days of Team A, also when Team A played away.",
+  "now": "The place of Team A decides; when it is not known, nothing is counted.",
+  "file": "index.html",
+  "has": [
+   "const picked = sd === \"TEAM A\" ? \"A\" : sd === \"TEAM B\" ? \"B\" : roleA !== \"home\" && roleA !== \"away\" ? \"\" : sd === \"HOME\" ? (roleA === \"home\" ? \"A\" : \"B\") : sd === \"AWAY\" ? (roleA === \"home\" ? \"B\" : \"A"
+  ]
+ },
+ {
+  "n": 1330,
+  "title": "Basketball round 2, issue 310: Team names with accents and hyphens are the same team everywhere",
+  "was": "\"Fenerbahçe\" and \"Fenerbahce\" were two teams at one place of the page.",
+  "now": "Accents and hyphens are folded there as at the other places, and old saved names are made anew.",
+  "file": "index.html",
+  "has": [
+   "\"þ\": \"th\", \"ı\": \"i\" })[c]).normalize(\"NFD\")"
+  ]
+ },
+ {
+  "n": 1331,
+  "title": "Basketball round 2, issue 351: The report and the debug page show what is new",
+  "was": "They were drawn again only after a change of the picks, not for another league or a new line in the log.",
+  "now": "Everything they show decides whether they are drawn again.",
+  "file": "index.html",
+  "has": [
+   "const hash = a => { let h = 0; const t = (Array.isArray(a) ? a : []).map(x => typeof x === \"string\" ? x : JSON.stringify(x)).join(\"\\n\"); for (let i = 0; i < t.length; i++) h = (h << 5) - h + t.charCod"
+  ]
+ },
+ {
+  "n": 1332,
+  "title": "Basketball round 2, issue 354: \"Confirmed\" needs thirty results",
+  "was": "Six results were enough for \"Confirmed strength\".",
+  "now": "Under thirty it is called a candidate, and a strong team needs ten.",
+  "file": "index.html",
+  "has": [
+   "status = lockRecord.wins + lockRecord.losses >= 30 ? \"Confirmed strength\" : \"Candidate strength\";"
+  ]
+ },
+ {
+  "n": 1333,
+  "title": "Basketball round 2, issue 364: A pick that is opened again leaves no old result behind",
+  "was": "Its score and its entry in the accuracy list stayed.",
+  "now": "Both go, and the numbers made of that list are worked out again. Ice hockey keeps no accuracy list, so only the version of the old result goes.",
+  "file": "index.html",
+  "has": [
+   "...normalizedStatus === \"pending\" ? { actualScore: \"\", gameScore: null } : {}"
+  ]
+ },
+ {
+  "n": 1334,
+  "title": "Basketball round 2, issue 498: The league button never shows an old league",
+  "was": "After \"Clear\" it kept the name of the league before.",
+  "now": "It looks at the chosen league all the time.",
+  "file": "index.html",
+  "has": [
+   "startLabelPolling(); /* for good"
+  ]
+ },
+ {
+  "n": 1335,
+  "title": "Basketball round 2, issue 511: The hint for random slips knows which games were used",
+  "was": "It looked at the wrong place and never warned.",
+  "now": "It counts the unused games.",
+  "file": "index.html",
+  "has": [
+   "free = can.filter(function (v) { return !usedAlready(v); }).length;"
+  ]
+ },
+ {
+  "n": 1336,
+  "title": "Basketball round 2, issue 513: \"Clear\" clears only the leagues that are shown",
+  "was": "It also cleared leagues hidden by the search.",
+  "now": "Hidden ones stay as they are, as with \"Select all shown\".",
+  "file": "index.html",
+  "has": [
+   "cb.checked = false;\nsetLeague(cb.value, false);"
+  ]
+ },
+ {
+  "n": 1337,
+  "title": "Basketball round 2, issue 535: The shown size of the store is the real one",
+  "was": "Large parts of a record were not counted.",
+  "now": "The record is measured as it is stored.",
+  "file": "index.html",
+  "has": [
+   "try { const j = JSON.stringify(batch); if (j) return Math.max(1024, Math.ceil(j.length * 1.7)); } catch (_eSize) {}"
+  ]
+ },
+ {
+  "n": 1338,
+  "title": "Basketball round 2, issue 536: The size of a record is measured again after it grew",
+  "was": "The first size was kept for good.",
+  "now": "It is measured anew.",
+  "file": "index.html",
+  "has": [
+   "const estimate = Math.max(1024, ihALEstimateBatchBytes(b));"
+  ]
+ },
+ {
+  "n": 1339,
+  "title": "Basketball round 2, issue 548: Games that start together are never on both sides of a test",
+  "was": "The list was cut by number, so two games of the same minute could be learned from and tested on.",
+  "now": "The cut stands between two starting times.",
+  "file": "index.html",
+  "has": [
+   "while (cut > 0 && sameStart(cut)) cut--;"
+  ]
+ },
+ {
+  "n": 1340,
+  "title": "Basketball round 2, issue 550: The number of learning games is the real one",
+  "was": "Double and unusable ones were counted too.",
+  "now": "Only games that the learner really uses are counted.",
+  "file": "index.html",
+  "has": [
+   "out.trainingRows = out.pregameEligible = ihALAllTrainingRows().length;"
+  ]
+ },
+ {
+  "n": 1341,
+  "title": "Basketball round 2, issue 552: Learning starts after enough games that really count",
+  "was": "Games without a result and mixed competitions moved the count.",
+  "now": "Only games with a win, a loss or a push count, each in its own competition and season.",
+  "file": "index.html",
+  "has": [
+   "const uniqueKeys = new Set(settledRows.map(r => [ ihALBatchCompetitionId(r.batch)"
+  ]
+ },
+ {
+  "n": 1342,
+  "title": "Basketball round 2, issue 553: A learned model that is replaced is kept for the way back",
+  "was": "A small change took the place of the old model without a note or a copy.",
+  "now": "Every change is written down, and the last one holds the whole old model.",
+  "file": "index.html",
+  "has": [
+   "oldModel: previous ? JSON.parse(JSON.stringify(previous)) : null,"
+  ]
+ },
+ {
+  "n": 1343,
+  "title": "Basketball round 2, issue 554: A new threshold is judged only by predictions made after it",
+  "was": "Older predictions of the same game were counted too.",
+  "now": "They are left out before counting.",
+  "file": "index.html",
+  "has": [
+   "const evs = ihALGetThresholdEvents(canary.bucket).map(event => ({ ...event, records: event.records.filter(r => r.batch.capturedAtMs >= appliedMs) })).filter(event => {"
+  ]
+ },
+ {
+  "n": 1344,
+  "title": "Basketball round 2, issue 556: An imported learner is really taken over",
+  "was": "Its values were dropped wherever the phone had one already.",
+  "now": "The imported values win; what it does not have stays.",
+  "file": "index.html",
+  "has": [
+   "g_ihAL.thresholdMultipliers = Object.assign({}, g_ihAL.thresholdMultipliers, l.thresholdMultipliers || {});"
+  ]
+ },
+ {
+  "n": 1345,
+  "title": "Basketball round 2, issue 561: A trap or a good pocket needs games in both halves",
+  "was": "When one half had no games, the whole was taken for it.",
+  "now": "Both halves must have games of their own.",
+  "file": "index.html",
+  "has": [
+   "s.en >= 3 && s.ln >= 3 && s.n >= 12)"
+  ]
+ },
+ {
+  "n": 1346,
+  "title": "Basketball round 2, issue 569: Looking again and again does not make luck a proof",
+  "was": "Every run tested anew with the full chance of a lucky result.",
+  "now": "The more often a rule was tested, the stronger its proof must be.",
+  "file": "index.html",
+  "has": [
+   "const had = Number(store[scope]), k = (Number.isFinite(had) && had > 0 ? Math.floor(had) : 0) + 1;"
+  ]
+ },
+ {
+  "n": 1347,
+  "title": "Basketball round 2, issue 578: Looking for results asks once and counts right",
+  "was": "A game that is not over was asked for twice, and the counts were wrong.",
+  "now": "Only a missing answer is asked for again; results from the memory are counted as such. In ice hockey: a match that was answered but is not over is not asked for a second time.",
+  "file": "index.html",
+  "has": [
+   "else if (a === 0) await sleepMs(1200);"
+  ]
+ },
+ {
+  "n": 1348,
+  "title": "Basketball round 2, issue 581: The table of refused picks shows corrected results",
+  "was": "It looked only at the number of results, so a correction changed nothing.",
+  "now": "Everything that is counted decides whether it is worked out anew.",
+  "file": "index.html",
+  "has": [
+   "+ \"|\" + cyrb53(JSON.stringify(all.map(({b, m}) =>"
+  ]
+ },
+ {
+  "n": 1349,
+  "title": "Basketball round 2, issue 584: The learner page names every way that changes picks by itself",
+  "was": "The automatic pause and the tuner were not named, and test values looked like live ones.",
+  "now": "Each has its own line, and test values are called tests.",
+  "file": "index.html",
+  "has": [
+   "\"through the promotion registry, after beating the current setting on unseen games; the auto-pause can hide the picks of a weak league or market too\")"
+  ]
+ },
+ {
+  "n": 1350,
+  "title": "Basketball round 2, issue 585: The list of decisions shows every kind",
+  "was": "A new or unknown kind of refusal was left out.",
+  "now": "Every kind that was counted has its row.",
+  "file": "index.html",
+  "has": [
+   "Object.keys(decisionCounts).sort().forEach(k => { if (!decisionLabels.includes(k)) decisionLabels.push(k); });"
+  ]
+ },
+ {
+  "n": 1351,
+  "title": "Basketball round 2, issue 593: A refused pick also says that its market is on hold",
+  "was": "The hold was shown only on picks that were not refused for another reason.",
+  "now": "It is added to the reason; the pick itself does not change.",
+  "file": "index.html",
+  "has": [
+   "var also = \"Also auto-paused: \" + p.autoPauseInfo + \".\";"
+  ]
+ },
+ {
+  "n": 1352,
+  "title": "Basketball round 2, issue 596: The quality badge is judged by a real difference",
+  "was": "One more win in twenty was called proof.",
+  "now": "The difference must be bigger than luck.",
+  "file": "index.html",
+  "has": [
+   "var gapNoise = 1.645 * Math.sqrt(hi.wr * (1 - hi.wr) / Math.max(1, hi.n) + lo.wr * (1 - lo.wr) / Math.max(1, lo.n));"
+  ]
+ },
+ {
+  "n": 1353,
+  "title": "Basketball round 2, issue 597: A notice that could not be shown comes again",
+  "was": "It was marked as sent before it was shown.",
+  "now": "It is marked only when it was shown.",
+  "file": "index.html",
+  "has": [
+   "Promise.resolve(notify(\"alerts\", level === \"EDGE GONE\" ? \"⚠️ Edge gone\" : \"📉 Line moved against you\", pickLabel(p) + \" · was \" + lp + \", now \" + cur + \" · \" + matchLabel(p), \"line-\" + k)).then(functio"
+  ]
+ },
+ {
+  "n": 1354,
+  "title": "Basketball round 2, issue 601: A learned change is judged only by predictions made after it",
+  "was": "Predictions from before the change counted when the game came later.",
+  "now": "They are left out.",
+  "file": "index.html",
+  "has": [
+   "return perEvent(scopeRows(rows, entry.scope).filter(function (r) { return r.eventMs > sinceMs && r.capturedAtMs > sinceMs && r.settled && r.thrRef > 0 && sideOutcome(r) !== null; }), function (r) { re"
+  ]
+ },
+ {
+  "n": 1355,
+  "title": "Basketball round 2, issue 632: The server watches only picks it can settle",
+  "was": "A pick that it can not settle was handed over, and the phone stayed silent.",
+  "now": "Such a pick stays with the phone, which tells the result.",
+  "file": "index.html",
+  "has": [
+   "if (!how || raw == null || raw === \"\" || !isFinite(raw * 1)) return null;"
+  ]
+ },
+ {
+  "n": 1356,
+  "title": "Basketball round 2, issue 666: Failures while settling and learning are written down",
+  "was": "They were passed over in silence at nine places.",
+  "now": "Each one leaves a line in the debug list; the server says how many deletions failed.",
+  "file": "index.html",
+  "has": [
+   "} catch (_rs) { if (typeof trackerDebug === \"function\") trackerDebug(\"swallowed: restoreWronglyRepaired\", { error: String(_rs && _rs.message || _rs).slice(0, 200) }); }"
+  ]
+ },
+ {
+  "n": 1357,
+  "title": "Basketball round 2, issue 855: On a small phone the words of the top line do not lie on each other",
+  "was": "The middle part could cover the name and the buttons.",
+  "now": "On narrow screens the parts stand beside each other.",
+  "file": "index.html",
+  "has": [
+   ".header-center { position: static; transform: none; flex: 0 0 auto; }"
+  ]
+ },
+ {
+  "n": 1358,
+  "title": "Basketball round 2, issue 856: The words in the report tables can be read",
+  "was": "They were 8 points small.",
+  "now": "They are 11 points; a wide table moves sideways on a phone.",
+  "file": "index.html",
+  "has": [
+   "font-size: 11px;\nmin-width: 0; /* never wider than the phone */\nline-height: 1.1;"
+  ]
+ },
+ {
+  "n": 1359,
+  "title": "Basketball round 2, issue 857: Three empty style rules are gone",
+  "was": "They did nothing.",
+  "now": "They are taken out.",
+  "file": "index.html",
+  "gone": [
+   "#trackedPicksTable td:nth-child(8) {\n}"
+  ]
+ },
+ {
+  "n": 1360,
+  "title": "Basketball round 2, issue 864: The window of tracked picks is a window for a screen reader too",
+  "was": "It had no name, and the keyboard stayed behind it.",
+  "now": "It has a name; the keyboard goes in and comes back out.",
+  "file": "index.html",
+  "has": [
+   "window.__trackerOpener = document.activeElement;"
+  ]
+ },
+ {
+  "n": 1361,
+  "title": "Basketball round 2, issue 865: The hidden screens of the siren are written on the page",
+  "was": "Only a mouse could see that two taps open more.",
+  "now": "A small line under the title says it.",
+  "file": "index.html",
+  "has": [
+   "double-tap: logs · double-tap again: report"
+  ]
+ },
+ {
+  "n": 1362,
+  "title": "Basketball round 2, issue 866: Small clocks rest while the page is not seen",
+  "was": "Four of them went on in the background and used the battery.",
+  "now": "They wait until the page is seen again.",
+  "file": "index.html",
+  "has": [
+   "labelPollTimer = setInterval(function () { if (!document.hidden && sel.value"
+  ]
+ },
+ {
+  "n": 1363,
+  "title": "Basketball round 2, issue 867: Dates of past games are found under the name they were kept under",
+  "was": "They were kept as \"scored\" and looked for as \"any\".",
+  "now": "Both use \"scored\".",
+  "file": "index.html",
+  "has": [
+   "return [ league, team, eventId, marketKey, metric || \"scored\" ].join(\"|\");"
+  ]
+ },
+ {
+  "n": 1364,
+  "title": "Basketball round 2, issue 903: The keyboard keeps its place when the list is drawn again",
+  "was": "Every new drawing threw it back to the top of the page.",
+  "now": "The buttons above the list stay, and in the list the same button is chosen again.",
+  "file": "index.html",
+  "has": [
+   "else { const fresh = document.createElement(\"div\"); fresh.innerHTML = ihSrcFilterHtml(); fresh.querySelectorAll(\"[data-ih-src]\").forEach((n) => { const o = summaryEl.querySelector('[data-ih-src=\"' + n"
+  ]
+ },
+ {
+  "n": 1365,
+  "title": "Basketball round 2, issue 905: A hidden page does not wait longer and longer",
+  "was": "Every look while the page was hidden made the next one later.",
+  "now": "Such a look does not count.",
+  "file": "index.html",
+  "has": [
+   "g_ihSyncRetryAttempt = Math.max(0, g_ihSyncRetryAttempt - 1);"
+  ]
+ },
+ {
+  "n": 1366,
+  "title": "Basketball round 2, issue 906: Two calls make one upload, not two",
+  "was": "Each call at once started its own.",
+  "now": "The second takes the place of the first.",
+  "file": "index.html",
+  "has": [
+   "g_ihSyncRetryTimer = setTimeout(() => {\ng_ihSyncRetryTimer = null;\nPromise.resolve(flushTrackerSave()).catch(() => {});"
+  ]
+ },
+ {
+  "n": 1367,
+  "title": "Basketball round 2, issue 908: A market without a win has an empty bar",
+  "was": "The bar was a little filled.",
+  "now": "Zero is zero.",
+  "file": "index.html",
+  "has": [
+   "<div class=\"tracker-line-track\"><div class=\"tracker-line-fill\" style=\"width:${Math.max(0, Math.min(100, Number.isFinite(row.winPct) ? row.winPct : 0))}%\"></div></div>"
+  ]
+ },
+ {
+  "n": 1368,
+  "title": "Basketball round 2, issue 953: The leagues stand in the order of the alphabet",
+  "was": "Inside a letter they stood as they were typed.",
+  "now": "They are sorted by name.",
+  "file": "index.html",
+  "has": [
+   "opts().sort(function (a, b) { return (letterOf(a.textContent) === \"#\" ? 0 : 1) - (letterOf(b.textContent) === \"#\" ? 0 : 1) || String(a.textContent).localeCompare(String(b.textContent)); })"
+  ]
+ },
+ {
+  "n": 1369,
+  "title": "Basketball round 2, issue 955: A pick shows one line, not two",
+  "was": "When the text held an older line, the new one was put behind it.",
+  "now": "The new one takes its place; a number inside a team name stays.",
+  "file": "index.html",
+  "has": [
+   "if (trail) return t.slice(0, trail.index) + \" \" + ln;"
+  ]
+ },
+ {
+  "n": 1370,
+  "title": "Basketball round 2, issue 962: \"Markets\" counts markets",
+  "was": "Two picks of one market counted as two.",
+  "now": "Each market counts once.",
+  "file": "index.html",
+  "has": [
+   "rows.push(row(gr.main, gr.g, false, i + 1, new Set(gr.picks.map(function(p) { return String(p && p.marketKey || \"\"); })).size));"
+  ]
+ },
+ {
+  "n": 1371,
+  "title": "Basketball round 2, issue 963: One pick is \"1 leg\"",
+  "was": "It said \"1 legs\".",
+  "now": "The word fits the number.",
+  "file": "index.html",
+  "has": [
+   "\" · \" + sel.length + \" leg\" + (sel.length === 1 ? \"\" : \"s\"));"
+  ]
+ },
+ {
+  "n": 1372,
+  "title": "Basketball round 2, issue 965: Used games are counted once",
+  "was": "Each stood under two names and counted twice.",
+  "now": "Only one of the names counts.",
+  "file": "index.html",
+  "has": [
+   "var usedN = Object.keys(RND.used).filter(function(k) { return k.indexOf(\"|\") < 0; }).length;"
+  ]
+ },
+ {
+  "n": 1373,
+  "title": "Basketball round 2, issue 987: The help on the learner says what the page really does",
+  "was": "It said \"read only\" and \"everything\", and neither was true.",
+  "now": "It names the button, and the number of changes that are listed.",
+  "file": "index.html",
+  "has": [
+   "Learner change report (what it changed &amp; why"
+  ]
+ },
+ {
+  "n": 1374,
+  "title": "Basketball round 2, issue 989: Copy says whether it worked",
+  "was": "The buttons said nothing, also when nothing was copied.",
+  "now": "\"Copied\" or \"Copy failed\" stands on the button for a moment.",
+  "file": "index.html",
+  "has": [
+   "copyText: async (btn, text) => {"
+  ]
+ },
+ {
+  "n": 1375,
+  "title": "Basketball round 2, issue 991: A closing line of unknown age is not called fresh",
+  "was": "Without a time it counted as fresh.",
+  "now": "The time must be known.",
+  "file": "index.html",
+  "has": [
+   "return m != null && m >= 0 && m <= CLV_FRESH_MIN;"
+  ]
+ },
+ {
+  "n": 1376,
+  "title": "Basketball round 2, issue 992: A handicap with a typed closing line waits for nothing",
+  "was": "It counted as waiting for ever.",
+  "now": "A closing line is a closing line.",
+  "file": "index.html",
+  "has": [
+   "return (mk === \"handicap\" || !!CLV_FIELD[mk]) && num(p.closingLine) == null;"
+  ]
+ },
+ {
+  "n": 1377,
+  "title": "Basketball round 2, issue 995: The quality table shows the draws with the line",
+  "was": "The number of picks was larger than wins and losses together.",
+  "now": "Pushes stand there as the third number.",
+  "file": "index.html",
+  "has": [
+   "table([ \"Quality\", \"Picks\", \"W-L-P\", \"Win%\" ]"
+  ]
+ },
+ {
+  "n": 1378,
+  "title": "Basketball round 2, issue 996: Two devices with the same code hold the same picks",
+  "was": "The code left out the grade, the text of the pick and the closing value.",
+  "now": "They are part of it, and the words say what is compared.",
+  "file": "index.html",
+  "has": [
+   "parts[parts.length - 1] += \":\" + [ p.league, p.marketKey,"
+  ]
+ },
+ {
+  "n": 1379,
+  "title": "Basketball round 2, issue 1003: The round refresh button lies in the corner",
+  "was": "It lay over the text in the middle of the right side.",
+  "now": "It starts at the bottom right, and the pages end a little higher so that it covers nothing.",
+  "file": "index.html",
+  "has": [
+   "y: Math.max(MARGIN, vh() - SIZE - 70) };"
+  ]
+ },
+ {
+  "n": 1380,
+  "title": "Basketball round 2, issue 1004: A corrected pick is told to the server at once",
+  "was": "When only the side changed, the server heard of it hours later.",
+  "now": "Any change of the list is sent.",
+  "file": "index.html",
+  "has": [
+   "var h = JSON.stringify(list);\n    if (h === lastWatch.h"
+  ]
+ },
+ {
+  "n": 1381,
+  "title": "Basketball round 2, issue 1119: A page that nobody touches rests",
+  "was": "Two looks ran every second and a half for hours.",
+  "now": "After three minutes without a touch they run every fifteen seconds; a touch wakes them.",
+  "file": "index.html",
+  "has": [
+   "(_lbN++ % 10 === 0 ||"
+  ]
+ },
+ {
+  "n": 1382,
+  "title": "Basketball round 2, issue 670: A corrected final score replaces the first one in the list of past games",
+  "was": "The first score stayed for ever.",
+  "now": "The game still counts once, with its newest score.",
+  "file": "new-worker.js",
+  "has": [
+   "if (known) { known[1] = g.scored; known[2] = g.allowed; }"
+  ]
+ },
+ {
+  "n": 1383,
+  "title": "Basketball round 2, issue 724: The list of games is at most a minute old",
+  "was": "The server kept it for half an hour, though the page wanted it fresh.",
+  "now": "Games: one minute. Seasons and history as before.",
+  "file": "new-worker.js",
+  "has": [
+   "ttl: SB_SRGET_PREFIXES[i] === \"stats_season_fixtures2/\" ? 6e4 : _hist ? SB_SRGET_HISTORY_TTL_MS : SB_SRGET_TTL_MS };"
+  ]
+ },
+ {
+  "n": 1384,
+  "title": "Basketball round 2, issue 1017: A new round has its own starting time",
+  "was": "The time of the first round stood there for ever.",
+  "now": "It is set when the round starts.",
+  "file": "new-worker.js",
+  "has": [
+   "st.startedAt = new Date(now0).toISOString();"
+  ]
+ },
+ {
+  "n": 1385,
+  "title": "Basketball round 2, issue 1018: Records that are too large count too",
+  "was": "They were read, but not taken off the allowance of one look.",
+  "now": "Every record that was read counts.",
+  "file": "new-worker.js",
+  "has": [
+   "bytesLoaded += text.length;\n      if (text.length > LEARN_POST_MAX_BYTES)"
+  ]
+ },
+ {
+  "n": 1386,
+  "title": "Basketball round 2, issue 1027: A second store that never existed is gone from the code",
+  "was": "It could never be used.",
+  "now": "The line is taken out.",
+  "file": "new-worker.js",
+  "has": [
+   "return await obj.arrayBuffer();\n        return await obj.text();\n      }\n      return null;"
+  ]
+ },
+ {
+  "n": 1387,
+  "title": "Basketball round 2, issue 1031: Pages that only look never write",
+  "was": "Looking at the list of stored things could write the maintenance mark.",
+  "now": "Only the ways that write may set it.",
+  "file": "new-worker.js",
+  "has": [
+   "if (text == null && look) return { state: \"unavailable\", reason: \"flag_missing\" };"
+  ]
+ },
+ {
+  "n": 1388,
+  "title": "Basketball round 2, issue 1006: A game without a competition number is counted once in the overview",
+  "was": "It stood there a second time under a made-up competition \"?\".",
+  "now": "That row is only made when the number is known.",
+  "file": "index.html",
+  "has": [
+   "r.league, null]].concat(r.competitionId == null || r.competitionId === \"\" ? []"
+  ]
+ },
+ {
+  "n": 1389,
+  "title": "Basketball round 2, issue 1013: A refused bet is remembered, however its line is written",
+  "was": "\"164.50\" and \"164.5\" counted as two, so it was asked again.",
+  "now": "The number counts, not the way it is written.",
+  "file": "shared/slip-book.js",
+  "has": [
+   "return [String(k.eventId == null ? \"\" : k.eventId).replace(/^sr:match:/i, \"\"), k.marketId, bare(k.specifier).replace(\"#\", String(lineIn(k.specifier))), k.outcomeId].join(\"|\"); }"
+  ]
+ },
+ {
+  "n": 1390,
+  "title": "Basketball round 2, issue 1115: A stored first line says from how many bookmakers it comes",
+  "was": "Nobody could tell a real line from the middle of several.",
+  "now": "The number and the names are kept, and the study says how many first lines come from one bookmaker.",
+  "file": "tools/past-lines.mjs",
+  "has": [
+   "[last.length, join(last), join(first), who.length, [...new Set(who)].join(\", \")] : 0;"
+  ]
+ },
+ {
+  "n": 1391,
+  "title": "Basketball round 2, issue 1099: Files with keys can not be uploaded by mistake",
+  "was": "Only one kind of them was on the list.",
+  "now": ".env files are on it too.",
+  "file": ".gitignore",
+  "has": [
+   ".env*\n!.env.example"
+  ]
+ },
+ {
+  "n": 1392,
+  "title": "Basketball round 2, issue 14: A broken backup file changes nothing",
+  "was": "It was put back as far as it went, and the app said it was restored.",
+  "now": "The whole file is looked at first; a broken one is refused with the reason.",
+  "file": "index.html",
+  "has": [
+   "var broken = brokenPart(data);"
+  ]
+ },
+ {
+  "n": 1393,
+  "title": "Basketball round 2, issue 53: One failed loading of the picks does not block the next",
+  "was": "After an early fault the same failed answer came back until the page was opened anew.",
+  "now": "The next try is a new one.",
+  "file": "index.html",
+  "has": [
+   "try { archiveExpiredTrackedPicks(); renderTrackedPicks(); } catch (_dr) { engineDebug(\"hydrateTrackedPicks: the list could not be drawn\", String(_dr && _dr.message || _dr)); }"
+  ]
+ },
+ {
+  "n": 1394,
+  "title": "Basketball round 2, issue 55: Of two copies on this phone the better one stays",
+  "was": "The last one won, also an open one over a settled one.",
+  "now": "They are weighed like the copies of the server.",
+  "file": "index.html",
+  "has": [
+   "if (key) merged.set(key, merged.has(key) ? resolveTrackedPick(merged.get(key), pick) : pick);"
+  ]
+ },
+ {
+  "n": 1395,
+  "title": "Basketball round 2, issue 56: One game with two ways to write its number is one game",
+  "was": "The number with and without \"sr:match:\" were two games, so a pick could stand twice and a delete did not hold.",
+  "now": "Both ways are the same when picks are put together and when deletes are looked up. Nothing that is saved is renamed.",
+  "file": "index.html",
+  "has": [
+   "const s = String(key), other = /(^|\\|)sr:match:\\d+(?=\\|)/.test(s) ? s.replace(/(^|\\|)sr:match:(\\d+)(?=\\|)/, \"$1$2\") : s.replace(/^((?:[a-z][a-z0-9_]*\\|)?)(\\d{5,})(?=\\|)/i, \"$1sr:match:$2\");"
+  ]
+ },
+ {
+  "n": 1396,
+  "title": "Basketball round 2, issue 58: The highest quarter settled by hand takes one number",
+  "was": "Two filled team boxes were added up to the whole game.",
+  "now": "The one number is asked for.",
+  "file": "index.html",
+  "has": [
+   "if (teams && (_mk === \"hq\" || _mk === \"lq\")) {"
+  ]
+ },
+ {
+  "n": 1397,
+  "title": "Basketball round 2, issue 59: Settling by hand looks at the line of the pick",
+  "was": "The first look took the line of now and could refuse a right result.",
+  "now": "It takes the line at the pick, like the second look.",
+  "file": "index.html",
+  "has": [
+   "const _line = Number(ihStrictFinite(pick.lineAtPick) ? pick.lineAtPick : pick.line);"
+  ]
+ },
+ {
+  "n": 1398,
+  "title": "Basketball round 2, issue 60: A refused settling by hand changes nothing",
+  "was": "The score was written first and looked at afterwards.",
+  "now": "It is looked at first.",
+  "file": "index.html",
+  "has": [
+   "if (normalizedStatus !== \"pending\") { const seen = ihValidateManualSettlementScore({ ...touchedPick, actualScore: extraScore || touchedPick.actualScore }, normalizedStatus, extraScore || touchedPick.a"
+  ]
+ },
+ {
+  "n": 1399,
+  "title": "Basketball round 2, issue 62: An early result of the second half can be taken back too",
+  "was": "When the score was corrected, only the other early results were looked at again.",
+  "now": "All early results are, by the same rule: two reads a minute apart.",
+  "file": "index.html",
+  "has": [
+   "if (String(pick.settlementSource) === \"api_line_live\" || String(pick.settlementSource) === \"api_period_live\" && /^(?:h2|q4)$/.test(String(pick.marketKey).toLowerCase())) {"
+  ]
+ },
+ {
+  "n": 1400,
+  "title": "Basketball round 2, issue 65: One rule says that a game is over",
+  "was": "Three places each had their own, and \"final quarter\" was over for one of them.",
+  "now": "They all ask the same one.",
+  "file": "index.html",
+  "has": [
+   "const completed = ihIsCompetitionFinalStatus(comp);"
+  ]
+ },
+ {
+  "n": 1401,
+  "title": "Basketball round 2, issue 66: \"Not completed\" and \"final quarter\" are no end of a game",
+  "was": "One such word anywhere in a text ended it.",
+  "now": "The text has to say it by itself, and never while the game is before or in play.",
+  "file": "index.html",
+  "has": [
+   "return [ type.description, type.shortDetail, isStatusObject ? status.description : \"\", isStatusObject ? status.shortDetail : \"\", competition.statusDescription, statusText ].some(ihFinalWord);"
+  ]
+ },
+ {
+  "n": 1402,
+  "title": "Basketball round 2, issue 103: Lines of the old match do not fall into a new one",
+  "was": "A name typed while the lines were on their way got the lines of the match before.",
+  "now": "Typing a name makes the old answer too late.",
+  "file": "index.html",
+  "has": [
+   "teamBName.addEventListener(\"input\", () => {\nwindow.__ihMatchGen = (window.__ihMatchGen || 0) + 1;"
+  ]
+ },
+ {
+  "n": 1403,
+  "title": "Basketball round 2, issue 104: Rest days of the American leagues are counted by their calendar",
+  "was": "They were counted by hours, so an early game and a late one the next day had a free day between them.",
+  "now": "For those leagues the days of the American East count. Elsewhere it stays as it was.",
+  "file": "shared/games-used.js",
+  "has": [
+   "function apart(l, start, zone) { var n = (start - l) / DAY; if (zone) try { var at = function (t) { return Date.parse(new Intl.DateTimeFormat(\"en-CA\", { timeZone: zone, year: \"numeric\", month: \"2-digi"
+  ]
+ },
+ {
+  "n": 1404,
+  "title": "Basketball round 2, issue 118: When a safety gate fails, there is no pick",
+  "was": "The pick stayed as if the gate had let it through.",
+  "now": "It becomes NO PLAY and says which gate failed.",
+  "file": "index.html",
+  "has": [
+   "p.pick = p.displayPick = p.status = \"NO PLAY\"; p.noPlay = true; p.noPlayReason = p.noPlayReason || why; p.winProbability = null;"
+  ]
+ },
+ {
+  "n": 1405,
+  "title": "Basketball round 2, issue 142: A deleted number may come back as a new record",
+  "was": "It stayed on the list of the deleted, also after the storage had said it is gone.",
+  "now": "It is taken off the list then.",
+  "file": "index.html",
+  "has": [
+   "if (stored && list.some(id => ihALGone.has(id))) {"
+  ]
+ },
+ {
+  "n": 1406,
+  "title": "Basketball round 2, issue 143: A deleted record does not come back from the small store",
+  "was": "The rest of the small store was read without asking the list of the deleted.",
+  "now": "It is asked.",
+  "file": "index.html",
+  "has": [
+   "if (!left[i] || ihALGone.has(String(left[i].id))) left.splice(i, 1);"
+  ]
+ },
+ {
+  "n": 1407,
+  "title": "Basketball round 2, issue 145: One team is never home and away at once",
+  "was": "With a missing word one team was read twice.",
+  "now": "The named side is taken first; when it stays unclear, nothing is settled.",
+  "file": "index.html",
+  "has": [
+   "const list = (Array.isArray(comps) ? comps : []).filter(Boolean), h = list.filter(c => c.homeAway === \"home\"), a = list.filter(c => c.homeAway === \"away\");"
+  ]
+ },
+ {
+  "n": 1408,
+  "title": "Basketball round 2, issue 154: The auto-pause judges each record itself",
+  "was": "It believed the stored result, also when side, line and score said something else.",
+  "now": "The result is worked out again; a record that can not be judged is left out.",
+  "file": "index.html",
+  "has": [
+   "if ((side === \"TEAM_A\" || side === \"TEAM_B\") && (mk === \"winner\" || mk === \"handicap\")) { v += mk === \"handicap\" ? line : 0; return Math.abs(v) < 1e-9 ? \"PUSH\" : (v > 0) === (side === \"TEAM_A\") ? \"WIN"
+  ]
+ },
+ {
+  "n": 1409,
+  "title": "Basketball round 2, issue 155: When the auto-pause can not be worked out, nothing is played",
+  "was": "An error switched it off without a word.",
+  "now": "The last good answer counts; without one the picks are held as NO PLAY, and the next look tries again.",
+  "file": "index.html",
+  "has": [
+   "reason: \"it could not be worked out, so picks are held as NO PLAY until it can\""
+  ]
+ },
+ {
+  "n": 1410,
+  "title": "Basketball round 2, issue 228: Two heavy jobs never run side by side",
+  "was": "After two minutes the lock was open, also when the first job was still at work.",
+  "now": "The lock is renewed while the job runs, for 20 minutes at most.",
+  "file": "index.html",
+  "has": [
+   "if (owner === name && Date.now() - t < 12e5) at = Date.now(); else clearInterval(beat);"
+  ]
+ },
+ {
+  "n": 1411,
+  "title": "Basketball round 2, issue 233: The question before a restore says that settings go back",
+  "was": "It did not say that newer items stay and that settings are the ones of the backup's day.",
+  "now": "It says both.",
+  "file": "index.html",
+  "has": [
+   "Your settings go back to that date. Items that are not in this file stay."
+  ]
+ },
+ {
+  "n": 1412,
+  "title": "Basketball round 2, issue 234: The restore names what did not come back",
+  "was": "It said that all of it was kept, also for items that were refused.",
+  "now": "Each one is named, and whether it was refused or did not fit.",
+  "file": "index.html",
+  "has": [
+   "\" not restored into browser storage: \" + failed.join(\", \")"
+  ]
+ },
+ {
+  "n": 1413,
+  "title": "Basketball round 2, issue 235: A plain date is shown as that day everywhere",
+  "was": "West of Greenwich it was the day before.",
+  "now": "It is read as the day on the phone.",
+  "file": "index.html",
+  "has": [
+   "if (isoText.length === 10) return new Date(Number(ym[1]), Number(ym[2]) - 1, Number(ym[3]));"
+  ]
+ },
+ {
+  "n": 1414,
+  "title": "Basketball round 2, issue 237: The learner's page counts a returned stake like the other page",
+  "was": "The same picks had two different scores of how good the chances are.",
+  "now": "Both take the chance without the returned stakes.",
+  "file": "index.html",
+  "has": [
+   "var k = Math.min(9, Math.floor(q * 10));"
+  ]
+ },
+ {
+  "n": 1415,
+  "title": "Basketball round 2, issue 242: Women, Womens and Ladies are the same word in a team's name",
+  "was": "The same team did not fit when it was written in another way.",
+  "now": "The words count as one.",
+  "file": "index.html",
+  "has": [
+   "A = A.map(women);"
+  ]
+ },
+ {
+  "n": 1416,
+  "title": "Basketball round 2, issue 267: The PIN screen can be scrolled on a short screen",
+  "was": "With the keyboard open a part of the card was cut off.",
+  "now": "The screen scrolls, and the card stays in the middle when it fits.",
+  "file": "index.html",
+  "has": [
+   "+ \"#engineLockOverlay{overflow-y:auto;height:100vh;height:100dvh}#engineLockOverlay>*{margin:auto}\""
+  ]
+ },
+ {
+  "n": 1417,
+  "title": "Basketball round 2, issue 284: The average miss counts only the games it adds up",
+  "was": "Returned stakes and games without names made it look smaller.",
+  "now": "Only the added ones are counted.",
+  "file": "index.html",
+  "has": [
+   "(avg projection error \" + (Number.isFinite(p.avgErr) ? p.avgErr.toFixed(2) + \" goals\" : \"not known\") + \")"
+  ]
+ },
+ {
+  "n": 1418,
+  "title": "Basketball round 2, issue 293: A voided pick is counted as void",
+  "was": "It was in no count and stood as a problem of the data.",
+  "now": "It has its own count.",
+  "file": "index.html",
+  "has": [
+   "if (!s && TableView.isVoid(pick)) { base.voids++; return; }"
+  ]
+ },
+ {
+  "n": 1419,
+  "title": "Basketball round 2, issue 296: A strange name does not break the breakdown",
+  "was": "The name __proto__ got no line and changed the page itself.",
+  "now": "It has its own line.",
+  "file": "index.html",
+  "has": [
+   "const out = Object.create(null);"
+  ]
+ },
+ {
+  "n": 1420,
+  "title": "Basketball round 2, issue 297: Two games with the same number in two leagues are two games",
+  "was": "The learner counted them as one.",
+  "now": "League and source belong to the number.",
+  "file": "index.html",
+  "has": [
+   "const eventId = idOf ? normalizeLeagueKey(pick?.league || \"\") + \"|\" + idOf : \"\";"
+  ]
+ },
+ {
+  "n": 1421,
+  "title": "Basketball round 2, issue 298: The report follows a change of the picks",
+  "was": "When the time of the last change was the same, the old numbers stayed.",
+  "now": "The picks themselves are compared too.",
+  "file": "index.html",
+  "has": [
+   "const currentUpdatedAt = (AppState.tracker.state?.updatedAt || \"\") + \"|\" + rows.length + \"|\" + ihTrackerHash53(rows.map(p => p ? (p.pickId || p.id || \"\") + \":\" + (p.resultStatus || \"\") + \":\" + (p.sett"
+  ]
+ },
+ {
+  "n": 1422,
+  "title": "Basketball round 2, issue 299: The alarm of the storage goes out when saving works again",
+  "was": "Two of its four wordings stayed red.",
+  "now": "All four go out; other alarms stay.",
+  "file": "index.html",
+  "has": [
+   "function storageAlarmSolved() { if (AppState.ui.alertNeedsReview && /storage failure|storage blocked|local storage failed|could not be saved/i"
+  ]
+ },
+ {
+  "n": 1423,
+  "title": "Basketball round 2, issue 301: A date like 20261228 is that day",
+  "was": "It became a day in 1970, and a wrong time became a wrong date.",
+  "now": "It is read as a date; what is no time is not used.",
+  "file": "index.html",
+  "has": [
+   "const day = /^(\\d{4})(\\d\\d)(\\d\\d)$/.exec(String(raw).trim());"
+  ]
+ },
+ {
+  "n": 1424,
+  "title": "Basketball round 2, issue 309: An apostrophe in a name is safe everywhere",
+  "was": "Two of the cleaners left it as it is.",
+  "now": "All of them clean it.",
+  "file": "index.html",
+  "has": [
+   "var esc = typeof safeText === \"function\" ? safeText : function (s) { return String(s || \"\").replace(/[&<>\"']/g, function (c) { return { \"&\": \"&amp;\", \"<\": \"&lt;\", \">\": \"&gt;\", '\"': \"&quot;\", \"'\": \"&#3"
+  ]
+ },
+ {
+  "n": 1425,
+  "title": "Basketball round 2, issue 322: Every pick is checked on today's numbers",
+  "was": "One that had been checked before was not looked at again.",
+  "now": "It is checked each time.",
+  "file": "index.html",
+  "has": [
+   "also a pick that was checked before"
+  ],
+  "gone": [
+   "if (p.marketIntegrity) return;\n"
+  ]
+ },
+ {
+  "n": 1426,
+  "title": "Basketball round 2, issue 329: One damaged pick does not stop the list of picks",
+  "was": "A field of the wrong kind broke the loading.",
+  "now": "It is read as empty.",
+  "file": "index.html",
+  "has": [
+   "const reasons = Array.isArray(pick?.trackerSoftInfluence?.reasons) ? pick.trackerSoftInfluence.reasons : [];"
+  ]
+ },
+ {
+  "n": 1427,
+  "title": "Basketball round 2, issue 330: Two games of the same teams are two games in the best-pick test",
+  "was": "Without a number of the game they were one.",
+  "now": "The day belongs to it.",
+  "file": "index.html",
+  "has": [
+   "const eventKey = String(pick?.eventId || (pick?.matchupKey ? pick.matchupKey + \"|\" + String(pick?.eventDate || pick?.createdAt || \"\").slice(0, 10) : \"\") || `"
+  ]
+ },
+ {
+  "n": 1428,
+  "title": "Basketball round 2, issue 334: A damaged list of the server is refused",
+  "was": "An empty one was accepted and broke the exchange of the picks.",
+  "now": "It is refused.",
+  "file": "index.html",
+  "has": [
+   "if (!data || data.v !== 3 || data.notMigrated || !data.chunks || typeof data.chunks !== \"object\" || Array.isArray(data.chunks)) {"
+  ]
+ },
+ {
+  "n": 1429,
+  "title": "Basketball round 2, issue 335: A waiting deletion keeps its day",
+  "was": "When it was there twice, the one without a day won.",
+  "now": "The day is kept, also when it comes later.",
+  "file": "index.html",
+  "has": [
+   "if (was) { if (!was.day && day) was.day = day; } else q.push(day ? { key: k, day } : { key: k });"
+  ]
+ },
+ {
+  "n": 1430,
+  "title": "Basketball round 2, issue 336: A pick that was just accepted is known in its new form",
+  "was": "The old form stayed in memory, so it could be sent again.",
+  "now": "It is read again.",
+  "file": "index.html",
+  "has": [
+   "g_ihTk3HashMemo.delete(id);"
+  ]
+ },
+ {
+  "n": 1431,
+  "title": "Basketball round 2, issue 337: The live quarters never go back",
+  "was": "An answer with fewer quarters took the place of the fuller one, and one team could stand on both sides.",
+  "now": "What is known stays, and half named teams are refused.",
+  "file": "index.html",
+  "has": [
+   "if (!!nh !== !!na) return;"
+  ]
+ },
+ {
+  "n": 1432,
+  "title": "Basketball round 2, issue 340: One broken live game does not stop the others",
+  "was": "The other games of its league stood still.",
+  "now": "It is skipped.",
+  "file": "index.html",
+  "has": [
+   "engineDebug(\"live game skipped\", {"
+  ]
+ },
+ {
+  "n": 1433,
+  "title": "Basketball round 2, issue 345: An empty entry in the archive does not stop the tidying",
+  "was": "It broke the list of the names.",
+  "now": "It is skipped.",
+  "file": "index.html",
+  "has": [
+   "const seen = new Set(archived.filter(Boolean).map(p => makeTrackedSignature(p)));"
+  ]
+ },
+ {
+  "n": 1434,
+  "title": "Basketball round 2, issue 346: Two picks never share one name",
+  "was": "With a | inside a team name two different picks could look the same.",
+  "now": "That sign is replaced; all other names stay as they were.",
+  "file": "index.html",
+  "has": [
+   "_lineSegment, pick.side || \"\" ].map(v => String(v).replace(/\\|/g, \"¦\")).join(\"|\");"
+  ]
+ },
+ {
+  "n": 1435,
+  "title": "Basketball round 2, issue 347: The page returns to its place after the list of picks",
+  "was": "Opened twice, it forgot the place; closed at once, its clocks started all the same.",
+  "now": "The first place is kept, and nothing starts in a closed window.",
+  "file": "index.html",
+  "has": [
+   "try { await window.primeTrackerStateForRun(); } catch (_prime) { engineDebug(\"tracker not ready\", { error: _prime?.message || String(_prime) }); }"
+  ]
+ },
+ {
+  "n": 1436,
+  "title": "Basketball round 2, issue 349: One damaged letter does not empty the list of picks",
+  "was": "The whole table was not drawn.",
+  "now": "The letter is packed, and the buttons still find the pick.",
+  "file": "index.html",
+  "has": [
+   "function ihSigEncode(s) { return encodeURIComponent(String(s == null ? \"\" : s).replace(/[\\uD800-\\uDBFF](?![\\uDC00-\\uDFFF])|(?<![\\uD800-\\uDBFF])[\\uDC00-\\uDFFF]/g, m => \"\\uE000\" + m.charCodeAt(0).toStri"
+  ]
+ },
+ {
+  "n": 1437,
+  "title": "Basketball round 2, issue 350: Damaged numbers of the health page are not shown",
+  "was": "They came out as NaN, Invalid Date or as page code.",
+  "now": "They count as not there.",
+  "file": "index.html",
+  "has": [
+   "const dated = o => !!o && typeof o === \"object\" &&"
+  ]
+ },
+ {
+  "n": 1438,
+  "title": "Basketball round 2, issue 352: A report that failed is built again",
+  "was": "It counted as shown, although it was not.",
+  "now": "It only counts when it is on the page.",
+  "file": "index.html",
+  "has": [
+   "g_lastRenderedTrackerVersion = null;\nconst allReportPicks"
+  ]
+ },
+ {
+  "n": 1439,
+  "title": "Basketball round 2, issue 353: The card of the closing lines counts only what it shows",
+  "was": "Picks without a direction were in the number, but in no row.",
+  "now": "They are left out of both.",
+  "file": "index.html",
+  "has": [
+   "clvPicks.filter(p => Number(p.clv) === 0)"
+  ]
+ },
+ {
+  "n": 1440,
+  "title": "Basketball round 2, issue 357: A pick with an apostrophe in its name can be edited",
+  "was": "The click did nothing.",
+  "now": "The apostrophe is packed.",
+  "file": "index.html",
+  "has": [
+   "onclick=\"settleTrackedPickManualFull(ihSigDecode('${_geSig}'))\""
+  ]
+ },
+ {
+  "n": 1441,
+  "title": "Basketball round 2, issue 361: A team called Overland is no OVER",
+  "was": "The first letters were enough.",
+  "now": "The whole word has to be there.",
+  "file": "index.html",
+  "has": [
+   "if (/^OVER\\b/.test(normalized)) return \"over\";"
+  ]
+ },
+ {
+  "n": 1442,
+  "title": "Basketball round 2, issue 365: A damaged button does not break the settling",
+  "was": "Its text could not be read and the click stopped.",
+  "now": "It is used as it is.",
+  "file": "index.html",
+  "has": [
+   "const sig = encoded ? ihSigDecode(encoded) : \"\";"
+  ]
+ },
+ {
+  "n": 1443,
+  "title": "Basketball round 2, issue 367: A postponed game is voided, however its start is saved",
+  "was": "A start saved as a number was not read.",
+  "now": "It is read like everywhere else.",
+  "file": "index.html",
+  "has": [
+   "const raw = pick && (pick.eventDate || pick.gameDate || pick.startTime) || \"\", start = /^\\d{10,13}$/.test(String(raw).trim()) ? Number(raw) * (String(raw).trim().length < 12 ? 1e3 : 1) : Date.parse(ra"
+  ]
+ },
+ {
+  "n": 1444,
+  "title": "Basketball round 2, issue 370: A team without the word home or away is not taken twice",
+  "was": "The other team was read as itself, so a game was a tie or had the wrong score.",
+  "now": "The two teams are always two.",
+  "file": "index.html",
+  "has": [
+   "const home = l.find(c => is(c, \"home\")) || l.find(c => !is(c, \"away\")), away = l.find(c => is(c, \"away\") && c !== home) || l.find(c => c !== home && !is(c, \"home\"));"
+  ]
+ },
+ {
+  "n": 1445,
+  "title": "Basketball round 2, issue 371: A score is a whole number or no score",
+  "was": "99.6 and 112abc were read as scores.",
+  "now": "They are not believed.",
+  "file": "index.html",
+  "has": [
+   "if (!ihStrictFinite(raw) || !/^\\s*\\d+(?:\\.0+)?\\s*$/.test(String(raw))) return NaN;"
+  ]
+ },
+ {
+  "n": 1446,
+  "title": "Basketball round 2, issue 372: The name of a market counts in every spelling",
+  "was": "A pick on \"FT\" passed the check and was never settled.",
+  "now": "Capitals and spaces do not matter.",
+  "file": "index.html",
+  "has": [
+   "const market = String(pick.marketKey || \"\").trim().toLowerCase();\nconst marketLine"
+  ]
+ },
+ {
+  "n": 1447,
+  "title": "Basketball round 2, issue 373: A side is OVER or UNDER, nothing in between",
+  "was": "A word that holds both, or \"cover\", counted as OVER.",
+  "now": "Only the word itself counts.",
+  "file": "index.html",
+  "has": [
+   "const said = /^(?:lean\\s+)?(over|under)(?:\\s*[+-]?\\d+(?:\\.\\d+)?)?$/.exec(pickSide.trim());"
+  ]
+ },
+ {
+  "n": 1448,
+  "title": "Basketball round 2, issue 382: A pick is only kept when it was surely made before the start",
+  "was": "Without a readable start time it was kept.",
+  "now": "It is refused; only games that you type in yourself, which have no start time, are kept as before.",
+  "file": "index.html",
+  "has": [
+   "addTrackedPicks: start time not known, not kept"
+  ]
+ },
+ {
+  "n": 1449,
+  "title": "Basketball round 2, issue 395: A day without a time stays that day",
+  "was": "West of London it became the day before, and 30 February was a day.",
+  "now": "The day is read as it is written, and an impossible one is refused.",
+  "file": "index.html",
+  "has": [
+   "if (only) { const d = new Date(Number(only[1]), Number(only[2]) - 1, Number(only[3]), 12); return d.getMonth() === Number(only[2]) - 1 && d.getDate() === Number(only[3]) ? d.getDate() + \" \" + IH_MON_S"
+  ]
+ },
+ {
+  "n": 1450,
+  "title": "Basketball round 2, issue 403: The picks of the server count, also when the phone can not keep a copy",
+  "was": "A full phone threw them away.",
+  "now": "They are used, and the copy is written the next time.",
+  "file": "index.html",
+  "has": [
+   "the copy of the server's picks could not be kept"
+  ]
+ },
+ {
+  "n": 1451,
+  "title": "Basketball round 2, issue 404: A pick keeps its newest details",
+  "was": "The older ones of the app could win, and a pick without a name got those of another.",
+  "now": "The newest win, and a pick without a name gets none.",
+  "file": "index.html",
+  "has": [
+   "const key = p && p.snapshot ? ihTk3Key(p) : \"\";"
+  ]
+ },
+ {
+  "n": 1452,
+  "title": "Basketball round 2, issue 405: Every pick fits into a parcel to the server",
+  "was": "One with a very long text was never sent.",
+  "now": "Long texts are shortened; its name never is.",
+  "file": "index.html",
+  "has": [
+   "const must = /^(?:pickId|signature|createdAt|eventDate)$/.test(k)"
+  ]
+ },
+ {
+  "n": 1453,
+  "title": "Basketball round 2, issue 476: Two games never count as one in the results",
+  "was": "Games of two leagues with the same number, or without a real number, were one.",
+  "now": "League and day belong to the number.",
+  "file": "index.html",
+  "has": [
+   "const noId = !directEventId || "
+  ]
+ },
+ {
+  "n": 1454,
+  "title": "Basketball round 2, issue 497: A league can be chosen with the keyboard",
+  "was": "The rows could not be reached.",
+  "now": "Tab, Enter and the space key work, and Enter in the search box takes the first one.",
+  "file": "index.html",
+  "has": [
+   "list.addEventListener(\"keydown\", function (e) { var d = (e.key === \"Enter\" || e.key === \" \") && e.target.closest ? e.target.closest(\".iho\") : null; if (d) { e.preventDefault(); d.click(); } });"
+  ]
+ },
+ {
+  "n": 1455,
+  "title": "Basketball round 2, issue 510: A long booking code says how many games it has, also after a reload",
+  "was": "It showed 60 games before and 51 after.",
+  "now": "It shows 50 and \"+10 more\" both times.",
+  "file": "index.html",
+  "has": [
+   "legs: bkCut(legs),"
+  ]
+ },
+ {
+  "n": 1456,
+  "title": "Basketball round 2, issue 512: \"Clear\" clears the games too",
+  "was": "They came back as soon as a league was chosen.",
+  "now": "They are gone. Booking codes and the tracker stay.",
+  "file": "index.html",
+  "has": [
+   "S.games = {}; ctx.tableSel = []; ctx.bookKey = \"\"; ctx.loadedKey = \"\";\nvar bo0"
+  ]
+ },
+ {
+  "n": 1457,
+  "title": "Basketball round 2, issue 514: The fingerprint of a prediction stays the same after saving",
+  "was": "An empty field changed it, and a circle made it a new one each time.",
+  "now": "It is made like the saved text.",
+  "file": "index.html",
+  "has": [
+   "if (open.has(v)) return '\"[circle]\"';"
+  ]
+ },
+ {
+  "n": 1458,
+  "title": "Basketball round 2, issue 522: The learner saves its state also when a list in it is broken",
+  "was": "It stopped with a mistake.",
+  "now": "A broken list is saved as an empty one.",
+  "file": "index.html",
+  "has": [
+   "changes: (Array.isArray(g_ihAL.changes) ? g_ihAL.changes : []).slice(-IH_AL_MAX_CHANGE_LOG),"
+  ]
+ },
+ {
+  "n": 1459,
+  "title": "Basketball round 2, issue 523: A damaged spare store does not stop the saving",
+  "was": "It counted as full, and nothing was saved any more.",
+  "now": "The damaged text is put aside and the saving goes on.",
+  "file": "index.html",
+  "has": [
+   "localStorage.setItem(key + \"_CORRUPT\", before);"
+  ]
+ },
+ {
+  "n": 1460,
+  "title": "Basketball round 2, issue 525: The learner's store repairs itself",
+  "was": "When its list was missing, the engine gave up without a word.",
+  "now": "The list is made anew, and a delete that failed is tried again.",
+  "file": "index.html",
+  "has": [
+   "const db = req.result, torn = !db.objectStoreNames.contains(\"batches\") || !db.objectStoreNames.contains(\"meta\"); if (ihALDB || torn) { try { db.close(); } catch (_e) {} if (!ihALDB) { IH_AL_DB_VERSION"
+  ]
+ },
+ {
+  "n": 1461,
+  "title": "Basketball round 2, issue 537: An old winner result without a sign is not guessed",
+  "was": "\"won by 7\" counted for Team A, whoever won.",
+  "now": "Only a margin that names Team A is read.",
+  "file": "index.html",
+  "has": [
+   "return m ? Number(m[1]) : null;"
+  ],
+  "gone": [
+   "const m2 = String(raw).match(/(?:margin|by)"
+  ]
+ },
+ {
+  "n": 1462,
+  "title": "Basketball round 2, issue 538: A score of two teams is no quarter total",
+  "was": "For the highest and the lowest quarter one of its numbers was taken.",
+  "now": "It is not used.",
+  "file": "index.html",
+  "has": [
+   "if ((mk === \"hq\" || mk === \"lq\") && /^"
+  ]
+ },
+ {
+  "n": 1463,
+  "title": "Basketball round 2, issue 539: The record of a prediction never holds a PIN or a box that is off",
+  "was": "Such a field on the screen would have been copied.",
+  "now": "Both are left out.",
+  "file": "index.html",
+  "has": [
+   "if ((type === \"checkbox\" || type === \"radio\") && !el.checked) return;"
+  ]
+ },
+ {
+  "n": 1464,
+  "title": "Basketball round 2, issue 540: Home and away names of a saved prediction stand on the right side",
+  "was": "With Team A away and no names from the list they were turned round.",
+  "now": "The side of Team A decides; when it is not known the names stay empty.",
+  "file": "index.html",
+  "has": [
+   "homeTeam: String(meta.homeTeam || (roleA === \"home\" ? names.teamAName"
+  ]
+ },
+ {
+  "n": 1465,
+  "title": "Basketball round 2, issue 544: Games without a key do not become one in the learning",
+  "was": "All of them were one row.",
+  "now": "The number of the game or of the record is used, and without any it is left out.",
+  "file": "index.html",
+  "has": [
+   "const game = row.batch.eventKey || row.batch.eventId || row.batch.id;"
+  ]
+ },
+ {
+  "n": 1466,
+  "title": "Basketball round 2, issue 546: A broken factor picks nothing",
+  "was": "With it every market counted as chosen.",
+  "now": "The test of the factor gives nothing then.",
+  "file": "index.html",
+  "has": [
+   "const recs = multiplier > 0 ? event.records || [] : [];"
+  ]
+ },
+ {
+  "n": 1467,
+  "title": "Basketball round 2, issue 555: A learner backup that is damaged at its end is refused",
+  "was": "It was taken in as if it were whole.",
+  "now": "The end is read too.",
+  "file": "index.html",
+  "has": [
+   "if (!/^\\s*\\}\\s*$/.test(tail)) throw new Error("
+  ]
+ },
+ {
+  "n": 1468,
+  "title": "Basketball round 2, issue 557: An import never writes over a store it can not read",
+  "was": "A damaged list was replaced, and entries without a number were lost.",
+  "now": "It stops, and such entries stay.",
+  "file": "index.html",
+  "has": [
+   "if (rows !== undefined && !Array.isArray(rows)) try { localStorage.setItem(key + \"_CORRUPT\", before); } catch (_full) {}"
+  ]
+ },
+ {
+  "n": 1469,
+  "title": "Basketball round 2, issue 560: The first entry of the overseer's book is checked too",
+  "was": "A change of it was not seen.",
+  "now": "It has to fit its own mark.",
+  "file": "index.html",
+  "has": [
+   "if (!led[i] || i && led[i].prev !== led[i - 1].hash ||"
+  ]
+ },
+ {
+  "n": 1470,
+  "title": "Basketball round 2, issue 562: The brain's test runs again when a result was corrected",
+  "was": "Only the number of rows was looked at.",
+  "now": "Everything it reads is looked at.",
+  "file": "index.html",
+  "has": [
+   "const sig = ihoHash(JSON.stringify(ihBrRows().map("
+  ]
+ },
+ {
+  "n": 1471,
+  "title": "Basketball round 2, issue 563: The bigger model takes only real numbers",
+  "was": "A blank, a yes or a list counted as 0 or 1.",
+  "now": "They are left out.",
+  "file": "index.html",
+  "has": [
+   "const histValidScore = v => ihStrictFinite(v)"
+  ]
+ },
+ {
+  "n": 1472,
+  "title": "Basketball round 2, issue 568: The lab goes on only from a whole and matching stop",
+  "was": "A damaged or older one was used without a word.",
+  "now": "Then it starts from the beginning.",
+  "file": "index.html",
+  "has": [
+   "const sig = cyrb53(JSON.stringify(rows.map(r => [ r.t, r.cap,"
+  ]
+ },
+ {
+  "n": 1473,
+  "title": "Basketball round 2, issue 570: A wrong score in a row of games moves nothing",
+  "was": "It was taken out, and every later game stood in the wrong place.",
+  "now": "The whole row is not used then.",
+  "file": "index.html",
+  "has": [
+   "const wholeSeries = str =>"
+  ]
+ },
+ {
+  "n": 1474,
+  "title": "Basketball round 2, issue 576: Impossible chances do not teach the calibration",
+  "was": "1.4 or a minus was bent into the range.",
+  "now": "Only real chances of a pick are used.",
+  "file": "index.html",
+  "has": [
+   "if (!(p0 > 0 && p0 <= 1 && push >= 0 && push < 1 && p > .5 && p < 1)) return null;"
+  ]
+ },
+ {
+  "n": 1475,
+  "title": "Basketball round 2, issue 577: The calibration is made from the rows that were tested",
+  "was": "Rows without a time or a game were used at the end.",
+  "now": "They stay out.",
+  "file": "index.html",
+  "has": [
+   "const tested = train.concat(hold), full = fitPlattLite(tested);"
+  ]
+ },
+ {
+  "n": 1476,
+  "title": "Basketball round 2, issue 579: The list of waiting games is whole and does not empty itself",
+  "was": "Two different picks on one line were one, and a list that was not loaded yet cleared it.",
+  "now": "Every pick is kept, and nothing is cleared before the records are there.",
+  "file": "index.html",
+  "has": [
+   "the records are not loaded yet; the list stays as it is"
+  ]
+ },
+ {
+  "n": 1477,
+  "title": "Basketball round 2, issue 586: A push is not shown as a loss in the lab",
+  "was": "Old results without the number of losses counted every push as one.",
+  "now": "It says that the losses were not saved.",
+  "file": "index.html",
+  "has": [
+   "\" wins · losses were not saved\""
+  ]
+ },
+ {
+  "n": 1478,
+  "title": "Basketball round 2, issue 587: Every information button opens the text of its own card",
+  "was": "Two cards with a similar title shared one.",
+  "now": "The text belongs to the key too.",
+  "file": "index.html",
+  "has": [
+   "const key = (keyBase || \"learner_info_section\") + \"_\" +"
+  ]
+ },
+ {
+  "n": 1479,
+  "title": "Basketball round 2, issue 588: The bigger model also starts when the records come late",
+  "was": "After a minute it gave up for good.",
+  "now": "It looks again every ten seconds, and a failed start is noted.",
+  "file": "index.html",
+  "has": [
+   "if (tries > 120 && tries % 20) return;"
+  ]
+ },
+ {
+  "n": 1480,
+  "title": "Basketball round 2, issue 592: The automatic pause sees every change of a record",
+  "was": "The league, the checks, the line and the grade were not looked at.",
+  "now": "Everything it uses is looked at, at most once a second.",
+  "file": "index.html",
+  "has": [
+   "if (!(sigMemo && sigMemo.of === batches && sigMemo.n === batches.length && Date.now() - sigMemo.at >= 0 && Date.now() - sigMemo.at < 1000)) sigMemo = { of: batches, n: batches.length, at: Date.now(), "
+  ]
+ },
+ {
+  "n": 1481,
+  "title": "Basketball round 2, issue 594: The side of a pick is read from its own words only",
+  "was": "\"Hanover\" or \"UNDERDOGS\" in a team name counted.",
+  "now": "The word beside the line counts.",
+  "file": "index.html",
+  "has": [
+   "var t = String(p.pick || p.displayPick || \"\").toUpperCase(), found = t.match(/\\b(?:OVER|UNDER)(?=\\s+-?\\d)/g) || t.match(/\\b(?:OVER|UNDER)\\b/g);"
+  ]
+ },
+ {
+  "n": 1482,
+  "title": "Basketball round 2, issue 595: The average of the closing lines is a sum of numbers",
+  "was": "A number saved as text was put behind the others.",
+  "now": "It is read as a number first.",
+  "file": "index.html",
+  "has": [
+   "return a + (num(p.clv) || 0);"
+  ]
+ },
+ {
+  "n": 1483,
+  "title": "Basketball round 2, issue 603: A damaged report is shown as far as it goes",
+  "was": "The whole Evidence Centre was blank without a word.",
+  "now": "What is whole is shown, and a failure is named.",
+  "file": "index.html",
+  "has": [
+   "var obj = function (v) { return v && typeof v === \"object\" && !Array.isArray(v) ? v : {}; }, list = function (v) { return Array.isArray(v) ? v.filter(function (x) { return x && typeof x === \"object\" &"
+  ]
+ },
+ {
+  "n": 1484,
+  "title": "Basketball round 2, issue 605: Only whole scores up to 300 count as a row of games",
+  "was": "A 1.5 or a 9000 was taken as a score.",
+  "now": "The row is not used then, in all three places. In ice hockey a team never scores more than 60.",
+  "file": "index.html",
+  "has": [
+   "every(v => /^\\d+$/.test(v) && Number(v) <= 60) ? parseSeries(str) : [];"
+  ]
+ },
+ {
+  "n": 1485,
+  "title": "Basketball round 2, issue 633: The win chance on the results page is at most 100%",
+  "was": "With a push it could be more, and the pick then went to the end.",
+  "now": "It is held between 0 and 100%.",
+  "file": "index.html",
+  "has": [
+   "!Number.isFinite(w) || w < 0 || w > 1) return null; return Number.isFinite(q)"
+  ]
+ },
+ {
+  "n": 1486,
+  "title": "Basketball round 2, issue 634: A game with a damaged date is still shown today",
+  "was": "It was hidden, though the day it was saved is known.",
+  "now": "That day is used.",
+  "file": "index.html",
+  "has": [
+   "var t = safeParseDate(p.eventDate) || safeParseDate(p.createdAt);"
+  ]
+ },
+ {
+  "n": 1487,
+  "title": "Basketball round 2, issue 849: Without a line no game counts as a tie",
+  "was": "Every one did.",
+  "now": "Nothing is counted then.",
+  "file": "index.html",
+  "has": [
+   "if (!ihStrictFinite(line)) return { valid: n, used: 0, over: 0, under: 0, push: 0 };"
+  ]
+ },
+ {
+  "n": 1488,
+  "title": "Basketball round 2, issue 852: Two names are never more than the same",
+  "was": "A word that stood twice counted twice.",
+  "now": "Each word counts once, and 1 is the most.",
+  "file": "index.html",
+  "has": [
+   "return Math.min(1, hit >= 2 ? hit / Math.min(A.length, B.length)"
+  ]
+ },
+ {
+  "n": 1489,
+  "title": "Basketball round 2, issue 853: A name of blanks reads \"Team A\"",
+  "was": "The box of the earlier meetings showed the blanks.",
+  "now": "They count as no name.",
+  "file": "index.html",
+  "has": [
+   "var a = String((document.getElementById(\"teamAName\") || {}).value || \"\").trim() || \"Team A\", b = String((document.getElementById(\"teamBName\") || {}).value || \"\").trim() || \"Team B\";"
+  ]
+ },
+ {
+  "n": 1490,
+  "title": "Basketball round 2, issue 875: A league with letters like ł, ß or ø keeps its name",
+  "was": "Those letters fell out of its key.",
+  "now": "They are written as l, ss and o.",
+  "file": "index.html",
+  "has": [
+   "const _k = raw.replace(/[łßøđæœı]/g,"
+  ]
+ },
+ {
+  "n": 1491,
+  "title": "Basketball round 2, issue 876: A remembered line without a time does not stay for ever",
+  "was": "It never got too old.",
+  "now": "It is left out.",
+  "file": "index.html",
+  "has": [
+   "if (!(ts > 0) || now - ts > ENGINE_LINE_MEMORY_TTL_MS) return;"
+  ]
+ },
+ {
+  "n": 1492,
+  "title": "Basketball round 2, issue 878: A number in the log is shown as a number",
+  "was": "It became an empty pair of brackets.",
+  "now": "It is written as it is, in both logs.",
+  "file": "index.html",
+  "has": [
+   "detail = String(extra);"
+  ]
+ },
+ {
+  "n": 1493,
+  "title": "Basketball round 2, issue 883: A warning of the loading that is no list does not stop the page",
+  "was": "One text instead of a list broke it.",
+  "now": "It is shown as one warning.",
+  "file": "index.html",
+  "has": [
+   "AppState.ui.inputErrors = [ ...new Set([].concat(Array.isArray(errors) || typeof errors === \"string\" ? errors : []).filter(Boolean)) ];"
+  ]
+ },
+ {
+  "n": 1494,
+  "title": "Basketball round 2, issue 896: A name that fits both teams is not called HOME",
+  "was": "The home team was asked first.",
+  "now": "The exact name wins; a part counts only when it fits one team.",
+  "file": "index.html",
+  "has": [
+   "if (!same.length && part.length === 1) return part[0][0];"
+  ]
+ },
+ {
+  "n": 1495,
+  "title": "Basketball round 2, issue 897: The edge in points is right for old picks too",
+  "was": "When it was saved as 0.05 it came out a hundred times too small.",
+  "now": "The way it was saved is looked at.",
+  "file": "index.html",
+  "has": [
+   "const raw = [ pick?.edgePct, pick?.godsEyeMemory?.edgePct ].find("
+  ]
+ },
+ {
+  "n": 1496,
+  "title": "Basketball round 2, issue 898: A wrong live clock is not shown",
+  "was": "\"1:75\" or \"12:34abc\" was read as a time.",
+  "now": "Only the part of the game is shown then.",
+  "file": "index.html",
+  "has": [
+   "const t = String(clockStr).trim(), two = "
+  ]
+ },
+ {
+  "n": 1497,
+  "title": "Basketball round 2, issue 899: An endless number is no date",
+  "was": "It was given on as one.",
+  "now": "It counts as no date.",
+  "file": "index.html",
+  "has": [
+   "return Number.isFinite(n) && n > 0 ? (n < 1e11 ? n * 1000 : n) : 0; }"
+  ]
+ },
+ {
+  "n": 1498,
+  "title": "Basketball round 2, issue 901: A typed game changes its number at your midnight and needs both teams",
+  "was": "It changed at midnight in London, and one name was enough.",
+  "now": "Your own day counts, and both names are needed.",
+  "file": "index.html",
+  "has": [
+   "(normA && normB ? `manual-${normA}-vs-${normB}-"
+  ]
+ },
+ {
+  "n": 1499,
+  "title": "Basketball round 2, issue 902: A pick without a league is not called \"Select league\"",
+  "was": "The first entry of the league box fitted the empty name.",
+  "now": "It has no league name then.",
+  "file": "index.html",
+  "has": [
+   "function ihTrackerLeagueLabel(key) {\nconst k = String(key || \"\");"
+  ]
+ },
+ {
+  "n": 1500,
+  "title": "Basketball round 2, issue 907: A market with ties only is neither the best nor the weakest",
+  "was": "Its empty percentage mixed up the order.",
+  "now": "It goes to the end of the list and is not judged.",
+  "file": "index.html",
+  "has": [
+   "const won = (row) => Number.isFinite(row.winPct) ? row.winPct : -1; /* only ties: at the end, and not judged */"
+  ]
+ },
+ {
+  "n": 1501,
+  "title": "Basketball round 2, issue 910: The winner can be typed in for every old pick",
+  "was": "When the market stood only in its record, HOME was refused.",
+  "now": "The record is looked at too.",
+  "file": "index.html",
+  "has": [
+   "const winner = isWinnerMarketKey(pick.marketKey || pick.snapshot?.marketKey);"
+  ]
+ },
+ {
+  "n": 1502,
+  "title": "Basketball round 2, issue 914: The label under a team never says more than 10/10",
+  "was": "It could say 15/10, and a wrong side wrote on team B.",
+  "now": "It stops at 10, with whole numbers.",
+  "file": "index.html",
+  "has": [
+   "const count = Math.max(0, Math.min(10, Math.floor(Number(q?.completeOverall) || 0)));"
+  ]
+ },
+ {
+  "n": 1503,
+  "title": "Basketball round 2, issue 918: A game of SportyBet is remembered under any name",
+  "was": "One special name was lost.",
+  "now": "The store has no names of its own.",
+  "file": "index.html",
+  "has": [
+   "_ihSpEventCache = Object.create(null),"
+  ]
+ },
+ {
+  "n": 1504,
+  "title": "Basketball round 2, issue 921: The search makes the right letters bold",
+  "was": "With some foreign letters it was one place off.",
+  "now": "The found letters themselves are bold.",
+  "file": "index.html",
+  "has": [
+   "return safeText(text.slice(0, m.index)) + "
+  ]
+ },
+ {
+  "n": 1505,
+  "title": "Basketball round 2, issue 937: An empty date does not hide the real one",
+  "was": "The game fell out of the list.",
+  "now": "The first date that is there counts.",
+  "file": "index.html",
+  "has": [
+   "const d = [ ev.startTimestamp, ev.eventDate, ev.date, ev.gameDate, ev.playedAt, ev.ts, ev.timestamp ].find(v => v != null && v !== \"\");"
+  ]
+ },
+ {
+  "n": 1506,
+  "title": "Basketball round 2, issue 954: The 30th of February is no day",
+  "was": "It was read as a day in March.",
+  "now": "It is refused.",
+  "file": "index.html",
+  "has": [
+   "if (a.getMonth() !== Number(m[2]) - 1 || a.getDate() !== Number(m[3])) return NaN;"
+  ]
+ },
+ {
+  "n": 1507,
+  "title": "Basketball round 2, issue 964: Two games of a slip are the same only with the same number",
+  "was": "The same last figures were enough.",
+  "now": "The whole number counts.",
+  "file": "index.html",
+  "has": [
+   "id = String(k && k.eventId || g && g.value || \"\").trim().replace(/^sr:match:/i, \"\"); if (!/\\d$/.test(id)) return true;"
+  ]
+ },
+ {
+  "n": 1508,
+  "title": "Basketball round 2, issue 969: Two games never share one place in the store of captures",
+  "was": "Names with a line in them could mix.",
+  "now": "The four parts are kept apart.",
+  "file": "index.html",
+  "has": [
+   "return JSON.stringify([league, eventId, teamAName, teamBName].map(function(s) {"
+  ]
+ },
+ {
+  "n": 1509,
+  "title": "Basketball round 2, issue 974: Two changes of one moment stay two",
+  "was": "They had the same number, and an import kept one.",
+  "now": "The number names the test too.",
+  "file": "index.html",
+  "has": [
+   "id: \"ROLLBACK-\" + Date.now().toString(36) + \"-\" + canary.bucket + \"-\" + canary.id,"
+  ]
+ },
+ {
+  "n": 1510,
+  "title": "Basketball round 2, issue 975: The list of the learner shows the last games that have picks",
+  "was": "Forty empty ones on top hid all the others.",
+  "now": "It goes on until forty picks are found.",
+  "file": "index.html",
+  "has": [
+   "if (recentRows.length < IH_AL_MAX_VISIBLE_ROWS) (Array.isArray(b.markets) ? b.markets : []).forEach(m => {"
+  ]
+ },
+ {
+  "n": 1511,
+  "title": "Basketball round 2, issue 976: A broken row in the list of the learner shows no broken text",
+  "was": "It showed Invalid Date and NaN.",
+  "now": "Only real dates and numbers are shown. Where a value is missing it says NaN, as the owner ordered for ice hockey.",
+  "file": "index.html",
+  "has": [
+   "((Number(w.used) || 0) + \" games · \" + (ihStrictFinite(w.support) ? Number(w.support) + \" support\" : \"NaN\") + \" · avg \" + (ihStrictFinite(w.average) ? Number(w.average).toFixed(1) : \"NaN\"))"
+  ]
+ },
+ {
+  "n": 1512,
+  "title": "Basketball round 2, issue 977: A league with a strange name has no group",
+  "was": "It could get something that is no group.",
+  "now": "It is G? then.",
+  "file": "index.html",
+  "has": [
+   "return typeof IH_LEAGUE_GROUP === \"object\" && Object.prototype.hasOwnProperty.call(IH_LEAGUE_GROUP, l) && IH_LEAGUE_GROUP[l] || \"G?\";"
+  ]
+ },
+ {
+  "n": 1513,
+  "title": "Basketball round 2, issue 978: Each league and market has its own line in the Overseer",
+  "was": "Names with a line in them could mix.",
+  "now": "The two are kept apart.",
+  "file": "index.html",
+  "has": [
+   "const k = JSON.stringify([ r.league, r.mk ]), c = m.get(k) || {"
+  ]
+ },
+ {
+  "n": 1514,
+  "title": "Basketball round 2, issue 980: A broken saved list does not stop the learner's log",
+  "was": "The log and the saving broke off.",
+  "now": "It starts with an empty list.",
+  "file": "index.html",
+  "has": [
+   "[ m.core, \"history\" ], [ m.lab, \"history\" ] ].forEach("
+  ]
+ },
+ {
+  "n": 1515,
+  "title": "Basketball round 2, issue 982: A change of no points is no change",
+  "was": "A tiny one was reported as a huge one.",
+  "now": "It has to be half a point or more.",
+  "file": "index.html",
+  "has": [
+   "if (best && Math.abs(best.t) >= 3.5 && Math.abs(best.d) >= .5) out[mk] = {"
+  ]
+ },
+ {
+  "n": 1516,
+  "title": "Basketball round 2, issue 983: A settled run is not counted as one that waits",
+  "was": "Every state with a certain word counted.",
+  "now": "Only one with an open pick counts.",
+  "file": "index.html",
+  "has": [
+   ".some(m => m && !m.result && !m.settlementNote)) {"
+  ]
+ },
+ {
+  "n": 1517,
+  "title": "Basketball round 2, issue 984: Two different errors stay two",
+  "was": "Their texts were glued together and could be the same.",
+  "now": "They are kept apart.",
+  "file": "index.html",
+  "has": [
+   "const k = cyrb53(JSON.stringify([ String(msg).slice(0, 120), String(where || \"\").slice(0, 140) ]));"
+  ]
+ },
+ {
+  "n": 1518,
+  "title": "Basketball round 2, issue 985: The list of errors goes back to forty",
+  "was": "One was taken away for each new one, so a long list stayed long.",
+  "now": "The oldest go until forty are left.",
+  "file": "index.html",
+  "has": [
+   "ks.sort((a, b) => at(a) - at(b)).slice(0, ks.length - 40).forEach(x => delete S.errors[x]);"
+  ]
+ },
+ {
+  "n": 1519,
+  "title": "Basketball round 2, issue 986: The cards of the learner show NaN where there is no number",
+  "was": "They could show NaN, Infinity or undefined.",
+  "now": "They show \"NaN\", the owner's order of 28 December 2026.",
+  "file": "index.html",
+  "has": [
+   "const pc = v => ihStrictFinite(v) ? (v * 100).toFixed(1) + \"%\" : \"NaN\";"
+  ]
+ },
+ {
+  "n": 1520,
+  "title": "Basketball round 2, issue 994: The Edge Lab always opens with a marked page",
+  "was": "An unknown one showed Auto-Pause without a mark.",
+  "now": "It opens the first page.",
+  "file": "index.html",
+  "has": [
+   "function(t) { return t.id === which; }) ? which : \"clv\";"
+  ]
+ },
+ {
+  "n": 1521,
+  "title": "Basketball round 2, issue 1005: The look for a new version leaves nothing behind",
+  "was": "After each one without an answer an ear stayed open.",
+  "now": "It is closed each time.",
+  "file": "index.html",
+  "has": [
+   "if (on) sw.removeEventListener(\"message\", on); } catch (_e) {} resolve(v); };"
+  ]
+ },
+ {
+  "n": 1522,
+  "title": "Basketball round 2, issue 187: The server takes a result only from the game that was asked for",
+  "was": "The same number can be another game in another source, and its score was taken.",
+  "now": "The number, the names and the day are compared; a wrong one is refused, also one that was taken before. Ice hockey asks one source only.",
+  "file": "new-worker.js",
+  "has": [
+   "if (there && String(there.eventId) === String(q.i) && there.payload && typeof there.payload === \"object\") { if (!there.source || sbSettleSameGame(q, there.source, there.payload) && sbSettleGame(there."
+  ]
+ },
+ {
+  "n": 1523,
+  "title": "Basketball round 2, issue 189: No open game falls off the server's list",
+  "was": "When the list was full, the oldest ones were forgotten.",
+  "now": "They are noted and come first in the next round.",
+  "file": "new-worker.js",
+  "has": [
+   "const leftWas = await this.state.storage.get(\"settle_left\"), all = sbSettlePickScanIds(listed, st.openIds, Number(st.scannedThrough) || 0, leftWas), ids = all.slice(0, SB_SETTLE_SCAN_MAX_IDS), rest = "
+  ]
+ },
+ {
+  "n": 1524,
+  "title": "Basketball round 2, issue 190: An empty score is no result",
+  "was": "It counted as 0 and closed the game.",
+  "now": "Both scores have to be whole numbers.",
+  "file": "new-worker.js",
+  "has": [
+   "if (![r.home, r.away].every(sbSettleWholeScore)) return { ok: false, reason: \"sr_no_score\" };"
+  ]
+ },
+ {
+  "n": 1525,
+  "title": "Basketball round 2, issue 191: A damaged file on the server is not taken for a missing one",
+  "was": "It read as empty and could be written over.",
+  "now": "It is read again, and then it counts as unreadable.",
+  "file": "new-worker.js",
+  "has": [
+   "text = o ? await o.text() : \"\"; return text ? JSON.parse(text) : null;"
+  ]
+ },
+ {
+  "n": 1526,
+  "title": "Basketball round 2, issue 200: A missing part of the saved picks is said, not hidden",
+  "was": "The answer was an empty list and OK.",
+  "now": "It is an error, and the phone asks again.",
+  "file": "new-worker.js",
+  "has": [
+   "if (gone.length) return tk3Err(503, \"unreadable\", { ids: gone, retryable: true });"
+  ]
+ },
+ {
+  "n": 1527,
+  "title": "Basketball round 2, issue 201: A pick that is deleted without its day is deleted everywhere",
+  "was": "It stayed in the list, in the count and in its record.",
+  "now": "The server looks for its day.",
+  "file": "new-worker.js",
+  "has": [
+   "keys.has(String(k))))) found.add(id.slice(2)); });"
+  ]
+ },
+ {
+  "n": 1528,
+  "title": "Basketball round 2, issue 202: A damaged record of a day is never written on",
+  "was": "It passed a loose look and got worse.",
+  "now": "It has to be whole; otherwise nothing is written.",
+  "file": "new-worker.js",
+  "has": [
+   "packs[i] && packs[i].text.trim() && !tk3Whole(packs[i].text, false));"
+  ]
+ },
+ {
+  "n": 1529,
+  "title": "Basketball round 2, issue 204: A pause of the server in an unknown form stays a pause",
+  "was": "It was replaced by \"no pause\".",
+  "now": "It is not touched; only a form that does not say \"on\" is made new.",
+  "file": "new-worker.js",
+  "has": [
+   "parsed.reason === \"flag_schema_unknown\" && !parsed.on) {"
+  ]
+ },
+ {
+  "n": 1530,
+  "title": "Basketball round 2, issue 664: The list of the server's store does not hold up the reading of lines",
+  "was": "Everything waited until it was done.",
+  "now": "It is made beside it.",
+  "file": "new-worker.js",
+  "has": [
+   "if (look && look.op === \"storageInventory\") return this.fetchLocked(request);"
+  ]
+ },
+ {
+  "n": 1531,
+  "title": "Basketball round 2, issue 667: A broken note of the server's work does not stop the work",
+  "was": "A missing list or a wrong place in it blocked it for good.",
+  "now": "It is put right when it is taken up.",
+  "file": "new-worker.js",
+  "has": [
+   "function sbSettleSoundState(st) { const word = (x) => typeof x === \"string\" && x; return sbSoundState(st, { queue: (x) => x && typeof x === \"object\" && x.i, scanIds: word, openNext: word, openIds: wor"
+  ]
+ },
+ {
+  "n": 1532,
+  "title": "Basketball round 2, issue 668: A record that is tried again is counted once",
+  "was": "After a failed save it was counted twice.",
+  "now": "The counts go back too.",
+  "file": "new-worker.js",
+  "has": [
+   "if (st && counted && failed && st.again <= 5) st.counts = Object.assign(counted,"
+  ]
+ },
+ {
+  "n": 1533,
+  "title": "Basketball round 2, issue 669: A record that can never be read is not tried for ever",
+  "was": "It stood on the list again every half hour.",
+  "now": "It waits until it is written anew.",
+  "file": "new-worker.js",
+  "has": [
+   "st.failed[id] = upAt; };"
+  ]
+ },
+ {
+  "n": 1534,
+  "title": "Basketball round 2, issue 671: A score that can not be is kept out of the repair",
+  "was": "Minus points, half points or a wrong sum were taken.",
+  "now": "They are left out.",
+  "file": "new-worker.js",
+  "has": [
+   "|| Number.isFinite(total) && total !== actA + actB) return lg;"
+  ]
+ },
+ {
+  "n": 1535,
+  "title": "Basketball round 2, issue 687: A deleted pick stays deleted for good",
+  "was": "After five thousand the oldest were forgotten and could come back.",
+  "now": "All are kept.",
+  "file": "new-worker.js",
+  "has": [
+   "manifest.tomb = [...tomb];"
+  ]
+ },
+ {
+  "n": 1536,
+  "title": "Basketball round 2, issue 689: A corrected pick wins over the wrong one of the same moment",
+  "was": "The one that was there first stayed.",
+  "now": "The later settling by hand counts, and a settled one before an open one.",
+  "file": "new-worker.js",
+  "has": [
+   "if (a > b || a === b && (hand(pick) > hand(existing) || hand(pick) === hand(existing) && done(pick) && !done(existing))) {"
+  ]
+ },
+ {
+  "n": 1537,
+  "title": "Basketball round 2, issue 690: A tracker state that is too long loses the oldest picks, not the newest",
+  "was": "The list was cut before it was sorted, so the newest picks could go.",
+  "now": "A list over the limit is sorted by date first.",
+  "file": "new-worker.js",
+  "has": [
+   "const newest = (list, max) => Array.isArray(list)"
+  ]
+ },
+ {
+  "n": 1538,
+  "title": "Basketball round 2, issue 691: A damaged parcel of picks is refused as a whole",
+  "was": "A parcel with a wrong list or a deletion without a proper name was accepted, and a deletion of nonsense was kept for good.",
+  "now": "Such a parcel is refused before anything is written.",
+  "file": "new-worker.js",
+  "has": [
+   "if (badList(body.picks, () => true) || badList(body.deletes, (d) => (typeof d.key === \"string\" || typeof d.key === \"number\") && String(d.key).trim() !== \"\" && (d.day == null || d.day === \"\" || TK3_DAY"
+  ]
+ },
+ {
+  "n": 1539,
+  "title": "Basketball round 2, issue 693: A saved answer of the scores source is only given for the same question",
+  "was": "Language, time zone and extra words of the address were left out of the name of the saved answer.",
+  "now": "They are part of the name; the usual question keeps its name.",
+  "file": "new-worker.js",
+  "has": [
+   "const usual = u.pathname ==="
+  ]
+ },
+ {
+  "n": 1540,
+  "title": "Basketball round 2, issue 694: A damaged evidence report on the server is said to be damaged",
+  "was": "It was sent on as a good answer that nobody can read.",
+  "now": "The server says evidence_unreadable and the caller tries again.",
+  "file": "new-worker.js",
+  "has": [
+   "if (!tk3Whole(ptext, false)) return"
+  ]
+ },
+ {
+  "n": 1541,
+  "title": "Basketball round 2, issue 695: Two evidence reports of the same moment are both kept, and one from the future is refused",
+  "was": "The second one was missing in the past reports, and a report with a clock that runs ahead became the newest.",
+  "now": "The second gets its own name; a report more than an hour ahead is refused before anything is stored.",
+  "file": "new-worker.js",
+  "has": [
+   "if (Number(report.generatedAtMs) > Date.now() + 36e5) return"
+  ]
+ },
+ {
+  "n": 1542,
+  "title": "Basketball round 2, issue 705: The retired clearing of the store does not come back by accident",
+  "was": "Any word in its switch, also the word false, turned it on again.",
+  "now": "Only one exact phrase does.",
+  "file": "new-worker.js",
+  "has": [
+   "if (env.BB_PURGE_REENABLE_ONCE !== \"yes-really-once\")"
+  ]
+ },
+ {
+  "n": 1543,
+  "title": "Basketball round 2, issue 706: The clearing of the store says what is really gone",
+  "was": "It said ok and counted the same records several times when a deletion failed.",
+  "now": "It counts before and after, and says when something is left.",
+  "file": "new-worker.js",
+  "has": [
+   "const deleted = {}, remaining = {}; let clean = true;"
+  ]
+ },
+ {
+  "n": 1544,
+  "title": "Basketball round 2, issue 707: A deleted learner record stays deleted",
+  "was": "Only the last 20,000 deletions were kept; older ones came back.",
+  "now": "All are kept and sent to the devices.",
+  "file": "new-worker.js",
+  "has": [
+   "tombs: Array.from(tombs), retiredNow"
+  ],
+  "gone": [
+   "LEARN_TOMB_CAP"
+  ]
+ },
+ {
+  "n": 1545,
+  "title": "Basketball round 2, issue 717: A deletion of learner records says when it is too long or holds bad names",
+  "was": "Only the first 200 were deleted, the rest was left without a word.",
+  "now": "More than 200 are refused before anything is deleted; names that can not be right are counted in the answer.",
+  "file": "new-worker.js",
+  "has": [
+   "if (asked.length > 200) return learnJson("
+  ]
+ },
+ {
+  "n": 1546,
+  "title": "Basketball round 2, issue 720: Only the engines' own pages may read the server's answers in a browser",
+  "was": "Any website could read them if it had the key.",
+  "now": "The server names the page that asks, and only when it is one of the engines' pages. The public copy of the app stays open to all.",
+  "file": "new-worker.js",
+  "has": [
+   "const put = (r) => { if (own) r.headers.set(\"Access-Control-Allow-Origin\", from); else r.headers.delete(\"Access-Control-Allow-Origin\"); r.headers.append(\"Vary\", \"Origin\"); return r; };"
+  ]
+ },
+ {
+  "n": 1547,
+  "title": "Basketball round 2, issue 725: The keys for the notifications are tried before they are trusted",
+  "was": "A pair of two halves that do not belong together was kept, and no notification could be signed.",
+  "now": "The pair signs a test word; when that fails a new pair takes its place.",
+  "file": "new-worker.js",
+  "has": [
+   "const broken = await pushPairWorks(st.vapid) ? null : JSON.stringify(st.vapid || null); if (broken) st = Object.assign(st, { vapid: null });"
+  ]
+ },
+ {
+  "n": 1548,
+  "title": "Basketball round 2, issue 726: A game that stands level is not told as won or lost",
+  "was": "A game can be marked as ended while the extra time is still to come.",
+  "now": "The message waits until there is a winner.",
+  "file": "new-worker.js",
+  "has": [
+   "pushScore(r.home) === pushScore(r.away)) return null;"
+  ]
+ },
+ {
+  "n": 1549,
+  "title": "Basketball round 2, issue 728: A new phone does not push another one out of the notifications",
+  "was": "The seventh phone took the place of the oldest without a word.",
+  "now": "It is refused, and the app says why. A phone that signs up again is no new one.",
+  "file": "new-worker.js",
+  "has": [
+   "full = others.length >= PUSH_MAX_SUBS;"
+  ]
+ },
+ {
+  "n": 1550,
+  "title": "Basketball round 2, issue 729: A damaged list of picks does not empty the list of games that are watched",
+  "was": "Anything that was no list was taken for an empty one.",
+  "now": "It is refused and nothing changes.",
+  "file": "new-worker.js",
+  "has": [
+   "error: \"picks_not_a_list\" }, 400)"
+  ]
+ },
+ {
+  "n": 1551,
+  "title": "Basketball round 2, issue 1016: No game stands twice on the list of games to settle",
+  "was": "A record that the store named twice was asked for twice.",
+  "now": "Each name stands once.",
+  "file": "new-worker.js",
+  "has": [
+   "return seen.has(id) ? false : !!seen.add(id); });"
+  ]
+ },
+ {
+  "n": 1552,
+  "title": "Basketball round 2, issue 1019: A list of records that can not go on stops at once",
+  "was": "It was read two hundred times from the start before it failed.",
+  "now": "It fails at once, and a record that is named twice keeps its newest time.",
+  "file": "new-worker.js",
+  "has": [
+   "if (!cur.cursor || cur.cursor === cursor) throw new Error("
+  ]
+ },
+ {
+  "n": 1553,
+  "title": "Basketball round 2, issue 1020: The reason of a refused booking names what really happened",
+  "was": "A message with several words named the wrong one.",
+  "now": "A game that is over and odds that changed come first.",
+  "file": "new-worker.js",
+  "has": [
+   "if (/\\bevent\\b.*\\bend(s|ed)?\\b|finished|result/.test(m))"
+  ]
+ },
+ {
+  "n": 1554,
+  "title": "Basketball round 2, issue 1028: The same name written many times counts once",
+  "was": "A question with one name 41 times was refused as too long.",
+  "now": "The names are counted after the doubles are gone.",
+  "file": "new-worker.js",
+  "has": [
+   "const ids = [...new Set(String(raw || \"\").split(\",\")"
+  ]
+ },
+ {
+  "n": 1555,
+  "title": "Basketball round 2, issue 1037: The server fetches from the data sources only at its own address and only to read",
+  "was": "Any address and any kind of request was passed on.",
+  "now": "Everything else is answered with not found.",
+  "file": "new-worker.js",
+  "has": [
+   "(url.pathname !== \"/\" && url.pathname !== \"/bb/c\")) return textResponse("
+  ]
+ },
+ {
+  "n": 1556,
+  "title": "Basketball round 2, issue 1038: A phone whose keys are damaged is taken off the list of notifications",
+  "was": "It was tried again with every message and never removed.",
+  "now": "It goes when it is read or when its keys can not be used. A fault of the server's own key takes no phone off.",
+  "file": "new-worker.js",
+  "has": [
+   "async function pushKeysUsable(s) { if (!pushKeysOk(s)) return false; try { await crypto.subtle.importKey(\"raw\", pushUnb64u(s.keys.p256dh), { name: \"ECDH\", namedCurve: \"P-256\" }, false, []); return tru"
+  ]
+ },
+ {
+  "n": 1557,
+  "title": "Basketball round 2, issue 730: One damaged part of an answer does not lose all the lines of that hour",
+  "was": "One empty entry stopped the whole reading.",
+  "now": "What can not be read is left out, the rest is kept.",
+  "file": "tools/lines-core.mjs",
+  "has": [
+   "cats = data && data.sport && Array.isArray(data.sport.realcategories) ? data.sport.realcategories : []"
+  ]
+ },
+ {
+  "n": 1558,
+  "title": "Basketball round 2, issue 736: A missing number of requests is not taken for nothing used",
+  "was": "An empty number was read as zero, so the jobs thought the whole day was left.",
+  "now": "It is said that the count can not be read.",
+  "file": "new-worker.js",
+  "has": [
+   "if (j.errors && !Array.isArray(j.errors) || list.some("
+  ]
+ },
+ {
+  "n": 1559,
+  "title": "Basketball round 2, issue 175: Two lists of scores stay side by side when one score is missing",
+  "was": "A missing score was taken out of one list only, so all games after it were compared with the wrong ones.",
+  "now": "The whole game is left out of both lists.",
+  "file": "index.html",
+  "has": [
+   "var a = pairClean(s.aS, s.aA), b2 = pairClean(s.bS, s.bA)"
+  ]
+ },
+ {
+  "n": 1560,
+  "title": "Basketball round 2, issue 177: Games without a number are not taken for one and the same game",
+  "was": "They all had the same empty name, so only one of them was kept.",
+  "now": "The name is made of league, teams and day; a game without these is left out and counted.",
+  "file": "index.html",
+  "has": [
+   "var ek = eventKeyOf(b); if (!ek) { unnamed++; return; }"
+  ]
+ },
+ {
+  "n": 1561,
+  "title": "Basketball round 2, issue 637: An empty score is missing, not zero",
+  "was": "A score of blanks was read as 0.",
+  "now": "It is left out.",
+  "file": "index.html",
+  "has": [
+   "typeof v === \"object\" || typeof v === \"string\" && !v.trim()) return null;"
+  ]
+ },
+ {
+  "n": 1562,
+  "title": "Basketball round 2, issue 638: Results of handicap and winner are checked against the score too",
+  "was": "Only over and under were checked.",
+  "now": "Every market is worked out again; a winner needs no line.",
+  "file": "index.html",
+  "has": [
+   "var ownSide = side === \"TEAM_A\""
+  ]
+ },
+ {
+  "n": 1563,
+  "title": "Basketball round 2, issue 639: The result of a game is not lost when an older copy is the one that counts",
+  "was": "The copy saved before the game was kept without the result that a later copy had.",
+  "now": "The result is taken over when side and line are the same.",
+  "file": "index.html",
+  "has": [
+   "settled[key] = { m: m, cap: cap };"
+  ]
+ },
+ {
+  "n": 1564,
+  "title": "Basketball round 2, issue 655: Impossible numbers of the brain are not shown as true",
+  "was": "A count below zero, half a game or more wins than picks was shown.",
+  "now": "Such a file is refused.",
+  "file": "shared/brain-watch.js",
+  "has": [
+   "return ![\"games\", \"need\", \"learnt\", \"enough\", \"picks\", \"graded\", \"won\", \"waiting\"].every(function (k) { return count(f[k]); }) || f.won > f.graded || f.graded > f.picks || f.se < 0"
+  ]
+ },
+ {
+  "n": 1565,
+  "title": "Basketball round 2, issue 656: One game has one lock, also when its picks carry different numbers",
+  "was": "Two groups of picks that a third one joined kept a lock each.",
+  "now": "The groups are put together.",
+  "file": "shared/line-watch.js",
+  "has": [
+   "had.forEach(function (x) { if (x === g || !x.length) return;"
+  ]
+ },
+ {
+  "n": 1566,
+  "title": "Basketball round 2, issue 657: A copy that does not count carries no lock",
+  "was": "A lean, a test or a replaced copy of the strongest pick showed the lock too.",
+  "now": "Only a pick that counts can carry it.",
+  "file": "shared/line-watch.js",
+  "has": [
+   "!p.lean && p.isShadow !== true && low(p.resultStatus) !== \"superseded\" && !isOff(p) &&"
+  ]
+ },
+ {
+  "n": 1567,
+  "title": "Basketball round 2, issue 659: A closed door is not taken for a refused game",
+  "was": "When the server said locked or limit in another place of its answer, the slip was searched for a bad game.",
+  "now": "Both places are read.",
+  "file": "shared/slip-book.js",
+  "has": [
+   "!stop.test(String(js.error || \"\"));"
+  ]
+ },
+ {
+  "n": 1568,
+  "title": "Basketball round 2, issue 660: Only the game that was left out is taken off the slip",
+  "was": "Another game whose number ended the same could go too.",
+  "now": "The whole number is compared.",
+  "file": "shared/slip-book.js",
+  "has": [
+   "function idOf(v) { return String(v == null ? \"\" : v).trim().replace(/^sr:match:/i, \"\"); }"
+  ]
+ },
+ {
+  "n": 1569,
+  "title": "Basketball round 2, issue 661: Another line is only offered when it is open and has a price",
+  "was": "Lines without a price, or closed ones written as words, were offered.",
+  "now": "They are left out.",
+  "file": "shared/slip-book.js",
+  "has": [
+   "|| Number(o.odds) > 1) && !shut(o.isActive)"
+  ]
+ },
+ {
+  "n": 1570,
+  "title": "Basketball round 2, issue 662: An empty booking code is no code",
+  "was": "It was shown as if the slip had been booked.",
+  "now": "The app says that no code was made.",
+  "file": "shared/slip-book.js",
+  "has": [
+   "throw new Error(\"the server made no code\");"
+  ]
+ },
+ {
+  "n": 1571,
+  "title": "Basketball round 2, issue 663: A handicap side that is not known is shown without a team",
+  "was": "It was shown as the away team.",
+  "now": "Only the line stands there then.",
+  "file": "shared/table-view.js",
+  "has": [
+   "team_b)$/.test(s) ? team(h ?"
+  ]
+ },
+ {
+  "n": 1572,
+  "title": "Basketball round 2, issue 1015: The box with the reasons shows real numbers only",
+  "was": "It could print NaN, undefined and a chance above 100%.",
+  "now": "A chance that can not be is left out; without a count of meetings it says that there were none to check.",
+  "file": "shared/table-view.js",
+  "has": [
+   "var met = !!h && typeof h ==="
+  ]
+ },
+ {
+  "n": 1573,
+  "title": "Basketball round 2, issue 1014: One moved line is tried once",
+  "was": "The same line in other writings was tried again and again.",
+  "now": "Each line stands in the list once.",
+  "file": "shared/slip-book.js",
+  "has": [
+   "return q.line === r.line; }) === i;"
+  ]
+ },
+ {
+  "n": 1574,
+  "title": "Basketball round 2, issue 217: One damaged piece of the line recorder does not stop the others",
+  "was": "The whole job ended there.",
+  "now": "It is counted as unreadable and stays where it is.",
+  "file": "tools/lines-core.mjs",
+  "has": [
+   "if (!Array.isArray(rows) || !rows.length) return [at, null, null, null, 1];"
+  ]
+ },
+ {
+  "n": 1575,
+  "title": "Basketball round 2, issue 218: The lines of a past game go to the game with the same score",
+  "was": "Two games of the same teams close together could be mixed up.",
+  "now": "The one with the same score is taken; without one, only a single game whose score is at most three points off.",
+  "file": "tools/past-lines.mjs",
+  "has": [
+   "close = same.length ? same : fit.filter((x) => off(x) <= 3)"
+  ]
+ },
+ {
+  "n": 1576,
+  "title": "Basketball round 2, issue 220: A pick that ended on the line gives the stake back in the count of money",
+  "was": "It was missing there.",
+  "now": "It counts as a played pick that brought back its stake.",
+  "file": "tools/money-core.mjs",
+  "has": [
+   "ret = b.push ? 1 : w * o"
+  ]
+ },
+ {
+  "n": 1577,
+  "title": "Basketball round 2, issue 754: A past handicap written the wrong way round is left out",
+  "was": "The side with the points was turned.",
+  "now": "It is found by the prices for the winner and left out.",
+  "file": "tools/past-lines-job.mjs",
+  "has": [
+   "const turned = f[0] !== null && f[2] > 1"
+  ]
+ },
+ {
+  "n": 1578,
+  "title": "Basketball round 2, issue 764: The job that studies the settings ends when no competition has games",
+  "was": "It waited for ever.",
+  "now": "It says so and ends with a fault.",
+  "file": "tools/settings-run.mjs",
+  "has": [
+   "throw new Error(\"no competition had a usable game\")"
+  ]
+ },
+ {
+  "n": 1579,
+  "title": "Basketball round 2, issue 1044: A tool can be read by another program that has no file of its own",
+  "was": "It broke off at the question whether it was started itself.",
+  "now": "It is read and starts nothing.",
+  "file": "tools/settings-job.mjs",
+  "has": [
+   "process.argv[1] && fs.existsSync(process.argv[1]) && fs.realpathSync(process.argv[1]) === fileURLToPath("
+  ]
+ },
+ {
+  "n": 1580,
+  "title": "Basketball round 2, issue 13: The backup file holds no key of the tracker",
+  "was": "The name of the shelf on the server was in the file.",
+  "now": "It is left out, in saving and in restoring; the picks themselves are in it as before.",
+  "file": "index.html",
+  "has": [
+   "NEVER_IN_FILE = new RegExp(NEVER_IN_FILE.source + \"|^(?:bb|ih)_engine_tracker_(?:user_key$|state_)\");"
+  ]
+ },
+ {
+  "n": 1581,
+  "title": "Basketball round 2, issue 125: A saved pick of another league is not taken for this game",
+  "was": "A saved pick was taken for a game when the two team names matched, also when it came from another league, such as the women's game of the same two schools.",
+  "now": "The league must be the same too.",
+  "file": "index.html",
+  "has": [
+   "var lgKey = function (v) { return typeof normalizeLeagueKey === \"function\" ? normalizeLeagueKey(v) : String(v).toLowerCase().trim(); };"
+  ]
+ },
+ {
+  "n": 1582,
+  "title": "Basketball round 2, issue 146: Without knowing which team is Team A nothing is settled for it",
+  "was": "It was taken for the away team.",
+  "now": "The numbers of the teams stay empty until it is known; the total of the game counts as before.",
+  "file": "index.html",
+  "has": [
+   "const teamAReg = !known ? NaN : teamAIsHome ? regHome : regAway, teamBReg = !known ? NaN : teamAIsHome ? regAway : regHome;"
+  ]
+ },
+ {
+  "n": 1583,
+  "title": "Basketball round 2, issue 147: An early score of a quarter or half has to be a real number",
+  "was": "A yes or an empty text became 1 or 0.",
+  "now": "It is missing then.",
+  "file": "index.html",
+  "has": [
+   "const n = v => { const raw = v && typeof v === \"object\" ? (v.value != null ? v.value : v.displayValue) : v; if (raw == null || typeof raw === \"boolean\" || String(raw).trim() === \"\") return NaN;"
+  ]
+ },
+ {
+  "n": 1584,
+  "title": "Basketball round 2, issue 149: A real pick that can not be judged stays open",
+  "was": "It was closed as \"only watched\" and nobody saw it.",
+  "now": "It stays open and says why.",
+  "file": "index.html",
+  "has": [
+   "if (!res && String(m.decision || \"PLAY\").toUpperCase() !== \"NO PLAY\" && !m.forecastOnly) { m.actualValue = null; m.settledAt = null; m.settlementNote = \"The score is known, but this pick has no side o"
+  ]
+ },
+ {
+  "n": 1585,
+  "title": "Basketball round 2, issue 156: A closing handicap is a line one could bet",
+  "was": "A closed line, or one without prices, could be kept as the closing line of a handicap pick.",
+  "now": "Only open lines with prices count. When there is none, no closing line is kept.",
+  "file": "index.html",
+  "has": [
+   "if (!main || main.suspended === true) return;"
+  ]
+ },
+ {
+  "n": 1586,
+  "title": "Basketball round 2, issue 165: Opening a saved game takes over its empty fields too",
+  "was": "What was empty in the saved game kept the value of the game before.",
+  "now": "Every saved field is put back, an empty one as empty.",
+  "file": "index.html",
+  "has": [
+   "try { if (\"selectedTeamIds\" in L) { var ti = L.selectedTeamIds || {}; selectedTeamIds.A = ti.A == null ? null : ti.A; selectedTeamIds.B = ti.B == null ? null : ti.B; } } catch (_e) {}"
+  ]
+ },
+ {
+  "n": 1587,
+  "title": "Basketball round 2, issue 188: The status page of the server does not show your sync name",
+  "was": "It stood there in full.",
+  "now": "It is covered.",
+  "file": "new-worker.js",
+  "has": [
+   "if (op === \"diag\") return this.json({ ok: true, repair: covered(this.repairSnapshot()), settle: covered(this.settleSnapshot()) });"
+  ]
+ },
+ {
+  "n": 1588,
+  "title": "Basketball round 2, issue 266: White words on green and orange can be read",
+  "was": "White on those colours was too weak to read well.",
+  "now": "The greens and the orange behind white words are darker; their meaning is the same.",
+  "file": "index.html",
+  "has": [
+   "body.dark-mode .conf-a { background: #257a20 !important;"
+  ]
+ },
+ {
+  "n": 1589,
+  "title": "Basketball round 2, issue 292: A save that did not fit is told on the screen",
+  "was": "It only stood in the log.",
+  "now": "A red line says that this save did not happen; caches were already cleared for it before.",
+  "file": "index.html",
+  "has": [
+   "if (!bar) { bar = document.createElement(\"div\"); bar.id = \"ihSaveLost\"; bar.style.cssText = \"position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;background:#7f1d1d;color:#fff;padding:10px 12px;"
+  ]
+ },
+ {
+  "n": 1590,
+  "title": "Basketball round 2, issue 300: A line that tells a failure is not shown as fine",
+  "was": "One harmless word in it was enough.",
+  "now": "The harmless words are taken out first; what is left decides.",
+  "file": "index.html",
+  "has": [
+   "const rest = [\"normal fallback\", \"worker path unavailable\", \"direct path miss\", \"short worker fallback\", \"direct allowlisted hosts\", \"worker fetch failed, trying direct\"].reduce((t, w) => t.split(w).j"
+  ]
+ },
+ {
+  "n": 1591,
+  "title": "Basketball round 2, issue 341: A corrected pick goes to the server after the start",
+  "was": "It was only sent when a number of picks or results had changed.",
+  "now": "The picks themselves are compared.",
+  "file": "index.html",
+  "has": [
+   "const settledSign = (s) => [...(s && s.activePicks || []), ...(s && s.archivedPicks || [])].filter(isTrackedPickSettled).map((p) => (p.pickId || makeTrackedSignature(p)) + \":\" + String(p.resultStatus "
+  ]
+ },
+ {
+  "n": 1592,
+  "title": "Basketball round 2, issue 343: A later correction wins over the old copy in the archive",
+  "was": "It was dropped, because the old copy was older than some days.",
+  "now": "The two are compared, and the better one goes to the archive.",
+  "file": "index.html",
+  "has": [
+   "if (safeParseDate(pick.settledAt || pick.manualSettledAt) > _archiveTs) { const better = choosePreferredBucketPick(pick, archivedPick); if (better !== archivedPick && archivedPick.manualSettled !== tr"
+  ]
+ },
+ {
+  "n": 1593,
+  "title": "Basketball round 2, issue 344: A settled pick without a good date leaves the open list",
+  "was": "It stayed there for ever.",
+  "now": "The time of the settling counts then; without any date it goes at once.",
+  "file": "index.html",
+  "has": [
+   "const refTs = isSettled ? (settledTs > 0 && settledTs <= now ? settledTs : gameTs > 0 && gameTs <= now ? gameTs : 1) : gameTs;"
+  ]
+ },
+ {
+  "n": 1594,
+  "title": "Basketball round 2, issue 501: Every coming game is made anew after a change of the rules",
+  "was": "A game whose start was saved in another way was forgotten.",
+  "now": "The same reader of the start is used.",
+  "file": "index.html",
+  "has": [
+   "Object.keys(s.games).forEach(function (k) { var g = s.games[k]; if (!g || [\"play\", \"noplay\", \"projection\"].indexOf(g.status) < 0 || hasStarted(g)) return; apWaitAgain(g);"
+  ]
+ },
+ {
+  "n": 1595,
+  "title": "Basketball round 2, issue 631: The history behind the locks is renewed when its numbers change",
+  "was": "A changed chance, closing line or grade was not seen.",
+  "now": "They are part of the sign that is compared.",
+  "file": "index.html",
+  "has": [
+   "const key = match + \"|\" + r.marketKey + \"|\" + res + \"|\" + old + \"|\" + t + \"|\" + ihLockDecisive(r) + \"|\" + r.clv + \"|\" + (r.confidence || r.confidenceGrade || \"\");"
+  ]
+ },
+ {
+  "n": 1596,
+  "title": "Basketball round 2, issue 688: The server writes team names like the app",
+  "was": "Letters with accents fell out, and other scripts were empty.",
+  "now": "It follows the rule of the app.",
+  "file": "new-worker.js",
+  "has": [
+   "const s = String(value || \"\").toLowerCase().replace(/[øæœßłđðþı]/g, c => ({ \"ø\": \"o\", \"æ\": \"ae\", \"œ\": \"oe\", \"ß\": \"ss\", \"ł\": \"l\", \"đ\": \"d\", \"ð\": \"d\", \"þ\": \"th\", \"ı\": \"i\" })[c]).normalize(\"NFD\").replace"
+  ]
+ },
+ {
+  "n": 1597,
+  "title": "Basketball round 2, issue 692: The picture of a pick follows the pick",
+  "was": "It stayed as it was first saved, and it stayed after the pick was deleted.",
+  "now": "A newer pick brings a newer picture; a deleted pick takes its picture along.",
+  "file": "new-worker.js",
+  "has": [
+   "for (const d of deletes) for (const sd of d.day && TK3_DAY_RE.test(String(d.day)) ? [String(d.day)] : [...new Set([...found, ...snapDays.slice(-40)])]) { if (!manifest.snaps[sd]) continue; if (!snapGo"
+  ]
+ },
+ {
+  "n": 1598,
+  "title": "Basketball round 2, issue 709: A list of learner records never holds more than was asked for",
+  "was": "Strange names in the store made the pages uneven and the list too long.",
+  "now": "It stops at the limit and says that there is more.",
+  "file": "new-worker.js",
+  "has": [
+   "if (ids.length >= cap && !(id in up)) { ids.truncated = true; break; }"
+  ]
+ },
+ {
+  "n": 1599,
+  "title": "Basketball round 2, issue 727: Each phone gets the message about a settled pick once",
+  "was": "When one phone could not be reached, it never got it, or the others got it twice.",
+  "now": "It is written down which phones have it; only the others are tried again.",
+  "file": "new-worker.js",
+  "has": [
+   "if (again.length) { await pushChange(env, (x) => { x.watch = x.watch || {}; x.done = x.done || {}; again.forEach(([k, sentTo]) => { if (!x.watch[k]) x.watch[k] = Object.assign({}, watch[k], { chk: now"
+  ]
+ },
+ {
+  "n": 1600,
+  "title": "Basketball round 2, issue 741: The replay puts the games in order of time itself",
+  "was": "With games in another order it judged nothing and said nothing.",
+  "now": "It sorts a copy first.",
+  "file": "tools/backtest-core.mjs",
+  "has": [
+   "P = prepare(Object.assign({}, file, { games: rows })), R = follow(P), board"
+  ]
+ },
+ {
+  "n": 1601,
+  "title": "Basketball round 2, issue 744: A run that ran out of time looks at the same days again",
+  "was": "The days counted as read, so competitions found there could be forgotten.",
+  "now": "The date only moves on when the whole list is done, and wrong numbers for the run are refused.",
+  "file": "tools/season-fill.mjs",
+  "has": [
+   "index.at = stop ? 0 : dead || queue.length || max < whole.length ? was : now;"
+  ]
+ },
+ {
+  "n": 1602,
+  "title": "Basketball round 2, issue 763: The table of settings does not look at the games kept for the proof",
+  "was": "It showed them for every setting, so they were no proof any more.",
+  "now": "It shows the middle part of the time; the newest games are only used once, at the end. Every setting gets the weights of its own sums (issue 762).",
+  "file": "tools/settings-core.mjs",
+  "has": [
+   "\" games of the second piece of time, weights learnt before them (the newest games are kept for the proof and are not shown here). League average alone \" + root(C[at(p, s, 0, 1) + CELL - 2], n2)"
+  ]
+ },
+ {
+  "n": 1603,
+  "title": "Basketball round 2, issue 179: Games that were a test do not become practice at the next look",
+  "was": "The learn, test and last part were shares of a growing list, so with every new game older test games slid into the learn part.",
+  "now": "From 120 games on the dates of the parts are kept with the question. They are set anew only when there are twice as many games, so that the new test part has only games that were never a test part before.",
+  "file": "index.html",
+  "has": [
+   "if (!was || ex.events >= 2 * was.events) reg.splits[k] = { frozenAt: now, events: ex.events, trainEndMs: ex.cutoff.trainEndMs, validationEndMs: ex.cutoff.validationEndMs };"
+  ]
+ },
+ {
+  "n": 1604,
+  "title": "Basketball round 2, issue 718: A deleted learner record is not handed out, also when its file could not be deleted",
+  "was": "The server said all was well, and the record came back.",
+  "now": "The answer names the ones that failed and the device tries again; a deleted record is left out of every list.",
+  "file": "new-worker.js",
+  "has": [
+   "return learnJson({ ok: true, v: 1, rows: await learnFetchRows(env, userKey, ids.filter((id) => !gone.has(id)), LEARN_IDS_MAX) });"
+  ]
+ },
+ {
+  "n": 1605,
+  "title": "Basketball round 2, issue 342: Two games known by Team A and Team B stay two",
+  "was": "A dash stood in place of the names, so all of them were one game.",
+  "now": "The dash counts as no name.",
+  "file": "index.html",
+  "has": [
+   "const named = (v) => (v && v !== \"—\" && v !== \"NaN\" ? v : \"\");"
+  ]
+ },
+ {
+  "n": 1606,
+  "title": "Basketball round 2, issue 759: The number of another source is not taken for ours",
+  "was": "A game was found by the end of its number, whoever gave it.",
+  "now": "Only our own numbers count; other games are found by their teams.",
+  "file": "tools/record-core.mjs",
+  "has": [
+   "game = /^(?:sr:match:)?(\\d+)$/.exec(String((p && p.eventId) || \"\"));"
+  ]
+ },
+ {
+  "n": 1607,
+  "title": "Basketball round 2, issue 54: The old rules for picks on the server say that they are old",
+  "was": "Two copies gave different answers, and nobody could see that one is not used any more.",
+  "now": "The server's old copy is marked: it only runs in the old way of saving, which is switched off.",
+  "file": "new-worker.js",
+  "has": [
+   "/* the old rules for picks: this copy only runs in the old way of saving (one piece), which is switched off; the page has the rules that count */"
+  ]
+ },
+ {
+  "n": 1608,
+  "title": "Basketball round 2, issue 904: The used storage is shown in real bytes",
+  "was": "Signs were counted, and each one takes two bytes.",
+  "now": "It is counted double.",
+  "file": "index.html",
+  "has": [
+   "storageBytes: storageBytes * 2, /* two bytes for each sign; the limit is about 10 MB */"
+  ]
+ },
+ {
+  "n": 1609,
+  "title": "Basketball round 2, issue 710: A learner record is only given back under its own name",
+  "was": "A record that stood at the wrong place was handed out for another one.",
+  "now": "It counts as missing.",
+  "file": "new-worker.js",
+  "has": [
+   "if (row && typeof row === \"object\" && String(row.id) === String(ids[i + k]) && LEARN_BATCH_ID_RE.test(String(row.id))) rows.push(row);"
+  ]
+ },
+ {
+  "n": 1610,
+  "title": "Basketball round 2, issue 987: The help on the learner says what the page really does",
+  "was": "It said \"read only\" and \"everything\", and neither was true.",
+  "now": "It names the button, and the number of changes that are listed.",
+  "file": "index.html",
+  "has": [
+   "Research runs by itself; a button on this page starts a fresh run at once.</p>"
+  ]
+ },
+ {
+  "n": 1611,
+  "title": "Basketball round 2, issue 1097: The filter buttons react on a finger's width",
+  "was": "The room to tap was given to a row of another name, so All, My picks and Auto were too low for a finger; the check passed over a button that it did not find.",
+  "now": "The room belongs to the row that is there, and the check tells when a button is missing.",
+  "file": "index.html",
+  "has": [
+   "#trackerCloseBtn::after,#ihAutoFilterBar>button::after,"
+  ]
+ },
+ {
+  "n": 1612,
+  "title": "Basketball round 2, issue 422: A live game without a score is not shown as 0-0",
+  "was": "When the league's feed had no score yet, the page showed 0-0.",
+  "now": "No score stays no score, for each team on its own.",
+  "file": "index.html",
+  "has": [
+   "const [ home, away ] = ihTwoSides(comps);"
+  ]
+ },
+ {
+  "n": 1613,
+  "title": "Basketball round 2, issue 952: Two empty steps are gone",
+  "was": "They did nothing.",
+  "now": "They are taken out.",
+  "file": "index.html",
+  "gone": [
+   "const dropA = document.getElementById(\"dropA\");"
+  ]
+ },
+ {
+  "n": 1614,
+  "title": "Basketball round 2, issue 120: Numbers typed for the second half or a quarter are used",
+  "was": "A number typed into a second-half or quarter box after a fetch still counted as fetched, so the prediction could go on with the old numbers.",
+  "now": "Every box of scored and allowed points, also of the second half and the quarters, and the meetings of the second half, say that the numbers are yours.",
+  "file": "index.html",
+  "has": [
+   ".dataSource = _srcMap.ft || bucket !== \"ft\" && AppState.context.data[side].dataSource || \"manual\";"
+  ]
  }
 ]

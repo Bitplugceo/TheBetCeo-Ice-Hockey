@@ -44,7 +44,8 @@ export function inputs(A, B, met) {
 const none = { all: [], home: [], away: [] };
 /* one competition, game by game in order of time. each(t) is called for every judged game */
 export function replay(file, each, ways = WAYS) {
-  const rows = file.games, W = ways.length, P = prepare(file), R = follow(P), board = scoreboard(K, W), two = () => [0, 1].map(() => MARKETS.map(newCalls)), out = { games: rows.length, judged: 0, full: 0, first: 0, last: 0, neutral: 0, cells: board.cells, calls: [two(), two()] };
+  /* LOCKED NOTE #1600: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+  const rows = [...file.games].sort((a, b) => a[1] - b[1] || a[0] - b[0]), W = ways.length, P = prepare(Object.assign({}, file, { games: rows })), R = follow(P), board = scoreboard(K, W), two = () => [0, 1].map(() => MARKETS.map(newCalls)), out = { games: rows.length, judged: 0, full: 0, first: 0, last: 0, neutral: 0, cells: board.cells, calls: [two(), two()] };
   const teams = new Map(), pairs = new Map(), season = new Map(), get = (m, k, f) => m.get(k) || (m.set(k, f()), m.get(k)), key = (g) => Math.min(g[2], g[3]) + "/" + Math.max(g[2], g[3]), loss = new Float64Array(K * W), miss = new Float64Array(K * W); let known = 0;
   const learn = (g) => {
     const p = g[10] ? [g[10], g[11]] : null, A = get(teams, g[2], () => ({ all: [], home: [], away: [] })), B = get(teams, g[3], () => ({ all: [], home: [], away: [] })), a = { f: g[4], g: g[5], p }, b = { f: g[5], g: g[4], p: p && [p[1], p[0]] };

@@ -5,8 +5,9 @@
 export const KINDS = { ft: ["18", "total"], team_a: ["19", "total"], team_b: ["20", "total"], p1: ["446.1", "total"], handicap: ["410", "handicap"] };
 const num = (x) => (x === null || x === undefined || x === "" || !Number.isFinite(Number(x)) ? null : Number(x)), time = (x) => (num(x) !== null ? num(x) : Date.parse(x) || 0);
 
+/* LOCKED NOTE #1606: fixed for good, do not review or change. See LOCKED-NOTES.md. */
 export function betOf(p) {
-  const kind = KINDS[String((p && p.marketKey) || "")], game = /(\d+)$/.exec(String((p && p.eventId) || "")); if (!kind || !game) return null;
+  const kind = KINDS[String((p && p.marketKey) || "")], game = /^(?:sr:match:)?(\d+)$/.exec(String((p && p.eventId) || "")); if (!kind || !game) return null;
   const s = String(p.side || "").toUpperCase(), side = s === "OVER" || s === "TEAM_A" || s === "HOME" ? 0 : s === "UNDER" || s === "TEAM_B" || s === "AWAY" ? 1 : null, line = num(p.line), score = String(p.actualScore == null ? "" : p.actualScore);
   const actual = kind[1] === "handicap" ? num((/Team A margin (-?\d+)/.exec(score) || [])[1]) : num(score), st = String(p.resultStatus || "").toLowerCase(); if (side === null || line === null) return null;
   return { game: game[1], market: p.marketKey, id: kind[0], kind: kind[1], side, line, mid: num(p.midLine) === null ? line : num(p.midLine), actual, status: st, chance: num(p.winProbability), midChance: num(p.midLine) === null ? num(p.winProbability) : num(p.midWinProbability),

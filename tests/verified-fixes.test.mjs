@@ -80,7 +80,7 @@ const quiet = (name) => { const i = page.search(new RegExp("(?:async )?function 
 /* LOCKED NOTE #349 (LOCKED #349) */
 { ok("the worst setting is judged by its upper limit", page.includes("[, h2] = ihBrWilson(worst.w, worst.n, 1.96)")); }
 /* LOCKED NOTE #351 (LOCKED #351) */
-{ const src = ["bestMarket", "weakMarket", "bestLeague"].map((n) => page.match(new RegExp("const " + n + " = [^\\n]*"))[0]).join(" "), r = new Function("marketRows", "leagueRows", src + " return [bestMarket, weakMarket, bestLeague].map((x) => x && x.k);")([{ k: "a", settled: 3 }, { k: "b", settled: 4 }, { k: "c", settled: 9 }, { k: "d", settled: 2 }], [{ k: "l", settled: 3 }]); ok("a market with three picks does not take the place", r.join() === "b,c,", r); }
+{ const src = ["won", "judgedRows", "bestMarket", "weakMarket", "bestLeague"].filter((n) => new RegExp("const " + n + " = ").test(page)).map((n) => page.match(new RegExp("const " + n + " = [^\\n]*"))[0]).join(" "), r = new Function("marketRows", "leagueRows", src + " return [bestMarket, weakMarket, bestLeague].map((x) => x && x.k);")([{ k: "a", settled: 3, winPct: 60 }, { k: "b", settled: 4, winPct: 55 }, { k: "c", settled: 9, winPct: 50 }, { k: "d", settled: 2, winPct: 40 }], [{ k: "l", settled: 3, winPct: 50 }]); ok("a market with three picks does not take the place", r.join() === "b,c,", r); }
 /* LOCKED NOTE #353 (LOCKED #353) */
 { const f = new Function("j", "S", page.match(/const bpct = [^\n]*/)[0] + " return bpct;"), S = { lab: { lastRunAt: 5 } }; ok("an error is 0%, a finished run 100%", f({ error: "x" }, S) === 0 && f({ completedAt: 1 }, S) === 100 && f({ running: true, i: 3, total: 12 }, S) === 25); }
 console.log("verified fixes: " + pass + " passed, " + fail + " failed"); process.exit(fail ? 1 : 0);

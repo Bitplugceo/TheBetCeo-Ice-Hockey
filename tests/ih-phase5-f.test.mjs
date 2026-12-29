@@ -68,7 +68,7 @@ ok("255 gameScore uses ihTeamAIsAway", !html.includes("const _awayIsA") && /if \
   ok("265 no dead generic recipe, no noOt either side", !html.includes("noOt") && !worker.includes("noOt") && !html.includes("getLeagueRegulationPeriods(p.league)"));
   const src = between(worker, "function pushCleanWatch(p)", "async function pushSrFinal")
     + between(worker, "function pushVerdict(w, m)", "async function pushWatchTick");
-  const c = run(src + "\nthis.clean = pushCleanWatch; this.verdict = pushVerdict;");
+  const c = run((worker.match(/^const PUSH_(?:NEVER|LATER)\b.*$/gm) || []).join("\n") + "\n" + src + "\nthis.clean = pushCleanWatch; this.verdict = pushVerdict;");
   const ot = { status: { name: "After overtime", _id: 110 }, matchstatus: "result", teams: { home: { name: "A" }, away: { name: "B" } },
     result: { home: 4, away: 3 }, periods: { p1: { home: 1, away: 1 }, p2: { home: 1, away: 1 }, p3: { home: 1, away: 1 }, p4: { home: 1, away: 0 } } };
   const watch = (g, side, line) => c.clean({ k: "k", ev: "123456", t: 1, pk: "p", mt: "m", side, line, g });
@@ -167,7 +167,7 @@ ok("283 lab rows carry the capture time", /cap: b\.capturedAtMs/.test(html));
   const code = between(html, "/* the markets of one game win and lose together", "const ab = {");
   const rows = Array.from({ length: 6 }, (_, i) => ({ competitionId: "9", b: { eventKey: "g" + Math.floor(i / 3) } }));
   const hold = { diffs: [1, 1, 1, -1, -1, -1] }, cut = 0;
-  const bootCI = (vals) => vals;
+  const bootCI = (vals) => vals, S = { lab: {} }, ihOmegaLookAlpha = () => 0.05;
   const ci = eval(code + "\nci;");
   ok("284 diffs summed per game before CI", JSON.stringify(ci) === "[3,-3]", ci);
 }
