@@ -329,7 +329,7 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 | 227 | `shared/ih-formula.js` | 175 | mean, pmf, convolve, overUnder, one, league, add, pulled and 16 more | 21, 55, 56, 243, 244, 259, 261, 269, 272, 273 | open |
 | 228 | `shared/line-watch.js` | 192 | hard, half, noWhole, judge, open, stand, text, firstOf and 27 more | 2, 29, 93, 94, 96, 101, 118, 163, 179, 233 | open |
 | 229 | `shared/look.css` | 82 |  | 18, 29, 118, 151, 162 | open |
-| 230 | `shared/look.js` | 205 | $, esc, get, put, chosen, phoneDark, isDark, mark and 35 more | 1, 19, 20, 29, 38, 46, 170, 186, 233, 250 | open |
+| 230 | `shared/look.js` | 212 | $, esc, get, put, chosen, phoneDark, isDark, mark and 36 more | 1, 19, 20, 29, 38, 46, 170, 186, 233, 250 | open |
 | 231 | `shared/match-open.js` | 64 | name, link, say, wait, open, choose, dayOf, start and 1 more | 12, 29, 94, 118, 164, 167, 227, 228, 230 | open |
 | 232 | `shared/one-rule.js` | 56 | num, need, count, form, agree, reach, hard, paint and 2 more | 48, 49, 89, 93, 111, 142, 161, 163, 169, 227 | open |
 | 233 | `shared/phone-room.js` | 169 | open, rows, missing, noted, read, newest, mark, write and 11 more | 1, 4, 29, 118, 175, 179, 180, 222, 228, 230 | open |
