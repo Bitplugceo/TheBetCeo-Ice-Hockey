@@ -1,0 +1,61 @@
+/* PART of index.html. */
+#ihEdgeLab {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: auto;
+  height: calc(100% + var(--ih-bottom-gap, 0px));
+  z-index: 10000;
+  display: none;
+  flex-direction: column;
+  background: var(--panel);
+  color: var(--text);
+}
+#ihEdgeLab.open { display: flex; }
+#ihEdgeLab .el-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(env(safe-area-inset-top, 0px) + 10px) max(14px, env(safe-area-inset-right, 0px)) 10px max(14px, env(safe-area-inset-left, 0px));
+  background: var(--tracker-head-bg);
+  color: var(--tracker-head-text);
+  font-weight: 800;
+  font-size: 16px;
+}
+#ihEdgeLab .el-x { background: none; border: none; color: inherit; font-size: 20px; padding: 0 4px; cursor: pointer; }
+#ihEdgeLab .el-tabs { display: flex; gap: 6px; padding: 8px max(10px, env(safe-area-inset-right, 0px)) 8px max(10px, env(safe-area-inset-left, 0px)); background: var(--panel-soft); border-bottom: 1px solid var(--panel-border); overflow-x: auto; }
+#ihEdgeLab .el-tabs button { flex: 1 0 auto; border: 1px solid var(--panel-border); background: var(--panel); color: var(--text); font-weight: 700; font-size: 13px; padding: 7px 12px; border-radius: 8px; cursor: pointer; }
+#ihEdgeLab .el-tabs button.on { background: var(--tracker-head-bg); color: var(--tracker-head-text); border-color: var(--tracker-head-bg); }
+#ihEdgeLab .el-body { flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 10px max(10px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + var(--ih-bottom-gap, 0px) + 24px) max(10px, env(safe-area-inset-left, 0px)); }
+#ihEdgeLab .el-card { background: var(--panel-soft); border: 1px solid var(--panel-border); border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+#ihEdgeLab .el-k { font-size: 12px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+#ihEdgeLab .el-p { font-size: 13px; line-height: 1.45; margin: 6px 0; }
+#ihEdgeLab .el-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0; }
+#ihEdgeLab .el-grid div { background: var(--panel); border: 1px solid var(--panel-border); border-radius: 8px; padding: 8px; }
+#ihEdgeLab .el-grid span { display: block; font-size: 11px; color: var(--muted); }
+#ihEdgeLab .el-grid b { font-size: 17px; }
+#ihEdgeLab .el-wrap { overflow-x: auto; }
+#ihEdgeLab .el-tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
+#ihEdgeLab .el-tbl th { text-align: left !important; padding: 6px !important; color: var(--muted); border-bottom: 1px solid var(--panel-border); white-space: nowrap; }
+#ihEdgeLab .el-tbl td { text-align: left !important; font-weight: 400 !important; padding: 6px !important; border-bottom: 1px solid var(--panel-border); vertical-align: top; }
+#ihEdgeLab .el-pos { color: var(--win-text); }
+#ihEdgeLab .el-neg { color: var(--loss-text); }
+#ihEdgeLab .el-btn { margin-top: 6px; border: none; background: var(--tracker-head-bg); color: var(--tracker-head-text); font-weight: 700; padding: 8px 14px; border-radius: 8px; cursor: pointer; }
+#ihEdgeLab .el-btn:disabled { opacity: 0.6; }
+#ihEdgeLab .el-bar { margin: 8px 0 12px 0; }
+#ihEdgeLab .el-bl { font-size: 12px; font-weight: 700; margin-bottom: 3px; }
+#ihEdgeLab .el-bv { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+#ihEdgeLab .el-track { height: 8px; background: var(--panel-border); border-radius: 4px; overflow: hidden; margin-bottom: 2px; }
+#ihEdgeLab .el-fill { height: 100%; }
+#ihEdgeLab .el-pred { background: #8a93a3; }
+#ihEdgeLab .el-act { background: #1f9d4d; }
+.dq-badge { display: inline-block; font-size: 9px; font-weight: 800; letter-spacing: 0.03em; padding: 1px 4px; border-radius: 4px; vertical-align: middle; }
+.dq-high { background: rgba(31, 157, 77, 0.18); color: var(--win-text); }
+.dq-med { background: rgba(217, 138, 0, 0.18); color: #b37400; }
+.dq-low { background: rgba(217, 45, 45, 0.16); color: #d92d2d; }
+
+
+
+#ihEdgeLab .el-chk { display: block; font-size: 13px; margin: 6px 0; }
+#ihEdgeLab .el-btn { margin-right: 6px; }

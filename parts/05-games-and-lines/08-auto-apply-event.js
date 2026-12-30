@@ -1,0 +1,97 @@
+/* PART of index.html. */
+/* LOCKED INPUT ihAutoApplyEvent: owner order, do not change. */
+function ihAutoApplyEvent(r, league, engA, engB, refresh) {
+const out = {
+changed: [],
+filled: [],
+kept: [],
+skipped: [],
+missing: [],
+inventory: null
+};
+const data = r.data, markets = data.markets || [];
+out.inventory = ihAutoInventory(markets);
+const readAt = Number(data._ihFetchedAt) || 0, ageMs = readAt ? Date.now() - readAt + (Number(data._cloudbetQuoteAgeMs) || 0) : Infinity;
+if (ageMs > IH_LINES_MAX_AGE_MS) {
+out.skipped.push("LINES_TOO_OLD");
+return out;
+}
+out.ageMs = ageMs;
+window.__ihAutoFillMeta = window.__ihAutoFillMeta || {};
+const put = function(id, text) {
+const el = document.getElementById(id);
+if (!el || el.disabled || el.readOnly) return;
+const had = String(el.value || "").trim(), own = had !== "" && window.__ihAutoFillMeta[id] && String(window.__ihAutoFillMeta[id].text) === had;
+if (had && (!refresh || !own || had === text)) {
+if (out.kept.indexOf(id) < 0) out.kept.push(id);
+return;
+}
+if (had) out.changed.push(id);
+el.value = text;
+try {
+el.dispatchEvent(new Event("input", {
+bubbles: true
+}));
+el.dispatchEvent(new Event("change", {
+bubbles: true
+}));
+} catch (_ev) {}
+try {
+el.dataset.ihAutoFill = "sportybet";
+window.__ihAutoFillMeta[id] = {
+source: "sportybet",
+text: text,
+at: Date.now()
+};
+} catch (_m) {}
+out.filled.push(id);
+};
+const parsed = ihBookmakerParseEvent(data);
+if (r.swapped) ihBookmakerSwapParsedTeamFields(parsed);
+out.skipped = ihSportyQxSanity(parsed) || [];
+try {
+const evId = ihALNormCbEventId(r.eventId || r.event && r.event.eventId || data.eventId), lines = ihLineEntry(r, parsed);
+if (evId && Object.keys(lines).length) {
+window.__ihLineStash = window.__ihLineStash || {};
+window.__ihLineStash[ihALStashKey(league, evId, engA, engB)] = { at: Date.now(), eventId: evId, lines: lines, prices: PriceRule.list(markets) };
+window.__ihSportyVerifiedEvent = { eventId: evId, fixture: String(document.getElementById("fixtureSelect")?.value || ""), league: String(league || ""), at: Date.now() };
+}
+} catch (_pe) {}
+Object.keys(parsed || {}).forEach(function(name) {
+const it = parsed[name], f = it && it.field, q = it && it.r;
+if (!f || !q) return;
+if (q.estimated === true || ihSportyIsEstimatedMarket(q)) return;
+const line = Number(q.line);
+if (!(Number.isFinite(line) && line > 0)) return;
+put(f[1], String(line));
+if (q.suspended === true) (out.suspendedFields = out.suspendedFields || []).push(f[2]);
+});
+try {
+if (typeof ihBookmakerFieldAllowedForLeague !== "function" || ihBookmakerFieldAllowedForLeague("handicapMarket", league)) {
+let hv = NaN;
+const hc = typeof ihBookmakerResolveHandicapLine === "function" ? ihBookmakerResolveHandicapLine(markets, data.homeTeamName, data.awayTeamName, NaN) : null;
+if (hc && Number.isFinite(Number(hc.line))) {
+hv = Number(hc.line);
+if (hc.suspended === true) (out.suspendedFields = out.suspendedFields || []).push("FT handicap");
+}
+if (Number.isFinite(hv)) {
+const lineA = r.swapped ? -hv : hv;
+put("handicapMarket", lineA > 0 ? "+" + lineA : lineA === 0 ? "0" : String(lineA));
+}
+}
+} catch (_h) {}
+const labels = {};
+IH_SPORTY_BET_FIELDS.forEach(function(f) {
+labels[f[1]] = f[2];
+});
+labels.handicapMarket = "FT handicap";
+Object.keys(labels).forEach(function(id) {
+const el = document.getElementById(id);
+if (!ihAutoFieldShown(el) || String(el.value || "").trim()) return;
+if (IH_AUTO_MANUAL_ONLY[id]) return;
+if (typeof ihBookmakerFieldAllowedForLeague === "function" && !ihBookmakerFieldAllowedForLeague(id, league)) return;
+out.missing.push(id);
+});
+return out;
+}
+/* END LOCKED INPUT */

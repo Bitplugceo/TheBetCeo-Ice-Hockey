@@ -1,0 +1,340 @@
+/* PART of index.html. */
+.tracker-report-subtitle {
+  margin: 0 0 10px 0;
+  color: var(--tracker-subtext);
+  font-size: 10px;
+  line-height: 1.25;
+  font-weight: 700;
+}
+
+.tracker-report-table-wrap {
+  margin: 0;
+  overflow-x: auto;
+}
+
+.tracker-analytics-table th,
+.tracker-analytics-table td{
+  max-width: none;
+}
+
+.tracker-analytics-heading {
+  display: grid;
+  gap: 4px;
+}
+ 
+.tracker-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+ 
+.tracker-kpi-card {
+  border: 1px solid var(--table-border);
+  background: var(--panel);
+  padding: 10px;
+  display: grid;
+  gap: 4px;
+}
+ 
+.tracker-kpi-card.featured {
+  background: linear-gradient(135deg, #147f35 0%, #0f6a2a 100%);
+  border-color: #17973f;
+  color: #fff;
+}
+ 
+body.dark-mode .tracker-kpi-card.featured {
+  background: linear-gradient(135deg, #167d35 0%, #115f29 100%);
+  border-color: #167d35;
+}
+ 
+.tracker-kpi-label {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+ 
+.tracker-kpi-card.featured .tracker-kpi-label,
+.tracker-kpi-card.featured .tracker-kpi-sub {
+  color: rgba(255, 255, 255, 0.9);
+}
+ 
+.tracker-kpi-value {
+  font-size: 22px;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--tracker-strong);
+}
+ 
+.tracker-kpi-card.featured .tracker-kpi-value {
+  color: #fff;
+}
+ 
+.tracker-kpi-sub {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--tracker-subtext);
+  line-height: 1.25;
+}
+ 
+.tracker-analytics-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+ 
+.tracker-analytics-card {
+  border: 1px solid var(--table-border);
+  background: var(--panel);
+}
+ 
+.tracker-analytics-card-head {
+  padding: 9px 10px 8px;
+  border-bottom: 1px solid var(--table-border);
+  background: linear-gradient(90deg, var(--tracker-head-bg) 0%, #434b5a 100%);
+  color: var(--tracker-head-text);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+ 
+body.dark-mode .tracker-analytics-card-head {
+  background: linear-gradient(90deg, #111 0%, #1a1a1a 100%);
+}
+ 
+.tracker-analytics-card-title {
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.9px;
+  text-transform: uppercase;
+}
+ 
+.tracker-analytics-card-meta {
+  font-size: 10px;
+  font-weight: 800;
+  color: rgba(255, 255, 255, 0.82);
+}
+ 
+.tracker-analytics-card-body {
+  padding: 10px;
+}
+ 
+.tracker-mini-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+ 
+.tracker-mini-stat {
+  border: 1px solid var(--table-border);
+  background: var(--panel-soft);
+  padding: 10px;
+  display: grid;
+  gap: 4px;
+}
+ 
+.tracker-mini-stat .name {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+}
+ 
+.tracker-mini-stat .value {
+  color: var(--tracker-strong);
+  font-size: 15px;
+  font-weight: 900;
+  line-height: 1.1;
+}
+ 
+.tracker-mini-stat .sub {
+  color: var(--tracker-subtext);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.tracker-analytics-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: auto;
+font-size: 11px;
+line-height: 1.1;
+background: var(--panel);
+}
+ 
+.tracker-analytics-table th,
+.tracker-analytics-table td {
+  border: 1px solid var(--table-border);
+padding: 6px 5px;
+text-align: left;
+vertical-align: top;
+white-space: normal;
+overflow-wrap: break-word;
+word-break: break-word;
+hyphens: auto;
+}
+.tracker-analytics-table th {
+  background: var(--table-head);
+  color: #fff;
+  font-weight: 800;
+}
+ 
+.tracker-analytics-table td {
+  background: var(--panel);
+  color: var(--text);
+  font-weight: 700;
+}
+ 
+.tracker-analytics-table td.num,
+.tracker-analytics-table th.num,
+.tracker-analytics-table td.rate,
+.tracker-analytics-table th.rate {
+  text-align: center;
+}
+ 
+.tracker-analytics-table td.note {
+  color: var(--tracker-subtext);
+}
+
+.tracker-gods-eye-table {
+  table-layout: fixed;
+  width: 100%;
+}
+ 
+.tracker-gods-eye-table .ge-col-matchup {
+  width: 40%;
+}
+ 
+.tracker-gods-eye-table .ge-col-pick {
+  width: 18%;
+}
+ 
+.tracker-gods-eye-table .ge-col-result {
+  width: 18%;
+}
+ 
+.tracker-gods-eye-table .ge-col-context {
+  width: 24%;
+}
+ 
+ 
+.tracker-gods-eye-table td:nth-child(4) {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+ 
+.tracker-gods-eye-table td {
+  padding: 5px 4px;
+  line-height: 1.25;
+}
+ 
+@media (max-width: 560px) {
+  .tracker-analytics-table.tracker-gods-eye-table {
+    font-size: 11px;
+  }
+ 
+  .tracker-analytics-table.tracker-gods-eye-table th,
+  .tracker-analytics-table.tracker-gods-eye-table td {
+    padding: 5px 4px;
+  }
+ 
+  .tracker-analytics-table.tracker-gods-eye-table .ge-col-matchup {
+    width: 39%;
+  }
+ 
+  .tracker-gods-eye-table .ge-col-pick {
+    width: 18%;
+  }
+ 
+  .tracker-gods-eye-table .ge-col-result {
+    width: 18%;
+  }
+ 
+  .tracker-gods-eye-table .ge-col-context {
+    width: 25%;
+  }
+}
+
+.tracker-review-list {
+  display: grid;
+  gap: 10px;
+}
+ 
+.tracker-review-row {
+  border: 1px solid var(--table-border);
+  background: var(--panel-soft);
+  padding: 10px;
+  display: grid;
+  gap: 6px;
+}
+ 
+.tracker-review-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+ 
+.tracker-review-area {
+  color: var(--tracker-strong);
+  font-size: 12px;
+  font-weight: 900;
+}
+ 
+.tracker-review-status {
+  border: 1px solid var(--table-border);
+  background: var(--panel);
+  color: var(--tracker-strong);
+  padding: 4px 7px;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+ 
+.tracker-review-status.confirmed {
+  border-color: #17973f;
+  color: #17973f;
+}
+ 
+.tracker-review-status.candidate {
+  border-color: #d98a00;
+  color: #d98a00;
+}
+ 
+.tracker-review-status.watching {
+  border-color: #4b5568;
+  color: #4b5568;
+}
+ 
+.tracker-review-text {
+  color: var(--tracker-strong);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.4;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+ 
+.tracker-review-action {
+  color: var(--tracker-subtext);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: break-word;
+  word-break: break-word;
+  overflow: hidden;
+}
+
+.tracker-line-list {
+  display: grid;
+  gap: 8px;
+}
+ 
+.tracker-line-row {
+  display: grid;
+  gap: 6px;
+}

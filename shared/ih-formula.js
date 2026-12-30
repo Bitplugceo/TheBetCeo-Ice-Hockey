@@ -1,6 +1,6 @@
 /* === IH-FORMULA BEGIN === */
 /* Design: The one formula of the ice hockey engine. The app, its learner and the backtest on past seasons all work with this file, so a setting that was
-   proven is the setting that plays. The app carries a copy in index.html (node tools/sync-formula.mjs). Goals count in regular time.
+   proven is the setting that plays. The app carries a copy in index.html (node tools/build.mjs). Goals count in regular time.
    A team's goals for and against come from its last games: newer games count more, its games at home (or away) count extra, and everything is pulled
    toward the league's average, the more the fewer games there are. A side's expected goals are the league's home (or away) average times how much this team
    scores and how much that team lets in. The games against each other move the total a little. From the expected goals come the chances of every result. */

@@ -1,0 +1,11 @@
+/* PART of index.html. */
+
+ 
+#engineLockOverlay{position:fixed;inset:0;z-index:2147483646;background:#0c0c0e;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box}
+#engineLockOverlay{overflow-y:auto;height:100vh;height:100dvh}#engineLockOverlay>*{margin:auto}
+ 
+#engineLockOverlay.hidden{display:none !important}
+ 
+body:has(#engineLockOverlay:not(.hidden)) .app-header,
+body:has(#engineLockOverlay:not(.hidden)) .wrapper{visibility:hidden}
+
