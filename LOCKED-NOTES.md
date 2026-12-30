@@ -280,6 +280,6 @@ Behaviour test: `tests/lines.test.mjs`
 
 **#47 Two more bookmakers are read for prices (owner, 30 Dec 2026)**  
 Before: A price could only come from SportyBet or Cloudbet. A line that Cloudbet had closed, or a game whose copy of SportyBet was old, had no price anywhere else.  
-Now: Owner's order of 30 December 2026, after the same was approved for basketball: "Yes. And that's how we will do it for the rest of the engines too". Bangbet, then Superbet, are read by the timer after all its other work: soonest games first, a few in each run, with a daily cap and long pauses after a refusal. The prices are kept with the bookmaker's name and their age and are never handed out after 90 minutes. They are for the shadow measurement: they change no line and no pick.  
+Now: Owner's order of 30 December 2026, after the same was approved for basketball: "Yes. And that's how we will do it for the rest of the engines too". Bangbet, then Superbet, are read by the timer after all its other work: soonest games first, a few in each run, with a daily cap and long pauses after a refusal. The prices are kept with the bookmaker's name and their age and are never handed out after 90 minutes. They are for the shadow measurement: they change no line and no pick. When a prediction is saved without a price of its own, the kept price at exactly the same market, line and side is noted beside it (shadowPrice), or the reason why there is none.  
 Where: `worker/books.js`  
 Behaviour test: `tests/books.test.mjs`

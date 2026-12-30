@@ -213,6 +213,28 @@ async function ihEvidenceBaseRoute(request, env, url) {
   }
   return learnJson({ ok: false, v: 1, error: "method_not_allowed" }, 405);
 }
+/* our market -> its number at the bookmaker and, for the first period, the period; of a team market the home team's stands first */
+var IH_SHADOW_IDS = { ft: ["18"], p1: ["446", 1], handicap: ["410"], team_a: ["19", "20"], team_b: ["20", "19"] };
+function ihShadowAsks(row) {
+  const home = row.roleA === "home" ? true : row.roleA === "away" ? false : null;
+  return (Array.isArray(row.markets) ? row.markets : []).filter(function (m) { return m && typeof m === "object" && !(Number(m.paid) > 1) && Object.prototype.hasOwnProperty.call(IH_SHADOW_IDS, m.marketKey) && /^(OVER|UNDER|TEAM_A|TEAM_B)$/.test(String(m.side || "")); }).map(function (m) {
+    const k = m.marketKey, id = IH_SHADOW_IDS[k], team = k === "team_a" || k === "team_b", sided = team || k === "handicap", n = m.line === null || m.line === undefined || m.line === "" ? NaN : Number(m.line), first = m.side === "OVER" ? 0 : m.side === "UNDER" ? 1 : (m.side === "TEAM_A") === home ? 0 : 1;
+    return { id: row.eventId, at: Number(row.capturedAtMs), market: sided && home === null ? "" : team ? id[home ? 0 : 1] : id[0], part: k === "p1" ? 1 : undefined, line: k === "handicap" && home === false ? 0 - n : n, side: first, home: row.homeTeam, away: row.awayTeam, put: function (v) { m.shadowPrice = v; } };
+  });
+}
+/* a prediction without a price of its own gets the price of another bookmaker at the same line, for the shadow measurement only (worker/books.js) */
+async function ihLearnShadow(env, prefix, rows) {
+  try {
+    const now = Date.now(), fresh = [], old = [];
+    rows.forEach(function (r) { if (!r || typeof r !== "object" || !Array.isArray(r.markets)) return; r.markets.forEach(function (m) { if (m && typeof m === "object") delete m.shadowPrice; }); (now - Number(r.capturedAtMs) < 10 * 60e3 ? fresh : old).push(r); });
+    await shadowPrices(env.BRAIN_BUCKET, fresh.flatMap(ihShadowAsks), now);
+    /* a record that comes again, with its results: what was noted at the first look stays */
+    for (let i = 0; i < old.length; i += 40) await Promise.all(old.slice(i, i + 40).map(async function (r) {
+      const o = LEARN_BATCH_ID_RE.test(String(r.id || "")) ? await env.BRAIN_BUCKET.get(prefix + r.id) : null, was = o ? learnParseJsonCap(await o.text(), LEARN_POST_MAX_BYTES) : null, by = {};
+      ((was && was.markets) || []).forEach(function (m) { if (m && m.id && m.shadowPrice) by[m.id] = m.shadowPrice; }); r.markets.forEach(function (m) { if (m && by[m.id]) m.shadowPrice = by[m.id]; });
+    }));
+  } catch (_e) { /* saving the record comes first */ }
+}
 async function ihLearnRoute(request, env, url, ctx) {
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });
   if (!env || !env.BRAIN_BUCKET) return learnJson({ ok: false, v: 1, error: "no_bucket" }, 503);
@@ -257,6 +279,7 @@ async function ihLearnRoute(request, env, url, ctx) {
     if (rows.length > LEARN_POST_MAX_ROWS) return learnJson({ ok: false, v: 1, error: "too_many_rows", maxRows: LEARN_POST_MAX_ROWS }, 400);
     const tombs = await learnTombsLoad(env, userKey), now = Date.now();
     let stored = 0, skipped = 0;
+    await ihLearnShadow(env, prefix, rows);
     const outs = [];
     for (const row of rows) {
       const id = row && typeof row === "object" ? String(row.id || "") : "";

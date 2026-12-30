@@ -307,7 +307,7 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 | 210 | `parts/19-server/08-events-batch-route.js` 🔒 | 288 | cbEventsBatchRoute, one, worker, liveJson, bbSportyRoute, tk3Key, tk3RealDay, tk3Day and 31 more | 207, 209, 211, 212, 213, 214, 215, 216, 219, 220 | open |
 | 211 | `parts/19-server/09-tk3-handle-get.js` | 305 | makeTrackedSignature, ensureTrackedPickKeys, getTrackerPickStamp, getTrackerStateUpdatedAtMs, isBetterLineForSide, makeTrackerActiveMergeKey, choosePreferredActivePick, mergeTrackerActivePicks and 21 more | 151, 161, 180, 182, 210, 212, 213, 214, 220, 227 | open |
 | 212 | `parts/19-server/10-tk3-delta-attempt.js` | 306 | tk3DeltaAttempt, tk3LegacyGet | 29, 179, 180, 182, 210, 211, 220, 228 | open |
-| 213 | `parts/19-server/11-learn-route.js` 🔒 | 277 | sbSrGetCacheKey, getAllowedProxyConfig, ihAdvNum, ihAdvSlim, ihAdvRetireTick, ihRatingsRoute, ihAdvRoute, learnJson and 23 more | 30, 34, 36, 55, 203, 204, 205, 210, 214, 220 | open |
+| 213 | `parts/19-server/11-learn-route.js` 🔒 | 300 | sbSrGetCacheKey, getAllowedProxyConfig, ihAdvNum, ihAdvSlim, ihAdvRetireTick, ihRatingsRoute, ihAdvRoute, learnJson and 26 more | 29, 30, 34, 203, 204, 205, 210, 214, 220, 227 | open |
 | 214 | `parts/19-server/12-evidence-route.js` | 254 | bbEvidenceRoute, bbMaintTimingSafeEq, bbAdminTokenOk, bbAdminAuth, bbMaintParseFlagText, bbMaintRead, bbMaintBlockedPayload, bbMaintBlockedResponse and 13 more | 29, 34, 151, 157, 204, 205, 210, 213, 215, 220 | open |
 | 215 | `parts/19-server/13-inventory-route.js` | 232 | bbInventoryRoute, bbLegacyTrackerKey, bbIsLegacyTracker, bbPurgePrefixes, bbPurgeListAll, bbLockSha256Hex, bbLockHmacHex, bbLockSameHex and 30 more | 29, 30, 36, 145, 204, 210, 214, 216, 220, 228 | open |
 | 216 | `parts/19-server/14-lock-route.js` 🔒 | 220 | ihFastRoute, shortText, bbLockRoute, bbPurgeV1Route, ihsListPath, ihsBlocked, ihsNum, ihsMarket and 8 more | 28, 29, 118, 210, 214, 215, 217, 219, 220, 228 | open |
@@ -345,7 +345,7 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 | No. | File | Lines | What stands in it | Works with | Audit |
 |---|---|---|---|---|---|
 | 240 | `worker/books-sport.js` | 8 | OU, PREFIX, MARKETS, FULL, SUPER | 241 | open |
-| 241 | `worker/books.js` | 146 | keep, bangbetPrices, bangbetGames, superbetPrices, superbetGames, ask, nextGames, round and 17 more | 240, 258 | open |
+| 241 | `worker/books.js` | 177 | keep, bangbetPrices, bangbetGames, superbetPrices, superbetGames, ask, nextGames, round and 22 more | 240, 258, 264 | open |
 | 242 | `worker/lines-sport.js` | 19 | PREFIX, MAIN, READS, BLOCKED, SPORTY, CLOUD, SIDED, ENDED | 243, 257, 258, 264, 280, 284, 289 | open |
 | 243 | `worker/lines.js` | 68 | linesPath, linesNext, cloudbet, linesPage, linesTick, linesRound, HOUR, piece and 1 more | 242 | open |
 
@@ -378,7 +378,7 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 | 261 | `tools/lock-inputs.mjs` 🔒 | 30 | read, lockedFiles, unread, check, root, sha, skip |  | open |
 | 262 | `tools/locked-notes.mjs` | 62 | check, markdown, ROOT, at, load, bare, bareOf |  | open |
 | 263 | `tools/money-core.mjs` | 44 | priceAt, moneyOf, priceRule, readDays, MONEY_DAYS, dayOf, paidFor, chanceOf and 2 more | 264 | open |
-| 264 | `tools/own-job.mjs` | 51 | chanceOf, betsOf, late, run, MK, num, firstWon, realOf | 227, 242, 256, 263, 272, 274, 277, 279, 280, 285 | open |
+| 264 | `tools/own-job.mjs` | 58 | chanceOf, betsOf, late, shadowOf, run, MK, num, firstWon and 1 more | 227, 241, 242, 256, 263, 272, 274, 277, 279, 280 | open |
 | 265 | `tools/past-lines-ask.mjs` | 7 | source | 266, 269 | open |
 | 266 | `tools/past-lines-job.mjs` | 33 | betsAt, games, run, NHL, totals, won, clean | 227, 247, 259, 265, 267, 272, 274, 285, 287, 292 | open |
 | 267 | `tools/past-lines.mjs` | 60 | side, rowOf, readLines, listed, readGames, joinGames, CORE, num and 8 more | 266, 269, 271, 287 | open |
@@ -414,9 +414,9 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 | 292 | `.github/workflows/backtest.yml` | 95 |  | 248, 250, 252, 258, 264, 266, 269, 273, 275, 276 | open |
 | 293 | `.github/workflows/brain.yml` | 38 |  | 249, 250 | open |
 | 294 | `.github/workflows/clock.yml` | 83 |  | 249, 250, 253, 258, 269 | open |
-| 295 | `.github/workflows/deploy-worker.yml` | 157 |  | 250 | open |
+| 295 | `.github/workflows/deploy-worker.yml` | 158 |  | 250 | open |
 | 296 | `.github/workflows/locked-inputs.yml` | 19 |  | 250 | open |
-| 297 | `.github/workflows/page-tests.yml` | 199 |  | 250, 289 | open |
+| 297 | `.github/workflows/page-tests.yml` | 200 |  | 250, 289 | open |
 | 298 | `.github/workflows/shadow-run.yml` | 95 |  | 250, 251, 253, 255, 289, 290 | open |
 
 ## The paths between the files

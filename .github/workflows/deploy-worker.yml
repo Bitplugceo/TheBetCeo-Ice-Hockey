@@ -38,6 +38,7 @@ jobs:
           node tests/usage.test.mjs
           node tests/snapshot.test.mjs
           node tests/books.test.mjs
+          node tests/shadow-price.test.mjs
           node tests/lines.test.mjs
           node tests/srid.test.mjs
           node tests/locked-lines.test.mjs
