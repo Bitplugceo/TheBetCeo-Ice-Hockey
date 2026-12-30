@@ -14,11 +14,9 @@ const whole = (x) => x != null && String(x).trim() !== "" && Number.isInteger(Nu
    leaves out a game with overtime whose regular time is not known; so does this. */
 export function packGame(m, sid) {
   if (!m || !m.teams || !m.teams.home || !m.teams.away || m.postponed || m.canceled || m.cancelled || m.walkover || m.retired || m.disqualified || m.abandoned) return null;
-  /* LOCKED NOTE #457: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   /* the numbers under 100 are games that have not ended */
   if (m.status && m.status._id != null && Number(m.status._id) < 100) return null;
   const p = m.periods || {}, r = m.result || {}, t = Number(m.time && m.time.uts), hi = Number(m.teams.home.uid), ai = Number(m.teams.away.uid), end = pair(r), three = [pair(p.p1), pair(p.p2), pair(p.p3)], all = three.every(Boolean), ft = pair(p.ft), how = String(r.period || "").toLowerCase();
-  /* LOCKED NOTE #733: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   if (!end || !(t > 0) || t > Date.now() / 1000 + 86400 /* played tomorrow: a wrong clock */ || !(hi > 0) || !(ai > 0) || hi === ai) return null;
   const sum = all ? [0, 1].map((k) => three[0][k] + three[1][k] + three[2][k]) : null, over = !!pair(p.ot) || !!pair(p.ap) || /^(ot|ap|aet|p)$/.test(how), reg = sum || ft || (over ? null : end); if (!reg) return null;
   const level = reg[0] === reg[1], more = end[0] !== reg[0] || end[1] !== reg[1]; if (end[0] < reg[0] || end[1] < reg[1] || end[0] > 30 || end[1] > 30 || (more && (!level || Math.abs(end[0] - end[1]) > 1)) || (all && ft && (ft[0] !== sum[0] || ft[1] !== sum[1]))) return null;
@@ -38,13 +36,11 @@ export function source(opt = {}) {
   const ask = async (path) => {
     let said = false;
     for (let i = 0; i < 3; i++) {
-      /* LOCKED NOTE #861: fixed for good, do not review or change. See LOCKED-NOTES.md. */
       if (count.refused >= 5 || count.no >= 25) throw new Error("the source refuses this machine");
       if (i) await wait(1500 * i);
       count.asked++;
       try {
         const r = await get(SR + path, { signal: AbortSignal.timeout(30000) }); if (r.status === 403 || r.status === 429) { count.refused++; count.no++; continue; }
-        /* LOCKED NOTE #485: fixed for good, do not review or change. See LOCKED-NOTES.md. */
         if (!r.ok) continue; count.refused = 0; const t = await r.text(); count.bytes += t.length; const d = JSON.parse(t).doc[0]; if (d.event === "exception") { said = true; break; } return d;
       } catch (_e) { /* asked again */ }
     }
@@ -55,7 +51,6 @@ export function source(opt = {}) {
 
 export async function readSeason(ask, sid, now = Date.now()) {
   const first = await ask("stats_season_fixtures2/" + sid); if (!first || !first.data) return null;
-  /* LOCKED NOTE #650: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   const d = first.data, list = (x) => (Array.isArray(x) ? x : Object.values(x || {})), matches = list(d.matches), said = Number(first._pages) || 1, pages = Math.min(40, said); let all = said <= pages; /* a season of which a part was not read is never called whole */
   for (let p = 2; p <= pages; p++) { const more = await ask("stats_season_fixtures2/" + sid + "/" + p); if (!more || !more.data) { all = false; break; } matches.push(...list(more.data.matches)); }
   const ids = new Set(), games = [], next = []; let last = 0;
@@ -69,7 +64,6 @@ export function rivals(games) {
   const top = (m) => [...m].sort((x, y) => y[1] - x[1] || (String(x[0]) < String(y[0]) ? -1 : 1)).map((x) => x[0]); return { pairs: top(pairs), teams: top(teams) };
 }
 export async function olderSeasons(ask, s) {
-  /* LOCKED NOTE #9: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   const r = rivals(s.games), found = Object.assign(new Map(), { lost: 0 }), look = [...r.teams.slice(0, 2).map((t) => "stats_team_lastx/" + t + "/200"), ...r.pairs.slice(0, 2).map((p) => "stats_team_versus/" + p)];
   for (const path of look) { const d = await ask(path), m = d && d.data && d.data.matches; if (!d) found.lost++; for (const g of Array.isArray(m) ? m : Object.values(m || {})) { const t = Number(g && g.time && g.time.uts) || 0; if (g && Number(g._utid) === s.ut && g._seasonid && t >= SINCE) found.set(String(g._seasonid), Math.max(found.get(String(g._seasonid)) || 0, t)); } }
   return found;
@@ -85,7 +79,6 @@ export async function fill(ask, ut, known, note, file, now) {
     asked.add(from.sid); const before = seasons.size, found = await olderSeasons(ask, from); lost += found.lost; await read([...found.keys()]); if (seasons.size === before) break;
   }
   if (!seasons.size) return null;
-  /* LOCKED NOTE #8: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   const whole = (sid) => seasons.has(String(sid)) && seasons.get(String(sid)).all, old = new Map(((file && file.games) || []).filter((g) => !whole(g[9])).map((g) => [g[0], g])), out = { name: (file && file.name) || "", older: !!(note && note.older) || !lost || tries >= 5, tries, at: now, games: 0, seasons: Object.assign({}, have) };
   for (const s of [...seasons.values()].sort((x, y) => x.end - y.end)) {
     for (const g of s.games) if (g[1] >= SINCE) old.set(g[0], g);

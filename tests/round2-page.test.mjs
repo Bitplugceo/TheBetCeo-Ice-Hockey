@@ -1,4 +1,3 @@
-/* LOCKED NOTE #1416 (LOCKED #1416): The PIN screen can be scrolled on a short screen */
 /* The second round, on the real page: the PIN screen (basketball's issue 267). Every request is stopped. */
 import { createRequire } from "module"; const require = createRequire(import.meta.url); const { chromium } = require("playwright");
 import path from "path"; import { fileURLToPath } from "url"; const dir = path.dirname(fileURLToPath(import.meta.url));
@@ -11,5 +10,5 @@ await low.goto("file://" + path.join(dir, "..", "index.html")); await low.waitFo
 const pin = await low.evaluate(async () => { const wait = () => new Promise((r) => setTimeout(r, 300)), o = document.getElementById("engineLockOverlay"), c = o.querySelector(".engine-lock-card"), b = o.querySelector(".engine-lock-btn"), seen = (e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; };
   const flow = [...o.classList].filter((x) => x.startsWith("v4-")); flow.forEach((x) => o.classList.remove(x)); const own = getComputedStyle(o).overflowY; flow.forEach((x) => o.classList.add(x)); await wait();
   o.scrollTop = 0; scrollTo(0, 0); await wait(); const top = c.getBoundingClientRect().top >= 0; o.scrollTop = 1e4; scrollTo(0, 1e4); await wait(); return [own, top, c.getBoundingClientRect().height > innerHeight, seen(b)]; });
-ok("#267 on a short screen the PIN screen can be scrolled from its top to the button", JSON.stringify(pin) === '["auto",true,true,true]', pin);
+ok("on a short screen the PIN screen can be scrolled from its top to the button", JSON.stringify(pin) === '["auto",true,true,true]', pin);
 await browser.close(); console.log("round 2 on the page: " + pass + " passed, " + fail + " failed"); process.exit(fail ? 1 : 0);

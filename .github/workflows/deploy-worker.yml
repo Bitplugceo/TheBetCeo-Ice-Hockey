@@ -17,7 +17,6 @@ jobs:
   deploy:
     if: github.ref == 'refs/heads/main' # started by hand on another branch it touches nothing that is live
     runs-on: ubuntu-latest
-    # LOCKED NOTE #523: fixed for good, do not review or change. See LOCKED-NOTES.md.
     timeout-minutes: 45
     env:
       WRANGLER: wrangler@4.176.0
@@ -45,7 +44,6 @@ jobs:
           node tests/no-pin-shut.test.mjs
           node tests/proven-fixes.test.mjs
 
-      # LOCKED NOTE #521: fixed for good, do not review or change. See LOCKED-NOTES.md.
       - name: Every other test that needs no browser
         run: |
           for f in $(grep -LE "playwright|chromium" tests/*.test.*js); do echo "== $f"; node "$f" > /tmp/test.txt 2>&1 || { tail -40 /tmp/test.txt; exit 1; }; done
@@ -116,7 +114,6 @@ jobs:
           set -e
           [ "$rc" = 0 ] || exit "$rc"
           NAME="$(sed -n 's/^name *= *"\([a-z0-9-]*\)".*/\1/p' wrangler.toml | head -1)" # only the engine's own address, never another one in the text
-          # LOCKED NOTE #834: fixed for good, do not review or change. See LOCKED-NOTES.md.
           URL="$(grep -Eo "https://$NAME\.[a-z0-9.-]+\.workers\.dev" /tmp/deploy.txt | head -1)"
           [ -n "$URL" ] || echo "::warning::The deploy did not name the address of $NAME, so the checks that need it can not run."
           echo "url=$URL" >> "$GITHUB_OUTPUT"
@@ -132,7 +129,6 @@ jobs:
           ANALYTICS: ${{ secrets.TT_CF_ANALYTICS_TOKEN }}
         run: |
           export CLOUDFLARE_API_TOKEN="$(printf '%s' "$RAW" | tr -d '[:space:]')"
-          # LOCKED NOTE #522: fixed for good, do not review or change. See LOCKED-NOTES.md.
           put() { if [ -n "$2" ]; then printf '%s' "$2" | npx --yes "$WRANGLER" secret put "$1" --config wrangler.toml >/dev/null && echo "$1 set"; else case "$1" in CLOUDBET_API_KEY|BB_ADMIN_TOKEN) npx --yes "$WRANGLER" secret delete "$1" --config wrangler.toml >/dev/null 2>&1 <<< "y" || true;; esac; echo "::notice::$1 not set in the repo secrets"; fi; }
           put CLOUDBET_API_KEY "$CB_KEY"
           put BB_ADMIN_TOKEN "$BB_ADMIN"
@@ -146,7 +142,6 @@ jobs:
           put CF_USAGE_ACCOUNT "$CLOUDFLARE_ACCOUNT_ID"
 
       - name: Check the deployed worker
-        # LOCKED NOTE #813: fixed for good, do not review or change. See LOCKED-NOTES.md.
         if: ${{ !cancelled() && steps.deploy.outcome == 'success' }} # also when a secret could not be saved: the new server is live already
         env:
           URL: ${{ steps.deploy.outputs.url }}

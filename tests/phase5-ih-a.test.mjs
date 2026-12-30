@@ -1,4 +1,3 @@
-/* LOCKED NOTE #1119 (LOCKED #1119): issue 182, LOCKED NOTE #1120 (LOCKED #1120): issue 183. Fixed for good, see LOCKED-NOTES.md. */
 /* Phase 5 cross-engine fixes (basketball issues 1-50) that apply to ice hockey.
    Run: node tests/phase5-ih-a.test.mjs */
 import fs from "fs"; import vm from "vm"; import { createRequire } from "module";
@@ -10,7 +9,7 @@ const tick = async (n = 10) => { for (let i = 0; i < n; i++) await new Promise((
 function extract(name) { const i = html.indexOf("function " + name + "("); if (html.split(new RegExp("^(?:async )?function " + name.replace(/\$/g, "\\$") + "\\(", "m")).length > 2) throw new Error(name + " is defined twice: the page runs the last one"); let d = 0; const j = html.indexOf("{", i);
   for (let k = j; k < html.length; k++) { if (html[k] === "{") d++; else if (html[k] === "}") { d--; if (!d) return html.slice(i, k + 1); } } }
 
-/* 2,3,4 shared helpers */
+/* shared helpers */
 const TableView = req("../shared/table-view.js"), MatchOpen = req("../shared/match-open.js"), DataQuality = req("../shared/data-quality.js");
 ok(TableView.why({ form: { status: "UNAVAILABLE", text: "A 3/3" } }).some((l) => l.includes("not enough games")), "2 why UNAVAILABLE");
 ok(MatchOpen.link(null) === "NaN vs NaN" && MatchOpen.link(null, "A vs B") === "A vs B", "3 link null");
@@ -54,7 +53,7 @@ function makeDurable(opts = {}) {
     while (timers.length && g++ < 60) { timers.sort((a, b) => a.ms - b.ms); if (timers[0].ms > maxMs) break; timers.shift().fn(); await tick(3); } await tick(); };
   return { stores, lsData, ls, timers, runTimers, durable: sandbox.ihDurable };
 }
-{ /* 5 retry, 6 delete big, 10 token not mirrored + ordinary tombstone */
+{ /* retry, 6 delete big, 10 token not mirrored + ordinary tombstone */
   let failBig = true;
   const d = makeDurable({ failTx: (n, m) => failBig && m === "readwrite" && n.includes("ls") });
   await tick(); await d.durable.ready; await tick();
@@ -74,7 +73,7 @@ function makeDurable(opts = {}) {
   await tick(); await d2.durable.ready; await tick();
   ok(!d2.lsData.has("IH_LOCK_TOKEN_V3") && !d2.lsData.has("ORDINARY_KEY") && !d2.stores.ls.has("ORDINARY_KEY"), "10 deleted values stay deleted after restart");
 }
-{ /* 9 second flush waits for the first; 7 non-BIG setBig refused */
+{ /* second flush waits for the first; 7 non-BIG setBig refused */
   const d = makeDurable({ failTx: (n, m) => m === "readwrite" });
   await tick(); await d.durable.ready; await tick();
   d.ls.setItem("SOME_KEY", "v1");
@@ -82,14 +81,14 @@ function makeDurable(opts = {}) {
   ok(a === false && b === false, "9 second flush does not say saved");
   ok(d.durable.setBig("IH_WAITING_GAMES_SNAPSHOT_V3", "{}") === false && d.durable.getBig("IH_WAITING_GAMES_SNAPSHOT_V3") === null, "7 big store refuses non-BIG key");
 }
-{ /* 8 reconcile both ways */
+{ /* reconcile both ways */
   const stores = { ls: new Map(), ledger: new Map([["m1", { id: "m1" }], ["m2", { id: "m2" }]]), meta: new Map() };
   const d = makeDurable({ stores }); await tick(); await d.durable.ready; await tick();
   const local = [{ id: "m1" }, { id: "l1" }, { id: "l2" }];
   await d.durable.syncLedger({ getBatches: () => local, add: (b) => local.push(b), mergeMeta() {}, finish() {} }); await tick();
   ok(local.some((b) => b.id === "m2") && stores.ledger.has("l1"), "8 mirror-only run recovered, local-only pushed");
 }
-{ /* 11 deleted run stays deleted when mirror delete fails */
+{ /* deleted run stays deleted when mirror delete fails */
   let failDel = true;
   const stores = { ls: new Map(), ledger: new Map([["x1", { id: "x1" }]]), meta: new Map() };
   const d = makeDurable({ stores, failTx: (n, m) => failDel && m === "readwrite" && n.includes("ledger") });
@@ -99,17 +98,17 @@ function makeDurable(opts = {}) {
   await d.durable.syncLedger({ getBatches: () => local, add: (b) => local.push(b), mergeMeta() {}, finish() {} }); await tick();
   ok(local.length === 0 && !stores.ledger.has("x1"), "11 deleted run not re-added");
 }
-/* 22 period scores */
+/* period scores */
 globalThis.ihStrictFinite = (v) => typeof v === "number" ? Number.isFinite(v) : v != null && v !== "" && typeof v !== "boolean" && Number.isFinite(Number(v));
 globalThis.eval(extract("ih710PeriodPair"));
 ok(Number.isNaN(ih710PeriodPair({ aQ: [true], bQ: [1] }, 0)) && Number.isNaN(ih710PeriodPair({ aQ: [0.5], bQ: [1] }, 0)) && ih710PeriodPair({ aQ: [1], bQ: [2] }, 0) === 3, "22 period pair whole goals only");
-/* 35 void not a settled push in derived buckets */
+/* void not a settled push in derived buckets */
 globalThis.TableView = TableView; globalThis.normalizeLeagueKey = (s) => String(s || "").toLowerCase();
 globalThis.eval(extract("ihTrackerPickOutcome")); globalThis.eval(extract("makeDerivedBucket")); globalThis.eval(extract("applyResultToDerivedBucket"));
 const bucket = makeDerivedBucket("x");
 applyResultToDerivedBucket(bucket, { resultStatus: "push", actualScore: "VOID", eventId: "e1", league: "l" });
 ok(bucket.settled === 0 && bucket.pushes === 0, "35 void bucket");
-/* 41 protected alarm survives a minor alert */
+/* protected alarm survives a minor alert */
 globalThis.AppState = { ui: { alertLastLine: "", alertOwnLine: "", alertNeedsReview: false } };
 globalThis.window = {}; globalThis.document = { body: { classList: { add() {} } }, getElementById: () => null };
 globalThis.applyGlobalEngineAlertState = () => {};
@@ -118,7 +117,7 @@ globalThis.eval(extract("ownAlarm")); globalThis.eval(extract("storageAlarmSolve
 triggerGlobalEngineAlert("STORAGE FAILURE: x"); triggerGlobalEngineAlert("minor thing"); acknowledgeGlobalEngineAlert();
 ok(AppState.ui.alertNeedsReview === true, "41 storage alarm protected");
 storageAlarmSolved(); ok(AppState.ui.alertNeedsReview === false, "41 solved storage alarm clears");
-/* 46 blank names do not match a nameless fixture */
+/* blank names do not match a nameless fixture */
 globalThis.selectedTeamIds = { A: "", B: "" };
 globalThis.normalizeTeamName = (s) => String(s || "").trim().toLowerCase();
 globalThis.extractSourceEventTimestamp = () => ({ value: null });
@@ -127,7 +126,7 @@ const opt = { value: "ev1", dataset: { home: "", away: "", homeId: "h1", awayId:
 globalThis.document = { getElementById: (id) => id === "fixtureSelect" ? { selectedIndex: 0, options: [opt] } : { value: "" } };
 globalThis.eval(extract("getCurrentFixtureMeta"));
 ok(getCurrentFixtureMeta().eventId === "", "46 blank names no match");
-/* 47 manual settlement uses lineAtPick */
+/* manual settlement uses lineAtPick */
 globalThis.actualForMarket = (p) => { const m = String(p.actualScore).match(/^(\d+)-(\d+)$/); return m ? Number(m[1]) + Number(m[2]) : NaN; };
 globalThis.eval(extract("ihValidateManualSettlementScore"));
 ok(ihValidateManualSettlementScore({ marketKey: "ft", side: "over", lineAtPick: 5.5 }, "win", "2-1").ok === false, "47 lineAtPick honoured");

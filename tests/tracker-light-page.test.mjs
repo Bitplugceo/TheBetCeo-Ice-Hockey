@@ -1,5 +1,4 @@
 /* The tracker asks only for games that can be over and the live clock follows only games that are on. */
-/* LOCKED NOTE #1179 (LOCKED #1179): issue 256. Fixed for good, see LOCKED-NOTES.md. */
 import fs from "node:fs";
 const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8"); let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; console.log("FAIL:", m); } };
 const cut = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i); if (i < 0 || j < 0) throw new Error("page part missing: " + a); return html.slice(i, j); };

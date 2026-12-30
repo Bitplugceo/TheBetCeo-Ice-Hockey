@@ -19,11 +19,9 @@ function solve(S) {
 }
 /* day by day: learn from every game that was over before the day began, then judge the bets made on that day */
 export function walk(bets, now = Date.now()) {
-  /* LOCKED NOTE #805: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   const S = { m: {}, l: {}, g: {}, lean: {} }, per = new Map(), list = bets.filter((b) => b.p > 0 && b.p < 1 && b.at < b.t && b.at <= now /* a bet that is still to be made teaches nothing */ && (b.won === 0 || b.won === 1 || b.won === null || b.won === undefined) /* any other result is a broken row */), over = list.filter((b) => b.won !== null && b.won !== undefined && b.t + OVER <= now).sort((x, y) => x.t - y.t || (String(x.g) < String(y.g) ? -1 : 1)), made = list.slice().sort((x, y) => x.at - y.at || (String(x.g) < String(y.g) ? -1 : 1)), out = [];
   for (const b of over) per.set(b.g, (per.get(b.g) || 0) + 1); let i = 0, j = 0, last = null; const put = (o, k, x, y, w) => { const s = o[k] || (o[k] = [0, 0, 0]); s[0] += w * x * y; s[1] += w * x * x * 0.25; s[2] += w; };
   /* a game that is learnt from late, after a pause, counts for what it is worth by now */
-  /* LOCKED NOTE #550: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   const age = (t, d) => 0.5 ** (Math.max(0, d - Math.floor(t / DAY)) / RULE.half);
   const until = (ms) => { const d = Math.floor(ms / DAY); if (last !== null && d > last) { const f = 0.5 ** ((d - last) / RULE.half); for (const o of Object.values(S)) for (const s of Object.values(o)) s.forEach((_x, n) => { s[n] *= f; }); } last = last === null ? d : Math.max(last, d);
     for (; j < made.length && made[j].at <= ms; j++) { const e = S.lean[made[j].k] || (S.lean[made[j].k] = [0, 0]), w = age(made[j].at, d); e[0] += w; e[1] += w * lg(made[j].p); }
@@ -44,7 +42,6 @@ export function report(bets, prev, formula, now = Date.now()) {
   if (state === "TESTING" && !need.length) { state = "LIVE"; live = now; why = "passed on " + T.games + " new games: called " + pc(T.called) + ", won " + pc(T.won); }
   else if (state === "LIVE") { const d = mean(plays.filter((x) => x.b.at >= live).map(seen), (x) => x.y - x.h); if (d.games >= 100 && Math.abs(d.m) > RULE.wrong * d.se) { state = "TESTING"; live = null; start = now; why = "proved wrong on " + d.games + " games since it went live: won " + pc(Math.abs(d.m)) + (d.m < 0 ? " less" : " more") + " than called"; } }
   const tidy = (o, n) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, rd(v, n)])), log = (same && Array.isArray(prev.log) ? prev.log : []).concat(state !== from ? [{ at: now, from, to: state, why }] : []).slice(-20);
-  /* LOCKED NOTE #713: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   return { v: 1, id, at: now, state, since: start, live, needs: state === "LIVE" ? [] : start === now && same ? ["0 of " + RULE.games + " new games"] : need, /* a test that begins anew has its own needs */ test: start === since ? T : score([]), before: B, par: { trust: tidy(W.par.trust, 3), lean: tidy(W.par.lean, 3), seen: W.par.seen }, games: W.games, log, judged: W.judged };
 }
 
@@ -57,9 +54,7 @@ export function table(bets, H) {
   const done = bets.filter((b) => b.won === 0 || b.won === 1), all = done.map((b) => side(b, true)), play = all.filter((x) => x.b.play), off = all.filter((x) => !x.b.play), out = [], two = (l) => tell(tally(l.filter((x) => x.b.play))) + " | " + tell(tally(l));
   out.push("PLAY: " + tell(tally(play)), "NO PLAY, at the likelier side: " + tell(tally(off)), "Both: " + tell(tally(all)), "By market (PLAY | all):"); for (const [k, l] of group(all, (x) => x.b.k)) out.push("  " + k + ": " + two(l));
   out.push("By called chance (PLAY | all):"); for (let i = 0; i + 1 < BANDS.length; i++) { const f = (x) => (x.b.old > 0 && x.b.old < 1 ? x.b.old : x.p), l = all.filter((x) => f(x) >= BANDS[i] && f(x) < BANDS[i + 1]); if (l.length) out.push("  " + (100 * BANDS[i]).toFixed(0) + "%+: " + two(l)); }
-  /* LOCKED NOTE #809: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   const big = group(all, (x) => x.b.lg).filter(([, l]) => new Set(l.map((x) => x.b.g)).size >= 40); if (big.length) out.push("By league with 40 games or more (PLAY | all):"); for (const [k, l] of big.slice(0, 20)) out.push("  " + k + ": " + two(l)); if (big.length > 20) out.push("  and " + (big.length - 20) + " more leagues"); out.push("By version of the formula (PLAY | all):"); const made = group(all, (x) => x.b.v || "before versions"); for (const [k, l] of made.slice(0, 8)) out.push("  " + k + ": " + two(l)); if (made.length > 8) out.push("  and " + (made.length - 8) + " more versions");
-  /* LOCKED NOTE #825: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   if (H) { out.push("Honest chance on the same bets, from " + CUTS.map((c) => (100 * c).toFixed(0) + "%").join(", ") + " on: " + CUTS.map((c) => { const t = tally(H.judged.map(({ b, h }) => ({ b, p: Math.max(h, 1 - h), y: h >= 0.5 ? b.won : 1 - b.won })).filter((x) => x.p >= c)); return t.n ? pc(t.share) + " of " + t.n : "-"; }).join(" | "));
     out.push("Learnt trust in our own number: " + Object.entries(H.par.trust).filter(([k]) => !k.includes("|")).map(([k, v]) => (k === "*" ? "all" : k) + " " + v).join(", ") + ". Test: " + H.state + (H.needs.length ? " (" + H.needs.join("; ") + ")" : "")); }
   const n = new Set(done.map((b) => b.g)).size; out.push(n < 300 ? "Too few finished games to change anything because of this (" + n + " of 300)." : "Enough games to believe the big numbers; small groups still swing."); return { out, games: n, play: tally(play), all: tally(all) };

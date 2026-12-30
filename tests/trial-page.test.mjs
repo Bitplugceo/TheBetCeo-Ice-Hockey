@@ -1,4 +1,3 @@
-/* LOCKED NOTE #1182 (LOCKED #1182): issue 260. Fixed for good, see LOCKED-NOTES.md. */
 /* Browser regression: in Hard the meetings and the last ten games must both back a pick, in every market, and in Normal both are only shown; the NHL is on trial: nothing of it is
    played, everything of it is judged in the background, and it opens by itself when its own new games have proved it. Synthetic data only, nothing leaves the page. */
 import { createRequire } from "module"; const require = createRequire(import.meta.url); const { chromium } = require("playwright");
@@ -32,7 +31,7 @@ ok("a team total asks that team only, a period asks both", stays(H.team) && stop
 ok("handicap and winner follow the same rule, on the right side", stays(H.hcp) && stops(H.hcpForm, "FORM_FAIL", "form") && stops(H.hcpMet, "H2H_SUPPORT_FAIL", "meetings") && stays(H.plus) && stays(H.win) && stops(H.winNo, "FORM_FAIL", "form"), [H.hcp, H.hcpForm, H.hcpMet, H.plus, H.win, H.winNo]);
 ok("Auto Parlay leaves out what failed, in every market; the old modes are gone", H.hides.every(Boolean) && !H.gone.length, [H.hides, H.gone]);
 ok("the page starts in Hard; Normal stops nothing and only marks it", H.start[0] === "Hard" && H.start[1] === "meetings-form-1" && H.normal[0] === "Normal" && H.normal[1] === "meetings-form-1-n" && H.normal[3] === false && H.normal[4] === "OVER 5.5" && H.normal[7] === false, [H.start, H.normal]);
-ok("#260 Normal lets the pick stand and marks on it that Hard would have stopped it, and why", H.normal[6] === "meetings" && H.mark.join() === "FAIL,true,true,MEETINGS_AND_FORM", [H.normal, H.mark]); ok("a game filled in one mode is filled again in the other, and the choice is not stored", H.normal[2] === "pending" && H.back.join() === "Hard,meetings-form-1,pending" && !H.stored.length, [H.normal, H.back, H.stored]);
+ok("Normal lets the pick stand and marks on it that Hard would have stopped it, and why", H.normal[6] === "meetings" && H.mark.join() === "FAIL,true,true,MEETINGS_AND_FORM", [H.normal, H.mark]); ok("a game filled in one mode is filled again in the other, and the choice is not stored", H.normal[2] === "pending" && H.back.join() === "Hard,meetings-form-1,pending" && !H.stored.length, [H.normal, H.back, H.stored]);
 /* 2. the trial */
 const T = await page.evaluate(() => {
   const P = ihEdgeLab._pure, from = P.TRIAL.ih_234.from, rows = (n, share, more) => Array.from({ length: n }, (_, i) => Object.assign({ league: "ih_234", game: "g" + Math.floor(i / 2), market: i % 2 ? "ft" : "team_a", result: (i * 37) % 100 < 100 * share ? "WIN" : "LOSS", settled: from + 1000 + i, t: from + i }, more)), of = (r) => { const x = P.trialOf("ih_234", r); return [x.open, x.games, x.n]; };

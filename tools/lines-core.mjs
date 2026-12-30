@@ -12,7 +12,6 @@ const blocked = (league, h, a) => S.BLOCKED.test(league.join(" ").replace(/\//g,
 const firstLook = (b) => ((b.s || [])[0] || 0) * 60e3;
 function goOn(a, b) {
   const m = Object.assign({}, a.m), end = (a.s || []).reduce((x, y) => x + y, 0);
-  /* LOCKED NOTE #911: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   for (const k of Object.keys(b.m || {})) { const x = m[k], y = b.m[k]; m[k] = x ? { p: x.p || y.p, o: x.p || !y.p ? x.o || y.o : y.o, c: y.p || !x.p ? y.c || x.c : x.c, mv: x.mv.concat(y.mv.slice(y.mv.length && !moved(x.mv[x.mv.length - 1], y.mv[0]) ? 1 : 0)) /* the same line under the new number is no move */ } : y; }
   return Object.assign({}, a, b, { m, rev: b.rev, first: a.first || b.first, last: b.last || a.last, n: (a.n || 0) + (b.n || 0), s: (a.s || []).concat(b.s[0] - end, b.s.slice(1)) });
 }
@@ -41,7 +40,6 @@ export function sportyMarkets(markets) {
 }
 export function packSporty(body, page, at) {
   const d = body && body.data, tours = Array.isArray(d) ? d : (d && Array.isArray(d.tournaments) ? d.tournaments : []), g = [];
-  /* LOCKED NOTE #339: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   for (const t of tours) for (const e of (t && Array.isArray(t.events) ? t.events : [])) { if (!e || typeof e !== "object") continue;
     const c = (e.sport && e.sport.category) || {}, tour = c.tournament || {}, league = String(tour.name || t.name || ""), country = String(c.name || t.categoryName || ""), start = Number(e.estimateStartTime), id = number(e.eventId), h = String(e.homeTeamName || ""), a = String(e.awayTeamName || "");
     if (!id || !(start > at) || Number(e.status) !== 0 || blocked([country, league], h, a)) continue;
@@ -61,7 +59,6 @@ export function packCloudbet(answer, at) {
       const rule = S.CLOUD[full.startsWith(prefix) ? full.slice(prefix.length) : full]; if (!rule) continue;
       for (const [sub, box] of Object.entries((e.markets[full] && e.markets[full].submarkets) || {})) {
         const pairs = new Map(), get = (s, n) => (part(s.params, n) !== null ? part(s.params, n) : part(sub, n));
-        /* LOCKED NOTE #778: fixed for good, do not review or change. See LOCKED-NOTES.md. */
         for (const s of (box && Array.isArray(box.selections) ? box.selections : [])) { if (!s || typeof s !== "object") continue; /* one bad row never takes the list with it */
           const side = s.outcome === "over" || s.outcome === "home" ? 0 : s.outcome === "under" || s.outcome === "away" ? 1 : null, line = rule.line ? get(s, rule.line) : "0", nr = rule.part ? get(s, rule.part) : "";
           const key = Array.isArray(rule.to) ? rule.to[["home", "away"].indexOf(get(s, "team"))] : rule.to + nr, id = key + "|" + line;
@@ -85,7 +82,6 @@ export function packScores(js, day, at) {
   const g = [], data = js && js.doc && js.doc[0] && js.doc[0].data, cats = data && data.sport && Array.isArray(data.sport.realcategories) ? data.sport.realcategories : [], team = (x) => { x = x || {}; return [String(x.name || ""), String(x.mediumname || ""), String(x.nickname || ""), String(x.abbr || "")]; }, pair = (x) => (x && whole(x.home) && whole(x.away) ? [Number(x.home), Number(x.away)] : undefined);
   for (const c of cats) for (const t of (c && Array.isArray(c.tournaments) ? c.tournaments : [])) for (const m of (t && Array.isArray(t.matches) ? t.matches : [])) {
     if (!m || !m._id || !m.teams || !m.teams.home || !m.teams.away || blocked([c.name, t.name], m.teams.home.name, m.teams.away.name)) continue;
-    /* LOCKED NOTE #727: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     const p = m.periods || {}, per = [], px = {}; for (let i = 1; i <= 9; i++) { const x = pair(p["p" + i]); if (!x) continue; if (per.length === i - 1) per.push(x); else px[i] = x; /* after a gap: kept with its own number */ }
     g.push({ i: Number(m._id), t: Number(m._dt && m._dt.uts) * 1000 || 0, h: team(m.teams.home), a: team(m.teams.away), hi: number(m.teams.home.uid), ai: number(m.teams.away.uid), l: String(t.name || ""), li: t._utid != null ? Number(t._utid) : null,
       si: t.seasonid != null ? Number(t.seasonid) : m._seasonid != null ? Number(m._seasonid) : null, c: String(c.name || ""), w: /women|femen|femin|damen|ladies|\bw\b/i.test([c.name, t.name].join(" ")) ? 1 : undefined,
@@ -96,14 +92,12 @@ export function packScores(js, day, at) {
 
 /* the line where the bookmaker sees 50%, read between the two lines around it */
 export function fairLine(rows) {
-  /* LOCKED NOTE #726: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   const s = rows.filter((r) => r[1] !== null).sort((a, b) => a[0] - b[0]), even = s.find((r) => r[1] === 5000); if (even) return r2(even[0]); /* the line itself */
   for (let i = 1; i < s.length; i++) { const a = s[i - 1], b = s[i]; if (a[1] !== b[1] && (a[1] - 5000) * (b[1] - 5000) <= 0) return r2(a[0] + (b[0] - a[0]) * (a[1] - 5000) / (a[1] - b[1])); }
   return null;
 }
 /* one look at one market: [time, main line, its chance, fair line, state: 0 open, 1 closed, 2 shown without a price] */
 export function look(at, rows) {
-  /* LOCKED NOTE #1574: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   if (!Array.isArray(rows) || !rows.length) return [at, null, null, null, 1];
   const open = rows.filter((r) => !(r[2] & (CLOSED | NO_PRICE))), bare = rows.filter((r) => (r[2] & (CLOSED | NO_PRICE)) === NO_PRICE), use = open.length ? open : bare.length ? bare : rows;
   const off = (r) => (r[1] === null ? 5000 : Math.abs(r[1] - 5000)), main = use.find((r) => r[2] & MAIN) || use.reduce((a, b) => (off(b) < off(a) ? b : a));
@@ -112,7 +106,6 @@ export function look(at, rows) {
   const two = [paid(main[3]), paid(main[4])];
   return [at, main[0], main[1], fairLine(use), open.length ? 0 : bare.length ? 2 : 1].concat(two[0] || two[1] ? two : []);
 }
-/* LOCKED NOTE #810: fixed for good, do not review or change. See LOCKED-NOTES.md. */
 /* a price that came, went, or moved by 0.05 is a move too */
 const repaid = (a, b) => a[4] === 0 && b[4] === 0 && [5, 6].some((i) => !a[i] !== !b[i] || a[i] && Math.abs(a[i] - b[i]) >= 5);
 const moved = (a, b) => !a || repaid(a, b) || a[1] !== b[1] || a[4] !== b[4] || (a[3] === null) !== (b[3] === null) /* the even line came or went */ || (a[3] !== null && b[3] !== null ? Math.abs(a[3] - b[3]) >= S.MOVE : Math.abs(a[2] - b[2]) >= 100);
@@ -152,16 +145,13 @@ function addLines(book, at, m) {
 const ENDED = new Set(S.ENDED), VOID = new Set(S.VOID);
 export function foldPiece(st, piece) {
   /* a piece that is older than what the game holds, or read a second time, changes nothing: not its name, not its day */
-  /* LOCKED NOTE #469: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   const old = (id, src) => { const day = st.at.get(id), g = day && st.days.get(day)[id]; return !!(g && g[src] && piece.at <= (g[src].seen || 0)); };
   let used = 0;
   for (const g of piece.g || []) {
-    /* LOCKED NOTE #470: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     if (!g || !(g.t > 0)) continue;
     if (piece.src === "sr") {
       const x = gameAt(st, String(g.i), g.t); x.t = g.t; if (g.h[0]) { x.hn = g.h; x.an = g.a; } if (!x.h) { x.h = g.h[0]; x.a = g.a[0]; x.l = g.l; x.c = g.c; x.li = g.li; }
       for (const k of ["hi", "ai", "si", "w", "ng", "bo"]) if (g[k] != null) x[k] = g[k];
-      /* LOCKED NOTE #557: fixed for good, do not review or change. See LOCKED-NOTES.md. */
       if (VOID.has(g.s)) { x.void = g.s; delete x.r; delete x.st; } else if (g.r && (ENDED.has(g.s) || g.ms === "result")) { x.r = { s: g.s, r: g.r, ft: g.ft, p: g.p, px: g.px, ot: g.ot, at: piece.at }; delete x.st; delete x.void; } else { if (g.t > piece.at) { delete x.void; delete x.r; } /* planned again for later: it is no longer called off or over */ if (!x.r && !x.void) x.st = [g.s, g.ms || null, piece.at]; }
       used++; continue;
     }
@@ -188,11 +178,8 @@ export function joinCloudbet(st, known = {}) {
   const list = (day) => { if (!near.has(day)) near.set(day, Object.entries(st.days.get(day) || {}).filter(([id]) => !id.startsWith("cb")).map(([id, g]) => Object.assign({ id }, g))); return near.get(day); };
   for (const [day, games] of [...st.days]) for (const own of Object.keys(games)) {
     if (!own.startsWith("cb")) continue;
-    /* LOCKED NOTE #524: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     const g = games[own], num = String(known[own.slice(2)] || ""), sure = num && st.at.has(num) ? num : "", pool = sure ? list(st.at.get(sure)).filter((x) => x.id === sure) : [dayOf(g.t - JOIN_WITHIN), day, dayOf(g.t + JOIN_WITHIN)].filter((d, k, a) => a.indexOf(d) === k).flatMap(list);
     const hit = N.findGame(pool, g, !!sure); if (!hit) { open++; missing.push(N.nearest ? Object.assign({ near: N.nearest(pool, g) }, g) : g); continue; }
-    /* LOCKED NOTE #460: fixed for good, do not review or change. See LOCKED-NOTES.md. */
-    /* LOCKED NOTE #518: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     const id = hit.g.id, to = st.days.get(st.at.get(id))[id], book = hit.swapped ? turnBook(g.cb) : g.cb; if (to.cb && firstLook(book) > (to.cb.seen || 0)) to.cb = goOn(to.cb, book); else if (to.cb && (book.seen || 0) && firstLook(to.cb) > book.seen) to.cb = goOn(book, to.cb); /* the older half may come second */ else if (!to.cb) to.cb = book; else { const big = (to.cb.n || 0) < (book.n || 0) ? book : to.cb, small = big === book ? to.cb : book; /* the lines only the smaller record has are kept */ for (const k of Object.keys(small.m || {})) if (!(big.m = big.m || {})[k]) big.m[k] = small.m[k]; to.cb = big; }
     st.alias.set(own, id); st.changed.add(st.at.get(id)); st.changed.add(day); st.at.delete(own); delete games[own]; joined++;
   }
@@ -203,9 +190,7 @@ export function joinCloudbet(st, known = {}) {
 export function coverage(games, now) {
   const over = Object.values(games).filter((g) => g.t < now - 4 * HOUR), all = over.filter((g) => g.sb || g.cb), pct = (n, of) => (of ? Math.round(1000 * n / of) / 10 : null);
   const book = (k) => { const b = all.filter((g) => g[k]), left = b.filter((g) => g[k].last).map((g) => (g.t - g[k].last) / 60e3).sort((x, y) => x - y);
-    /* LOCKED NOTE #519: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     return { games: b.length, first: pct(b.filter((g) => g[k].first && g.t - g[k].first >= OPEN_BEFORE_MS).length, b.length), last: pct(b.filter((g) => g[k].last && g.t >= g[k].last && g.t - g[k].last <= CLOSE_WITHIN_MS).length, b.length), lastMin: left.length ? Math.round(left[left.length >> 1]) : null }; };
-  /* LOCKED NOTE #526: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   return { games: all.length, of: over.length, both: all.filter((g) => g.sb && g.cb).length, sb: book("sb"), cb: book("cb"), score: pct(over.filter((g) => g.r || g.void).length, over.length) /* of every finished game, with lines or not */ };
 }
 /* what the folded pieces held: a source that answers without lines has to be seen */

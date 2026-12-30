@@ -2,7 +2,6 @@
    formula from the last ten games, and the NHL lines that are stored. It only reads; the log shows totals.  CF_TOKEN=... CF_ACC=... R2_BUCKET=... node tools/settings-job.mjs */
 import fs from "fs"; import { fileURLToPath } from "url"; import { SS_PREFIX } from "./season-store.mjs"; import { replay, LATER_FROM, WAYS } from "./backtest-core.mjs"; import { prepare } from "./ratings-core.mjs"; import { joinGames, flipped } from "./past-lines.mjs"; import { NHL, KEY, clean } from "./past-lines-job.mjs"; import { thread, main, isMainThread, workerData } from "./settings-run.mjs";
 const pair = (h, a) => [h + a, h - a], p1 = (m) => m.p1 || (m.lamH + m.lamA) * m.share[0]; export const PARTS = ["regular time", "1st period"];
-/* LOCKED NOTE #355: fixed for good, do not review or change. See LOCKED-NOTES.md. */
 export function bring(file, had) {
   /* a league whose periods are hardly known has no first period to judge; elsewhere the few games without one are left out */
   const known = file.games.filter((g) => g[10]).length, all = known === file.games.length, some = known > 0.9 * file.games.length; if (!all && some) file = Object.assign({}, file, { games: file.games.filter((g) => g[10]) });
@@ -17,5 +16,5 @@ export function bring(file, had) {
 }
 const load = async (store, ut) => { const file = await store.json(SS_PREFIX + "ut/" + ut + ".json.gz"); return file && bring(file, Number(ut) === NHL ? await store.json(KEY) : null); };
 const plan = async (store) => { const index = await store.json(SS_PREFIX + "index.json"), list = Object.entries(index.leagues).filter((x) => x[1].games >= 60).sort((x, y) => y[1].games - x[1].games).map((x) => x[0]); return { list, parts: PARTS, valid: Date.UTC(2024, 6, 1) / 1000, later: LATER_FROM, groups: { NHL: [NHL] }, scale: 0.1, show: 60, detail: [NHL] }; };
-if (!isMainThread && workerData && workerData.settings) await thread(load); else /* LOCKED NOTE #1579: fixed for good, do not review or change. See LOCKED-NOTES.md. */
+if (!isMainThread && workerData && workerData.settings) await thread(load); else
 if (isMainThread && process.argv[1] && fs.existsSync(process.argv[1]) && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) main(fileURLToPath(import.meta.url), plan).catch((e) => { console.log("::error::Settings: " + ((e && e.stack) || e)); process.exit(1); });

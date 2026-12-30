@@ -8,7 +8,6 @@ export function openStore(env = process.env) {
     for (let i = 0; ; i++) {
       const r = await fetch(url, Object.assign({ signal: AbortSignal.timeout(60000) }, opt, { headers: Object.assign({ Authorization: "Bearer " + T }, opt && opt.headers) })).catch((e) => ({ ok: false, status: 0, why: String((e && e.message) || e) }));
       /* not there is an answer only when it is about the file: a wrong bucket or account never looks like an empty storage */
-      /* LOCKED NOTE #827: fixed for good, do not review or change. See LOCKED-NOTES.md. */
       if (r.status === 404) { const j = await r.clone().json().catch(() => null), x = ((j && j.errors) || []).find((y) => y && (y.code === 10006 || /bucket|account|route/i.test(String(y.message)))); if (x) throw new Error("the storage has no bucket of this name: " + String(x.message).slice(0, 120)); return r; }
       if (r.ok) return r;
       if (i >= 4 || (r.status && r.status !== 429 && r.status < 500)) throw new Error("storage answered " + (r.status || r.why));
@@ -18,11 +17,9 @@ export function openStore(env = process.env) {
   const base = async () => { if (!A) { const j = await (await call(api + "/accounts?per_page=50")).json(), l = j.result || []; if (l.length !== 1) throw new Error("the token reaches " + l.length + " accounts: CF_ACC is needed"); A = l[0].id; } return api + "/accounts/" + A + "/r2/buckets/" + bucket + "/objects"; };
   const obj = async (k) => (await base()) + "/" + encodeURIComponent(k), get = async (k) => { const r = await call(await obj(k)); return r.ok ? Buffer.from(await r.arrayBuffer()) : null; }, put = async (k, body, type) => { const r = await call(await obj(k), { method: "PUT", headers: { "Content-Type": type }, body }); if (!r.ok) throw new Error("the storage did not take " + k); return r; };
   /* Design: every name under a folder, page by page, so the list never ends before the files do; meta adds the time of the last change */
-  /* LOCKED NOTE #714: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   const list = async (prefix, meta) => { const out = [], b = await base(); let cur = null; for (;;) { const r = await call(b + "?per_page=1000&prefix=" + encodeURIComponent(prefix) + (cur ? "&cursor=" + encodeURIComponent(cur) : "")), j = r.ok ? await r.json() : null; if (!j) throw new Error("the storage has no bucket " + bucket); (j.result || []).forEach((o) => out.push(meta ? { key: o.key, at: Date.parse(o.last_modified) || 0, size: Number(o.size) || 0 } : o.key)); cur = j.result_info && j.result_info.cursor; if (!(j.result_info && j.result_info.is_truncated)) return out; if (!cur) throw new Error("the list of files broke off"); } };
   return {
     list, remove: async (k) => { const r = await call(await obj(k), { method: "DELETE" }); return r.ok; },
-    /* LOCKED NOTE #865: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     json: async (k) => { const b = await get(k); return b && b.length ? JSON.parse(k.endsWith(".gz") ? zlib.gunzipSync(b) : b) : null; }, text: async (k) => { const b = await get(k); return b ? b.toString("utf8") : null; },
     save: async (k, v) => { if (v === undefined) throw new Error("there is nothing to save for " + k); return k.endsWith(".gz") ? put(k, zlib.gzipSync(JSON.stringify(v), { level: 9 }), "application/gzip") : put(k, JSON.stringify(v), "application/json"); },
   };

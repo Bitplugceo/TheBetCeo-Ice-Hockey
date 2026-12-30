@@ -1,6 +1,4 @@
 import "./no-pin-open.mjs";
-/* LOCKED NOTE #934 (LOCKED #934): issue 642, LOCKED NOTE #935 (LOCKED #935): issue 823, LOCKED NOTE #936 (LOCKED #936): issue 824, LOCKED NOTE #937 (LOCKED #937): issue 1303, LOCKED NOTE #938 (LOCKED #938): issue 1815, LOCKED NOTE #939 (LOCKED #939): issue 1917, LOCKED NOTE #940 (LOCKED #940): issue 1918, LOCKED NOTE #941 (LOCKED #941): issue 2233. Fixed for good, see LOCKED-NOTES.md. */
-/* LOCKED NOTE #1176 (LOCKED #1176): issue 253. Fixed for good, see LOCKED-NOTES.md. */
 /* /usage/v1: today's Cloudflare worker requests for the debug page's "N/100k" badge (tennis parity).
    Run: node tests/usage.test.mjs */
 const W = (await import("../new-worker.js")).default;

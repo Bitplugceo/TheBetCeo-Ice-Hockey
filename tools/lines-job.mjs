@@ -15,9 +15,7 @@ export function trouble(state, seen, now) {
   if (!last || now - last > 3 * HOUR) return "the recorder stands still (last read " + (last ? Math.round((now - last) / 60e3) + " min ago" : "never") + ")";
   const good = Math.max(Number(cb.okAt) || 0, Number(cb.readAt) || 0);
   /* no answer for three hours is a fault, also on a day that began well; an answer without games is an answer */
-  /* LOCKED NOTE #556: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   if (!seen.cb.pieces && (Number(cb.errAt) || 0) > good && (cb.readAt ? now - good > 3 * HOUR : !(cb.oks > 0))) return /40[13]/.test(cb.err) ? "Cloudbet refuses the key of this repository (" + cb.err + "): put a new key under Settings, Secrets and variables, Actions" : "Cloudbet let no read through (" + cb.err + ")";
-  /* LOCKED NOTE #483: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   return seen.sr.pieces ? null : "no score list was read";
 }
 async function readScores(day) {
@@ -32,9 +30,7 @@ async function main() {
   const st = newStore(), from = dayOf((keys.length ? keyAt(keys[0]) : now) - 4 * DAY), done = [], seen = pieceCount(); let bad = 0, stuck = 0, rows = 0;
   for (const day of have.filter((d) => d >= from)) { const f = await store.json(DAYS + day + ".json.gz"); if (!f) throw new Error("day file " + day + " could not be read"); loadDay(st, day, f); }
   for (let i = 0; i < keys.length; i += 6) for (const [k, text] of await Promise.all(keys.slice(i, i + 6).map(async (k) => [k, await store.text(k)]))) {
-    /* LOCKED NOTE #715: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     let p = null; try { p = JSON.parse(text); p = p.src === "cb" ? packCloudbet(p.raw, p.at) : packSporty(p.raw, p.page, p.at); } catch (_e) { p = null; } if (!p) { bad++; if (now - keyAt(k) > DAY) stuck++; continue; }
-    /* LOCKED NOTE #1574: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     try { rows += foldPiece(st, p); countPiece(seen, p); done.push(k); } catch (e) { bad++; console.log("::warning::A piece could not be read: " + String((e && e.message) || e).slice(0, 120)); }
   }
   for (const day of scoreDays(now, !have.length)) { const p = await readScores(day); if (!p) { console.log("::warning::The games of " + day + " could not be read."); continue; } foldPiece(st, p); countPiece(seen, p); }

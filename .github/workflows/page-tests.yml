@@ -48,7 +48,6 @@ jobs:
           node tools/sync-formula.mjs --check || bad="$bad sync-formula.mjs"
           node tests/model.test.mjs || bad="$bad model.test.mjs"
           node tests/ratings-page.test.mjs || bad="$bad ratings-page.test.mjs"
-          # LOCKED NOTE #836: fixed for good, do not review or change. See LOCKED-NOTES.md.
           [ -z "$bad" ] || { echo "::error::failed:$bad"; exit 1; }
       - name: Pooled learner evidence test
         if: ${{ !cancelled() }}

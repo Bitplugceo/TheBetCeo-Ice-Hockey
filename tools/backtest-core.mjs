@@ -34,7 +34,6 @@ function calls(to, way, m, real, lines) {
 /* the app's lists for a game: goals for and against of the last games of both teams in this competition, their games on the same side, and the last ten
    games against each other */
 export function inputs(A, B, met) {
-  /* LOCKED NOTE #459: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   const take = (l, k) => l.slice(0, LONG).map((x) => x[k]), ten = (l, w, i) => { const v = l.filter((x) => x.p).slice(0, 10).map((x) => x.p[w][i]); return v; };
   const inp = { aFTScored: take(A.all, "f"), aFTAllowed: take(A.all, "g"), bFTScored: take(B.all, "f"), bFTAllowed: take(B.all, "g"), aFTScoredHome: take(A.home, "f"), aFTAllowedHome: take(A.home, "g"), bFTScoredAway: take(B.away, "f"), bFTAllowedAway: take(B.away, "g") };
   if (met.length >= 2) { inp.aFTH2H = met.slice(0, 10).map((x) => x.a); inp.bFTH2H = met.slice(0, 10).map((x) => x.b); }
@@ -44,7 +43,6 @@ export function inputs(A, B, met) {
 const none = { all: [], home: [], away: [] };
 /* one competition, game by game in order of time. each(t) is called for every judged game */
 export function replay(file, each, ways = WAYS) {
-  /* LOCKED NOTE #1600: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   const rows = [...file.games].sort((a, b) => a[1] - b[1] || a[0] - b[0]), W = ways.length, P = prepare(Object.assign({}, file, { games: rows })), R = follow(P), board = scoreboard(K, W), two = () => [0, 1].map(() => MARKETS.map(newCalls)), out = { games: rows.length, judged: 0, full: 0, first: 0, last: 0, neutral: 0, cells: board.cells, calls: [two(), two()] };
   const teams = new Map(), pairs = new Map(), season = new Map(), get = (m, k, f) => m.get(k) || (m.set(k, f()), m.get(k)), key = (g) => Math.min(g[2], g[3]) + "/" + Math.max(g[2], g[3]), loss = new Float64Array(K * W), miss = new Float64Array(K * W); let known = 0;
   const learn = (g) => {

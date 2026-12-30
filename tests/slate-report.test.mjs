@@ -1,4 +1,4 @@
-/* What lies ready after a background run, counted from made-up games. The same text in ice hockey, American football, tennis and baseball. Run: node tests/slate-report.test.mjs   LOCKED #354 */
+/* What lies ready after a background run, counted from made-up games. The same text in ice hockey, American football, tennis and baseball. Run: node tests/slate-report.test.mjs   */
 import fs from "node:fs"; import os from "node:os"; import path from "node:path"; import { spawnSync } from "node:child_process"; import { fileURLToPath } from "node:url"; import { reasonOf, summary, tell } from "../tools/slate-report.mjs";
 let pass = 0, fail = 0; const ok = (n, c, x) => { if (c) pass++; else { fail++; console.log("  FAIL " + n + (x === undefined ? "" : " — " + JSON.stringify(x))); } };
 const now = Date.UTC(2026, 11, 26, 10), H = 3600e3, G = (m, o) => Object.assign({ l: "League One", t: now + 2 * H, at: now, names: ["Team Red", "Team Blue"], failed: "", m }, o), P = { p: 1, w: "" }, N = (w) => ({ p: 0, w });

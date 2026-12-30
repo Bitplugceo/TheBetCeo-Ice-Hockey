@@ -15,7 +15,6 @@ export function linesPath(task, now) {
 }
 /* the task whose slot has gone by without a read: the next games go first, then the one that is most overdue */
 export function linesNext(last, now) {
-  /* LOCKED NOTE #857: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   const slot = (t, k) => Math.floor((t + READS[k][3] * MIN) / (READS[k][2] * MIN)), at = (k) => (Number(last[k]) <= now + MIN ? Number(last[k]) || 0 : 0) /* a time still to come is no read */, due = Object.keys(READS).filter((k) => slot(now, k) > slot(at(k), k));
   return due.find((k) => READS[k][3]) || due.sort((a, b) => (now - at(b)) / READS[b][2] - (now - at(a)) / READS[a][2])[0] || null;
 }
@@ -27,10 +26,8 @@ async function cloudbet(env, path) {
 
 /* SportyBet's page that the timer has just read, as { text, page, at } */
 /* the moment stays the last thing in the name; a later page has its number in front of it, so two pages of one moment do not write over each other */
-/* LOCKED NOTE #667: fixed for good, do not review or change. See LOCKED-NOTES.md. */
 const piece = (bucket, src, at, head, text, page = 1) => bucket.put(PREFIX + "raw/" + src + (page > 1 ? "-p" + page : "") + "-" + at + ".json", '{"v":1,"src":"' + src + '","at":' + at + "," + head + ',"raw":' + text + "}", JSON_TYPE);
 /* cut off or no list at all: such a text would make a piece that nobody can read */
-/* LOCKED NOTE #706: fixed for good, do not review or change. See LOCKED-NOTES.md. */
 const whole = (t) => t[0] === "{" && t.trimEnd().endsWith("}");
 export async function linesPage(bucket, page) { if (!bucket || !page || !page.text || !whole(String(page.text))) return false; await piece(bucket, "sb", Number(page.at) || Date.now(), '"page":' + (Number(page.page) || 1), page.text, Number(page.page) || 1); return true; }
 
@@ -38,34 +35,28 @@ export async function linesPage(bucket, page) { if (!bucket || !page || !page.te
 export async function linesTick(env, bucket, now = Date.now(), ask = cloudbet) {
   if (!bucket) return { ok: false, why: "no_store" };
   const key = PREFIX + "state.json";
-  /* LOCKED NOTE #486: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   /* its own notes could not be read once: nothing is asked or written this time */
   let st = {}, text0 = null, tag = null; try { const o = await bucket.get(key); tag = (o && o.etag) || null; text0 = o ? await o.text() : ""; } catch (_e) { return { ok: false, task: null, why: "notes_not_read" }; }
   try { st = JSON.parse(text0 || "{}"); } catch (_e) { st = {}; } if (!st || typeof st !== "object" || Array.isArray(st)) st = {}; if (!st.last || typeof st.last !== "object") st.last = {};
   const last = {}; for (const k of Object.keys(READS)) last[k] = Number(st.last && st.last[k]) || 0;
   const task = linesNext(last, now); if (!task) return { ok: true, task: null, why: "not_due" };
-  /* LOCKED NOTE #707: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   const today = new Date(now).toISOString().slice(0, 10), s = st.cb = Object.assign({}, st.cb && typeof st.cb === "object" && !Array.isArray(st.cb) ? st.cb : null);
-  /* LOCKED NOTE #572: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   if (s.day !== today) Object.assign(s, { before: s.day ? [s.day, s.tries, s.oks] : undefined, day: today, tries: 0, oks: 0, err: undefined, errAt: undefined /* a fault of yesterday is none of today */ });
   /* written before the work: a run that is cut off shows as a try without a success, and is not repeated at once */
   last[task] = now; st.last = last; s.tries = (Number(s.tries) || 0) + 1; s.oks = Number(s.oks) || 0;
   /* a second run at the same moment finds the notes changed and leaves this read to the first */
-  /* LOCKED NOTE #670: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   if (await bucket.put(key, JSON.stringify(st), tag ? Object.assign({ onlyIf: { etagMatches: tag } }, JSON_TYPE) : JSON_TYPE) === null) return { ok: true, task: null, why: "another_run" };
   let n = null, why = null;
   try {
     const r = await ask(env, linesPath(task, now)), text = String((r && r.text) || "");
     /* only two words are looked for: games without a single line are a failure, a time without games is not */
     if (!whole(text) || r.error) why = String((r && r.error) || "unexpected_answer");
-    /* LOCKED NOTE #910: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     else if (text.indexOf('"cutoffTime"') < 0) { if (text.indexOf('"competitions"') < 0 && text.trim() !== "{}") why = "unexpected_answer"; else n = 0; } /* an error in an answer that says all is well is no empty list */
     else if (text.indexOf('"outcome"') < 0) why = "games_without_lines";
     else { n = text.length; await piece(bucket, "cb", now, '"task":"' + task + '"', text); }
   } catch (e) { n = null; why = String((e && e.message) || e).slice(0, 120); }
   if (n) { s.okAt = now; s.n = n; }
   if (n !== null) { s.oks++; s.readAt = now; } else { s.err = why; s.errAt = now; }
-  /* LOCKED NOTE #902: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   try { await bucket.put(key, JSON.stringify(st), JSON_TYPE); } catch (e) { why = why || "notes_not_written: " + String((e && e.message) || e).slice(0, 80); } /* the piece itself is stored */
   return { ok: n !== null, task, n, why };
 }

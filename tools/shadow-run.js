@@ -3,7 +3,6 @@ const http = require("http"), fs = require("fs"), path = require("path"), zlib =
 const { chromium } = require("playwright");
 const { endRun, watchOwn } = require("./run-end.js");
 /* no request may wait without end */
-/* LOCKED NOTE #468: fixed for good, do not review or change. See LOCKED-NOTES.md. */
 const fetch = (url, opt) => globalThis.fetch(url, Object.assign({ signal: AbortSignal.timeout(120000) }, opt));
 /* a number from the start form: left empty it is the usual one, anything else that is no whole number ends the run */
 const numberOf = (name, usual, least) => { const v = String(process.env[name] == null ? "" : process.env[name]).trim(); if (v === "") return usual; if (!/^\d{1,6}$/.test(v) || Number(v) < least) { console.log("::error::" + name + " must be a whole number from " + least + " up, not: " + v.slice(0, 20)); process.exit(1); } return Number(v); };
@@ -11,10 +10,8 @@ const numberOf = (name, usual, least) => { const v = String(process.env[name] ==
 function dryOf() {
   const v = String(process.env.SHADOW_DRY == null ? "" : process.env.SHADOW_DRY).trim().toLowerCase(), odd = process.argv.slice(2).filter((x) => x !== "--dry");
   if (odd.length || !["", "0", "false", "1", "true"].includes(v)) { console.log("::error::Not understood: " + (odd.length ? odd.join(" ") : "SHADOW_DRY=" + v).slice(0, 60) + ". Known are --dry and SHADOW_DRY=1 (only reads)."); process.exit(2); }
-  /* LOCKED NOTE #832: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   return v === "1" || v === "true" || process.argv.includes("--dry");
 }
-/* LOCKED NOTE #738: fixed for good, do not review or change. See LOCKED-NOTES.md. */
 const ROOT = path.join(__dirname, ".."), MAX = numberOf("SHADOW_MAX", 120, 0), DRY = dryOf();
 const HORIZON_H = numberOf("SHADOW_HORIZON_H", 48, 1), RESAVE_MS = (Number(process.env.SHADOW_RESAVE_MIN) || 200) * 60e3;
 /* today and tomorrow, not the day after: the end is midnight in Lagos (one hour ahead of UTC, all year) */
@@ -25,7 +22,6 @@ function serve() {
   return new Promise((resolve) => {
     const srv = http.createServer((req, res) => {
       let rel = ""; try { rel = decodeURIComponent(new URL(req.url, "http://x").pathname).replace(/^\/+/, "") || "index.html"; } catch (_e) { res.writeHead(400); return res.end(); }
-      /* LOCKED NOTE #718: fixed for good, do not review or change. See LOCKED-NOTES.md. */
       const file = path.join(ROOT, rel); if (!file.startsWith(ROOT + path.sep) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); return res.end(); }
       res.writeHead(200, { "Content-Type": TYPES[path.extname(file)] || "application/octet-stream" }); fs.createReadStream(file).pipe(res);
     }).listen(0, "127.0.0.1", () => resolve(srv));
@@ -36,7 +32,6 @@ function serve() {
   const srv = await serve(); const port = srv.address().port;
   const browser = await chromium.launch(); const page = await browser.newPage();
   /* no step in the page may wait without end: after ten minutes it counts as failed and the run goes on or ends with its report */
-  /* LOCKED NOTE #833: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   { const ask = page.evaluate.bind(page); page.evaluate = (fn, arg) => { let timer = 0; return Promise.race([ask(fn, arg), new Promise((_y, no) => { timer = setTimeout(() => no(new Error("no answer from the page within ten minutes")), 600e3); })]).finally(() => clearTimeout(timer)); }; }
   const own = watchOwn(page, (u) => /workers\.dev/.test(u));
   const errors = []; page.on("pageerror", (e) => errors.push(String(e && e.message || e).slice(0, 300)));
@@ -86,7 +81,6 @@ function serve() {
   await page.addInitScript(() => { window.IH_SHADOW = true; });
   await page.goto(`http://127.0.0.1:${port}/index.html`, { waitUntil: "domcontentloaded" }); await page.waitForTimeout(8000);
   /* Design: a page that stays locked answers nothing: every request would wait for the PIN and the run would end green without a game. It stops at once with a red sign */
-  /* LOCKED NOTE #795: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   if (await page.evaluate(() => { const L = window.__engineLock; return !L || L.mode() !== "legacy" && !L.token(); })) { console.log("::error::The worker is locked for this run, so no game can be predicted."); await browser.close(); srv.close(); process.exit(1); }
   await page.evaluate(() => { const o = document.getElementById("engineLockOverlay"); if (o) o.remove(); });
   let saved = {}; try { const j = await (await fetch(workerBase + "/ih/fast")).json(); count(workerBase + "/ih/fast"); saved = (j && j.rows) || {}; } catch (_e) {}
@@ -95,7 +89,6 @@ function serve() {
   if (process.env.CF_TOKEN) try { rec = await A.load((await import("./r2-store.mjs")).openStore(), (await import("../worker/lines-sport.js")).PREFIX, Date.now()); } catch (e) { console.log("::warning::The recorded lines could not be read: " + String(e && e.message || e).slice(0, 160)); }
   /* the games whose absences changed, from the list the page itself plays with */
   const absent = new Map(await page.evaluate(async () => { await window.engineAbsences.ready(8000); return ((window.engineAbsences.state.file || {}).games || []).map((g) => [String(g.id), Number(g.since) || 0]); }).catch(() => []));
-  /* LOCKED NOTE #830: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   const formula = await page.evaluate(() => IHFormula.ID), rated = await page.evaluate(async () => { try { await window.ihRatings.ready(); } catch (_e) {} return !!(window.ihRatings && window.ihRatings.state.file); }).catch(() => false), dueWhy = (f, now) => rated && saved[f.id] && saved[f.id].rt === 0 ? "the ratings came" : A.again(saved[f.id], rec.games.get(String(f.id).replace(/^.*:/, "")), rec.last, now, formula, RESAVE_MS, undefined, absent.get(String(f.id).replace(/^.*:/, "")) || 0), isSaved = (f, now) => !dueWhy(f, now);
   let learner = { skipped: DRY ? "dry run" : null, base: learnBase };
   if (base) {
@@ -130,7 +123,6 @@ function serve() {
       const t0 = Date.now();
       if (window.ihOmega && window.ihOmega._internals && window.ihOmega._internals.runNow) {
         /* a run that is still busy answers at once: the wait is counted in minutes, not in tries */
-        /* LOCKED NOTE #467: fixed for good, do not review or change. See LOCKED-NOTES.md. */
         const before = (window.ihOmega.state().lab || {}).lastRunAt || 0, end = Date.now() + 20 * 60000;
         while (Date.now() < end) {
           await Promise.race([window.ihOmega._internals.runNow(), sleep(Math.max(1000, end - Date.now()))]);
@@ -162,7 +154,6 @@ function serve() {
     left -= fresh.length; for (const f of fresh) { const w = dueWhy(f, now); why[w] = (why[w] || 0) + 1; }
     console.log(`${["today", "tomorrow", "the day after"][day]}: matches listed ${slate.listed}; starting by the end of tomorrow ${due.length}; stats saved < ${RESAVE_MS / 60e3} min ago ${slates[slates.length - 1].alreadySaved}; running ${fresh.length}; games with recorded lines ${rec.games.size}; why so far ${JSON.stringify(why)}`);
     for (const f of fresh) {
-      /* LOCKED NOTE #244: fixed for good, do not review or change. See LOCKED-NOTES.md. */
       if (f.start - Date.now() < 30 * 60e3) { out.push({ match: f.home + " v " + f.away, league: f.league, start: new Date(f.start).toISOString(), skipped: "inside the 30-minute lead when reached" }); continue; }
       if (sr.refused) { console.log("Sportradar refused the runner: the remaining matches were not run"); break; }
       doneIds.add(f.id);
@@ -244,7 +235,6 @@ function serve() {
       try { const res = await fetch(workerBase + "/ih/fast", { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, token ? { "X-IH-Lock": token } : {}), body: JSON.stringify({ snaps: snaps.slice(i, i + 10) }) }); count(workerBase + "/ih/fast"); const j = await res.json().catch(() => null); if (j && j.ok) { fast.saved += j.saved || 0; fast.refused += j.refused || 0; } else fast.error = (j && j.error) || ("HTTP " + res.status); }
       catch (e) { fast.error = String(e && e.message || e); }
     }
-    /* LOCKED NOTE #654: fixed for good, do not review or change. See LOCKED-NOTES.md. */
     if (fast.error === "locked") fast.error = "locked: set the repo secret IH_ENGINE_PIN (the page PIN) so the run can save stats";
   }
   const summary = { at: new Date().toISOString(), dry: DRY, slates, ran: out.length, withLines: out.filter((x) => x.lines).length, plays: out.reduce((s, x) => s + (x.plays ? x.plays.length : 0), 0), grades: out.reduce((m, x) => { (x.plays || []).forEach((t) => { const g = (/\(([ABC])\)$/.exec(t) || [])[1] || "?"; m[g] = (m[g] || 0) + 1; }); return m; }, {}), formula, verified: snaps.length, skipped: out.filter((x) => x.skipped).length, errors: out.filter((x) => x.error).length, tracker, fast, learner, sportradar: sr, blockedWrites: DRY ? blocked : undefined, workerRequests: wk.n, workerByRoute: wk.by, pageErrors: errors.slice(0, 10) };
@@ -256,10 +246,8 @@ function serve() {
   if (process.env.SLATE_FILE) { let kept = {}; try { const j = await (await fetch(workerBase + "/ih/fast?picks=1")).json(); count(workerBase + "/ih/fast"); kept = (j && j.rows) || {}; } catch (e) { console.log("::warning::The saved predictions could not be read: " + String(e && e.message || e).slice(0, 120)); } const ran = new Set(ready.map((x) => x.id));
     for (const [id, f] of names) if (!ran.has(id) && kept[id]) ready.push({ id, l: f.name || f.league, t: f.start, at: Number(kept[id].at), names: [f.home, f.away], failed: "", m: (kept[id].picks || []).map((p) => ({ p: p.play ? 1 : 0, w: p.why || "" })) }); }
   /* what lies ready now, for tools/slate-report.mjs: only on this machine, never printed */
-  /* LOCKED NOTE #354: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   if (process.env.SLATE_FILE) fs.writeFileSync(process.env.SLATE_FILE, JSON.stringify(ready));
   await browser.close(); srv.close();
   if (!out.length && slates.every((s) => !s.listed)) process.exitCode = 1;
-  /* LOCKED NOTE #520: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   const up = learner.upload || {}; if (endRun({ dry: DRY, asked: own.asked, lost: own.lost, useful: out.filter((x) => x.lines).length, unread: slates.length && slates.every((x) => x.unread) ? slates[0].unread : "", games: out.filter((x) => !/^inside the 30/.test(x.skipped || "")).length, errors: out.filter((x) => x.error || /^match not in/.test(x.skipped || "")).length, saves: [{ what: "loaded statistics", made: fast.verified, kept: fast.saved, why: fast.error }, { what: "learner records", made: up.error ? 1 : up.left, kept: up.uploaded, why: up.error }, { what: "picks", made: tracker.error || tracker.syncError ? 1 : 0, kept: 0, why: tracker.error || tracker.syncError }] })) process.exitCode = 1;
 })().catch((e) => { console.error(e); process.exit(1); });

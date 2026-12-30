@@ -1,5 +1,4 @@
 import "./no-pin-open.mjs";
-/* LOCKED NOTE #1175 (LOCKED #1175): issue 252. Fixed for good, see LOCKED-NOTES.md. */
 /* SR-ID-V1 (ice hockey): a slip built from a Cloudbet game is booked under the game's SportyBet id (from Sportradar's
    fixture list) and SportyBet's ice hockey market ids (225->18, 227->19, 228->20); a game with no match is left out.
    Everything outside is faked. Run: node tests/srid.test.mjs */

@@ -3,8 +3,6 @@
    CF_TOKEN=... R2_BUCKET=... node tools/season-fill.mjs [--write] [--max=<competitions>] [--minutes=<at most>] */
 import { fileURLToPath } from "url"; import path from "path"; import { openStore } from "./r2-store.mjs"; import { SS_PREFIX, SINCE, source, fill } from "./season-store.mjs"; import { SPORTRADAR, BLOCKED } from "../worker/lines-sport.js";
 /* how long it may read: empty is the usual, anything that is no time ends the run before a question */
-/* LOCKED NOTE #829: fixed for good, do not review or change. See LOCKED-NOTES.md. */
-/* LOCKED NOTE #864: fixed for good, do not review or change. See LOCKED-NOTES.md. */
 const maxOf = (v) => { const t = String(v == null ? "" : v).trim(); if (t === "") return 1e9; if (!/^\d+$/.test(t) || !(Number(t) > 0)) throw new Error("--max must be a whole number above 0, not: " + t.slice(0, 20)); return Number(t); };
 const minutesOf = (v) => { const t = String(v).trim(); if (t === "") return 40; if (!(Number(t) > 0) || !Number.isFinite(Number(t))) throw new Error("--minutes must be a number above 0, not: " + t.slice(0, 20)); return Number(t); };
 const arg = (n, none) => { const a = process.argv.find((x) => x.startsWith("--" + n + "=")); return a ? a.slice(n.length + 3) : none; }, WRITE = process.argv.includes("--write"), day = (ms) => new Date(ms).toISOString().slice(0, 10);
@@ -12,7 +10,6 @@ const arg = (n, none) => { const a = process.argv.find((x) => x.startsWith("--" 
 /* every competition played on one day, with its running season */
 export async function onDay(ask, date, into) {
   const d = await ask("sport_matches/" + SPORTRADAR + "/" + date + "/1"); let n = 0;
-  /* LOCKED NOTE #484: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   for (const c of (d && d.data && d.data.sport && d.data.sport.realcategories) || []) for (const t of ((c && c.tournaments) || []).filter(Boolean)) {
     if (BLOCKED.test([c.name, t.name].join(" "))) continue; const ut = Number(t._utid), m = (t.matches || [])[0], sid = t.seasonid != null ? t.seasonid : m && m._seasonid; if (!ut || !sid) continue; n++;
     const x = into.get(ut) || { sids: [] }; x.country = x.country || String(c.name || ""); x.title = x.title || String(t.name || ""); if (!x.sids.includes(Number(sid))) x.sids.push(Number(sid)); into.set(ut, x);
@@ -43,13 +40,11 @@ export async function runFill(store = openStore(), src = source(), now = Date.no
       } catch (e) { stop = String((e && e.message) || e); }
     }
   };
-  /* LOCKED NOTE #1601: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   await Promise.all([work(), work(), work()]); const was = index.at, dead = src.count.silent >= 5 && src.count.silent * 6 > src.count.asked; /* most questions stayed without an answer: the days are asked again next time */ index.at = stop ? 0 : dead || queue.length || max < whole.length ? was : now; if (WRITE) await store.save(SS_PREFIX + "index.json", index);
   const L = Object.values(index.leagues), S = L.flatMap((l) => Object.values(l.seasons));
   console.log("Asked the source " + src.count.asked + " times (" + (src.count.bytes / 1e6).toFixed(0) + " MB), no answer " + src.count.failed + ", refused " + src.count.refused + ". " + (WRITE ? "Stored " : "Would store ") + filled + " competitions with " + games + " games, " + empty + " without a finished game, " + queue.length + " left for the next run.");
   console.log("Now stored: " + L.length + " competitions, " + S.length + " seasons (" + S.filter((s) => s.done).length + " finished), " + L.reduce((a, l) => a + l.games, 0) + " games since " + day(SINCE * 1000) + ".");
   for (const [ut, l] of Object.entries(index.leagues).sort((x, y) => y[1].games - x[1].games).slice(0, 45)) console.log("  " + l.games + " games: " + (l.country ? l.country + ", " : "") + l.title + " (" + ut + "), " + Object.values(l.seasons).map((s) => (/(\d\d(\d\d)?([/-]\d\d(\d\d)?)?)\s*$/.exec(s.name) || [])[1] + ":" + s.games + "/" + s.listed).join(" "));
-  /* LOCKED NOTE #181: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   if (stop) throw new Error(stop); if (dead) throw new Error("the source did not answer: " + src.count.silent + " questions"); return index;
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) runFill().catch((e) => { console.log("::error::Past seasons: " + ((e && e.stack) || e)); process.exit(1); });

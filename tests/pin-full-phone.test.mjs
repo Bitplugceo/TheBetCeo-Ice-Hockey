@@ -1,4 +1,3 @@
-/* LOCKED NOTE #330 (LOCKED #330) */
 /* The unlock and the length of the PIN on a phone whose storage is full (shared/phone-room.js). The check of the audit fixes of 25 Dec 2026 found that the fix of issue 10
    ("a deleted unlock comes back") kept both out of the large storage altogether, so a full phone asked for the PIN at every start. Both must hold: what is kept is there at
    the next start, and what was deleted stays deleted, also when the app is closed before the large storage has carried it out. Made-up data only. The same file in ice hockey,

@@ -9,7 +9,6 @@ export async function readPicks(store) {
 export async function readGames(store, days) { const out = {}; for (let i = 0; i < days.length; i += 6) for (const f of await Promise.all(days.slice(i, i + 6).map((d) => store.json(PREFIX + "days/" + d + ".json.gz")))) Object.assign(out, (f && f.games) || {}); return out; }
 async function run() {
   const store = openStore(), picks = await readPicks(store), of = (s) => picks.filter((p) => String(p.resultStatus || "").toLowerCase() === s).length; console.log("Tracked picks: " + picks.length + " (won " + of("win") + ", lost " + of("loss") + ", given back " + of("push") + ").");
-  /* LOCKED NOTE #660: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   const all = picks.map(betOf).filter((b) => b && (b.status === "win" || b.status === "loss" || b.status === "push")), games = await readGames(store, [...new Set(all.map((b) => day(b.start || b.at)))].sort().slice(-12)); console.log("Finished and readable: " + all.length + ", first game " + (all.length ? day(Math.min(...all.map((b) => b.start || b.at))) : "none") + "; games with recorded lines: " + Object.keys(games).length + ".");
   const odd = all.filter((b) => { const w = wonAt(b, b.line); return (b.status === "win" && w !== 1) || (b.status === "loss" && w !== 0); }).length; if (odd) console.log("::warning::" + odd + " picks do not agree with their own score.");
   const show = (title, list) => {

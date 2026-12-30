@@ -11,7 +11,6 @@ const won = (v, line) => (v === line ? null : v > line ? 1 : 0), free = (r, a, b
 /* a first line that no bookmaker would offer (a wrong entry of the source) counts for nothing: a total outside 4.5 to 8.5, or one that lies more than 1.5
    from the last one; and prices that leave the bookmaker no share, or more than 15% */
 export const clean = (first, last) => { if (!first) return first; const f = first.slice(), t = f[1], sum = (a, b) => (f[a] > 1 && f[b] > 1 ? 1 / f[a] + 1 / f[b] : 0); if (t !== null && (t < 4.5 || t > 8.5 || (last && last[1] !== null && Math.abs(last[1] - t) > 1.5))) f[1] = f[6] = f[7] = null;
-  /* LOCKED NOTE #1577: fixed for good, do not review or change. See LOCKED-NOTES.md. */
   const turned = f[0] !== null && f[2] > 1 && f[3] > 1 && (f[0] < 0) !== (f[2] < f[3]); if (turned && (Math.abs(f[0]) >= 2 || (last && last[0] !== null && Math.abs(last[0]) >= 4 && Math.abs(f[0] + last[0]) <= 1))) f[0] = f[4] = f[5] = null;
   for (const [a, b] of [[2, 3], [4, 5], [6, 7]]) { const x = sum(a, b); if (x && (x < 1 || x > 1.15)) f[a] = f[b] = null; } return f; };
 /* the bets of one game at one set of lines */
