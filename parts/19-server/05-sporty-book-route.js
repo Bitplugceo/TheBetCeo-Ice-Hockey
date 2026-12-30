@@ -1,48 +1,6 @@
 /* PART of new-worker.js. */
 
-async function sbReadText(res, ms) {
-  let timer = null;
-  const guard = new Promise(function(_res, rej) {
-    timer = setTimeout(function() {
-      rej(new Error("body_read_timeout"));
-    }, ms);
-  });
-  try {
-    return await Promise.race([res.text(), guard]);
-  } finally {
-    if (timer)
-      clearTimeout(timer);
-  }
-}
 
-async function sbCacheGet(env, key) {
-  if (!env || !env.BRAIN_BUCKET)
-    return null;
-  try {
-    const o = await env.BRAIN_BUCKET.get(key);
-    if (!o)
-      return null;
-    const text = await o.text();
-    const at = Number(o.customMetadata && o.customMetadata.at || 0) || 0;
-    const live = String(o.customMetadata && o.customMetadata.live || "0") === "1";
-    return { text, at, live };
-  } catch (_e) {
-    return null;
-  }
-}
-async function sbCachePut(env, key, text, live) {
-  if (!env || !env.BRAIN_BUCKET)
-    return "no-env";
-  try {
-    await env.BRAIN_BUCKET.put(key, text, {
-      httpMetadata: { contentType: "application/json; charset=utf-8" },
-      customMetadata: { at: String(Date.now()), live: live ? "1" : "0" }
-    });
-    return "written";
-  } catch (_e) {
-    return "write-failed";
-  }
-}
 function sbCacheHeaders(state, ageMs, extra) {
   const h = {
     "X-Sporty-Cache": state,
@@ -162,7 +120,7 @@ async function bbSportyBookRoute(request, env) {
   const message = data.message != null ? String(data.message) : "";
   if (out.status === 429 || bizCode === 19411 || bizCode !== 10000 && bbBookReason(bizCode, message) === "rate_limited" || /rate limit exceeded/i.test(out.text || "")) {
     diag.reason = "rate_limited";
-    return bbBookJson({ ok: false, error: "rate_limited", reason: "upstream_19411", bizCode: data && data.bizCode != null ? Number(data.bizCode) : null, upstreamStatus: out.status, retryAfter: out.retryAfterSec, upstreamBody: String(out.text || "").slice(0, 200), requestId: requestId, _diag: diag }, 429, { "Retry-After": String(out.retryAfterSec || SB_GATE_DEFAULT_COOLDOWN_MS / 1000) });
+    return bbBookJson({ ok: false, error: "rate_limited", reason: "upstream_19411", bizCode: data && data.bizCode != null ? Number(data.bizCode) : null, upstreamStatus: out.status, retryAfter: out.retryAfterSec, upstreamBody: String(out.text || "").slice(0, 200), requestId: requestId, _diag: diag }, 429, { "Retry-After": String(out.retryAfterSec || 60) });
   }
   if (bizCode === 10000 && data.data && typeof data.data.shareCode === "string" && data.data.shareCode.trim()) {
     return bbBookJson({ ok: true, bizCode: 10000, message: "Success", data: { shareCode: data.data.shareCode.trim(), shareURL: [data.data.shareURL, data.data.shareUrl].find((x) => typeof x === "string" && x) || "" }, requestId: requestId, _diag: diag }, 200);
@@ -188,7 +146,7 @@ async function bbSportyBookingRoute(request, url, env) {
   const isRateLimited = out.status === 429 || (data && Number(data.bizCode) === 19411) || /rate limit exceeded/i.test(out.text || "");
   if (isRateLimited) {
     diag.reason = "rate_limited";
-    return bbSportyJson({ ok: false, error: "rate_limited", reason: "upstream_19411", bizCode: data && data.bizCode != null ? Number(data.bizCode) : null, upstreamStatus: out.status, retryAfter: out.retryAfterSec, upstreamBody: String(out.text || "").slice(0, 200), requestId: requestId, _diag: diag }, 429, { "Retry-After": String(out.retryAfterSec || SB_GATE_DEFAULT_COOLDOWN_MS / 1000) });
+    return bbSportyJson({ ok: false, error: "rate_limited", reason: "upstream_19411", bizCode: data && data.bizCode != null ? Number(data.bizCode) : null, upstreamStatus: out.status, retryAfter: out.retryAfterSec, upstreamBody: String(out.text || "").slice(0, 200), requestId: requestId, _diag: diag }, 429, { "Retry-After": String(out.retryAfterSec || 60) });
   }
   if (!out.res.ok || !data) {
     diag.reason = !out.res.ok ? "upstream_http_" + out.status : "invalid_json";

@@ -1,28 +1,9 @@
-/* Design: Line recorder. Every line both bookmakers show until a game begins is kept, so the learner can see a game's first line, each move and its last
-   line. The Worker only puts away what was read, one piece per read and unread, which costs almost no computing time: SportyBet's page that the timer has
-   just fetched, and one answer of Cloudbet's own list a run. No request to SportyBet is added. tools/lines-job.mjs takes the pieces apart every hour, adds
-   the final scores and folds them into one file per game day. Nothing here is shown or used in a pick. The same file stands in the ice hockey, football
-   and tennis engines; what differs between them is in lines-sport.js. */
-import { PREFIX, CLOUDBET, READS } from "./lines-sport.js";
-const HOUR = 3600e3, MIN = 60e3, JSON_TYPE = { httpMetadata: { contentType: "application/json" } };
-
-/* Cloudbet answers with every game that starts between two times and its lines, at most 7 markets in one read, so the games that start next are read often
-   and the others seldom. A slot: [from hour, to hour, every minutes, minutes the slot ends early, markets]. By the owner's order of 30 December 2026
-   the games of the next three hours are read at every run of the timer, five minutes apart, and the ones after them every fifteen. */
-export function linesPath(task, now) {
-  const [from, to, , , markets] = READS[task], s = (h) => Math.floor((now + h * HOUR) / 1000);
-  return "/events?sport=" + CLOUDBET + "&from=" + s(from) + "&to=" + s(to) + markets.map((m) => "&markets=" + CLOUDBET + "." + m).join("");
-}
-/* the task whose slot has gone by without a read: the next games go first, then the one that is most overdue */
-export function linesNext(last, now) {
-  const slot = (t, k) => Math.floor((t + READS[k][3] * MIN) / (READS[k][2] * MIN)), at = (k) => (Number(last[k]) <= now + MIN ? Number(last[k]) || 0 : 0) /* a time still to come is no read */, due = Object.keys(READS).filter((k) => slot(now, k) > slot(at(k), k));
-  return due.find((k) => READS[k][3]) || due.sort((a, b) => (now - at(b)) / READS[b][2] - (now - at(a)) / READS[a][2])[0] || null;
-}
-async function cloudbet(env, path) {
-  const key = String((env && env.CLOUDBET_API_KEY) || "").trim(); if (!key) return { error: "no_key" };
-  const r = await fetch("https://sports-api.cloudbet.com/pub/v2/odds" + path, { headers: { "X-API-Key": key, Accept: "application/json" }, signal: AbortSignal.timeout(20000) });
-  const text = await r.text(); return r.ok ? { text } : { error: "http_" + r.status };
-}
+/* Design: Line recorder. Every line the three bookmakers show until a game begins is kept, so the learner can see a game's first line, each move and its last line. The Worker only puts away what was
+   read, unread, which costs almost no computing time: SportyBet's page that the timer has just fetched, and what Bangbet and Superbet have just answered (books.js). No request is added.
+   tools/lines-job.mjs takes the pieces apart every hour, adds the final scores and folds them into one file per game day. Nothing here is shown or used in a pick.
+   The same file stands in the ice hockey, American football, tennis, baseball and football engines; what differs between them is in lines-sport.js. */
+import { PREFIX } from "./lines-sport.js";
+const JSON_TYPE = { httpMetadata: { contentType: "application/json" } };
 
 /* SportyBet's page that the timer has just read, as { text, page, at } */
 /* the moment stays the last thing in the name; a later page has its number in front of it, so two pages of one moment do not write over each other */
@@ -31,38 +12,10 @@ const piece = (bucket, src, at, head, text, page = 1) => bucket.put(PREFIX + "ra
 const whole = (t) => t[0] === "{" && t.trimEnd().endsWith("}");
 export async function linesPage(bucket, page) { if (!bucket || !page || !page.text || !whole(String(page.text))) return false; await piece(bucket, "sb", Number(page.at) || Date.now(), '"page":' + (Number(page.page) || 1), page.text, Number(page.page) || 1); return true; }
 
-/* One timer run: at most one read of Cloudbet. Its errors stay here. */
-export async function linesTick(env, bucket, now = Date.now(), ask = cloudbet) {
-  if (!bucket) return { ok: false, why: "no_store" };
-  const key = PREFIX + "state.json";
-  /* its own notes could not be read once: nothing is asked or written this time */
-  let st = {}, text0 = null, tag = null; try { const o = await bucket.get(key); tag = (o && o.etag) || null; text0 = o ? await o.text() : ""; } catch (_e) { return { ok: false, task: null, why: "notes_not_read" }; }
-  try { st = JSON.parse(text0 || "{}"); } catch (_e) { st = {}; } if (!st || typeof st !== "object" || Array.isArray(st)) st = {}; if (!st.last || typeof st.last !== "object") st.last = {};
-  const last = {}; for (const k of Object.keys(READS)) last[k] = Number(st.last && st.last[k]) || 0;
-  const task = linesNext(last, now); if (!task) return { ok: true, task: null, why: "not_due" };
-  const today = new Date(now).toISOString().slice(0, 10), s = st.cb = Object.assign({}, st.cb && typeof st.cb === "object" && !Array.isArray(st.cb) ? st.cb : null);
-  if (s.day !== today) Object.assign(s, { before: s.day ? [s.day, s.tries, s.oks] : undefined, day: today, tries: 0, oks: 0, err: undefined, errAt: undefined /* a fault of yesterday is none of today */ });
-  /* written before the work: a run that is cut off shows as a try without a success, and is not repeated at once */
-  last[task] = now; st.last = last; s.tries = (Number(s.tries) || 0) + 1; s.oks = Number(s.oks) || 0;
-  /* a second run at the same moment finds the notes changed and leaves this read to the first */
-  if (await bucket.put(key, JSON.stringify(st), tag ? Object.assign({ onlyIf: { etagMatches: tag } }, JSON_TYPE) : JSON_TYPE) === null) return { ok: true, task: null, why: "another_run" };
-  let n = null, why = null;
-  try {
-    const r = await ask(env, linesPath(task, now)), text = String((r && r.text) || "");
-    /* only two words are looked for: games without a single line are a failure, a time without games is not */
-    if (!whole(text) || r.error) why = String((r && r.error) || "unexpected_answer");
-    else if (text.indexOf('"cutoffTime"') < 0) { if (text.indexOf('"competitions"') < 0 && text.trim() !== "{}") why = "unexpected_answer"; else n = 0; } /* an error in an answer that says all is well is no empty list */
-    else if (text.indexOf('"outcome"') < 0) why = "games_without_lines";
-    else { n = text.length; await piece(bucket, "cb", now, '"task":"' + task + '"', text); }
-  } catch (e) { n = null; why = String((e && e.message) || e).slice(0, 120); }
-  if (n) { s.okAt = now; s.n = n; }
-  if (n !== null) { s.oks++; s.readAt = now; } else { s.err = why; s.errAt = now; }
-  try { await bucket.put(key, JSON.stringify(st), JSON_TYPE); } catch (e) { why = why || "notes_not_written: " + String((e && e.message) || e).slice(0, 80); } /* the piece itself is stored */
-  return { ok: n !== null, task, n, why };
-}
-/* Design: one run of the timer makes two reads. The next games take the first one every time, and the second one is for the others, which would never have their turn otherwise. When the
-   first read had no answer the second is left out. */
-export async function linesRound(env, bucket, now = Date.now(), ask = cloudbet) {
-  const a = await linesTick(env, bucket, now, ask), b = a.task && a.ok ? await linesTick(env, bucket, now + 1, ask) : null;
-  return b && b.task ? Object.assign({}, a, { ok: b.ok, second: b }) : a;
+/* what Bangbet (bb) and Superbet (sp) have answered in this run: one piece for each. got: [[the kept answer, the game in its list], ...] */
+export const BOOK_SRC = { bangbet: "bb", superbet: "sp" };
+export async function linesBooks(bucket, got, now = Date.now()) {
+  const out = {}; if (!bucket) return out;
+  for (const book of Object.keys(BOOK_SRC)) { const list = (got || []).filter((x) => x && x[0] && x[0].book === book); if (!list.length) continue; await piece(bucket, BOOK_SRC[book], now, '"n":' + list.length, JSON.stringify(list)); out[BOOK_SRC[book]] = list.length; }
+  return out;
 }

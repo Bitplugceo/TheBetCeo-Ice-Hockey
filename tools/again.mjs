@@ -6,7 +6,7 @@
 /* Design: the moment of the last fix that changes predictions. Every game still to start whose prediction is older is predicted once more, by the owner's order. After another
    such fix this time is set to the moment of that fix. */
 /* the rule of shared/one-rule.js in Hard; a prediction made under another one is due too */
-import { newStore, loadDay, foldPiece, packCloudbet, packSporty } from "./lines-core.mjs";
+import { newStore, loadDay, foldPiece, unpack } from "./lines-core.mjs";
 export const RULE = "meetings-form-1";
 export const FIXED_AT_MS = Date.UTC(2026, 11, 29, 15, 0);
 export const MARKETS = ["18", "410", "19", "20", "446.1"], SOON_MS = 9 * 60e3;
@@ -30,6 +30,6 @@ export async function load(store, prefix, now) {
   if (!store.list || !store.text) return known(files);
   const at = (k) => Number((/-(\d+)\.json$/.exec(k) || [])[1]) || 0, st = newStore(); files.forEach((f, i) => { if (f) loadDay(st, days[i], f); });
   const keys = (await store.list(prefix + "raw/").catch(() => [])).filter(at).sort((a, b) => at(a) - at(b)); let n = 0;
-  for (let i = 0; i < keys.length; i += 6) for (const text of await Promise.all(keys.slice(i, i + 6).map((k) => store.text(k).catch(() => null)))) try { const p = JSON.parse(text), x = p.src === "cb" ? packCloudbet(p.raw, p.at) : packSporty(p.raw, p.page, p.at); if (x) { foldPiece(st, x); n++; } } catch (_e) { /* left out */ }
+  for (let i = 0; i < keys.length; i += 6) for (const text of await Promise.all(keys.slice(i, i + 6).map((k) => store.text(k).catch(() => null)))) try { const p = JSON.parse(text), x = unpack(p); if (x) { foldPiece(st, x); n++; } } catch (_e) { /* left out */ }
   return Object.assign(known([...st.days.values()].map((games) => ({ games }))), { pieces: n });
 }

@@ -11,7 +11,7 @@ inventory: null
 };
 const data = r.data, markets = data.markets || [];
 out.inventory = ihAutoInventory(markets);
-const readAt = Number(data._ihFetchedAt) || 0, ageMs = readAt ? Date.now() - readAt + (Number(data._cloudbetQuoteAgeMs) || 0) : Infinity;
+const readAt = Number(data._ihFetchedAt) || 0, ageMs = readAt ? Date.now() - readAt + (Number(data._linesAgeMs) || 0) : Infinity;
 if (ageMs > IH_LINES_MAX_AGE_MS) {
 out.skipped.push("LINES_TOO_OLD");
 return out;

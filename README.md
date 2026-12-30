@@ -26,9 +26,9 @@ Every subject stands alone in its own folder. Tap a folder to open it, or tap a 
 | 18 | **Look: colours, sizes, places** | [`parts/18-look`](parts/18-look) | 15 |
 | 19 | **Server** | [`parts/19-server`](parts/19-server) | 20 |
 | 20 | **Files that all six engines share** | [`shared`](shared) | 18 |
-| 21 | **Server: its other files** | [`worker`](worker) | 5 |
+| 21 | **Server: its other files** | [`worker`](worker) | 6 |
 | 22 | **App: service worker and small pages** | front folder | 1 |
-| 23 | **Jobs and tools that run on GitHub** | [`tools`](tools) | 47 |
+| 23 | **Jobs and tools that run on GitHub** | [`tools`](tools) | 46 |
 | 24 | **Timers on GitHub** | [`.github/workflows`](.github/workflows) | 7 |
 
 ### Every file
@@ -339,8 +339,8 @@ Every subject stands alone in its own folder. Tap a folder to open it, or tap a 
 - [parts/19-server/03-ice-hockey-gate-2-settle-scan-step.js](parts/19-server/03-ice-hockey-gate-2-settle-scan-step.js)
 - [parts/19-server/04-sb-shared-gate-fetch.js](parts/19-server/04-sb-shared-gate-fetch.js)
 - [parts/19-server/05-sporty-book-route.js](parts/19-server/05-sporty-book-route.js)
-- [parts/19-server/06-map-markets.js](parts/19-server/06-map-markets.js)
-- [parts/19-server/07-event-route.js](parts/19-server/07-event-route.js)
+- [parts/19-server/06-cache-status.js](parts/19-server/06-cache-status.js)
+- [parts/19-server/07-book-games.js](parts/19-server/07-book-games.js)
 - [parts/19-server/08-events-batch-route.js](parts/19-server/08-events-batch-route.js)
 - [parts/19-server/09-tk3-handle-get.js](parts/19-server/09-tk3-handle-get.js)
 - [parts/19-server/10-tk3-delta-attempt.js](parts/19-server/10-tk3-delta-attempt.js)
@@ -350,7 +350,7 @@ Every subject stands alone in its own folder. Tap a folder to open it, or tap a 
 - [parts/19-server/14-lock-route.js](parts/19-server/14-lock-route.js)
 - [parts/19-server/15-ihs-refresh.js](parts/19-server/15-ihs-refresh.js)
 - [parts/19-server/16-book-translated.js](parts/19-server/16-book-translated.js)
-- [parts/19-server/17-ihs-build-list.js](parts/19-server/17-ihs-build-list.js)
+- [parts/19-server/17-own-pages.js](parts/19-server/17-own-pages.js)
 - [parts/19-server/18-worker-v3-default.js](parts/19-server/18-worker-v3-default.js)
 - [parts/19-server/19-push-route.js](parts/19-server/19-push-route.js)
 
@@ -381,9 +381,10 @@ Every subject stands alone in its own folder. Tap a folder to open it, or tap a 
 </details>
 
 <details>
-<summary><b>21. Server: its other files</b> (5)</summary>
+<summary><b>21. Server: its other files</b> (6)</summary>
 
 - [worker/aim.js](worker/aim.js)
+- [worker/book-lines.js](worker/book-lines.js)
 - [worker/books-sport.js](worker/books-sport.js)
 - [worker/books.js](worker/books.js)
 - [worker/lines-sport.js](worker/lines-sport.js)
@@ -399,7 +400,7 @@ Every subject stands alone in its own folder. Tap a folder to open it, or tap a 
 </details>
 
 <details>
-<summary><b>23. Jobs and tools that run on GitHub</b> (47)</summary>
+<summary><b>23. Jobs and tools that run on GitHub</b> (46)</summary>
 
 - [tools/again.mjs](tools/again.mjs)
 - [tools/audit.mjs](tools/audit.mjs)
@@ -447,7 +448,6 @@ Every subject stands alone in its own folder. Tap a folder to open it, or tap a 
 - [tools/settings-run.mjs](tools/settings-run.mjs)
 - [tools/shadow-run.js](tools/shadow-run.js)
 - [tools/slate-report.mjs](tools/slate-report.mjs)
-- [tools/team-names.mjs](tools/team-names.mjs)
 
 </details>
 

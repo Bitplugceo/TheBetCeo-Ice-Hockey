@@ -14,10 +14,10 @@ export function betOf(p) {
 }
 /* 1 won, 0 lost, null given back or without a result */
 export function wonAt(b, line) { if (b.actual === null) return null; const d = (b.kind === "handicap" ? b.actual + line : b.actual - line) * (b.side ? -1 : 1); return d === 0 ? null : d > 0 ? 1 : 0; }
-/* the odds at one line, from the list seen nearest to the time of the pick; SportyBet's, else Cloudbet's */
+/* the odds at one line, from the list seen nearest to the time of the pick; SportyBet's, else another bookmaker's */
 export function oddsAt(games, b, line) {
   const g = games[b.game]; if (!g) return null;
-  for (const src of ["sb", "cb"]) {
+  for (const src of ["sb", "bb", "sp", "cb"]) {
     const x = g[src] && g[src].m && g[src].m[b.id]; if (!x) continue;
     const seen = [x.o, x.c].filter(Boolean).sort((p, q) => Math.abs(p[0] - b.at) - Math.abs(q[0] - b.at));
     for (const [, rows] of seen) { const r = rows.find((v) => Math.abs(v[0] - line) < 1e-6 && v.length > 4); if (r) return r[3 + b.side] / 100; }

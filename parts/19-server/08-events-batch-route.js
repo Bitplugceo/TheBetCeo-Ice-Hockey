@@ -1,41 +1,4 @@
 /* PART of new-worker.js. */
-var CB_BATCH_MAX_IDS = 15;
-/* LOCKED INPUT cbEventsBatchRoute: owner order, do not change. */
-async function cbEventsBatchRoute(request, url, env) {
-  const seen = {}, ids = [];
-  String(url.searchParams.get("ids") || "").split(",").forEach(function (x) {
-    const m = /^(?:sr:match:)?(\d{1,12})$/.exec(String(x || "").trim());
-    if (m && !seen[m[1]] && ids.length < CB_BATCH_MAX_IDS) { seen[m[1]] = 1; ids.push(m[1]); }
-  });
-  if (!ids.length) return bbSportyJson({ ok: false, error: "bad_ids", hint: "ids=123,456 (numeric or sr:match:123), at most " + CB_BATCH_MAX_IDS }, 400, BB_SPORTY_CORS);
-  const fresh = url.searchParams.get("fresh") === "1";
-  const t0 = Date.now(), events = {}, missing = String(url.searchParams.get("ids") || "").split(",").map(function (x) { return x.trim(); }).filter(function (x, i, all) { const m = /^(?:sr:match:)?(\d{1,12})$/.exec(x); return x && all.indexOf(x) === i && (!m || ids.indexOf(m[1]) < 0); }).map(function (x) { const m = /^(?:sr:match:)?(\d{1,12})$/.exec(x); return m ? "sr:match:" + m[1] : x; });
-  let next = 0;
-  async function one(id) {
-    const u = new URL(url.toString());
-    u.pathname = "/sporty/event";
-    u.search = "?id=" + id + (fresh ? "&fresh=1" : "");
-    let timer = null;
-    const ends = new AbortController();
-    try {
-      const res = await Promise.race([
-        cbEventRoute(request, u, env, ends.signal),
-        new Promise(function (r) { timer = setTimeout(function () { r(null); ends.abort(); }, 9000); })
-      ]);
-      if (!res || res.status !== 200) { missing.push("sr:match:" + id); return; }
-      const body = await res.json();
-      if (body && body.ok && body.data && Array.isArray(body.data.markets)) events["sr:match:" + id] = body; else missing.push("sr:match:" + id);
-    } catch (_e) {
-      missing.push("sr:match:" + id);
-    } finally {
-      if (timer) clearTimeout(timer);
-    }
-  }
-  async function worker() { while (next < ids.length) { const id = ids[next++]; await one(id); } }
-  await Promise.all([worker(), worker(), worker(), worker(), worker()]);
-  return bbSportyJson({ ok: true, route: "/sporty/events", provider: "cloudbet", events: events, missing: missing, count: Object.keys(events).length, durationMs: Date.now() - t0, at: Date.now() }, 200, BB_SPORTY_CORS);
-}
-/* END LOCKED INPUT */
 
 var LIVE_CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -63,16 +26,15 @@ function liveJson(obj, status, extra) {
 /* LOCKED INPUT bbSportyRoute: owner order, do not change. */
 async function bbSportyRoute(request, url, env, ctx) {
   const p = url.pathname;
-  if (p === "/sporty/catalog") return cbCatalogRoute(request, url, env);
   if (p === "/sporty/booking") return bbSportyBookingRoute(request, url, env);
   if (p === "/sporty/book") return ihBookTranslated(request, env);
   if (p === "/sporty/cache-status") return sbCacheStatusRoute(request, url, env);
   if (p !== "/sporty/list" && p !== "/sporty/event" && p !== "/sporty/events") return null;
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: BB_SPORTY_CORS });
   if (request.method !== "GET") return bbSportyJson({ ok: false, error: "method_not_allowed" }, 405);
-  if (p === "/sporty/list") return cbListRoute(request, url, env);
-  if (p === "/sporty/events") return cbEventsBatchRoute(request, url, env);
-  return cbEventRoute(request, url, env);
+  if (p === "/sporty/list") return ihGamesList(url, env);
+  if (p === "/sporty/event") return ihLinesOne(url, env);
+  return ihLinesMany(url, env);
 }
 /* END LOCKED INPUT */
 

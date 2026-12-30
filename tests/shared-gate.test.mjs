@@ -29,7 +29,7 @@ const call = async (env, path, init) => { const r = await W.fetch(new Request("h
 }
 { /* booking */
   const g = fakeGate({ gate: "ok", status: 200, at: Date.now(), text: JSON.stringify({ bizCode: 10000, data: { shareCode: "XYZ9", shareURL: "u" } }) });
-  const r = await call({ SB_SHARED_GATE: g.ns }, "/sporty/book", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ selections: [{ eventId: "sr:match:1", marketId: "18", outcomeId: "12", specifier: "total=5.5" }] }) });
+  const r = await call({ SB_SHARED_GATE: g.ns }, "/sporty/book", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ selections: [{ eventId: "sr:match:73238720", marketId: "18", outcomeId: "12", specifier: "total=5.5" }] }) });
   ok(r.status === 200 && r.body.data && r.body.data.shareCode === "XYZ9", "booking answered with the share code (" + r.status + " " + JSON.stringify(r.body).slice(0, 160) + ")");
   ok(g.seen[0].method === "POST" && g.seen[0].path === "orders/share" && JSON.parse(g.seen[0].body).selections.length === 1 && g.seen[0].owner === "ih", "POST body handed to the gate unchanged");
 }
@@ -42,6 +42,11 @@ const call = async (env, path, init) => { const r = await W.fetch(new Request("h
   const g = fakeGate({ gate: "limited", status: 200, retryAt: Date.now() + 600000, text: JSON.stringify({ bizCode: 19411, message: "rate limit exceeded" }) });
   const r = await call({ SB_SHARED_GATE: g.ns }, "/sporty/booking?code=ABC123");
   ok(r.status === 429 && r.body && r.body.retryAfter >= 590, "#251 a refusal of SportyBet is a 429 with the time to wait (" + r.status + " " + JSON.stringify(r.body).slice(0, 160) + ")"); ok(r.body && r.body.error === "rate_limited" && r.body.bizCode === 19411, "a 19411 from SportyBet is reported as rate limited");
+}
+{ /* an answer that is no refusal of the gate but says "rate limit" in its text: a wait is always told */
+  const g = fakeGate({ gate: "ok", status: 200, at: Date.now(), text: JSON.stringify({ bizCode: 19411, message: "rate limit exceeded" }) });
+  const r = await call({ SB_SHARED_GATE: g.ns }, "/sporty/booking?code=ABC123"), b = await call({ SB_SHARED_GATE: g.ns }, "/sporty/book", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ selections: [{ eventId: "sr:match:73238720", marketId: "18", outcomeId: "12", specifier: "total=5.5" }] }) });
+  ok(r.status === 429 && b.status === 429 && r.body.error === "rate_limited" && b.body.error === "rate_limited", "a refusal written in the text is a 429 too (" + r.status + " " + b.status + ")");
 }
 { /* no binding: fail closed, nothing sent */
   const r = await call({}, "/sporty/booking?code=ABC123");

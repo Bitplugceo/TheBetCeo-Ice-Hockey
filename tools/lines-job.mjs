@@ -1,21 +1,19 @@
 /* Design: Every hour the pieces the Worker put away (worker/lines.js) are folded into one file per game day, together with the final scores, which this job
    reads from Sportradar itself. The pieces are deleted only after the day files are stored. It reaches the storage directly, so it uses none of the
-   Worker's daily requests. The same file stands in the ice hockey, football and tennis engines.
+   Worker's daily requests. The same file stands in the ice hockey, American football, tennis and baseball engines.
    CF_TOKEN=... R2_BUCKET=... node tools/lines-job.mjs            -> only shows what it would do
    CF_TOKEN=... R2_BUCKET=... node tools/lines-job.mjs --write    -> stores the day files and deletes the folded pieces */
 import { fileURLToPath } from "url"; import path from "path";
-import { PREFIX, SPORTRADAR } from "../worker/lines-sport.js"; import { openStore } from "./r2-store.mjs"; import { BOOKS_PREFIX, booksHealth } from "../worker/books.js"; import * as N from "./lines-names.mjs"; const { known, sportyHealth } = N;
-import { packSporty, packCloudbet, packScores, newStore, loadDay, foldPiece, joinCloudbet, coverage, pieceCount, countPiece, dayOf } from "./lines-core.mjs";
+import { PREFIX, SPORTRADAR, OLD } from "../worker/lines-sport.js"; import { openStore } from "./r2-store.mjs"; import { BOOKS_PREFIX, booksHealth } from "../worker/books.js"; import { sportyHealth } from "./lines-names.mjs";
+import { unpack, packScores, newStore, loadDay, foldPiece, coverage, pieceCount, countPiece, dayOf } from "./lines-core.mjs";
 const HOUR = 3600e3, DAY = 864e5, RAW = PREFIX + "raw/", DAYS = PREFIX + "days/", SR = process.env.SR_BASE || "https://stats.fn.sportradar.com/sportradar/en/Etc:UTC/gismo/";
 /* which days' games are asked: today's and yesterday's every hour, the day before and the four to come every six hours and the first time */
 export const scoreDays = (now, first) => (first || new Date(now).getUTCHours() % 6 === 0 ? [-2, -1, 0, 1, 2, 3, 4] : [-1, 0]).map((d) => dayOf(now + d * DAY));
-/* what is wrong with the recorder, or null. A time without games is no fault. */
-export function trouble(state, seen, now) {
-  const last = Math.max(0, ...Object.values((state && state.last) || {}).map(Number)), cb = (state && state.cb) || {};
-  if (!last || now - last > 3 * HOUR) return "the recorder stands still (last read " + (last ? Math.round((now - last) / 60e3) + " min ago" : "never") + ")";
-  const good = Math.max(Number(cb.okAt) || 0, Number(cb.readAt) || 0);
-  /* no answer for three hours is a fault, also on a day that began well; an answer without games is an answer */
-  if (!seen.cb.pieces && (Number(cb.errAt) || 0) > good && (cb.readAt ? now - good > 3 * HOUR : !(cb.oks > 0))) return /40[13]/.test(cb.err) ? "Cloudbet refuses the key of this repository (" + cb.err + "): put a new key under Settings, Secrets and variables, Actions" : "Cloudbet let no read through (" + cb.err + ")";
+/* what is wrong with the recorder, or null. meta: what the reader of Bangbet and Superbet keeps of itself. A time without games is no fault, and one bookmaker that refuses is none either as long as another answers */
+export function trouble(meta, seen, now) {
+  const m = (meta && meta.bangbet) || {}, at = Number(meta && meta.at) || 0, ok = Number(m.okAt) || 0;
+  if (!at || now - at > 3 * HOUR) return "the reader of the bookmakers stands still (last run " + (at ? Math.round((now - at) / 60e3) + " min ago" : "never") + ")";
+  if (now - ok > 3 * HOUR && !seen.sb.pieces && !seen.bb.pieces) return "no bookmaker has let a read through for " + (ok ? Math.round((now - ok) / 60e3) + " min" : "a long time") + " (Bangbet: " + (m.err || "no error named") + ")";
   return seen.sr.pieces ? null : "no score list was read";
 }
 async function readScores(day) {
@@ -23,30 +21,31 @@ async function readScores(day) {
   return null;
 }
 async function main() {
-  const store = openStore(), WRITE = process.argv.includes("--write"), now = Date.now(), keyAt = (k) => Number((/-(\d+)\.json$/.exec(k) || [])[1]) || 0, state = await store.json(PREFIX + "state.json"); console.log("Recorder state: " + JSON.stringify(state));
+  const store = openStore(), WRITE = process.argv.includes("--write"), now = Date.now(), keyAt = (k) => Number((/-(\d+)\.json$/.exec(k) || [])[1]) || 0, meta = await store.json(BOOKS_PREFIX + "meta.json").catch(() => null);
   try { console.log(await sportyHealth(store, now)); } catch (e) { console.log("SportyBet's list could not be looked at: " + ((e && e.message) || e)); }
-  try { for (const l of booksHealth(await store.json(BOOKS_PREFIX + "meta.json"), now)) console.log("Extra bookmaker " + l); } catch (e) { console.log("The extra bookmakers could not be looked at: " + ((e && e.message) || e)); }
-  const keys = (await store.list(RAW)).filter(keyAt).sort((a, b) => keyAt(a) - keyAt(b)), have = (await store.list(DAYS)).map((k) => (/(\d{4}-\d\d-\d\d)\.json\.gz$/.exec(k) || [])[1]).filter(Boolean), kind = (s) => keys.filter((k) => k.startsWith(RAW + s + "-")).length;
-  console.log("Pieces waiting: " + keys.length + " (SportyBet " + kind("sb") + ", Cloudbet " + kind("cb") + "); day files: " + have.length);
+  try { for (const l of booksHealth(meta, now)) console.log("Bookmaker " + l); } catch (e) { console.log("The bookmakers could not be looked at: " + ((e && e.message) || e)); }
+  const waiting = await store.list(RAW), keys = waiting.filter((k) => keyAt(k) && !k.startsWith(RAW + "cb-")).sort((a, b) => keyAt(a) - keyAt(b)), have = (await store.list(DAYS)).map((k) => (/(\d{4}-\d\d-\d\d)\.json\.gz$/.exec(k) || [])[1]).filter(Boolean), kind = (s) => keys.filter((k) => k.startsWith(RAW + s + "-")).length;
+  console.log("Pieces waiting: " + keys.length + " (SportyBet " + kind("sb") + ", Bangbet " + kind("bb") + ", Superbet " + kind("sp") + "); day files: " + have.length);
   const st = newStore(), from = dayOf((keys.length ? keyAt(keys[0]) : now) - 4 * DAY), done = [], seen = pieceCount(); let bad = 0, stuck = 0, rows = 0;
   for (const day of have.filter((d) => d >= from)) { const f = await store.json(DAYS + day + ".json.gz"); if (!f) throw new Error("day file " + day + " could not be read"); loadDay(st, day, f); }
+  /* the games first, so each has its own two teams in their own order before a bookmaker's lines are laid beside them */
+  const scores = []; for (const day of scoreDays(now, !have.length)) { const p = await readScores(day); if (!p) { console.log("::warning::The games of " + day + " could not be read."); continue; } scores.push(p); foldPiece(st, p); countPiece(seen, p); }
   for (let i = 0; i < keys.length; i += 6) for (const [k, text] of await Promise.all(keys.slice(i, i + 6).map(async (k) => [k, await store.text(k)]))) {
-    let p = null; try { p = JSON.parse(text); p = p.src === "cb" ? packCloudbet(p.raw, p.at) : packSporty(p.raw, p.page, p.at); } catch (_e) { p = null; } if (!p) { bad++; if (now - keyAt(k) > DAY) stuck++; continue; }
+    let p = null; try { p = JSON.parse(text); p = unpack(p); } catch (_e) { p = null; } if (!p) { bad++; if (now - keyAt(k) > DAY) stuck++; continue; }
     try { rows += foldPiece(st, p); countPiece(seen, p); done.push(k); } catch (e) { bad++; console.log("::warning::A piece could not be read: " + String((e && e.message) || e).slice(0, 120)); }
   }
-  for (const day of scoreDays(now, !have.length)) { const p = await readScores(day); if (!p) { console.log("::warning::The games of " + day + " could not be read."); continue; } foldPiece(st, p); countPiece(seen, p); }
-  const j = joinCloudbet(st, await known(store).catch(() => ({}))), soon = j.missing.filter((g) => g.t < now + 36 * HOUR);
-  console.log("Folded " + done.length + " pieces (" + rows + " looks at a game), " + bad + " unreadable. Cloudbet games joined to their game: " + j.joined + ", not found: " + j.open + (soon.length ? "; within 36 hours: " + soon.slice(0, 12).map((g) => g.h + " - " + g.a + " (" + g.l + (g.near ? "; nearest: " + (g.near.join(", ") || "none") : "") + ")").join("; ") : "") + ".");
-  for (const [src, name] of [["sb", "SportyBet"], ["cb", "Cloudbet"], ["sr", "Games and scores"]]) { const c = seen[src]; console.log(name + ": " + c.pieces + " pieces, " + c.ids.size + " games, " + c.looks + " looks" + (src === "sr" ? "" : "; total open " + c.open + ", without a price " + c.bare + ", closed " + c.shut + "; looks by market: " + (Object.entries(c.mk).sort((x, y) => y[1] - x[1]).map(([k, n]) => k + " " + n).join(", ") || "none")) + "."); }
+  for (const p of scores) foldPiece(st, p); /* and once more: the score and the start of the results source stand last */
+  console.log("Folded " + done.length + " pieces (" + rows + " looks at a game), " + bad + " unreadable.");
+  for (const [src, name] of [["sb", "SportyBet"], ["bb", "Bangbet"], ["sp", "Superbet"], ["sr", "Games and scores"]]) { const c = seen[src]; console.log(name + ": " + c.pieces + " pieces, " + c.ids.size + " games, " + c.looks + " looks" + (src === "sr" ? "" : "; total open " + c.open + ", without a price " + c.bare + ", closed " + c.shut + "; looks by market: " + (Object.entries(c.mk).sort((x, y) => y[1] - x[1]).map(([k, n]) => k + " " + n).join(", ") || "none")) + "."); }
   const changed = [...st.changed].sort(); if (WRITE) for (const day of changed) await store.save(DAYS + day + ".json.gz", { v: 1, day, at: now, games: st.days.get(day) });
   const cov = {}, old = ((await store.json(PREFIX + "coverage.json")) || {}).days || {}; for (const [day, games] of st.days) if (day < dayOf(now) && Object.keys(games).length) cov[day] = coverage(games, now);
-  for (const day of Object.keys(cov).sort()) { const c = cov[day]; if (c.games) console.log(day + ": " + c.games + " of " + c.of + " games with lines, final score " + c.score + "% | SportyBet " + c.sb.games + ": first line " + c.sb.first + "%, last line " + c.sb.last + "% (" + c.sb.lastMin + " min before the start) | Cloudbet " + c.cb.games + ": first line " + c.cb.first + "%, last line " + c.cb.last + "% (" + c.cb.lastMin + " min) | both " + c.both); }
-  console.log((WRITE ? "Stored " : "Would store ") + changed.length + " day files."); const why = trouble(state, seen, now) || (stuck ? stuck + " pieces can not be read for more than a day; they are kept" : null); if (bad) console.log("::warning::" + bad + " pieces can not be read.");
+  for (const day of Object.keys(cov).sort()) { const c = cov[day]; if (c.games) console.log(day + ": " + c.games + " of " + c.of + " games with lines, final score " + c.score + "%" + [["SportyBet", c.sb], ["Bangbet", c.bb], ["Superbet", c.sp]].filter((x) => x[1].games).map(([n, x]) => " | " + n + " " + x.games + ": first line " + x.first + "%, last line " + x.last + "% (" + x.lastMin + " min before the start)").join("") + " | more than one " + c.both); }
+  console.log((WRITE ? "Stored " : "Would store ") + changed.length + " day files."); const why = trouble(meta, seen, now) || (stuck ? stuck + " pieces can not be read for more than a day; they are kept" : null); if (bad) console.log("::warning::" + bad + " pieces can not be read.");
   if (WRITE) {
-    /* what the better name rule found goes to the server too, so the app shows and settles those games */
-    if (N.tell) try { console.log(await N.tell(store, [...st.days.values()].flatMap((d) => Object.entries(d)).filter(([id, g]) => /^\d+$/.test(id) && g.cb && g.cb.id && g.t > now).map(([id, g]) => [g.cb.id, id]), now)); } catch (e) { console.log("The server could not be told: " + ((e && e.message) || e)); }
     const all = Object.assign(old, cov), days = {}; Object.keys(all).sort().slice(-400).forEach((d) => { days[d] = all[d]; }); await store.save(PREFIX + "coverage.json", { v: 1, at: now, days });
     for (let i = 0; i < done.length; i += 8) await Promise.all(done.slice(i, i + 8).map((k) => store.remove(k))); console.log("Deleted " + done.length + " folded pieces.");
+    /* what is left of a bookmaker that is no longer read: nothing uses it any more. A few hundred files in each run */
+    let gone = 0; for (const p of OLD) { const l = (await store.list(p)).slice(0, 400); for (let i = 0; i < l.length; i += 8) await Promise.all(l.slice(i, i + 8).map((k) => store.remove(k))); gone += l.length; } if (gone) console.log("Deleted " + gone + " old saved answers of a bookmaker that is no longer read.");
   }
   if (why) { console.log("::error::Line history: " + why); process.exit(1); }
 }

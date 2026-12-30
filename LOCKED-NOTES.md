@@ -4,10 +4,11 @@ This engine starts as new: everything in it may be checked, and a fault may be r
 
 **Only the points below are no faults. The owner chose or decided each of them, and only the owner can change one.** Do not report them and do not change them. The code round them is no exception: it may hold faults like any other. A test holds each of them (tests/locked-notes.test.mjs).
 
-**#1 Cloudbet's line first, SportyBet asked less often**  
-Before: SportyBet's copy took the place of Cloudbet's line while it was at most 45 minutes old, in the list 90.  
-Now: By the owner's order of 24 Dec 2026 Cloudbet's line stands before SportyBet's in all five engines, whatever number a game is asked by. The main line is the pair closest to 50/50; where Cloudbet shows no price it is the line it lists first. SportyBet's stored copy gives the games Cloudbet does not list, and for 90 minutes a market Cloudbet does not list. SportyBet is asked for one page every 30 minutes, not every 10, because it refused about every second read. Booking has its own lane and does not wait for it. Since 29 December 2026, by the owner's order, every page is read again after 30 minutes, one page every ten minutes. Since 29 December 2026, by the owner's order, every page is read again after 30 minutes, one page every ten minutes. Since 30 December 2026, by the owner's order, reads are aimed at the games that start within the next hours when the list fills two pages or more (worker/aim.js): as many reads as before, and a page that was not asked for in an hour goes first at every second read.  
-Where: `new-worker.js`
+**#1 Three bookmakers alone: the line read last counts, the others confirm it**  
+Before: Cloudbet's line stood first. Its closed lines had no price, and SportyBet's stored line could be 30 minutes old while another bookmaker had one of now.  
+Now: Owner's orders of 30 December 2026: "Then Let's use those 3 alone" (Bangbet, SportyBet and Superbet; "delete the rest permanently") and "We should confirm all the lines together. Maybe sportybet own is 30 minutes old and the other two can use latest. That's what we will use". For each box (a market, or one period of it) the whole box comes from the bookmaker that was read last; read within the same three minutes Bangbet goes before SportyBet and SportyBet before Superbet. A line never gets the price of another line, moment or bookmaker. The others confirm it: how many show the same main line is counted. Nothing older than 90 minutes counts, a box nobody shows stays NaN. A game that is opened is asked for at that moment at Bangbet, and at Superbet where Bangbet shows little of it; SportyBet is never asked more often for it, its page comes by the timer as before. SportyBet is asked for one page every 30 minutes, not every 10, because it refused about every second read; since 29 December 2026 every page is read again after 30 minutes, one page every ten minutes. Booking has its own lane and does not wait for it. Since 30 December 2026, by the owner's order, reads are aimed at the games that start within the next hours when the list fills two pages or more (worker/aim.js): as many reads as before, and a page that was not asked for in an hour goes first at every second read.  
+Where: `worker/book-lines.js`  
+Behaviour test: `tests/three-books.test.mjs`
 
 **#2 Two quick taps on the refresh button lock the app**  
 Before: The word PREDICTIONS in the header was the lock button.  
@@ -110,11 +111,11 @@ Now: The line is gone. The siren works as before: one tap the raid, two taps the
 Where: `index.html`  
 Behaviour test: `tests/order2.test.mjs`
 
-**#19 Design choice of the owner: suspended Cloudbet lines still fill the boxes**  
+**#19 Design choice of the owner: a line that is closed for a moment still fills the box**  
 Before: This was reported as a fault (basketball round 2 issue 180).  
-Now: Kept on purpose. A line that Cloudbet has closed for a moment is still the line of that game, and predicting on it is better than filling nothing. Do not report or change it.  
-Where: `new-worker.js`  
-Behaviour test: `tests/order2.test.mjs`
+Now: Kept on purpose. A line that a bookmaker has closed for a moment is still the line of that game, and predicting on it is better than filling nothing. It stays for at most 90 minutes and without a price, and only when no bookmaker has the box open. Do not report or change it.  
+Where: `worker/books.js`  
+Behaviour test: `tests/three-books.test.mjs`
 
 **#20 No prediction stays old: made again after three hours and twenty minutes, or when the line moves half a point**  
 Before: The page used a saved prediction up to twelve hours old.  
@@ -130,13 +131,13 @@ Behaviour test: `tests/order2.test.mjs`
 
 **#22 The price is kept with every line the recorder sees**  
 Before: The recorder kept prices only for the first and the last look at a game. A pick made in between had no price: 189 of 1,841 played picks in basketball had one.  
-Now: Owner's order of 29 December 2026: "if price is available then record it". Every move of the main line keeps both prices, and a price that changes by 0.05 or more is written down too. The price of a pick is the one that stood at its line when it was made, SportyBet's first, else Cloudbet's; else the first or last look as before. Without any price the pick stays as it is.  
+Now: Owner's order of 29 December 2026: "if price is available then record it". Every move of the main line keeps both prices, and a price that changes by 0.05 or more is written down too. The price of a pick is the one that stood at its line when it was made, SportyBet's first, else Bangbet's, else Superbet's; else the first or last look as before. Without any price the pick stays as it is.  
 Where: `tools/money-core.mjs`  
 Behaviour test: `tests/order2.test.mjs`
 
 **#23 Design choice: the price is known to the engine only and is never shown, and no price stops no pick**  
 Before: Not a fault. Audits asked for the price, the breakeven or the expected return beside a pick, and for no pick without a price.  
-Now: Owner's order of 29 December 2026: "let it be known to the engine alone it should never show"; "if the engine has tried all it's possible best and still can't find prices then let it predict like that". The price is recorded with the lines, no page shows it beside a pick, and a pick without one is made as always, also on a line Cloudbet has suspended. Do not report this again.  
+Now: Owner's order of 29 December 2026: "let it be known to the engine alone it should never show"; "if the engine has tried all it's possible best and still can't find prices then let it predict like that". The price is recorded with the lines, no page shows it beside a pick, and a pick without one is made as always, also on a line a bookmaker has suspended. Do not report this again.  
 Where: `shared/price-rule.js`  
 Behaviour test: `tests/order2.test.mjs`
 
@@ -272,14 +273,8 @@ Now: Owner's order of 30 December 2026: "Every already predicted games should fe
 Where: `.github/workflows/shadow-run.yml`  
 Behaviour test: `tests/every-ten.test.mjs`
 
-**#46 Cloudbet is asked more often**  
-Before: The games of the next three hours were read every 15 minutes and the ones after them every 45 minutes or less.  
-Now: Owner's order of 30 December 2026: "And yes let cloudbet be asked more often". Games that start within three hours are read every 5 minutes, the ones up to ten hours away every 15 minutes, later ones every half hour to every few hours. Each run of the timer makes two reads, so no part of the coming days waits. This changes only how often is asked; what was reversed on 27 December 2026 stays reversed.  
-Where: `worker/lines-sport.js`  
-Behaviour test: `tests/lines.test.mjs`
-
-**#47 Two more bookmakers are read for prices (owner, 30 Dec 2026)**  
-Before: A price could only come from SportyBet or Cloudbet. A line that Cloudbet had closed, or a game whose copy of SportyBet was old, had no price anywhere else.  
-Now: Owner's order of 30 December 2026, after the same was approved for basketball: "Yes. And that's how we will do it for the rest of the engines too". Bangbet, then Superbet, are read by the timer after all its other work: soonest games first, a few in each run, with a daily cap and long pauses after a refusal. The prices are kept with the bookmaker's name and their age and are never handed out after 90 minutes. They are for the shadow measurement: they change no line and no pick. When a prediction is saved without a price of its own, the kept price at exactly the same market, line and side is noted beside it (shadowPrice), or the reason why there is none.  
+**#46 Two more bookmakers are read for prices (owner, 30 Dec 2026)**  
+Before: A price could only come from SportyBet or Cloudbet. A closed line, or a game whose copy of SportyBet was old, had no price anywhere else.  
+Now: Owner's order of 30 December 2026, after the same was approved for basketball: "Yes. And that's how we will do it for the rest of the engines too". Bangbet, then Superbet, are read by the timer after all its other work: soonest games first, a few in each run, with a daily cap and long pauses after a refusal. The prices are kept with the bookmaker's name and their age and are never handed out after 90 minutes. Since the same day their lines are the lines of the engine (#1). When a prediction is saved without a price of its own, the kept price at exactly the same market, line and side is noted beside it (shadowPrice), or the reason why there is none.  
 Where: `worker/books.js`  
 Behaviour test: `tests/books.test.mjs`

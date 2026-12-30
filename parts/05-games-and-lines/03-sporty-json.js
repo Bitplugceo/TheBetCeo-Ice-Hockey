@@ -320,8 +320,8 @@ estimateStartTime: d.estimateStartTime || ev.estimateStartTime || null,
 status: d.status || d.matchStatus || d.statusName || "",
 markets: markets,
 _ihFetchedAt: fetchedAt,
-_cloudbetStale: flags.stale === true,
-_cloudbetQuoteAgeMs: age,
+_linesStale: flags.stale === true,
+_linesAgeMs: age,
 _ihProvider: String(env.provider || d.provider || "")
 }
 };

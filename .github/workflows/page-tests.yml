@@ -81,7 +81,6 @@ jobs:
           node tests/shadow-price.test.mjs
           node tests/aim.test.mjs
           node tests/lines.test.mjs || bad="$bad lines.test.mjs"
-          node tests/team-names.test.mjs || bad="$bad team-names.test.mjs"
           node tests/again.test.mjs || bad="$bad again.test.mjs"
           node tests/season-store.test.mjs || bad="$bad season-store.test.mjs"
           node tests/final-periods.test.mjs || bad="$bad final-periods.test.mjs"
@@ -104,7 +103,8 @@ jobs:
           node tests/srid.test.mjs || bad="$bad srid.test.mjs"
           node tests/locked-lines.test.mjs || bad="$bad locked-lines.test.mjs"
           node tests/time-limits.test.mjs || bad="$bad time-limits.test.mjs"
-          node tests/list-light.test.mjs || bad="$bad list-light.test.mjs"
+          node tests/three-books.test.mjs || bad="$bad three-books.test.mjs"
+          node tests/only-three-books.test.mjs || bad="$bad only-three-books.test.mjs"
           node tests/lock.test.mjs || bad="$bad lock.test.mjs"
           node tests/lock-counter.test.mjs || bad="$bad lock-counter.test.mjs"
           node tests/no-pin-shut.test.mjs || bad="$bad no-pin-shut.test.mjs"

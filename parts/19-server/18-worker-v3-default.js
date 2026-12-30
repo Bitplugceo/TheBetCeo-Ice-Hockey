@@ -1,15 +1,14 @@
 /* PART of new-worker.js. */
 var worker_v3_default = {
   async scheduled(controller, env, ctx) {
-    /* Design: two more bookmakers are read for the shadow measurement (worker/books.js), after everything else of this run */
+    /* Design: Bangbet and Superbet are read (worker/books.js) after everything else of this run; what they answered goes to the line recorder too */
     const last = booksLast(ctx); ctx = last.ctx;
     try { await sbGateCall(env, { op: "ensurealarm" }); } catch (_e) {}
-    /* Design: The line recorder comes last and on its own: it puts away the page SportyBet has just answered with, and reads Cloudbet's list once. */
+    /* Design: The line recorder works on its own: it puts away the page SportyBet has just answered with. */
     try { ctx.waitUntil(ihsRefresh(env).then(function (r) { return linesPage(env.BRAIN_BUCKET, r && r.read); }).catch(function () { return null; })); } catch (_e) {}
-    try { ctx.waitUntil(linesRound(env, env.BRAIN_BUCKET).catch(function () { return null; })); } catch (_e) {}
     try { ctx.waitUntil(pushWatchTick(env, IH_PUSH_CFG).catch(function () { return null; })); } catch (_e) {}
     try { if (new Date(controller && controller.scheduledTime || Date.now()).getUTCMinutes() < 5) ctx.waitUntil(ihAdvRetireTick(env).catch(function () { return null; })); } catch (_e) {}
-    try { last.run(env.BRAIN_BUCKET, Date.now()); } catch (_b) {}
+    try { last.run(env.BRAIN_BUCKET, Date.now(), function (got) { return linesBooks(env.BRAIN_BUCKET, got, Date.now()); }); } catch (_b) {}
   },
   async fetch(request, env, ctx) {
     { const _mu = new URL(request.url); if (_mu.pathname.startsWith("/app-mirror/")) return await appMirrorRoute(request, _mu, "/TheBetCeo-Ice-Hockey/", "/TheBetCeo-Ice-Hockey-/"); }
@@ -36,7 +35,6 @@ var worker_v3_default = {
     if (url.pathname === "/ih/adv") return ihAdvRoute(request, url, env);
     if (url.pathname === "/ih/ratings") return ihRatingsRoute(request, url, env);
     if (url.pathname === "/sporty/snapshot-status") return ihsStatusRoute(env, url);
-    if (url.pathname === "/sporty/catalog") return cbCatalogRoute(request, url, env);
     if (url.pathname === "/ih/health") return jsonResponse({ ok: true, worker: "ice-hockey", caps: { learner: false, learnSync: true, fast: true, book: true, usage: true } }, 200);
     if (url.pathname === "/usage/v1") {
       if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });
@@ -44,11 +42,8 @@ var worker_v3_default = {
     }
     if (url.pathname === "/sporty/find" || url.pathname === "/sporty/health") return jsonResponse({ ok: false, error: "not_found" }, 404);
     if (url.pathname === "/sporty/list" || url.pathname === "/sporty/event" || url.pathname === "/sporty/events" || url.pathname === "/sporty/book" || url.pathname === "/sporty/booking" || url.pathname === "/sporty/cache-status") {
-      const _snapLines = await ihsSportyRoute(request, url, env, ctx);
-      if (_snapLines) return _snapLines;
       const _sporty = await bbSportyRoute(request, url, env, ctx);
-      if (_sporty)
-        return url.pathname === "/sporty/event" || url.pathname === "/sporty/events" ? ihSridTagResponse(_sporty, url.pathname, env) : _sporty;
+      if (_sporty) return _sporty;
     }
     if (url.pathname === "/sporty/live") {
       /* Design: There is no live feed; tracked picks settle from Sportradar. */

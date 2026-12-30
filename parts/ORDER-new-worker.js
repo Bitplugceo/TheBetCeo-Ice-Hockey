@@ -3,8 +3,8 @@
 @@ parts/19-server/03-ice-hockey-gate-2-settle-scan-step.js
 @@ parts/19-server/04-sb-shared-gate-fetch.js
 @@ parts/19-server/05-sporty-book-route.js
-@@ parts/19-server/06-map-markets.js
-@@ parts/19-server/07-event-route.js
+@@ parts/19-server/06-cache-status.js
+@@ parts/19-server/07-book-games.js
 @@ parts/19-server/08-events-batch-route.js
 @@ parts/19-server/09-tk3-handle-get.js
 @@ parts/19-server/10-tk3-delta-attempt.js
@@ -14,6 +14,6 @@
 @@ parts/19-server/14-lock-route.js
 @@ parts/19-server/15-ihs-refresh.js
 @@ parts/19-server/16-book-translated.js
-@@ parts/19-server/17-ihs-build-list.js
+@@ parts/19-server/17-own-pages.js
 @@ parts/19-server/18-worker-v3-default.js
 @@ parts/19-server/19-push-route.js

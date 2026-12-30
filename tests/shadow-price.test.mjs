@@ -1,5 +1,5 @@
 import "./no-pin-open.mjs";
-/* LOCKED #47: a prediction that is saved without a price of its own gets the price of another bookmaker at exactly the same market, line and side, with that bookmaker's name and the age of the price.
+/* LOCKED #46: a prediction that is saved without a price of its own gets the price of another bookmaker at exactly the same market, line and side, with that bookmaker's name and the age of the price.
    It is for the shadow measurement only: no bookmaker is asked for it, no line and no pick changes, no phone gets it. Made-up games and prices.
    Run: node tests/shadow-price.test.mjs */
 import { BOOKS_PREFIX } from "../worker/books.js"; import { shadowOf } from "../tools/own-job.mjs"; const W = (await import("../new-worker.js")).default;
