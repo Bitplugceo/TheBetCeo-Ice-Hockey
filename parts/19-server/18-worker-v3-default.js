@@ -20,6 +20,7 @@ var worker_v3_default = {
     }
   },
   async _fetchInner(request, env, ctx) {
+    { const _rn = await pushRenew(request, new URL(request.url), env); if (_rn) return _rn; } /* a phone with a new address: tells it with the app closed, proves itself with its old one */
     { const _lockGate = await ihLockGate(request, env); if (_lockGate.response) return _lockGate.response; request = _lockGate.request; }
     { const _pu = new URL(request.url); const _pr = await pushRoute(request, _pu, env, IH_PUSH_CFG); if (_pr) return _pr; }
     const url = new URL(request.url);
@@ -228,7 +229,7 @@ async function pushLoad(env) {
   const text = await o.text(); let j = null; try { j = JSON.parse(text); } catch (_e) {}
   const whole = !!j && typeof j === "object" && !Array.isArray(j) && (j.subs === undefined || Array.isArray(j.subs)); Object.assign(def, whole ? j : j && typeof j === "object" && !Array.isArray(j) ? Object.assign({}, j, { subs: [] }) : {});
   /* only what can be used is taken; the rest is kept aside like a file that can not be read */
-  def.subs = def.subs.filter((s) => s && typeof s === "object" && typeof s.endpoint === "string" && pushKeysOk(s)); if (!Array.isArray(def.log)) def.log = []; ["watch", "done"].forEach((k) => { if (!def[k] || typeof def[k] !== "object" || Array.isArray(def[k])) def[k] = {}; });
+  def.subs = def.subs.filter((s) => s && typeof s === "object" && typeof s.endpoint === "string" && pushKeysOk(s)); ["log", "out", "gone"].forEach((k) => { if (!Array.isArray(def[k])) def[k] = []; }); def.out = def.out.filter((m) => m && m.id && m.msg && Array.isArray(m.had)); def.gone = def.gone.filter((s) => s && s.endpoint && s.auth && Date.now() - s.at < 30 * 864e5); ["watch", "done"].forEach((k) => { if (!def[k] || typeof def[k] !== "object" || Array.isArray(def[k])) def[k] = {}; });
   Object.defineProperty(def, "etag", { value: o.etag || "" }); if (!whole) Object.defineProperty(def, "raw", { value: text }); return def;
 }
 async function pushChange(env, change) {

@@ -106,6 +106,7 @@ jobs:
           node tests/lock-counter.test.mjs || bad="$bad lock-counter.test.mjs"
           node tests/no-pin-shut.test.mjs || bad="$bad no-pin-shut.test.mjs"
           node tests/owner-rules.test.mjs || bad="$bad owner-rules.test.mjs"
+          node tests/push-all.test.mjs || bad="$bad push-all.test.mjs"
           node tests/locked-notes.test.mjs || bad="$bad locked-notes.test.mjs"
           node tests/shared-same.test.mjs || bad="$bad shared-same.test.mjs"
           node tests/verified-fixes.test.mjs || bad="$bad verified-fixes.test.mjs"

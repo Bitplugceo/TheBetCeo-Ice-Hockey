@@ -25,7 +25,7 @@ Every subject stands alone in its own folder. Tap a folder to open it, or tap a 
 | 17 | **Phone app: messages, storage, refresh, cloud copy** | [`parts/17-phone-app`](parts/17-phone-app) | 8 |
 | 18 | **Look: colours, sizes, places** | [`parts/18-look`](parts/18-look) | 15 |
 | 19 | **Server** | [`parts/19-server`](parts/19-server) | 20 |
-| 20 | **Files that all six engines share** | [`shared`](shared) | 17 |
+| 20 | **Files that all six engines share** | [`shared`](shared) | 18 |
 | 21 | **Server: its other files** | [`worker`](worker) | 2 |
 | 22 | **App: service worker and small pages** | front folder | 1 |
 | 23 | **Jobs and tools that run on GitHub** | [`tools`](tools) | 47 |
@@ -357,7 +357,7 @@ Every subject stands alone in its own folder. Tap a folder to open it, or tap a 
 </details>
 
 <details>
-<summary><b>20. Files that all six engines share</b> (17)</summary>
+<summary><b>20. Files that all six engines share</b> (18)</summary>
 
 - [shared/absences.js](shared/absences.js)
 - [shared/brain-watch.js](shared/brain-watch.js)
@@ -373,6 +373,7 @@ Every subject stands alone in its own folder. Tap a folder to open it, or tap a 
 - [shared/one-rule.js](shared/one-rule.js)
 - [shared/phone-room.js](shared/phone-room.js)
 - [shared/price-rule.js](shared/price-rule.js)
+- [shared/push-all.js](shared/push-all.js)
 - [shared/raid.js](shared/raid.js)
 - [shared/slip-book.js](shared/slip-book.js)
 - [shared/table-view.js](shared/table-view.js)
