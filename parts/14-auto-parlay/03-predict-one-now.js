@@ -11,7 +11,7 @@
     }
     var picks = x.picks.map(function (p) {
       var play = p.play === true && (!L || !!L.lines[AP_FIELD[p.k]]), o = { marketKey: p.k, name: p.n || String(p.k).toUpperCase(), pick: play ? p.pick : "NO PLAY", displayPick: play ? p.pick : "NO PLAY", line: p.line, displayLineUsed: p.line, reach: p.rc || null, dq: p.dq || null, side: p.s || "", confidence: p.g || "", confidenceGrade: p.g || "", confidenceDisplay: p.g || "",
-        winProbability: p.prob, pushProbability: fin(p.pu) ? Number(p.pu) : 0, effectiveThreshold: p.th, edge: p.edge, proj: p.proj, isLock: p.lk === true, noPlayReason: p.why || "", sevenTen: p.h ? { h2h: { status: p.h } } : null, fromSaved: true };
+        winProbability: p.prob, paid: PriceRule.price(p.pd) || undefined, pushProbability: fin(p.pu) ? Number(p.pu) : 0, effectiveThreshold: p.th, edge: p.edge, proj: p.proj, isLock: p.lk === true, noPlayReason: p.why || "", sevenTen: p.h ? { h2h: { status: p.h } } : null, fromSaved: true };
       if (fin(p.ml) && Number(p.ml) !== Number(p.line)) o.midLine = Number(p.ml);
       if (play && typeof root.ihApplyAutoPauseGate === "function") { try { root.ihApplyAutoPauseGate(o, g.league); } catch (_p) { ihGateFailed(o, "auto-pause"); } }
       return o;

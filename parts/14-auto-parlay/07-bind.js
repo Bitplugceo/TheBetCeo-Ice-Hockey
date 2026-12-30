@@ -169,6 +169,7 @@ S.run.active = false; S.run.discovered = {}; S.run.info = {}; ctx.lastErr = "";
     function seg(id, fn) { $(id).addEventListener("click", function (e) { var b = e.target && e.target.closest && e.target.closest("button"); if (!b) return; fn(b); save(); render(); }); }
     seg("apGradeSeg", function (b) { S.cfg.minGrade = b.dataset.g; });
     seg("apRankSeg", function (b) { S.cfg.rankBy = b.dataset.r === "TIME" ? "TIME" : "WIN" ; });
+    seg("apEvSeg", function (b) { S.cfg.ev = SlipMix.level(b.dataset.e); });
      
     $("apSortTime").addEventListener("click", function () {
       ctx.sortTime = ctx.sortTime !== true;

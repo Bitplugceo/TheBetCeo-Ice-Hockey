@@ -71,7 +71,7 @@ b.setHours(12, 0, 0, 0);
    
    
 /* LOCKED NOTE #27: chosen by the owner, see LOCKED-NOTES.md. */
-  function freshCfg() { return { legs: 8, day: 0, allMode: true, leagues: [], minGrade: "B", rankBy: "WIN" }; }
+  function freshCfg() { return { legs: 8, day: 0, allMode: true, leagues: [], minGrade: "B", rankBy: "WIN", ev: "OFF" }; }
    
   function load(srcObj) {
     var s = null;
@@ -89,6 +89,7 @@ b.setHours(12, 0, 0, 0);
     /* Design: saved predictions have no age limit here; a game is read again only when one of its lines moves */
     delete s.cfg.ttlH; delete s.cfg.diversify; delete s.cfg.skipNegEv; delete s.cfg.onlyPriced; delete s.odds;
     s.cfg.rankBy = s.cfg.rankBy === "TIME" ? "TIME" : "WIN";
+    s.cfg.ev = SlipMix.level(s.cfg.ev);
     s.savedMin = Number(s.savedMin) || 0;
     if (!s.games || typeof s.games !== "object" || Array.isArray(s.games)) s.games = {};
     s.run = Object.assign({ active: false, discovered: {}, info: {} }, s.run && typeof s.run === "object" ? s.run : {});
@@ -243,7 +244,7 @@ b.setHours(12, 0, 0, 0);
       market: marketName(p), marketKey: String(p.marketKey || ""), pick: pickText(p, meta),
       line: isFinite(ln) && (String(p.marketKey || "").toLowerCase() === "handicap" || ln > 0) ? ln : null,
       grade: ihNormalizeGradeLabel(p.confidenceDisplay && p.confidenceDisplay !== "NaN" ? p.confidenceDisplay : (p.confidence || "")),
-      win: s, edge: fin(p.edge) ? Number(p.edge) : null, lock: !!p.isLock, reach: engineRule.hard() ? p.reach || null : undefined, dq: DataQuality.pack(p),
+      win: s, paid: PriceRule.price(p.paid) || undefined, pPush: fin(p.pushProbability) ? Number(p.pushProbability) : 0, edge: fin(p.edge) ? Number(p.edge) : null, lock: !!p.isLock, reach: engineRule.hard() ? p.reach || null : undefined, dq: DataQuality.pack(p),
       lineNote: String(p.lineNote || ""), lineNoteLong: String(p.lineNoteLong || ""),
       side: (function () { var mk = String(p.marketKey || "").toLowerCase(); return (mk === "handicap" || mk === "winner") && typeof ihPickSide === "function" ? ihPickSide(p) : ""; })(),  
       projection: fin(p.proj) ? Number(p.proj) : (fin(p.projection) ? Number(p.projection) : (fin(p.projectedTotal) ? Number(p.projectedTotal) : null)),
