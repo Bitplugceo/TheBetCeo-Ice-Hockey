@@ -2,7 +2,7 @@
    Owner order (21 Dec 2026): this code fetches or reads stats, fixtures or market lines. No AI model or developer may
    change, rename, refactor or "fix" it unless the owner asks for that change in their own words.
    tests/locked-inputs.test.mjs fails, and the worker is not deployed, when it is changed. */
-import { linesTick, linesPage } from "./worker/lines.js";
+import { linesRound, linesPage } from "./worker/lines.js";
 
 var SB_GATE_NAME = "icehockey-provider";
 var SB_GATE_GAP_DEFAULT_MS = 9000;
@@ -4370,7 +4370,7 @@ var worker_v3_default = {
     try { await sbGateCall(env, { op: "ensurealarm" }); } catch (_e) {}
     /* Design: The line recorder comes last and on its own: it puts away the page SportyBet has just answered with, and reads Cloudbet's list once. */
     try { ctx.waitUntil(ihsRefresh(env).then(function (r) { return linesPage(env.BRAIN_BUCKET, r && r.read); }).catch(function () { return null; })); } catch (_e) {}
-    try { ctx.waitUntil(linesTick(env, env.BRAIN_BUCKET).catch(function () { return null; })); } catch (_e) {}
+    try { ctx.waitUntil(linesRound(env, env.BRAIN_BUCKET).catch(function () { return null; })); } catch (_e) {}
     try { ctx.waitUntil(pushWatchTick(env, IH_PUSH_CFG).catch(function () { return null; })); } catch (_e) {}
     try { if (new Date(controller && controller.scheduledTime || Date.now()).getUTCMinutes() < 5) ctx.waitUntil(ihAdvRetireTick(env).catch(function () { return null; })); } catch (_e) {}
   },

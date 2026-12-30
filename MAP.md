@@ -231,12 +231,12 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 | No. | File | Lines | What stands in it | Works with | Audit |
 |---|---|---|---|---|---|
 | 161 | `parts/14-auto-parlay/01-load.js` | 275 | $, sleep, esc, fin, clampInt, waitFor, withTimeout, dayKeyOf and 25 more | 29, 37, 151, 162, 163, 164, 165, 167, 170, 227 | open |
-| 162 | `parts/14-auto-parlay/02-draw-leagues-all.js` | 279 | digitsId, legOf, apAttachSportyBook, bestOfGame, dirOfCand, leagueTier, candKey, pickLabel and 22 more | 8, 12, 25, 161, 163, 164, 165, 167, 170, 227 | open |
+| 162 | `parts/14-auto-parlay/02-draw-leagues-all.js` | 292 | digitsId, legOf, apAttachSportyBook, bestOfGame, dirOfCand, leagueTier, candKey, pickLabel and 23 more | 8, 12, 25, 161, 163, 164, 165, 167, 170, 227 | open |
 | 163 | `parts/14-auto-parlay/03-predict-one-now.js` | 215 | savedResultFor, noLines, predictOne, predictOneNow, apFinishGame, apTrackedPicksFor, apMoved, fillReady and 10 more | 11, 12, 29, 69, 93, 161, 162, 164, 167, 228 | open |
 | 164 | `parts/14-auto-parlay/04-render-all-games.js` | 303 | sigChanged, recheckSaved, runLoop, pauseRun, counts, render, markSeg, lineOf and 10 more | 5, 23, 29, 151, 161, 162, 163, 165, 166, 167 | open |
 | 165 | `parts/14-auto-parlay/05-book-slip-now.js` 🔒 | 239 | slipSnapshotKey, slipSel, renderBook, slipStats, parlayText, ihLinesAt, ihBookRows, ihBookmakerValidateLiveSelection and 19 more | 24, 29, 37, 161, 162, 164, 166, 167, 237, 238 | open |
 | 166 | `parts/14-auto-parlay/06-run-split.js` | 197 | bkLoad, codesLostHtml, bkSave, bkKeep, bkCut, bkAdd, bkReset, openGames and 23 more | 29, 130, 160, 161, 162, 164, 165, 167, 228, 234 | open |
-| 167 | `parts/14-auto-parlay/07-bind.js` | 274 | bindMulti, copyText, fallback, openLeagues, closeLeagues, drawLeagues, setLeague, openPanel and 16 more | 9, 29, 118, 151, 161, 162, 163, 164, 165, 166 | open |
+| 167 | `parts/14-auto-parlay/07-bind.js` | 275 | bindMulti, copyText, fallback, openLeagues, closeLeagues, drawLeagues, setLeague, openPanel and 16 more | 9, 29, 118, 151, 161, 162, 163, 164, 165, 166 | open |
 | 168 | `parts/14-auto-parlay/08-page-ap-modal.html` | 165 | #apModal, #apHead, #apClose, #apToolbar, #apLegsMinus, #apLegs, #apLegsPlus, #apDayWrap and 51 more | 162, 227 | open |
 | 169 | `parts/14-auto-parlay/09-lock-rank.js` | 151 | gradeRank, outcome, prob, newStats, slot, addRow, buildStats, score and 8 more | 1, 21, 29, 49, 54, 56, 60, 138, 140, 227 | open |
 
@@ -332,7 +332,7 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 | 230 | `shared/look.js` | 253 | $, esc, get, put, chosen, phoneDark, isDark, mark and 42 more | 1, 19, 20, 29, 38, 41, 170, 186, 231, 251 | open |
 | 231 | `shared/match-list.js` | 60 | games, head, loading, known, row, draw, settle, choose and 4 more | 1, 7, 12, 20, 26, 41, 46, 49, 67, 230 | open |
 | 232 | `shared/match-open.js` | 64 | name, link, say, wait, open, choose, dayOf, start and 1 more | 12, 29, 94, 118, 164, 167, 227, 228, 230 | open |
-| 233 | `shared/one-rule.js` | 56 | num, need, count, form, agree, reach, hard, paint and 2 more | 48, 49, 89, 93, 111, 142, 161, 163, 169, 227 | open |
+| 233 | `shared/one-rule.js` | 56 | num, need, count, form, agree, reach, hard, paint and 2 more | 48, 49, 89, 93, 111, 142, 161, 162, 163, 227 | open |
 | 234 | `shared/phone-room.js` | 169 | open, rows, missing, noted, read, newest, mark, write and 11 more | 1, 4, 23, 29, 118, 175, 179, 180, 222, 228 | open |
 | 235 | `shared/price-rule.js` | 27 | price, shut, keeps, key, list, of, PriceRule | 29, 34, 49, 69, 111, 122, 151, 169 | open |
 | 236 | `shared/raid.js` | 75 | watch, end, say, wait, run, each, fetch, __fetchLimit and 1 more | 29, 118, 175, 238 | open |
@@ -344,7 +344,7 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 | No. | File | Lines | What stands in it | Works with | Audit |
 |---|---|---|---|---|---|
 | 239 | `worker/lines-sport.js` | 19 | PREFIX, MAIN, READS, BLOCKED, SPORTY, CLOUD, SIDED, ENDED | 240, 254, 255, 261, 277, 281, 286 | open |
-| 240 | `worker/lines.js` | 62 | linesPath, linesNext, cloudbet, linesPage, linesTick, HOUR, piece, whole | 239 | open |
+| 240 | `worker/lines.js` | 68 | linesPath, linesNext, cloudbet, linesPage, linesTick, linesRound, HOUR, piece and 1 more | 239 | open |
 
 ## 22. App: service worker and small pages
 
@@ -356,7 +356,7 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 
 | No. | File | Lines | What stands in it | Works with | Audit |
 |---|---|---|---|---|---|
-| 242 | `tools/again.mjs` | 25 | again, known, load, RULE, FIXED_AT_MS, MARKETS | 286 | open |
+| 242 | `tools/again.mjs` | 35 | again, known, load, RULE, FIXED_AT_MS, MARKETS | 254, 286 | open |
 | 243 | `tools/audit.mjs` | 70 | files, links, paths, map, front, at, SUBJECTS, PATHS and 4 more | 247 | open |
 | 244 | `tools/backtest-core.mjs` | 67 | judge, calls, inputs, replay, MARKETS, LONG, WAYS, K and 2 more | 227, 245, 263, 266, 270, 271, 272, 273, 274, 275 | open |
 | 245 | `tools/backtest-job.mjs` | 38 | beats, run, r4 | 227, 244, 269, 271, 280, 282, 289 | open |
@@ -368,7 +368,7 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 | 251 | `tools/engine-lock.client.js` | 173 | load, tok, save, clearTok, until, newer, open, css and 24 more | 1, 2, 18, 22, 43, 70, 100, 186, 228, 230 | open |
 | 252 | `tools/every-ten.mjs` | 19 | loop, EVERY_S, nextAt, run | 295 | open |
 | 253 | `tools/honest-core.mjs` | 61 | honestAt, solve, walk, mean, score, report, table, RULE and 7 more | 261 | open |
-| 254 | `tools/lines-core.mjs` | 201 | goOn, sportyRow, sportyMarkets, packSporty, packCloudbet, packScores, fairLine, look and 24 more | 239, 255, 257 | open |
+| 254 | `tools/lines-core.mjs` | 201 | goOn, sportyRow, sportyMarkets, packSporty, packCloudbet, packScores, fairLine, look and 24 more | 239, 242, 255, 257 | open |
 | 255 | `tools/lines-job.mjs` | 52 | trouble, readScores, main, HOUR, scoreDays | 239, 254, 257, 269, 289, 291 | open |
 | 256 | `tools/lines-lab.mjs` | 29 | trust, measure, lg, fair, cell, tell | 263 | open |
 | 257 | `tools/lines-names.mjs` | 23 | findGame, known, tell, sportyHealth, team, nearest | 254, 255, 288 | open |

@@ -4,7 +4,7 @@
      406 winner    410 handicap    412 total      these three with overtime and penalties */
 export const PREFIX = "ih-lines/v1/", CLOUDBET = "ice_hockey", SPORTRADAR = 4;
 const MAIN = ["totals", "handicap", "winner", "total", "team_total", "period_total", "period_handicap"];
-export const READS = { next: [0, 3, 15, 5, MAIN], later: [3, 10, 45, 0, MAIN], night: [10, 20, 120, 0, MAIN], tomorrow: [20, 30, 120, 0, MAIN], days: [30, 78, 360, 0, MAIN] };
+export const READS = { next: [0, 3, 5, 1, MAIN], later: [3, 10, 15, 0, MAIN], night: [10, 20, 60, 0, MAIN], tomorrow: [20, 30, 60, 0, MAIN], days: [30, 78, 360, 0, MAIN] };
 export const BLOCKED = /simulated|\bsrl\b|virtual|e-?ice|esport|cyber/i;
 /* SportyBet's markets that are kept, and Cloudbet's names for them. line: the name of the line in its answer; part: the name of the period number */
 export const SPORTY = ["18", "19", "20", "446", "443", "406", "410", "412"];

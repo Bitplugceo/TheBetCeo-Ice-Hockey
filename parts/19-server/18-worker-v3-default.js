@@ -4,7 +4,7 @@ var worker_v3_default = {
     try { await sbGateCall(env, { op: "ensurealarm" }); } catch (_e) {}
     /* Design: The line recorder comes last and on its own: it puts away the page SportyBet has just answered with, and reads Cloudbet's list once. */
     try { ctx.waitUntil(ihsRefresh(env).then(function (r) { return linesPage(env.BRAIN_BUCKET, r && r.read); }).catch(function () { return null; })); } catch (_e) {}
-    try { ctx.waitUntil(linesTick(env, env.BRAIN_BUCKET).catch(function () { return null; })); } catch (_e) {}
+    try { ctx.waitUntil(linesRound(env, env.BRAIN_BUCKET).catch(function () { return null; })); } catch (_e) {}
     try { ctx.waitUntil(pushWatchTick(env, IH_PUSH_CFG).catch(function () { return null; })); } catch (_e) {}
     try { if (new Date(controller && controller.scheduledTime || Date.now()).getUTCMinutes() < 5) ctx.waitUntil(ihAdvRetireTick(env).catch(function () { return null; })); } catch (_e) {}
   },

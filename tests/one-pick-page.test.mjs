@@ -59,6 +59,11 @@ save(5.5, "Over", true, 0.62, 5); await page.evaluate(() => { IHAutoParlay._stat
 let t = null; for (let i = 0; i < 40; i++) { await page.waitForTimeout(200); t = await page.evaluate(() => document.getElementById("apAllWrap").textContent); if (/Over 5\.5/i.test(t)) break; }
 ok("the ready prediction of the chosen league stands there without Predict", /Over 5\.5/i.test(t), t);
 
+/* owner's order of 30 December 2026: the same head line and the same list of leagues as basketball */
+{ const h = await page.evaluate(() => document.querySelector("#apAllWrap .apSectionTitle").textContent); ok("the head line of the table", /^Qualifying plays · 1 · Selected legs · 1 \((WIN|TIME)\)$/.test(h), h);
+  await page.evaluate(() => document.getElementById("apLeaguesBtn").click()); let l = ""; for (let i = 0; i < 40; i++) { l = await page.evaluate(() => document.getElementById("apLeagueList").textContent); if (/ready/.test(l)) break; await page.waitForTimeout(200); }
+  const n = (re) => [...l.matchAll(re)].reduce((x, m) => x + Number(m[1]), 0); ok("the list says how many games are ready", n(/⚡ (\d+) ready/g) === 1 && n(/·\s+(\d+) game/g) >= 1, l.slice(0, 300)); await page.evaluate(() => document.getElementById("apLeagueDone").click()); await page.waitForTimeout(600); }
+
 /* 2. the owner's day: 5.5 in the morning, 4.5 five hours later, 7.5 at night */
 await page.evaluate((r) => addTrackedPicks([r]), row({ line: 5.5, lineAtPick: 5.5, pick: "Over 5.5", predictionText: "Over 5.5", createdAt: iso(10), auto: true, winProbability: 0.62 }));
 await page.evaluate((r) => addTrackedPicks([r]), row({ line: 4.5, lineAtPick: 4.5, pick: "Over 4.5", predictionText: "Over 4.5", createdAt: iso(5), auto: true }));
@@ -89,7 +94,7 @@ save(5.5, "Over", true, 0.64, 1); await seen(); await page.evaluate(() => { wind
 const held = async () => page.evaluate(async () => { const out = [], look = (w) => { const W = document.getElementById("apAllWrap"); out.push([w, W.querySelectorAll("tbody tr").length, /All predictions are forgotten/.test(W.textContent)]); }, rest = (ms) => new Promise((r) => setTimeout(r, ms)); look("at once"); await rest(1500); look("later");
   document.getElementById("apClose").click(); document.getElementById("trackerAutoParlayBtn").click(); await rest(900); look("opened again"); const was = engineRule.mode(); engineRule.setMode(was === "hard" ? "normal" : "hard"); await rest(500); engineRule.setMode(was); await rest(900); look("mode changed"); return out; });
 const empty = await held(); ok("after forgetting, the table is empty and nothing fills it by itself", empty.every((x) => x[1] === 0 && x[2] === true), empty);
-await page.evaluate(() => document.getElementById("apLeagueDone").click());
+await page.evaluate(() => { const S = IHAutoParlay._state(), was = S.cfg.leagues; S.cfg.leagues = []; document.getElementById("apLeaguesBtn").click(); S.cfg.leagues = was; document.getElementById("apLeagueDone").click(); });
 for (let i = 0; i < 40; i++) { await page.waitForTimeout(200); t = await page.evaluate(() => document.getElementById("apAllWrap").textContent); if (/Over 5\.5/i.test(t)) break; }
 ok("leagues chosen again bring the ready games", /Over 5\.5/i.test(t) && await page.evaluate(() => Object.values(IHAutoParlay._state().games).every((g) => g.forgot === 1)), t);
 ok("the tracker was not touched", (await tracker()).rows.length === 1);

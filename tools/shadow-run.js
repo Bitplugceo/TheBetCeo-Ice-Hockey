@@ -152,7 +152,7 @@ function serve() {
     const open = due.filter((f) => !isSaved(f, now)), fresh = open.slice().sort((a, b) => a.start - b.start).slice(0, left);
     for (const x of due) names.set(String(x.id).replace(/^.*:/, ""), x); slates.push({ day, unread: slate.unread, listed: slate.listed, due: due.length, alreadySaved: due.length - open.length, ran: fresh.length });
     left -= fresh.length; for (const f of fresh) { const w = dueWhy(f, now); why[w] = (why[w] || 0) + 1; }
-    console.log(`${["today", "tomorrow", "the day after"][day]}: matches listed ${slate.listed}; starting by the end of tomorrow ${due.length}; stats saved < ${RESAVE_MS / 60e3} min ago ${slates[slates.length - 1].alreadySaved}; running ${fresh.length}; games with recorded lines ${rec.games.size}; why so far ${JSON.stringify(why)}`);
+    console.log(`${["today", "tomorrow", "the day after"][day]}: matches listed ${slate.listed}; starting by the end of tomorrow ${due.length}; stats saved < ${RESAVE_MS / 60e3} min ago ${slates[slates.length - 1].alreadySaved}; running ${fresh.length}; games with recorded lines ${rec.games.size} (${rec.pieces || 0} new pieces); why so far ${JSON.stringify(why)}`);
     for (const f of fresh) {
       if (f.start - Date.now() < 30 * 60e3) { out.push({ match: f.home + " v " + f.away, league: f.league, start: new Date(f.start).toISOString(), skipped: "inside the 30-minute lead when reached" }); continue; }
       if (sr.refused) { console.log("Sportradar refused the runner: the remaining matches were not run"); break; }

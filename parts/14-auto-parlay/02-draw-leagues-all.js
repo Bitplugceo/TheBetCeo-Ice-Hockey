@@ -157,6 +157,18 @@ function marketLabel(b, g) {
   function updateLeagueCount() { var l = $("apLeagueList"), el = $("apLeagueCount"); if (!l || !el) return; el.textContent = l.querySelectorAll("input").length + " shown · " + S.cfg.leagues.length + " selected"; }
   /* the letter a league stands under: a letter with an accent goes with its own letter */
   function apLetter(t) { var c = String(t || "").trim().charAt(0).normalize("NFD").charAt(0).toUpperCase(); c = { "Ø": "O", "Ł": "L", "Đ": "D", "Æ": "A", "Þ": "T" }[c] || c; return /^[A-Z]$/.test(c) ? c : "#"; }
+  /* Design (owner's order of 30 December 2026, as in basketball): the list says how many games of a league are ready, asked by the same check that fills the table. Counted once in ten seconds, not
+     at every letter typed. */
+  function readyCounts(day, dk) {
+    var key = dk + "|" + engineRule.tag() + "|" + SV.at, was = ctx.readyCount; if (was && was.key === key && Date.now() - was.at < 10000) return was.n;
+    var n = {};
+    day.events.forEach(function (ev) {
+      if (!(ev.startTimestamp * 1000 > Date.now())) return;
+      var g = { league: ev.lkey, value: String(ev.id), home: ev.homeTeam.name, away: ev.awayTeam.name, eventDate: new Date(ev.startTimestamp * 1000).toISOString() };
+      try { if (savedResultFor(g, true) || apTrackedPicksFor(g, true)) n[ev.lkey] = (n[ev.lkey] || 0) + 1; } catch (_r) {}
+    });
+    ctx.readyCount = { key: key, at: Date.now(), n: n }; return n;
+  }
   function drawLeaguesAll(q) {
     var list = $("apLeagueList"); if (!list) return;
     var countEl = $("apLeagueCount"), az = $("apLeagueAZ");
@@ -171,8 +183,9 @@ function marketLabel(b, g) {
       if (az) az.innerHTML = "";
       return;
     }
-    var left = {}, now = Date.now();
+    var left = {}, now = Date.now(), ready = readyCounts(day, dayKeyOf(off));
     day.events.forEach(function (ev) { if (ev.startTimestamp * 1000 > now) left[ev.lkey] = (left[ev.lkey] || 0) + 1; });
+    if (ctx.savedDrawn !== SV.at) pullSaved().then(function () { if (ctx.savedDrawn === SV.at) return; ctx.savedDrawn = SV.at; if ($("apLeagueModal").classList.contains("open")) drawLeagues(allSearchText()); });
     var rows = day.leagues.map(function (l) { return { v: "ih_" + l.id, t: l.category + " — " + l.name }; }).filter(function (l) { return left[l.v] && (!q || l.t.toLowerCase().indexOf(q) >= 0); });
     var collator;
     try { collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" }); } catch (_e) { collator = null; }
@@ -195,7 +208,7 @@ var letter = apLetter(l.t);
       var lab = document.createElement("label"), cb = document.createElement("input");
       cb.type = "checkbox"; cb.value = l.v; cb.checked = S.cfg.leagues.indexOf(l.v) >= 0;
       lab.appendChild(cb);
-      lab.appendChild(document.createTextNode(l.t + "  ·  " + n + " game" + (n === 1 ? "" : "s")));
+      lab.appendChild(document.createTextNode(l.t + "  ·  " + n + " game" + (n === 1 ? "" : "s") + (ready[l.v] ? "  ·  ⚡ " + ready[l.v] + " ready" : "")));
       list.appendChild(lab);
     });
     var extra = "";

@@ -7,8 +7,8 @@ import { PREFIX, CLOUDBET, READS } from "./lines-sport.js";
 const HOUR = 3600e3, MIN = 60e3, JSON_TYPE = { httpMetadata: { contentType: "application/json" } };
 
 /* Cloudbet answers with every game that starts between two times and its lines, at most 7 markets in one read, so the games that start next are read often
-   and the others seldom. A slot: [from hour, to hour, every minutes, minutes the slot ends early, markets]. The slots of the next games end just before
-   :00, :15, :30 and :45, when games start, so the last line is a few minutes old at the start. */
+   and the others seldom. A slot: [from hour, to hour, every minutes, minutes the slot ends early, markets]. By the owner's order of 30 December 2026
+   the games of the next three hours are read at every run of the timer, five minutes apart, and the ones after them every fifteen. */
 export function linesPath(task, now) {
   const [from, to, , , markets] = READS[task], s = (h) => Math.floor((now + h * HOUR) / 1000);
   return "/events?sport=" + CLOUDBET + "&from=" + s(from) + "&to=" + s(to) + markets.map((m) => "&markets=" + CLOUDBET + "." + m).join("");
@@ -59,4 +59,10 @@ export async function linesTick(env, bucket, now = Date.now(), ask = cloudbet) {
   if (n !== null) { s.oks++; s.readAt = now; } else { s.err = why; s.errAt = now; }
   try { await bucket.put(key, JSON.stringify(st), JSON_TYPE); } catch (e) { why = why || "notes_not_written: " + String((e && e.message) || e).slice(0, 80); } /* the piece itself is stored */
   return { ok: n !== null, task, n, why };
+}
+/* Design: one run of the timer makes two reads. The next games take the first one every time, and the second one is for the others, which would never have their turn otherwise. When the
+   first read had no answer the second is left out. */
+export async function linesRound(env, bucket, now = Date.now(), ask = cloudbet) {
+  const a = await linesTick(env, bucket, now, ask), b = a.task && a.ok ? await linesTick(env, bucket, now + 1, ask) : null;
+  return b && b.task ? Object.assign({}, a, { ok: b.ok, second: b }) : a;
 }

@@ -57,18 +57,18 @@ function rndLoad() {
       RND.used = (o.used && typeof o.used === "object" && !Array.isArray(o.used)) ? o.used : {};
       var nowMs = Date.now(); Object.keys(RND.used).forEach(function (k) { var v = RND.used[k]; if (!(typeof v === "number" && v > 1e12 && v <= nowMs + 36e5 && nowMs - v <= 4 * 86400000)) delete RND.used[k]; });
       RND.codes = (Array.isArray(o.codes) ? o.codes : []).filter(function (c) { return c && typeof c.code === "string" && c.code; }).slice(-BK_MAX).map(bkClean);
-      RND.splitN = Math.max(1, Math.min(40, parseInt(o.splitN, 10) || 8));
-      RND.randN = Math.max(1, Math.min(40, parseInt(o.randN, 10) || 8));
+      RND.splitN = Math.max(1, Math.min(50, parseInt(o.splitN, 10) || 8));
+      RND.randN = Math.max(1, Math.min(50, parseInt(o.randN, 10) || 8));
     }
   } catch (_e) {}
 }
 function rndSave() { try { if (root.localStorage) root.localStorage.setItem(RND_KEY, JSON.stringify(RND)); codesLost.rnd = false; } catch (_e) { codesLost.rnd = true; } }
 function rndReset() { RND.used = {}; RND.codes = []; rndSave(); renderRand(); updateMultiHint(); }
 function multiKey() { return multiMode === "rand" ? "randN" : "splitN"; }
-function multiN() { var el = $("apMultiN"); if (multiMode && el && !String(el.value).trim()) return RND[multiKey()]; /* an empty box keeps the number it had */ var n = parseInt(el && el.value, 10); if (!isFinite(n) || n < 1) n = 1; if (n > 40) n = 40; return n; }
+function multiN() { var el = $("apMultiN"); if (multiMode && el && !String(el.value).trim()) return RND[multiKey()]; /* an empty box keeps the number it had */ var n = parseInt(el && el.value, 10); if (!isFinite(n) || n < 1) n = 1; if (n > 50) n = 50; return n; }
 /* a question of the other mode, or of another number, goes: its button would book something else than it says */
 function askGone() { var o = $("apSplitOut"); if (o && !ctx.multiBusy && o.querySelector && o.querySelector('[data-act="rand-partial"]')) o.innerHTML = ""; }
-function setMultiN(n) { if (multiMode && Number(n) !== RND[multiKey()]) askGone(); n = Math.max(1, Math.min(40, n | 0)); var el = $("apMultiN"); if (el) el.value = String(n); if (multiMode) { RND[multiKey()] = n; rndSave(); } updateMultiHint(); }
+function setMultiN(n) { if (multiMode && Number(n) !== RND[multiKey()]) askGone(); n = Math.max(1, Math.min(50, n | 0)); var el = $("apMultiN"); if (el) el.value = String(n); if (multiMode) { RND[multiKey()] = n; rndSave(); } updateMultiHint(); }
 function updateMultiHint() {
   var h = $("apMultiHint"); if (!h) return;
   var sel = Array.isArray(ctx.tableSel) ? ctx.tableSel : [], cnt = sel.length, n = multiN(), ok = cnt, used = 0, free = 0;

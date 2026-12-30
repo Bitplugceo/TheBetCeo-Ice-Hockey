@@ -3,7 +3,7 @@
    Owner order (21 Dec 2026): this code fetches or reads stats, fixtures or market lines. No AI model or developer may
    change, rename, refactor or "fix" it unless the owner asks for that change in their own words.
    tests/locked-inputs.test.mjs fails, and the worker is not deployed, when it is changed. */
-import { linesTick, linesPage } from "./worker/lines.js";
+import { linesRound, linesPage } from "./worker/lines.js";
 
 var SB_GATE_NAME = "icehockey-provider";
 var SB_GATE_GAP_DEFAULT_MS = 9000;

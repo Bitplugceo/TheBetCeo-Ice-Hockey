@@ -2214,24 +2214,24 @@ html.lk .engine-lock-card:has(.lk-pin)>.engine-lock-title,html.lk .engine-lock-c
     if (open("trackerModal") && !picksView()) { if (via) { via = ""; view("more"); fold(""); tabs(); } else click("trackerHeadTitle"); return true; }
     fold(""); view("home"); return true;
   }
-  /* the finger takes the page along; let go far enough, the page leaves to the right and the one before stands there */
+  /* the finger takes the page along; let go far enough, the page leaves on the side the finger went, right or left, and the one before stands there */
   function slide() {
-    var x0 = 0, y0 = 0, t0 = 0, way = 0, el = null, calm = root.matchMedia && root.matchMedia("(prefers-reduced-motion:reduce)").matches;
+    var x0 = 0, y0 = 0, t0 = 0, way = 0, no = {}, el = null, /* way: 1 = to the right, -1 = to the left, 0 = not known yet, 9 = no slide; no: the sides that a wide table keeps for itself */ calm = root.matchMedia && root.matchMedia("(prefers-reduced-motion:reduce)").matches;
     var piece = function () { var w = small(); return w ? (w[1] === null ? null : w[0]) : open("afdbOverlay") ? $("afdbOverlay") : $({ results: "rvOverlay", parlay: "apModal", picks: "trackerModal", more: open("trackerModal") ? "trackerModal" : "lkPages" }[now()] || "") || null; };
     var put = function (dx, ms) { if (!el) return; el.style.setProperty("transition", ms ? "transform " + ms + "ms ease-out" : "none", "important"); el.style.setProperty("transform", dx ? "translateX(" + dx + "px)" : "none", "important"); }, clean = function (e) { if (!e) return; e.style.removeProperty("transition"); e.style.removeProperty("transform"); html.classList.remove("lk-slide"); };
     doc.addEventListener("touchstart", function (e) {
-      way = -1; clean(el); el = null; if (e.touches.length !== 1 || !where()) return; var t = e.target; if (t && t.closest && t.closest("input[type=range],.lk-keys")) return;
-      for (var p = t; p && p.nodeType === 1 && p !== doc.body; p = p.parentElement) if (p.scrollLeft > 0 && p.scrollWidth > p.clientWidth + 1) return; /* a wide table is first scrolled back to its start */
+      way = 9; clean(el); el = null; no = {}; if (e.touches.length !== 1 || !where()) return; var t = e.target; if (t && t.closest && t.closest("input[type=range],.lk-keys")) return;
+      for (var p = t; p && p.nodeType === 1 && p !== doc.body; p = p.parentElement) if (p.scrollWidth > p.clientWidth + 1) { /* a wide table is first scrolled to its end on that side */ if (p.scrollLeft > 0) no[1] = 1; if (/auto|scroll/.test(root.getComputedStyle(p).overflowX) && p.scrollLeft + p.clientWidth < p.scrollWidth - 1) no[-1] = 1; }
       x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now(); way = 0;
     }, { passive: true });
     doc.addEventListener("touchmove", function (e) {
-      if (way < 0) return; if (e.touches.length !== 1) { way = -1; clean(el); return; } var dx = e.touches[0].clientX - x0, dy = Math.abs(e.touches[0].clientY - y0);
-      if (!way) { if (Math.abs(dx) < 12 && dy < 12) return; if (dx < 12 || dy > dx * 0.7) { way = -1; return; } way = 1; el = calm ? null : piece(); if (el) html.classList.add("lk-slide"); }
-      put(Math.max(0, dx - 12), 0);
+      if (way === 9) return; if (e.touches.length !== 1) { way = 9; clean(el); return; } var dx = e.touches[0].clientX - x0, dy = Math.abs(e.touches[0].clientY - y0);
+      if (!way) { if (Math.abs(dx) < 12 && dy < 12) return; if (Math.abs(dx) < 12 || dy > Math.abs(dx) * 0.7 || no[dx > 0 ? 1 : -1]) { way = 9; return; } way = dx > 0 ? 1 : -1; el = calm ? null : piece(); if (el) html.classList.add("lk-slide"); }
+      put(way * Math.max(0, way * dx - 12), 0);
     }, { passive: true });
     var end = function (e) {
-      if (way !== 1) { way = -1; return; } way = -1; var c = e.changedTouches && e.changedTouches[0], dx = c ? c.clientX - x0 : 0, far = e.type !== "touchcancel" && (dx > root.innerWidth * 0.3 || dx > 60 && dx / Math.max(1, Date.now() - t0) > 0.35), was = el;
-      if (far) { swallow = Date.now(); if (!was) return void back(); put(root.innerWidth, 140); root.setTimeout(function () { back(); clean(was); }, 140); } else if (was) { put(0, 140); root.setTimeout(function () { clean(was); }, 150); }
+      var to = way; way = 9; if (to !== 1 && to !== -1) return; var c = e.changedTouches && e.changedTouches[0], dx = c ? to * (c.clientX - x0) : 0, far = e.type !== "touchcancel" && (dx > root.innerWidth * 0.3 || dx > 60 && dx / Math.max(1, Date.now() - t0) > 0.35), was = el;
+      if (far) { swallow = Date.now(); if (!was) return void back(); put(to * root.innerWidth, 140); root.setTimeout(function () { back(); clean(was); }, 140); } else if (was) { put(0, 140); root.setTimeout(function () { clean(was); }, 150); }
     };
     doc.addEventListener("touchend", end, { passive: true }); doc.addEventListener("touchcancel", end, { passive: true });
   }
@@ -22718,7 +22718,7 @@ b.setHours(12, 0, 0, 0);
     else { try { s = JSON.parse(localStorage.getItem(LS_KEY) || "null"); } catch (e) { s = null; } }
     if (!s || typeof s !== "object" || s.v !== 1) s = { v: 1 };
     s.cfg = Object.assign(freshCfg(), s.cfg && typeof s.cfg === "object" ? s.cfg : {});
-    s.cfg.legs = clampInt(s.cfg.legs, 1, 40, 8);
+    s.cfg.legs = clampInt(s.cfg.legs, 1, 50, 8);
     s.cfg.day = s.cfg.day === 1 ? 1 : 0;
     if (!Array.isArray(s.cfg.leagues)) s.cfg.leagues = [];
     s.cfg.leagues = s.cfg.leagues.filter(function (v, i, a) { return typeof v === "string" && v && a.indexOf(v) === i; });
@@ -23070,6 +23070,18 @@ function marketLabel(b, g) {
   function updateLeagueCount() { var l = $("apLeagueList"), el = $("apLeagueCount"); if (!l || !el) return; el.textContent = l.querySelectorAll("input").length + " shown · " + S.cfg.leagues.length + " selected"; }
   /* the letter a league stands under: a letter with an accent goes with its own letter */
   function apLetter(t) { var c = String(t || "").trim().charAt(0).normalize("NFD").charAt(0).toUpperCase(); c = { "Ø": "O", "Ł": "L", "Đ": "D", "Æ": "A", "Þ": "T" }[c] || c; return /^[A-Z]$/.test(c) ? c : "#"; }
+  /* Design (owner's order of 30 December 2026, as in basketball): the list says how many games of a league are ready, asked by the same check that fills the table. Counted once in ten seconds, not
+     at every letter typed. */
+  function readyCounts(day, dk) {
+    var key = dk + "|" + engineRule.tag() + "|" + SV.at, was = ctx.readyCount; if (was && was.key === key && Date.now() - was.at < 10000) return was.n;
+    var n = {};
+    day.events.forEach(function (ev) {
+      if (!(ev.startTimestamp * 1000 > Date.now())) return;
+      var g = { league: ev.lkey, value: String(ev.id), home: ev.homeTeam.name, away: ev.awayTeam.name, eventDate: new Date(ev.startTimestamp * 1000).toISOString() };
+      try { if (savedResultFor(g, true) || apTrackedPicksFor(g, true)) n[ev.lkey] = (n[ev.lkey] || 0) + 1; } catch (_r) {}
+    });
+    ctx.readyCount = { key: key, at: Date.now(), n: n }; return n;
+  }
   function drawLeaguesAll(q) {
     var list = $("apLeagueList"); if (!list) return;
     var countEl = $("apLeagueCount"), az = $("apLeagueAZ");
@@ -23084,8 +23096,9 @@ function marketLabel(b, g) {
       if (az) az.innerHTML = "";
       return;
     }
-    var left = {}, now = Date.now();
+    var left = {}, now = Date.now(), ready = readyCounts(day, dayKeyOf(off));
     day.events.forEach(function (ev) { if (ev.startTimestamp * 1000 > now) left[ev.lkey] = (left[ev.lkey] || 0) + 1; });
+    if (ctx.savedDrawn !== SV.at) pullSaved().then(function () { if (ctx.savedDrawn === SV.at) return; ctx.savedDrawn = SV.at; if ($("apLeagueModal").classList.contains("open")) drawLeagues(allSearchText()); });
     var rows = day.leagues.map(function (l) { return { v: "ih_" + l.id, t: l.category + " — " + l.name }; }).filter(function (l) { return left[l.v] && (!q || l.t.toLowerCase().indexOf(q) >= 0); });
     var collator;
     try { collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" }); } catch (_e) { collator = null; }
@@ -23108,7 +23121,7 @@ var letter = apLetter(l.t);
       var lab = document.createElement("label"), cb = document.createElement("input");
       cb.type = "checkbox"; cb.value = l.v; cb.checked = S.cfg.leagues.indexOf(l.v) >= 0;
       lab.appendChild(cb);
-      lab.appendChild(document.createTextNode(l.t + "  ·  " + n + " game" + (n === 1 ? "" : "s")));
+      lab.appendChild(document.createTextNode(l.t + "  ·  " + n + " game" + (n === 1 ? "" : "s") + (ready[l.v] ? "  ·  ⚡ " + ready[l.v] + " ready" : "")));
       list.appendChild(lab);
     });
     var extra = "";
@@ -23691,7 +23704,7 @@ var letter = apLetter(l.t);
     });
     if (ctx.fullView !== true && liveRows.length) rows.push.apply(rows, liveRows);
      
-    var countHead = (ctx.fullView !== true && groups.length) ? '<div class="apSectionTitle">Plays · ' + groups.length + '</div>' : '';
+    var countHead = (ctx.fullView !== true && groups.length) ? '<div class="apSectionTitle">' + "Qualifying plays · " + groups.length + " · Selected legs · " + slipSel().length + " (" + (ctx.sortTime === true || S.cfg.rankBy === "TIME" ? "TIME" : "WIN") + ")" + '</div>' : '';
     wrap.innerHTML = countHead + '<div class="apTblWrap"><table id="apAllTbl"' + (ctx.fullView === true ? ' class="apFull"' : '') + '><thead><tr>'
       + '<th>Time</th><th>League</th><th>Match</th><th>Market</th><th>Line</th><th>Pick</th><th>Grade</th><th>Win%</th>'
       + '</tr></thead><tbody>' + rows.join('') + '</tbody></table></div>';
@@ -24002,18 +24015,18 @@ function rndLoad() {
       RND.used = (o.used && typeof o.used === "object" && !Array.isArray(o.used)) ? o.used : {};
       var nowMs = Date.now(); Object.keys(RND.used).forEach(function (k) { var v = RND.used[k]; if (!(typeof v === "number" && v > 1e12 && v <= nowMs + 36e5 && nowMs - v <= 4 * 86400000)) delete RND.used[k]; });
       RND.codes = (Array.isArray(o.codes) ? o.codes : []).filter(function (c) { return c && typeof c.code === "string" && c.code; }).slice(-BK_MAX).map(bkClean);
-      RND.splitN = Math.max(1, Math.min(40, parseInt(o.splitN, 10) || 8));
-      RND.randN = Math.max(1, Math.min(40, parseInt(o.randN, 10) || 8));
+      RND.splitN = Math.max(1, Math.min(50, parseInt(o.splitN, 10) || 8));
+      RND.randN = Math.max(1, Math.min(50, parseInt(o.randN, 10) || 8));
     }
   } catch (_e) {}
 }
 function rndSave() { try { if (root.localStorage) root.localStorage.setItem(RND_KEY, JSON.stringify(RND)); codesLost.rnd = false; } catch (_e) { codesLost.rnd = true; } }
 function rndReset() { RND.used = {}; RND.codes = []; rndSave(); renderRand(); updateMultiHint(); }
 function multiKey() { return multiMode === "rand" ? "randN" : "splitN"; }
-function multiN() { var el = $("apMultiN"); if (multiMode && el && !String(el.value).trim()) return RND[multiKey()]; /* an empty box keeps the number it had */ var n = parseInt(el && el.value, 10); if (!isFinite(n) || n < 1) n = 1; if (n > 40) n = 40; return n; }
+function multiN() { var el = $("apMultiN"); if (multiMode && el && !String(el.value).trim()) return RND[multiKey()]; /* an empty box keeps the number it had */ var n = parseInt(el && el.value, 10); if (!isFinite(n) || n < 1) n = 1; if (n > 50) n = 50; return n; }
 /* a question of the other mode, or of another number, goes: its button would book something else than it says */
 function askGone() { var o = $("apSplitOut"); if (o && !ctx.multiBusy && o.querySelector && o.querySelector('[data-act="rand-partial"]')) o.innerHTML = ""; }
-function setMultiN(n) { if (multiMode && Number(n) !== RND[multiKey()]) askGone(); n = Math.max(1, Math.min(40, n | 0)); var el = $("apMultiN"); if (el) el.value = String(n); if (multiMode) { RND[multiKey()] = n; rndSave(); } updateMultiHint(); }
+function setMultiN(n) { if (multiMode && Number(n) !== RND[multiKey()]) askGone(); n = Math.max(1, Math.min(50, n | 0)); var el = $("apMultiN"); if (el) el.value = String(n); if (multiMode) { RND[multiKey()] = n; rndSave(); } updateMultiHint(); }
 function updateMultiHint() {
   var h = $("apMultiHint"); if (!h) return;
   var sel = Array.isArray(ctx.tableSel) ? ctx.tableSel : [], cnt = sel.length, n = multiN(), ok = cnt, used = 0, free = 0;
@@ -24190,6 +24203,7 @@ function bindMulti() {
   
 
   function openLeagues() {
+    ctx.readyCount = null;
     var m = $("apLeagueModal"), q = $("apLeagueSearch");
     ctx.leaguesWere = S.cfg.leagues.slice().sort().join("|"); q.value = "";
     m.classList.add("open"); m.setAttribute("aria-hidden", "false");
@@ -24259,7 +24273,7 @@ S.run.active = false; S.run.discovered = {}; S.run.info = {}; ctx.lastErr = "";
     $("apPill").addEventListener("click", openPanel);
     $("apPill").addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openPanel(); } });
      
-    function setLegs(n) { S.cfg.legs = clampInt(n, 1, 40, S.cfg.legs); save(); render(); }
+    function setLegs(n) { S.cfg.legs = clampInt(n, 1, 50, S.cfg.legs); save(); render(); }
     $("apLegsMinus").addEventListener("click", function () { setLegs(S.cfg.legs - 1); });
     $("apLegsPlus").addEventListener("click", function () { setLegs(S.cfg.legs + 1); });
      
@@ -24267,7 +24281,7 @@ S.run.active = false; S.run.discovered = {}; S.run.info = {}; ctx.lastErr = "";
       var raw = String($("apLegs").value || "").trim();
       if (!/^\d{1,2}$/.test(raw)) return;
       var n = parseInt(raw, 10);
-      if (n >= 1 && n <= 40 && n !== S.cfg.legs) setLegs(n);
+      if (n >= 1 && n <= 50 && n !== S.cfg.legs) setLegs(n);
     });
     $("apLegs").addEventListener("change", function () { setLegs($("apLegs").value); });
      
