@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       what:
-        description: "fill (read the past seasons), replay (play them again), rate (the ratings of the coming games, for the app), bench (compare ways of rating teams, only reads), facts (what the ratings do not see yet, only reads), shape (how results spread around them, only reads), fit (the numbers of the rated formula, only reads), record (the tracked picks at the middle line and with the real odds, only reads), lines (the NHL against the bookmakers' lines of past games), settings (every setting of a formula, for each market and league, only reads), seen (what the line recorder has waiting, only reads), room (requests and storage used, only reads), own (the engine's own games at the real lines), players (who plays tonight, from the box scores) or daily (fill, replay, own, rate, players and room)"
+        description: "fill (read the past seasons), replay (play them again), rate (the ratings of the coming games, for the app), bench (compare ways of rating teams, only reads), facts (what the ratings do not see yet, only reads), shape (how results spread around them, only reads), fit (the numbers of the rated formula, only reads), record (the tracked picks at the middle line and with the real odds, only reads), lines (the NHL against the bookmakers' lines of past games), settings (every setting of a formula, for each market and league, only reads), seen (what the line recorder has waiting and how full the lines in the app are, only reads), room (requests and storage used, only reads), own (the engine's own games at the real lines), players (who plays tonight, from the box scores) or daily (fill, replay, own, rate, players and room)"
         required: false
         default: "daily"
         type: choice
@@ -90,6 +90,11 @@ jobs:
       - name: What the line recorder has waiting (only reads)
         if: ${{ env.WHAT == 'seen' }}
         run: node tools/lines-job.mjs
+      - name: Do the lines come to the app (only our own server is asked)
+        if: ${{ !cancelled() && env.WHAT == 'seen' }}
+        env:
+          PIN: ${{ secrets.IH_ENGINE_PIN || secrets.BB_ENGINE_PIN || secrets.ENGINE_PIN || secrets.PIN || secrets.ENGINE_LOCK_PIN || secrets.LOCK_PIN || secrets.APP_PIN }}
+        run: node tools/lines-check.mjs
       - name: How much of Cloudflare's free room is used (only reads)
         if: ${{ !cancelled() && contains(fromJSON('["room","daily"]'), env.WHAT) }}
         run: node tools/room.mjs

@@ -2,16 +2,16 @@
    All three name a game by the same number, so no game is matched by its team names. The timer reads the soonest games first, a few in each run; a game that is opened is read at that moment
    (booksNow). A bookmaker that refuses is left alone for longer and longer. Which line counts is decided in book-lines.js.
    The same file stands in all six engines; what differs between them is in books-sport.js. */
-import { PREFIX, SPORT, MARKETS, FULL, FEW, SUPER, PER_RUN, BLOCKED } from "./books-sport.js";
+import { PREFIX, SPORT, MARKETS, FULL, FEW, SUPER, PER_RUN, BLOCKED, AHEAD_H, FAR_MIN } from "./books-sport.js";
 const MIN = 60e3, HOUR = 36e5, LIST_MS = 72 * HOUR, SB = "https://production-superbet-offer-pl.freetls.fastly.net/v2/pl-PL/events/";
 export const BOOKS = {
   bangbet: { list: "https://bet-api.bangbet.com/api/bet/match/list", event: "https://bet-api.bangbet.com/api/bet/match/odds", listEveryMs: 30 * MIN, perRun: PER_RUN, dailyCap: PER_RUN * 250 },
   ...(SUPER ? { superbet: { list: SB + "by-date", event: SB, listEveryMs: 60 * MIN, perRun: 1, dailyCap: 300 } } : {}),
 };
-export const BOOKS_PREFIX = PREFIX, AHEAD_MS = 24 * HOUR, MAX_AGE_MS = 90 * MIN, MAX_BYTES = 1500000;
+export const BOOKS_PREFIX = PREFIX, AHEAD_MS = AHEAD_H * HOUR, MAX_AGE_MS = 90 * MIN, MAX_BYTES = 1500000;
 const PAUSE0 = 15 * MIN, PAUSE_MAX = 6 * HOUR, own = (o, k) => (Object.prototype.hasOwnProperty.call(o, k) ? o[k] : null);
 /* a game is read again after: close to the start sooner */
-export const readEvery = (toStart) => (toStart <= 1.5 * HOUR ? 25 * MIN : toStart <= 6 * HOUR ? 55 * MIN : 4 * HOUR);
+export const readEvery = (toStart) => (toStart <= 1.5 * HOUR ? 25 * MIN : toStart <= 6 * HOUR ? 55 * MIN : FAR_MIN * MIN);
 
 const price = (v) => { const n = typeof v === "number" || typeof v === "string" && v.trim() ? Number(v) : NaN; return n > 1 && n < 1000 ? n : null; };
 const line = (v) => { const n = v == null || String(v).trim() === "" ? NaN : Number(v); return Number.isFinite(n) ? n : null; };

@@ -28,7 +28,7 @@ Every subject stands alone in its own folder. Tap a folder to open it, or tap a 
 | 20 | **Files that all six engines share** | [`shared`](shared) | 18 |
 | 21 | **Server: its other files** | [`worker`](worker) | 6 |
 | 22 | **App: service worker and small pages** | front folder | 1 |
-| 23 | **Jobs and tools that run on GitHub** | [`tools`](tools) | 46 |
+| 23 | **Jobs and tools that run on GitHub** | [`tools`](tools) | 47 |
 | 24 | **Timers on GitHub** | [`.github/workflows`](.github/workflows) | 7 |
 
 ### Every file
@@ -400,7 +400,7 @@ Every subject stands alone in its own folder. Tap a folder to open it, or tap a 
 </details>
 
 <details>
-<summary><b>23. Jobs and tools that run on GitHub</b> (46)</summary>
+<summary><b>23. Jobs and tools that run on GitHub</b> (47)</summary>
 
 - [tools/again.mjs](tools/again.mjs)
 - [tools/audit.mjs](tools/audit.mjs)
@@ -414,6 +414,7 @@ Every subject stands alone in its own folder. Tap a folder to open it, or tap a 
 - [tools/engine-lock.client.js](tools/engine-lock.client.js)
 - [tools/every-ten.mjs](tools/every-ten.mjs)
 - [tools/honest-core.mjs](tools/honest-core.mjs)
+- [tools/lines-check.mjs](tools/lines-check.mjs)
 - [tools/lines-core.mjs](tools/lines-core.mjs)
 - [tools/lines-job.mjs](tools/lines-job.mjs)
 - [tools/lines-lab.mjs](tools/lines-lab.mjs)

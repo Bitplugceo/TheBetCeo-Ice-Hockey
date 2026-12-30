@@ -4,7 +4,7 @@ Written by `node tools/audit.mjs --write`. Do not change it by hand.
 
 The audit goes from number 1 to the last number. A file is finished after two clean audits in a row. When the file is changed, it opens again by itself.
 
-299 files, 0 finished.
+300 files, 0 finished.
 
 - **Works with**: the numbers of the files it shares names with, the closest first. Look at them when a fault leaves the file.
 - 🔒: it holds a LOCKED INPUT part, which is changed only when the owner asks for it.
@@ -326,7 +326,7 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 | 224 | `shared/data-quality.js` | 25 | make, count, pack, level, why, html, DataQuality | 69, 151, 161, 164 | open |
 | 225 | `shared/decided.js` | 65 | num, grade, sure, forget, again, wait, game, Decided | 29, 87, 100, 107, 111, 227, 238 | open |
 | 226 | `shared/games-used.js` | 51 | day, last, apart, rest, playedSince, season, recent, label and 7 more | 21, 23, 25, 26, 42, 46, 60, 118, 182, 227 | open |
-| 227 | `shared/ih-formula.js` | 175 | mean, pmf, convolve, overUnder, one, league, add, pulled and 16 more | 21, 55, 56, 249, 250, 266, 268, 276, 279, 280 | open |
+| 227 | `shared/ih-formula.js` | 175 | mean, pmf, convolve, overUnder, one, league, add, pulled and 16 more | 21, 55, 56, 249, 250, 267, 269, 277, 280, 281 | open |
 | 228 | `shared/line-watch.js` | 204 | hard, half, noWhole, judge, open, stand, text, firstOf and 28 more | 2, 29, 93, 94, 96, 101, 118, 163, 179, 234 | open |
 | 229 | `shared/look.css` | 87 |  | 18, 29, 118, 151, 162 | open |
 | 230 | `shared/look.js` | 253 | $, esc, get, put, chosen, phoneDark, isDark, mark and 42 more | 1, 19, 20, 29, 38, 41, 170, 186, 231, 256 | open |
@@ -344,11 +344,11 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 
 | No. | File | Lines | What stands in it | Works with | Audit |
 |---|---|---|---|---|---|
-| 240 | `worker/aim.js` 🔒 | 29 | soonAnswer, soonTell, H, SOON, hoursOf, soonPath, soonMay, soonNext and 2 more | 262 | open |
+| 240 | `worker/aim.js` 🔒 | 29 | soonAnswer, soonTell, H, SOON, hoursOf, soonPath, soonMay, soonNext and 2 more | 263 | open |
 | 241 | `worker/book-lines.js` | 61 | sportyCopy, mainKey, market, joinLines, joinGames, TIE_MS, boxOf, group and 1 more | 242, 243 | open |
-| 242 | `worker/books-sport.js` | 11 | OU, PREFIX, MARKETS, NAMES, SPORT_NAME, FULL, SUPER | 241, 243 | open |
-| 243 | `worker/books.js` | 220 | keep, bangbetPrices, bangbetGames, superbetPrices, superbetGames, ask, nextGames, round and 29 more | 241, 242, 259, 260, 266 | open |
-| 244 | `worker/lines-sport.js` | 15 | PREFIX, BLOCKED, SPORTY, SIDED, ENDED, OLD | 245, 259, 260, 266, 282, 286, 291 | open |
+| 242 | `worker/books-sport.js` | 15 | OU, PREFIX, AHEAD_H, MARKETS, NAMES, SPORT_NAME, FULL, SUPER and 1 more | 241, 243, 259 | open |
+| 243 | `worker/books.js` | 220 | keep, bangbetPrices, bangbetGames, superbetPrices, superbetGames, ask, nextGames, round and 29 more | 241, 242, 260, 261, 267 | open |
+| 244 | `worker/lines-sport.js` | 15 | PREFIX, BLOCKED, SPORTY, SIDED, ENDED, OLD | 245, 260, 261, 267, 283, 287, 292 | open |
 | 245 | `worker/lines.js` | 21 | linesPage, linesBooks, JSON_TYPE, piece, whole, BOOK_SRC | 244 | open |
 
 ## 22. App: service worker and small pages
@@ -361,64 +361,65 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 
 | No. | File | Lines | What stands in it | Works with | Audit |
 |---|---|---|---|---|---|
-| 247 | `tools/again.mjs` | 35 | again, known, load, RULE, FIXED_AT_MS, MARKETS | 259, 291 | open |
+| 247 | `tools/again.mjs` | 35 | again, known, load, RULE, FIXED_AT_MS, MARKETS | 260, 292 | open |
 | 248 | `tools/audit.mjs` | 70 | files, links, paths, map, front, at, SUBJECTS, PATHS and 4 more | 252 | open |
-| 249 | `tools/backtest-core.mjs` | 67 | judge, calls, inputs, replay, MARKETS, LONG, WAYS, K and 2 more | 227, 250, 268, 271, 275, 276, 277, 278, 279, 280 | open |
-| 250 | `tools/backtest-job.mjs` | 38 | beats, run, r4 | 227, 249, 274, 276, 285, 287, 293 | open |
-| 251 | `tools/brain-open.mjs` | 44 | ROOT, odd, store, me, key, ssh, there, closed and 1 more | 274, 294, 295 | open |
-| 252 | `tools/build.mjs` | 38 | pieces, lost, where, ROOT, read, targets, bodyOf, build | 248, 293, 294, 295, 296, 297, 298, 299 | open |
-| 253 | `tools/cf-guard.py` | 33 |  | 299 | open |
-| 254 | `tools/clock-jobs.mjs` | 4 | HOUR, JOBS | 255, 293 | open |
-| 255 | `tools/clock.mjs` | 23 | late, main | 254, 295, 299 | open |
+| 249 | `tools/backtest-core.mjs` | 67 | judge, calls, inputs, replay, MARKETS, LONG, WAYS, K and 2 more | 227, 250, 269, 272, 276, 277, 278, 279, 280, 281 | open |
+| 250 | `tools/backtest-job.mjs` | 38 | beats, run, r4 | 227, 249, 275, 277, 286, 288, 294 | open |
+| 251 | `tools/brain-open.mjs` | 44 | ROOT, odd, store, me, key, ssh, there, closed and 1 more | 275, 295, 296 | open |
+| 252 | `tools/build.mjs` | 38 | pieces, lost, where, ROOT, read, targets, bodyOf, build | 248, 294, 295, 296, 297, 298, 299, 300 | open |
+| 253 | `tools/cf-guard.py` | 33 |  | 300 | open |
+| 254 | `tools/clock-jobs.mjs` | 4 | HOUR, JOBS | 255, 294 | open |
+| 255 | `tools/clock.mjs` | 23 | late, main | 254, 296, 300 | open |
 | 256 | `tools/engine-lock.client.js` | 173 | load, tok, save, clearTok, until, newer, open, css and 24 more | 1, 2, 18, 22, 43, 70, 100, 186, 228, 230 | open |
-| 257 | `tools/every-ten.mjs` | 19 | loop, EVERY_S, nextAt, run | 299 | open |
-| 258 | `tools/honest-core.mjs` | 61 | honestAt, solve, walk, mean, score, report, table, RULE and 7 more | 266 | open |
-| 259 | `tools/lines-core.mjs` | 158 | sportyRow, sportyMarkets, packSporty, packBook, packScores, fairLine, look, turn and 20 more | 243, 244, 247, 260 | open |
-| 260 | `tools/lines-job.mjs` | 52 | trouble, readScores, main, HOUR, scoreDays | 243, 244, 259, 262, 274, 293, 295 | open |
-| 261 | `tools/lines-lab.mjs` | 29 | trust, measure, lg, fair, cell, tell | 268 | open |
-| 262 | `tools/lines-names.mjs` | 7 | sportyHealth | 240, 260 | open |
-| 263 | `tools/lock-inputs.mjs` 🔒 | 30 | read, lockedFiles, unread, check, root, sha, skip |  | open |
-| 264 | `tools/locked-notes.mjs` | 62 | check, markdown, ROOT, at, load, bare, bareOf |  | open |
-| 265 | `tools/money-core.mjs` | 46 | priceAt, moneyOf, priceRule, readDays, MONEY_DAYS, BOOK_MARKS, dayOf, paidFor and 3 more | 266 | open |
-| 266 | `tools/own-job.mjs` | 58 | chanceOf, betsOf, late, shadowOf, run, MK, num, firstWon and 1 more | 227, 243, 244, 258, 265, 274, 276, 279, 281, 282 | open |
-| 267 | `tools/past-lines-ask.mjs` | 7 | source | 268, 271 | open |
-| 268 | `tools/past-lines-job.mjs` | 33 | betsAt, games, run, NHL, totals, won, clean | 227, 249, 261, 267, 269, 274, 276, 287, 289, 293 | open |
-| 269 | `tools/past-lines.mjs` | 60 | side, rowOf, readLines, listed, readGames, joinGames, CORE, num and 8 more | 268, 271, 273, 289 | open |
-| 270 | `tools/players-core.mjs` | 56 | squad, missing, absences, fit, judge, tonight, plays, marked and 6 more | 271 | open |
-| 271 | `tools/players-job.mjs` | 36 | run, r4, looksOf | 249, 267, 269, 270, 272, 273, 274, 293, 295 | open |
-| 272 | `tools/players-read.mjs` | 19 | minutes, readBox, readOut, readBoxes, SITE, column | 271, 273 | open |
-| 273 | `tools/players-sport.mjs` | 14 | misses, STEP, LEAGUES, readTeam, appRows | 269, 271, 272, 276, 287 | open |
-| 274 | `tools/r2-store.mjs` | 26 | openStore | 250, 251, 260, 266, 268, 271, 275, 277, 278, 279 | open |
-| 275 | `tools/ratings-bench.mjs` | 32 | bench, run, all, TRY, HOW, cfg | 249, 274, 276, 287, 293 | open |
-| 276 | `tools/ratings-core.mjs` | 77 | prepare, track, blend, trackParts, follow, TOTAL, SPORT, LEVEL and 3 more | 227, 249, 250, 266, 268, 273, 275, 277, 278, 279 | open |
-| 277 | `tools/ratings-facts.mjs` | 42 | addRow, addFit, solve, collect, run, FACTS, newFit, missOf | 249, 274, 276, 287, 293 | open |
-| 278 | `tools/ratings-fit.mjs` | 63 | rowsOf, scoreOf, lossOf, table, run, W, goals, pois and 1 more | 249, 274, 276, 287, 293 | open |
-| 279 | `tools/ratings-job.mjs` | 53 | rateSince, rateNext, run, beside, ID, DAY, ready, rowOf and 2 more | 227, 249, 266, 274, 276, 285, 287, 293 | open |
-| 280 | `tools/ratings-shape.mjs` | 38 | shape, run, M, lg, split, KAPPA, join | 227, 249, 274, 276, 287, 293 | open |
-| 281 | `tools/record-core.mjs` | 36 | betOf, wonAt, oddsAt, newest, sum, KINDS, num, pct and 1 more | 266, 282 | open |
-| 282 | `tools/record-job.mjs` | 32 | readPicks, readGames, run, user | 244, 266, 274, 281, 293 | open |
-| 283 | `tools/room.mjs` | 25 | folderOf, folders, requests, run, DAY | 274, 293 | open |
-| 284 | `tools/run-end.js` | 25 | runFault, endRun, watchOwn, FEW | 291 | open |
-| 285 | `tools/scoreboard.mjs` | 38 | addCells, scoreboard, readCells, call, z, newCells, STEPS, newCalls and 2 more | 249, 250, 279 | open |
-| 286 | `tools/season-fill.mjs` | 50 | onDay, daysToAsk, toRead, runFill, maxOf, minutesOf, arg | 244, 274, 287, 293 | open |
-| 287 | `tools/season-store.mjs` | 92 | packGame, packNext, source, readSeason, rivals, olderSeasons, fill, SS_PREFIX and 2 more | 250, 266, 268, 273, 275, 277, 278, 279, 280, 286 | open |
-| 288 | `tools/settings-core.mjs` | 160 | solve, fit, miss2, walk, row, sums, choose, holds and 29 more | 290 | open |
-| 289 | `tools/settings-job.mjs` | 20 | bring, pair, load, plan | 249, 268, 269, 276, 287, 290, 293 | open |
-| 290 | `tools/settings-run.mjs` | 24 | thread, main | 274, 288, 289 | open |
-| 291 | `tools/shadow-run.js` | 253 | dryOf, serve, http, fetch, numberOf, ROOT, HORIZON_H, untilOf and 9 more | 244, 247, 274, 284, 298, 299 | open |
-| 292 | `tools/slate-report.mjs` | 35 | reasonOf, summary, tell, FAULT, day, list | 299 | open |
+| 257 | `tools/every-ten.mjs` | 19 | loop, EVERY_S, nextAt, run | 300 | open |
+| 258 | `tools/honest-core.mjs` | 61 | honestAt, solve, walk, mean, score, report, table, RULE and 7 more | 267 | open |
+| 259 | `tools/lines-check.mjs` | 34 | gameOf, table, run, num, eventsIn | 242, 294 | open |
+| 260 | `tools/lines-core.mjs` | 158 | sportyRow, sportyMarkets, packSporty, packBook, packScores, fairLine, look, turn and 20 more | 243, 244, 247, 261 | open |
+| 261 | `tools/lines-job.mjs` | 52 | trouble, readScores, main, HOUR, scoreDays | 243, 244, 260, 263, 275, 294, 296 | open |
+| 262 | `tools/lines-lab.mjs` | 29 | trust, measure, lg, fair, cell, tell | 269 | open |
+| 263 | `tools/lines-names.mjs` | 7 | sportyHealth | 240, 261 | open |
+| 264 | `tools/lock-inputs.mjs` 🔒 | 30 | read, lockedFiles, unread, check, root, sha, skip |  | open |
+| 265 | `tools/locked-notes.mjs` | 62 | check, markdown, ROOT, at, load, bare, bareOf |  | open |
+| 266 | `tools/money-core.mjs` | 46 | priceAt, moneyOf, priceRule, readDays, MONEY_DAYS, BOOK_MARKS, dayOf, paidFor and 3 more | 267 | open |
+| 267 | `tools/own-job.mjs` | 58 | chanceOf, betsOf, late, shadowOf, run, MK, num, firstWon and 1 more | 227, 243, 244, 258, 266, 275, 277, 280, 282, 283 | open |
+| 268 | `tools/past-lines-ask.mjs` | 7 | source | 269, 272 | open |
+| 269 | `tools/past-lines-job.mjs` | 33 | betsAt, games, run, NHL, totals, won, clean | 227, 249, 262, 268, 270, 275, 277, 288, 290, 294 | open |
+| 270 | `tools/past-lines.mjs` | 60 | side, rowOf, readLines, listed, readGames, joinGames, CORE, num and 8 more | 269, 272, 274, 290 | open |
+| 271 | `tools/players-core.mjs` | 56 | squad, missing, absences, fit, judge, tonight, plays, marked and 6 more | 272 | open |
+| 272 | `tools/players-job.mjs` | 36 | run, r4, looksOf | 249, 268, 270, 271, 273, 274, 275, 294, 296 | open |
+| 273 | `tools/players-read.mjs` | 19 | minutes, readBox, readOut, readBoxes, SITE, column | 272, 274 | open |
+| 274 | `tools/players-sport.mjs` | 14 | misses, STEP, LEAGUES, readTeam, appRows | 270, 272, 273, 277, 288 | open |
+| 275 | `tools/r2-store.mjs` | 26 | openStore | 250, 251, 261, 267, 269, 272, 276, 278, 279, 280 | open |
+| 276 | `tools/ratings-bench.mjs` | 32 | bench, run, all, TRY, HOW, cfg | 249, 275, 277, 288, 294 | open |
+| 277 | `tools/ratings-core.mjs` | 77 | prepare, track, blend, trackParts, follow, TOTAL, SPORT, LEVEL and 3 more | 227, 249, 250, 267, 269, 274, 276, 278, 279, 280 | open |
+| 278 | `tools/ratings-facts.mjs` | 42 | addRow, addFit, solve, collect, run, FACTS, newFit, missOf | 249, 275, 277, 288, 294 | open |
+| 279 | `tools/ratings-fit.mjs` | 63 | rowsOf, scoreOf, lossOf, table, run, W, goals, pois and 1 more | 249, 275, 277, 288, 294 | open |
+| 280 | `tools/ratings-job.mjs` | 53 | rateSince, rateNext, run, beside, ID, DAY, ready, rowOf and 2 more | 227, 249, 267, 275, 277, 286, 288, 294 | open |
+| 281 | `tools/ratings-shape.mjs` | 38 | shape, run, M, lg, split, KAPPA, join | 227, 249, 275, 277, 288, 294 | open |
+| 282 | `tools/record-core.mjs` | 36 | betOf, wonAt, oddsAt, newest, sum, KINDS, num, pct and 1 more | 267, 283 | open |
+| 283 | `tools/record-job.mjs` | 32 | readPicks, readGames, run, user | 244, 267, 275, 282, 294 | open |
+| 284 | `tools/room.mjs` | 25 | folderOf, folders, requests, run, DAY | 275, 294 | open |
+| 285 | `tools/run-end.js` | 25 | runFault, endRun, watchOwn, FEW | 292 | open |
+| 286 | `tools/scoreboard.mjs` | 38 | addCells, scoreboard, readCells, call, z, newCells, STEPS, newCalls and 2 more | 249, 250, 280 | open |
+| 287 | `tools/season-fill.mjs` | 50 | onDay, daysToAsk, toRead, runFill, maxOf, minutesOf, arg | 244, 275, 288, 294 | open |
+| 288 | `tools/season-store.mjs` | 92 | packGame, packNext, source, readSeason, rivals, olderSeasons, fill, SS_PREFIX and 2 more | 250, 267, 269, 274, 276, 278, 279, 280, 281, 287 | open |
+| 289 | `tools/settings-core.mjs` | 160 | solve, fit, miss2, walk, row, sums, choose, holds and 29 more | 291 | open |
+| 290 | `tools/settings-job.mjs` | 20 | bring, pair, load, plan | 249, 269, 270, 277, 288, 291, 294 | open |
+| 291 | `tools/settings-run.mjs` | 24 | thread, main | 275, 289, 290 | open |
+| 292 | `tools/shadow-run.js` | 253 | dryOf, serve, http, fetch, numberOf, ROOT, HORIZON_H, untilOf and 9 more | 244, 247, 275, 285, 299, 300 | open |
+| 293 | `tools/slate-report.mjs` | 35 | reasonOf, summary, tell, FAULT, day, list | 300 | open |
 
 ## 24. Timers on GitHub
 
 | No. | File | Lines | What stands in it | Works with | Audit |
 |---|---|---|---|---|---|
-| 293 | `.github/workflows/backtest.yml` | 95 |  | 250, 252, 254, 260, 266, 268, 271, 275, 277, 278 | open |
-| 294 | `.github/workflows/brain.yml` | 38 |  | 251, 252 | open |
-| 295 | `.github/workflows/clock.yml` | 83 |  | 251, 252, 255, 260, 271 | open |
-| 296 | `.github/workflows/deploy-worker.yml` | 159 |  | 252 | open |
-| 297 | `.github/workflows/locked-inputs.yml` | 19 |  | 252 | open |
-| 298 | `.github/workflows/page-tests.yml` | 201 |  | 252, 291 | open |
-| 299 | `.github/workflows/shadow-run.yml` | 95 |  | 252, 253, 255, 257, 291, 292 | open |
+| 294 | `.github/workflows/backtest.yml` | 100 |  | 250, 252, 254, 259, 261, 267, 269, 272, 276, 278 | open |
+| 295 | `.github/workflows/brain.yml` | 38 |  | 251, 252 | open |
+| 296 | `.github/workflows/clock.yml` | 83 |  | 251, 252, 255, 261, 272 | open |
+| 297 | `.github/workflows/deploy-worker.yml` | 160 |  | 252 | open |
+| 298 | `.github/workflows/locked-inputs.yml` | 19 |  | 252 | open |
+| 299 | `.github/workflows/page-tests.yml` | 202 |  | 252, 292 | open |
+| 300 | `.github/workflows/shadow-run.yml` | 95 |  | 252, 253, 255, 257, 292, 293 | open |
 
 ## The paths between the files
 

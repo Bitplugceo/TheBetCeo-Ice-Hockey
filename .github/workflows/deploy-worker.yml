@@ -45,6 +45,7 @@ jobs:
           node tests/locked-lines.test.mjs
           node tests/adv.test.mjs
           node tests/three-books.test.mjs
+          node tests/lines-check.test.mjs
           node tests/only-three-books.test.mjs
           node tests/lock.test.mjs
           node tests/lock-counter.test.mjs

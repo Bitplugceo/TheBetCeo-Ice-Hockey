@@ -104,6 +104,7 @@ jobs:
           node tests/locked-lines.test.mjs || bad="$bad locked-lines.test.mjs"
           node tests/time-limits.test.mjs || bad="$bad time-limits.test.mjs"
           node tests/three-books.test.mjs || bad="$bad three-books.test.mjs"
+          node tests/lines-check.test.mjs || bad="$bad lines-check.test.mjs"
           node tests/only-three-books.test.mjs || bad="$bad only-three-books.test.mjs"
           node tests/lock.test.mjs || bad="$bad lock.test.mjs"
           node tests/lock-counter.test.mjs || bad="$bad lock-counter.test.mjs"

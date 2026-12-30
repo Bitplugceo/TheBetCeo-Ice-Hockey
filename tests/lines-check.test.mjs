@@ -1,0 +1,10 @@
+/* The check of the live lines (tools/lines-check.mjs): it counts games and boxes and names no line. Made-up games. Run: node tests/lines-check.test.mjs */
+import { gameOf, table, eventsIn } from "../tools/lines-check.mjs"; import { APP } from "../worker/books-sport.js";
+let pass = 0, fail = 0; const ok = (n, c, x) => { if (c) pass++; else { fail++; console.log("FAIL " + n + (x === undefined ? "" : " | " + JSON.stringify(x))); } };
+const T = 1.8e12, m = (id, spec, more) => Object.assign({ id, specifier: spec, status: 0, favourite: 1, book: "bangbet", at: T - 6e4 }, more);
+const g = gameOf([m("a", "total=5.5", { others: { sportybet: 5.5 } }), m("a", "total=6.5", { favourite: 0 }), m("b", "total=2.5|periodnr=1", { others: { superbet: 3.5 } }), m("b", "total=2.5|periodnr=2", { others: { superbet: 9.5 } }), m("c", "hcp=-1.5", { book: "sportybet", at: T - 30 * 6e4 }), m("d", "total=7.5", { suspended: true, status: 2 })], T);
+ok("each part of a market is a box of its own", g.boxes === 5 && g.closed === 1, g); ok("what the others say of it is counted", g.same === 1 && g.near === 1 && g.apart === 1 && g.alone === 1, g); ok("by bookmaker, with the age", g.books.bangbet === 3 && g.books.sportybet === 1 && Math.max(...g.ages) === 30, g);
+const t = table([{ league: "X", markets: [m("a", "total=5.5")] }, { league: "X", markets: [] }, { league: "Y", markets: null }], T); ok("one line for each league, no line of a game is named", t.length === 2 && /^X: lines for 1 of 2 games, boxes 1-1, from bangbet 1, read 1 min ago/.test(t[0]) && t[1] === "Y: lines for 0 of 1 games" && !/5\.5/.test(t.join()), t);
+ok("both shapes of a list are read", eventsIn({ events: [{ tournament: { name: "L" }, category: { name: "C" } }] })[0].t.name === "L" && eventsIn({ data: { tournaments: [{ name: "L", categoryName: "C", events: [{ eventId: 1 }] }] } })[0].c.name === "C" && !eventsIn(null).length);
+ok("the addresses of this engine's server are known", /^\//.test(APP.list) && /^\/.*=$/.test(APP.one));
+console.log(`lines check tests: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
