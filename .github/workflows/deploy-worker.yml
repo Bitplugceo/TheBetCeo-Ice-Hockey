@@ -5,7 +5,8 @@ on:
     branches: [main]
     paths:
       - "tests/**" # the deploy runs the tests first: a test fix must deploy again
-      - "new-worker.js"
+      - "parts/ORDER-new-worker.js"
+      - "parts/19-server/**"
       - "worker/**"
       - "wrangler.toml"
       - ".github/workflows/deploy-worker.yml"
@@ -26,6 +27,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Join the page and the server from their small files
+        run: node tools/build.mjs
 
       - name: Test the worker before deploying
         run: |

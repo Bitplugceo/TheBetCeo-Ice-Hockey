@@ -46,6 +46,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Join the page and the server from their small files
+        run: node tools/build.mjs
       - name: Read and store the past seasons (source and storage only, none of the Worker's daily requests)
         if: contains(fromJSON('["fill","daily"]'), env.WHAT)
         env:

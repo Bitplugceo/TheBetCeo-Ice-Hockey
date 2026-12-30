@@ -4,7 +4,6 @@ on:
   push:
     branches: [main]
     paths:
-      - "index.html"
       - "tests/model.test.mjs"
       - "tests/mid-line-page.test.mjs"
       - "tests/learn-sync.test.mjs"
@@ -13,7 +12,6 @@ on:
       - "tools/shadow-run.js"
       - "tests/evidence-pooled.test.mjs"
       - "tests/adv*.test.mjs"
-      - "new-worker.js"
       - "parts/**"
       - "MAP.md"
       - "worker/**"
@@ -29,8 +27,6 @@ on:
       - ".github/workflows/**"
   pull_request:
     paths:
-      - "index.html"
-      - "new-worker.js"
       - "wrangler.toml"
       - "tests/**"
 
@@ -43,6 +39,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Join the page and the server from their small files
+        run: node tools/build.mjs
       - name: Model, gate and simulation
         if: ${{ !cancelled() }}
         run: |
