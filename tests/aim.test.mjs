@@ -13,7 +13,7 @@ let pass = 0, fail = 0; const ok = (n, c, d) => { if (c) pass++; else { fail++; 
   const c = A(undefined, text(1, 2), 140), d = A({ h: 1.5 }, text(1, 1), 250), e = A({ h: 1.5, p: 3 }, text(1, 1), 250); ok("more than fit: fewer hours, and at the fewest the next page", c[2].h === 3 && !c[1] && d[2].h === 1.5 && d[2].p === 2 && !e[2].p, [c, d, e]);
   const f = A(undefined, "", 0, 9), g = A(undefined, "", 0, 0), h = A(undefined, text(1), 1, 9); ok("nothing came although games are known: noted; nothing is known: more hours; too few came: nothing is taken off", f[2].unknown === true && f[0] === "none" && g[2].h === 12 && h[0] === "soon" && h[1] === false, [f, g, h]);
   ok("a copy of five hours counts for a later game only", !K.soonYoung(N - 5 * H, N + H, N) && K.soonYoung(N - 5 * H, N + 20 * H, N) && !K.soonYoung(N - 9 * H, N + 20 * H, N));
-  ok("the report says it", /none yet/.test(K.soonTell({}, N)) && /window 6 h, 2 games, 1 min ago/.test(K.soonTell({ soon: { h: 6, n: 2, at: N - 6e4 } }, N)) && /NOT understood/.test(K.soonTell({ soon: { unknown: true, at: N } }, N)));
+  ok("the report says it", /none yet\.$/.test(K.soonTell({}, N)) && /none yet; asked 2 min ago without an answer/.test(K.soonTell({ soonAsked: N - 12e4 }, N)) && !/without/.test(K.soonTell({ soonAsked: N, soon: { h: 6, n: 2, at: N } }, N)) && /window 6 h, 2 games, 1 min ago/.test(K.soonTell({ soon: { h: 6, n: 2, at: N - 6e4 } }, N)) && /NOT understood/.test(K.soonTell({ soon: { unknown: true, at: N } }, N)));
 }
 const T0 = Date.UTC(2026, 11, 30, 6), M = 6e4; let NOW = T0; Date.now = () => NOW;
 const list = Array.from({ length: 700 }, (_, i) => ({ i, t: T0 + i * 15 * M })), order = (i) => (i * 7919) % 1009;

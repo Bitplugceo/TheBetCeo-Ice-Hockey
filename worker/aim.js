@@ -25,5 +25,5 @@ export function soonAnswer(m, text, total, size, known, now) {
 }
 /* a game of these hours that is not in a whole answer was taken off */
 export const soonGone = (a, start, now) => a.whole && start > now && start < a.end - 10 * 60e3;
-/* one line for the report */
-export function soonTell(m, now) { const s = m && m.soon; return "SportyBet aimed reads (the games starting soon): " + (!s ? "none yet" : (s.unknown ? "NOT understood, the answer was kept as page 1" : "window " + s.h + " h, " + s.n + " games") + ", " + Math.round((now - s.at) / 60e3) + " min ago") + "."; }
+/* one line for the report. m.soonAsked: when an aimed read was last sent, answered or refused */
+export function soonTell(m, now) { const s = m && m.soon; return "SportyBet aimed reads (the games starting soon): " + (!s ? "none yet" : (s.unknown ? "NOT understood, the answer was kept as page 1" : "window " + s.h + " h, " + s.n + " games") + ", " + Math.round((now - s.at) / 60e3) + " min ago") + (m && m.soonAsked && !(s && s.at >= m.soonAsked) ? "; asked " + Math.round((now - m.soonAsked) / 60e3) + " min ago without an answer" : "") + "."; }

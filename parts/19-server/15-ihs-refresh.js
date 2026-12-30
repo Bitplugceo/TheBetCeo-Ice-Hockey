@@ -79,7 +79,7 @@ async function ihsRefresh(env, now) {
   if (out.gate === "busy" || out.gate === "cooldown" || out.gate === "unavailable") {
     meta.lastGateWait = { at: now, gate: out.gate, reason: out.gateReason || out.gateError || null }; await put("meta.json", meta); return { ok: true, job: null, why: "gate_" + out.gate };
   }
-  meta.lastAt = now; meta.lastPage = page; meta.dayCount = (meta.dayCount || 0) + 1; meta.soonLast = soon; meta.tried = Object.assign({}, meta.tried); if (!soon) meta.tried[page] = now;
+  meta.lastAt = now; meta.lastPage = page; meta.dayCount = (meta.dayCount || 0) + 1; meta.soonLast = soon; if (soon) meta.soonAsked = now; meta.tried = Object.assign({}, meta.tried); if (!soon) meta.tried[page] = now;
   let body = null; try { body = out.text ? JSON.parse(out.text) : null; } catch (_e) { body = null; }
   const biz = body && body.bizCode != null ? Number(body.bizCode) : null;
   const limited = out.status === 429 || biz === 19411 || /rate limit exceeded/i.test(String(out.text || ""));
