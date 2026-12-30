@@ -270,7 +270,7 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 | 183 | `parts/17-phone-app/05-refresh-fab.js` | 94 | clamp, vw, vh, place, saved, save, wait, refreshToNewest and 2 more | 18, 29, 151, 180, 233 | open |
 | 184 | `parts/17-phone-app/06-app-notify.js` | 169 | cfg, saveCfg, txt, perm, swReg, show, api, keyBytes and 19 more | 11, 29, 72, 94, 111, 118, 151, 152, 228, 236 | open |
 | 185 | `parts/17-phone-app/07-app-fullbleed.js` | 33 | solid, bgOf, overlayAt, check, soon, start | 5 | open |
-| 186 | `parts/17-phone-app/08-refresh-on-open.js` | 115 | touched, busy, held, offer, typing, reloadOnce, askWorker, check and 1 more | 29, 47, 76, 119, 130, 131, 138, 151, 230, 250 | open |
+| 186 | `parts/17-phone-app/08-refresh-on-open.js` | 116 | touched, busy, held, offer, typing, reloadOnce, askWorker, check and 1 more | 29, 47, 76, 119, 130, 131, 138, 151, 230, 250 | open |
 
 ## 18. Look: colours, sizes, places
 
@@ -328,8 +328,8 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 | 226 | `shared/games-used.js` | 51 | day, last, apart, rest, playedSince, season, recent, label and 7 more | 21, 23, 25, 26, 42, 46, 60, 118, 182, 227 | open |
 | 227 | `shared/ih-formula.js` | 175 | mean, pmf, convolve, overUnder, one, league, add, pulled and 16 more | 21, 55, 56, 243, 244, 259, 261, 269, 272, 273 | open |
 | 228 | `shared/line-watch.js` | 192 | hard, half, noWhole, judge, open, stand, text, firstOf and 27 more | 2, 29, 93, 94, 96, 101, 118, 163, 179, 233 | open |
-| 229 | `shared/look.css` | 82 |  | 18, 29, 118, 151, 162 | open |
-| 230 | `shared/look.js` | 212 | $, esc, get, put, chosen, phoneDark, isDark, mark and 36 more | 1, 19, 20, 29, 38, 46, 170, 186, 233, 250 | open |
+| 229 | `shared/look.css` | 87 |  | 18, 29, 118, 151, 162, 250 | open |
+| 230 | `shared/look.js` | 215 | $, esc, get, put, chosen, phoneDark, isDark, mark and 36 more | 1, 19, 20, 29, 38, 46, 170, 186, 233, 250 | open |
 | 231 | `shared/match-open.js` | 64 | name, link, say, wait, open, choose, dayOf, start and 1 more | 12, 29, 94, 118, 164, 167, 227, 228, 230 | open |
 | 232 | `shared/one-rule.js` | 56 | num, need, count, form, agree, reach, hard, paint and 2 more | 48, 49, 89, 93, 111, 142, 161, 163, 169, 227 | open |
 | 233 | `shared/phone-room.js` | 169 | open, rows, missing, noted, read, newest, mark, write and 11 more | 1, 4, 29, 118, 175, 179, 180, 222, 228, 230 | open |
