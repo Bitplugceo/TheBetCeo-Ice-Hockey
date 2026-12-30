@@ -213,7 +213,7 @@ function ihsFillMarkets(own, more, ageMs, sameOrder) {
   return own.concat((more || []).filter(function (m) { return m && !have.has(String(m.id)) && (sameOrder || /^(225|__qx_p[1-3])$/.test(String(m.id))); }));
 }
 /* LOCKED INPUT ihsReadAt: owner order, do not change. */
-function ihsReadAt(idx, e) { return Number(idx && idx.pageAt && e && idx.pageAt[e.pg]) || Number(idx && idx.at) || 0; }
+function ihsReadAt(idx, e) { return Number(e && e.pgAt) || Number(idx && idx.pageAt && e && idx.pageAt[e.pg]) || Number(idx && idx.at) || 0; }
 /* END LOCKED INPUT */
 /* LOCKED INPUT ihsSnapEvent: owner order, do not change. */
 async function ihsSnapEvent(env, rawId, now, memo) {

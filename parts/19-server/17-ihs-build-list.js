@@ -1,7 +1,7 @@
 /* PART of new-worker.js. */
 /* LOCKED INPUT ihsSnapByName: owner order, do not change. */
 async function ihsSnapByName(env, now) {
-  const idx = await ihsRead(env, "index.json"), ver = idx ? String(idx.at || "") + ":" + String(idx.n || "") : "none";
+  const idx = await ihsRead(env, "index.json"), ver = idx ? String(idx.at || "") + ":" + String(idx.newestAt || "") + ":" + String(idx.n || "") : "none";
   if (SNAPNAME_MEM && SNAPNAME_MEM.ver === ver && now - SNAPNAME_MEM.loadedAt < 10 * 60e3) return SNAPNAME_MEM.byName;
   const snap = idx ? await ihsRead(env, "snap.json") : null, byName = {};
   (snap && snap.events || []).forEach(function (e) { e.linesAt = ihsReadAt(snap, e); if (e.estimateStartTime > now && now - ihsReadAt(snap, e) <= SB_LIST_KEEP_MS && (e.markets || []).length) (byName[ihsNameKey(e.homeTeamName, e.awayTeamName)] = byName[ihsNameKey(e.homeTeamName, e.awayTeamName)] || []).push(e); });

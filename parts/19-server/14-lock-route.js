@@ -163,7 +163,7 @@ async function bbPurgeV1Route(request, env) {
 
 var IHS_SPORT = "sr:sport:4";
 var IHS_MARKETS = ["18", "19", "20", "446", "406", "410"];
-var IHS_PAGE = 100, IHS_GAP_MS = 10 * 60e3, IHS_RENEW_MS = 30 * 60e3, IHS_PAUSE0_MS = 10 * 60e3, IHS_PAUSE_MAX_MS = 30 * 60e3, IHS_PAGE_KEEP_MS = 4 * 3600e3, IHS_DAILY_CAP = 150;
+var IHS_PAGE = 100, IHS_GAP_MS = 10 * 60e3, IHS_RENEW_MS = 30 * 60e3, IHS_PAUSE0_MS = 10 * 60e3, IHS_PAUSE_MAX_MS = 30 * 60e3, IHS_PAGE_KEEP_MS = FAR_KEEP_MS, IHS_DAILY_CAP = 150;
 var IHS_PREFIX = "ih-sb-snapshot/v1/", IHS_BUCKETS = 16;
 /* LOCKED INPUT ihsListPath: owner order, do not change. */
 function ihsListPath(page, size) { return "factsCenter/pcUpcomingEvents?sportId=" + encodeURIComponent(IHS_SPORT) + "&marketId=" + IHS_MARKETS.join(",") + "&pageSize=" + (size || IHS_PAGE) + "&pageNum=" + page; }

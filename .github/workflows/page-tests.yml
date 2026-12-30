@@ -79,6 +79,7 @@ jobs:
           node tests/snapshot.test.mjs || bad="$bad snapshot.test.mjs"
           node tests/books.test.mjs
           node tests/shadow-price.test.mjs
+          node tests/aim.test.mjs
           node tests/lines.test.mjs || bad="$bad lines.test.mjs"
           node tests/team-names.test.mjs || bad="$bad team-names.test.mjs"
           node tests/again.test.mjs || bad="$bad again.test.mjs"

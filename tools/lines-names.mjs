@@ -1,4 +1,5 @@
 /* Design: How the line history finds ice hockey games: the server's own name rule (new-worker.js) first, then the better one (tools/team-names.mjs). */
+import { soonTell } from "../worker/aim.js";
 import { srmFind, srmTeamScore } from "../new-worker.js"; import { findSame, candidates } from "./team-names.mjs";
 const team = (n, own) => ({ name: (n && n[0]) || own || "", mediumname: (n && n[1]) || "", nickname: (n && n[2]) || "", abbr: (n && n[3]) || "" }), WOMEN = /women|womens|ladies|\(w\)/i;
 export function findGame(pool, g, sure) {
@@ -17,7 +18,7 @@ export async function tell(store, pairs, now) {
 /* when SportyBet last answered the Worker: times and counts only */
 export async function sportyHealth(store, now) {
   const m = (await store.json("ih-sb-snapshot/v1/meta.json")) || {}, i = (await store.json("ih-sb-snapshot/v1/index.json")) || {}, log = m.log || [], ago = (t) => (Number(t) > 0 ? Math.round((now - t) / 60e3) + " min ago" : "never");
-  return "SportyBet list: asked " + ago(m.lastAt) + ", last answer " + ago(m.lastOkAt) + ", " + (m.dayCount || 0) + " reads today, " + (i.n || 0) + " games; last error " + (m.lastErr || "none") + "; answered " + log.filter((x) => !x.limited && !x.error).length + " of its last " + log.length + " reads. Markets: " + (i.marketIds || []).map((x) => x.id + " " + x.desc + (/total=|hcp=/.test(x.specifier || "") ? "" : " (no line)") + " " + x.n).join(" | ");
+  return "SportyBet list: asked " + ago(m.lastAt) + ", last answer " + ago(m.lastOkAt) + ", " + (m.dayCount || 0) + " reads today, " + (i.n || 0) + " games; last error " + (m.lastErr || "none") + "; answered " + log.filter((x) => !x.limited && !x.error).length + " of its last " + log.length + " reads. Markets: " + (i.marketIds || []).map((x) => x.id + " " + x.desc + (/total=|hcp=/.test(x.specifier || "") ? "" : " (no line)") + " " + x.n).join(" | ") + "\n" + soonTell(m, now);
 }
 /* for the log: the nearest games of one that was not found */
 export const nearest = (pool, g) => candidates(pool, g).filter((x) => x.dt <= 3 * 3600e3).slice(0, 2).map((x) => x.g.h + " - " + x.g.a + " (" + x.g.l + ", " + Math.round(x.dt / 60e3) + " min, " + x.lo.toFixed(2) + "/" + x.hi.toFixed(2) + ")");

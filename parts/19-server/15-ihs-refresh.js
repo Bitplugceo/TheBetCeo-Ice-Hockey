@@ -6,12 +6,22 @@ function ihsMerge(prev, body, pageNum, at, size) {
   const old = prev && prev.v === 1 && prev.pageAt && (prev.pageSize || IHS_PAGE) === pageSize ? prev : null, pageAt = {}, skipped = {}, byId = new Map();
   if (old) Object.keys(old.pageAt).forEach(function (pg) { if (+pg !== pageNum && +pg <= nPages && at - old.pageAt[pg] <= IHS_PAGE_KEEP_MS) pageAt[pg] = old.pageAt[pg]; });
   pageAt[pageNum] = at;
-  if (old) (old.events || []).forEach(function (e) { if (pageAt[e.pg] && e.pg !== pageNum && e.estimateStartTime > at) byId.set(e.eventId, e); });
+  if (old) (old.events || []).forEach(function (e) { if ((e.pgAt || pageAt[e.pg]) && e.pg !== pageNum && e.estimateStartTime > at && soonYoung(e.pgAt || old.pageAt[e.pg], e.estimateStartTime, at)) byId.set(e.eventId, e); });
   tours.forEach(function (t) { (t && Array.isArray(t.events) ? t.events : []).forEach(function (e) { const r = ihsEvent(e, t); if (r.skip) { skipped[r.skip] = (skipped[r.skip] || 0) + 1; return; } r.ev.pg = pageNum; byId.set(r.ev.eventId, r.ev); }); });
   const events = Array.from(byId.values()).sort(function (x, y) { return x.estimateStartTime - y.estimateStartTime || (x.eventId < y.eventId ? -1 : 1); });
   const times = Object.values(pageAt), have = Object.keys(pageAt).length;
-  return { ok: true, v: 1, at: Math.min.apply(null, times), newestAt: Math.max.apply(null, times), n: events.length, pages: have, nPages: nPages, pageSize: pageSize, totalNum: totalNum, pageAt: pageAt,
+  return { ok: true, v: 1, at: Math.min.apply(null, times), newestAt: Math.max.apply(null, times), n: events.length, pages: have, nPages: nPages, pageSize: pageSize, totalNum: totalNum, pageAt: pageAt, soonAt: old && old.soonAt || null,
     partial: have < nPages, next: pageNum >= nPages ? 1 : pageNum + 1, skipped: skipped, events: events };
+}
+/* END LOCKED INPUT */
+/* LOCKED INPUT ihsMergeSoon: owner order, do not change. */
+/* Design: the games of the next hours take the place of their older copies and carry their own time (pgAt); every other game stays as it was read, and so do the times of the pages */
+function ihsMergeSoon(prev, body, answer, at) {
+  const byId = new Map(), skipped = Object.assign({}, prev.skipped);
+  (prev.events || []).forEach(function (e) { if (e.estimateStartTime > at && soonYoung(e.pgAt || prev.pageAt[e.pg], e.estimateStartTime, at) && !soonGone(answer, e.estimateStartTime, at)) byId.set(e.eventId, e); });
+  ihsTours(body).forEach(function (t) { (t && Array.isArray(t.events) ? t.events : []).forEach(function (e) { const r = ihsEvent(e, t); if (r.skip || !(r.ev.estimateStartTime > at)) return; r.ev.pg = SOON; r.ev.pgAt = at; byId.set(r.ev.eventId, r.ev); }); });
+  const events = Array.from(byId.values()).sort(function (x, y) { return x.estimateStartTime - y.estimateStartTime || (x.eventId < y.eventId ? -1 : 1); });
+  return Object.assign({}, prev, { newestAt: at, soonAt: at, n: events.length, skipped: skipped, events: events });
 }
 /* END LOCKED INPUT */
 /* LOCKED INPUT ihsDue: owner order, do not change. */
@@ -21,6 +31,7 @@ function ihsNextPage(snap, meta) {
   let best = 1; for (let p = 2; p <= ((snap && snap.nPages) || 1); p++) if (last(p) < last(best)) best = p;
   return best;
 }
+function ihsOldest(snap, meta) { const p = ihsNextPage(snap, meta); return Math.max(meta && meta.tried && meta.tried[p] || 0, snap && snap.pageAt && snap.pageAt[p] || 0); }
 function ihsDue(snap, meta, now) {
   meta = meta || {};
   if (Number(meta.pausedUntil) > now) return { due: false, why: "paused" };
@@ -28,6 +39,8 @@ function ihsDue(snap, meta, now) {
   if (!snap || !snap.pageAt || snap.partial) return { due: true, page: ihsNextPage(snap, meta) };
   const times = Object.values(snap.pageAt).map(function (v) { return v == null || v === "" || typeof v === "boolean" ? NaN : Number(v); });
   if (times.length < (snap.nPages || 1) || times.some(function (v) { return !Number.isFinite(v); })) return { due: true, page: ihsNextPage(snap, meta) };
+  /* as many reads as when every page is read once in 30 minutes */
+  if (soonMay(snap.nPages, meta, now)) return now - Math.max(Math.max.apply(null, times), Number(snap.soonAt) || 0) < IHS_RENEW_MS / snap.nPages - 30e3 ? { due: false, why: "fresh" } : { due: true, page: soonNext(snap.nPages, meta, ihsOldest(snap, meta), now) ? SOON : ihsNextPage(snap, meta) };
   return now - Math.min.apply(null, times) >= IHS_RENEW_MS - 30e3 ? { due: true, page: ihsNextPage(snap, meta) } : { due: false, why: "fresh" };
 }
 /* END LOCKED INPUT */
@@ -46,7 +59,7 @@ function ihsFiles(snap, now) {
   ev.forEach(function (e) { buckets[ihsBucket(e.eventId)][e.eventId] = e; });
   for (let b = 0; b < IHS_BUCKETS; b++) files["ev-" + b + ".json"] = buckets[b];
   const ids = {}; ev.forEach(function (e) { (e.markets || []).forEach(function (m) { const k = m.id; const x = ids[k] || (ids[k] = { id: k, desc: m.desc, n: 0, specifier: m.specifier, outcomes: m.outcomes.map(function (o) { return o.id + ":" + o.desc; }) }); x.n++; }); });
-  files["index.json"] = { at: snap.at, newestAt: snap.newestAt, n: ev.length, pages: pages, nPages: snap.nPages, pageAt: snap.pageAt, partial: snap.partial, totalNum: snap.totalNum, marketIds: Object.values(ids) };
+  files["index.json"] = { at: snap.at, newestAt: snap.newestAt, n: ev.length, pages: pages, nPages: snap.nPages, pageAt: snap.pageAt, soonAt: snap.soonAt || null, partial: snap.partial, totalNum: snap.totalNum, marketIds: Object.values(ids) };
   return files;
 }
 /* END LOCKED INPUT */
@@ -58,15 +71,15 @@ async function ihsRefresh(env, now) {
   const put = function (k, v) { return B.put(IHS_PREFIX + k, JSON.stringify(v), { httpMetadata: { contentType: "application/json" } }); };
   const meta = await get("meta.json", {}), snap = await get("snap.json", null);
   const due = ihsDue(snap, meta, now); if (!due.due) return { ok: true, job: null, why: due.why };
-  const page = due.page || 1, day = new Date(now).toISOString().slice(0, 10);
+  let page = due.page || 1; const soon = page === SOON, day = new Date(now).toISOString().slice(0, 10);
   if (meta.day !== day) { meta.day = day; meta.dayCount = 0; }
   if ((meta.dayCount || 0) >= IHS_DAILY_CAP) return { ok: true, job: null, why: "daily_cap" };
-  const out = await sbSharedGateFetch(env, SB_SHARED_BASE + ihsListPath(page, IHS_PAGE), "read", 90000);
+  const out = await sbSharedGateFetch(env, SB_SHARED_BASE + (soon ? soonPath(function (p) { return ihsListPath(p, IHS_PAGE); }, meta) : ihsListPath(page, IHS_PAGE)), "read", 90000);
   meta.log = (meta.log || []).slice(-19);
   if (out.gate === "busy" || out.gate === "cooldown" || out.gate === "unavailable") {
     meta.lastGateWait = { at: now, gate: out.gate, reason: out.gateReason || out.gateError || null }; await put("meta.json", meta); return { ok: true, job: null, why: "gate_" + out.gate };
   }
-  meta.lastAt = now; meta.lastPage = page; meta.dayCount = (meta.dayCount || 0) + 1; meta.tried = Object.assign({}, meta.tried); meta.tried[page] = now;
+  meta.lastAt = now; meta.lastPage = page; meta.dayCount = (meta.dayCount || 0) + 1; meta.soonLast = soon; meta.tried = Object.assign({}, meta.tried); if (!soon) meta.tried[page] = now;
   let body = null; try { body = out.text ? JSON.parse(out.text) : null; } catch (_e) { body = null; }
   const biz = body && body.bizCode != null ? Number(body.bizCode) : null;
   const limited = out.status === 429 || biz === 19411 || /rate limit exceeded/i.test(String(out.text || ""));
@@ -82,7 +95,11 @@ async function ihsRefresh(env, now) {
   meta.pauseMs = 0; meta.pausedUntil = 0; meta.lastErr = null; meta.lastOkAt = now;
   let merged = null;
   try {
-    merged = ihsMerge(snap, body, page, now, IHS_PAGE); const files = ihsFiles(merged, now);
+    const known = soon ? (snap.events || []).filter(function (e) { return e.estimateStartTime > now && e.estimateStartTime < now + (meta.soon && meta.soon.h || 6) * 3600e3; }).length : 0, answer = soon ? soonAnswer(meta, out.text, body.data.totalNum, IHS_PAGE, known, now) : null;
+    if (answer && answer.kind === "page") { page = 1; meta.tried[1] = now; } /* what came is the first page: it is kept as that */
+    if (answer && answer.kind === "none") merged = Object.assign({}, snap, { soonAt: now }); /* nothing came: nothing is taken off */
+    else merged = page === SOON ? ihsMergeSoon(snap, body, answer, now) : ihsMerge(snap, body, page, now, IHS_PAGE);
+    const files = ihsFiles(merged, now);
     meta.log.push({ at: now, page: page, status: out.status, rows: ihsRawCount(body), n: merged.n, nPages: merged.nPages });
     await put("snap.json", merged);
     await Promise.all(Object.keys(files).map(function (k) { return put(k, files[k]); }));
@@ -92,7 +109,7 @@ async function ihsRefresh(env, now) {
     await put("meta.json", meta); return { ok: false, job: "snapshot", page: page, error: meta.lastErr };
   }
   await put("meta.json", meta);
-  return { ok: true, job: "snapshot", page: page, n: merged.n, read: { text: out.text, page: page, at: now } };
+  return { ok: true, job: "snapshot", page: page, n: merged.n, read: { text: out.text, page: page === SOON ? SOON_PIECE : page, at: now } };
 }
 /* END LOCKED INPUT */
 /* LOCKED INPUT ihsRead: owner order, do not change. */
