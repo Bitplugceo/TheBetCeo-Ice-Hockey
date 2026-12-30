@@ -8,7 +8,7 @@
 /* the rule of shared/one-rule.js in Hard; a prediction made under another one is due too */
 export const RULE = "meetings-form-1";
 export const FIXED_AT_MS = Date.UTC(2026, 11, 29, 15, 0);
-export const MARKETS = ["18", "410", "19", "20", "446.1"], SOON_MS = 30 * 60e3;
+export const MARKETS = ["18", "410", "19", "20", "446.1"], SOON_MS = 9 * 60e3;
 export function again(saved, g, last, now, formula, resave, fixedAt = FIXED_AT_MS, missing = 0) {
   const at = Number(saved && saved.at); if (!(at > 0) || at > now + 60e3 /* a time that is still to come is no proof */) return "not predicted yet"; if (saved.f !== formula) return "new formula"; if (at < fixedAt && now >= fixedAt || saved.mode !== RULE) return "engine fixed"; if (now - at >= resave) return "time is up"; if (missing > at - 20 * 60e3) return "players out"; if (!g || now - at < SOON_MS) return "";
   for (const src of ["sb", "cb"]) {

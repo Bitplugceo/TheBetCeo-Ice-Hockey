@@ -1,3 +1,4 @@
+/* LOCKED #42: A chosen match that is predicted already shows its table at once */
 /* Browser regression: nothing on the page waits for anything it does not need. Lines show while the stats are still
    loading, Run pressed early starts by itself once, a saved prediction (NO PLAY included) fills Auto Parlay without a new
    prediction and is dropped as soon as something it was made from changes, legs carry their booking ids, and no price is
@@ -99,6 +100,21 @@ for (const tab of ["clv", "rec", "cal", "pause", "lines", "dq", "tools"]) {
   ok("Edge Lab " + tab + " opens without prices", h.length > 40 && !/Could not build|undefined|NaN%|\bROI\b|\bodds\b|price|stake/i.test(h), h);
 }
 ok("the learner pages draw without prices", await page.evaluate(() => { const h = String(window.ihGODRender()) + String(window.ihOmega && window.ihOmega.render ? window.ihOmega.render() : ""); return h.length > 500 && !/ROI|undefined|captured price|reference price/i.test(h.replace(/<style[\s\S]*?<\/style>/g, "")); }));
+/* found on 30 Dec 2026 (owner: "choosing a match that is predicted already must show its table at once, as if Run was pressed; Run reads only the new lines"): the table came only after Run */
+savedRows = { [SR]: Object.assign({ id: SR }, base, { at: Date.now() }) }; const V = await page.evaluate(async ({ SR, row }) => {
+  const wait = async (f) => { for (let i = 0; i < 400 && !f(); i++) await new Promise((r) => setTimeout(r, 20)); return !!f(); }, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), t = document.getElementById("results"), fs = document.getElementById("fixtureSelect"), box = (k) => document.getElementById(k);
+  let tracked = 0, learnt = 0, read = 0, known = true; const T0 = addTrackedPicks, L0 = window.ihALCapturePredictionBatch, F0 = ihAutoFetchLines, K0 = IHAutoParlay.saved; addTrackedPicks = async () => { tracked++; return true; }; window.ihALCapturePredictionBatch = () => { learnt++; }; ihAutoFetchLines = function () { read++; return F0.apply(this, arguments); }; IHAutoParlay.saved = (id) => known && id === SR ? row : null;
+  const choose = async () => { fs.value = ""; onFixtureSelect(); await sleep(50); resetResultsTable(); t.style.display = "none"; fs.value = SR; onFixtureSelect(); await sleep(50); await window.__ihFixtureFetchP; await sleep(200); await wait(() => !window.__engineRunInProgress); await sleep(100); return t.style.display === "table" && t.rows.length > 3; };
+  await loadFixtures(new Date(Date.now() + 2 * 36e5).getDate() === new Date().getDate() ? 0 : 1);
+  const shown = await choose(), quiet = [tracked, learnt], status = box("fetchStatus").textContent; Object.values(window.__ihAutoFillMeta).forEach((m) => { m.at -= 9e4; }); box("teamAMarket").value = "4.5"; read = 0; box("runBtn").click(); await wait(() => tracked && !window.__engineRunInProgress);
+  const ran = [tracked, learnt, read], hand = box("teamAMarket").value, ft = box("ftMarket").value; tracked = learnt = 0; known = false; const none = await choose();
+  /* the lines of now can not be read: the older ones stay, and the page says so */
+  Object.values(window.__ihAutoFillMeta).forEach((m) => { m.at -= 9e4; }); ihAutoFetchLines = async () => ({ ok: false }); box("runBtn").click(); await wait(() => tracked && !window.__engineRunInProgress); const kept = [box("ftMarket").value, (box("marketAutoStatus") || {}).textContent];
+  addTrackedPicks = T0; window.ihALCapturePredictionBatch = L0; ihAutoFetchLines = F0; IHAutoParlay.saved = K0; return { shown, quiet, status, ran, hand, ft, none, kept };
+}, { SR, row: base });
+ok("a chosen match that is predicted already shows its table by itself; nothing is saved and nothing learnt from it", V.shown && V.quiet.join() === "0,0" && !/Using the stats|Refresh stats/.test(V.status), V);
+ok("Run reads the lines of now and saves; a line typed by hand stays", V.ran.join() === "1,1,1" && V.hand === "4.5" && V.ft === "5.5", V);
+ok("a match without a prediction waits for Run; when the lines can not be read the older ones stay and the page says so", V.none === false && V.kept[0] === "5.5" && /could not be read/.test(V.kept[1]), V);
 /* 4. Forget, Predict, and the game has no line any more: its ready prediction stands again */
 savedRows = { [SR]: base };
 const F = await page.evaluate(async ({ SR, row }) => {

@@ -37,6 +37,7 @@ function ihTrackerSummarySnapshot() {
   return { ...rec, total, pending: pendingPicks.length - waiting, waiting, live };
 }
  
+TableView.asking(() => { ihRenderTrackerSummaryHeader(); if (window.__rvRepaint) window.__rvRepaint(); });
 function ihRenderTrackerSummaryHeader() {
    
   try {

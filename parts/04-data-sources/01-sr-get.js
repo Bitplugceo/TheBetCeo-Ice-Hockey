@@ -280,19 +280,27 @@ function hockeyEventToCompetition(ev) {
   };
 }
 
+/* a finished game whose own page has the score but no periods (seen in basketball on 27 December 2026 after an overtime): the match card has them. Only the same game with the same score counts */
+function srHasPeriods(m) { return ["p1", "p2", "p3"].every(function (k) { const p = m && m.periods && m.periods[k]; return !!p && [p.home, p.away].every(function (v) { return v != null && String(v).trim() !== "" && Number.isFinite(Number(v)); }); }); }
+async function srPeriodsFromCard(m, id) {
+  const d = await srGet("stats_match_get/" + encodeURIComponent(id), 60000).catch(function () { return null; }), r = m.result || {}, x = d && d.result || {};
+  const same = function (k) { return r[k] == null || Number(r[k]) === Number(x[k]); };
+  return d && String(d._id) === id && srHasPeriods(d) && x.home != null && x.away != null && same("home") && same("away") ? Object.assign({}, m, { result: Object.assign({}, r, x), periods: d.periods }) : m;
+}
 /* LOCKED INPUT fetchHockeyCompetitionForEvent: owner order, do not change. */
 async function fetchHockeyCompetitionForEvent(eventId) {
   const id = String(eventId == null ? "" : eventId).trim();
   if (!/^\d+$/.test(id)) return null;
   const d = await srGet("match_info/" + encodeURIComponent(id), 10000);
-  const m = d && (d.match || d);
+  let m = d && (d.match || d);
   if (!m || String(m._id) !== id) return null;
   try {
+    const ended = srHockeyIsEnded(m); if (ended && !srHasPeriods(m)) m = await srPeriodsFromCard(m, id);
     const r = m.result || {};
-    if ((r.home == null || r.away == null) && srHockeyIsEnded(m) && m._seasonid != null) {
+    if ((r.home == null || r.away == null || !srHasPeriods(m)) && ended && m._seasonid != null) {
       const fx = await srGet("stats_season_fixtures2/" + m._seasonid + "/1", 120000).catch(function () { return null; });
       const hit = fx && Array.isArray(fx.matches) ? fx.matches.find(function (x) { return String(x && x._id) === id; }) : null;
-      if (hit && hit.result) return hockeyEventToCompetition(srMatchToHockeyEvent(Object.assign({}, m, { result: hit.result, periods: hit.periods || m.periods })));
+      if (hit && hit.result && ["home", "away"].every(function (k) { return r[k] == null || Number(r[k]) === Number(hit.result[k]); })) return hockeyEventToCompetition(srMatchToHockeyEvent(Object.assign({}, m, { result: hit.result, periods: hit.periods || m.periods })));
     }
   } catch (_fb) {}
   return hockeyEventToCompetition(srMatchToHockeyEvent(m));

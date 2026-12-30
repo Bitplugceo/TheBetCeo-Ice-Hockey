@@ -2,6 +2,7 @@
 
  
  
+let g_ihHydrateGood = false; /* the server has handed out the picks since the app was opened */
 let g_ihHydrateMiss = false; /* the server did not hand out the picks the last time */
 async function hydrateTrackedPicks(force = false) {
   if (g_trackerHydratePromise && !force) return g_trackerHydratePromise;
@@ -72,7 +73,7 @@ async function hydrateTrackedPicks(force = false) {
       }
        
       if (!data?.state) {
-        trackerDebug("No server state — using local");
+        trackerDebug("No server state — using local"); g_ihHydrateGood = true;
         return localState;
       }
       const serverState = data.state || {};
@@ -94,7 +95,7 @@ async function hydrateTrackedPicks(force = false) {
         (Array.isArray(serverState.archivedPicks) && serverState.archivedPicks.length > 0);
        
       if (hadLocalState && !serverHasState) {
-        await forceTrackerSaveNow();
+        g_ihHydrateGood = true; await forceTrackerSaveNow();
         return g_trackerState;
       }
        
@@ -170,6 +171,7 @@ async function hydrateTrackedPicks(force = false) {
           console.error("[IH Engine] hydrateTrackedPicks merge push failed", pushErr);
         }
       }
+      g_ihHydrateGood = true;
       return g_trackerState;
     } catch (err) {
       g_ihHydrateMiss = true;

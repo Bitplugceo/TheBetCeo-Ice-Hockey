@@ -59,7 +59,7 @@ d.setAttribute("role", "button");
 if (o.value === sel.value) d.setAttribute("aria-current", "true");
 list.appendChild(d);
       });
-      if (!list.children.length) { var nn = document.createElement("div"); nn.className = "iho"; nn.style.cssText = "color:#777;cursor:default;white-space:normal"; nn.textContent = q ? "No league matches your search" : (window.__ihLeagueNote || "No leagues with matches on this day. Try Tomorrow."); list.appendChild(nn); }
+      if (!list.children.length) { var nn = document.createElement("div"); nn.className = "iho"; nn.style.cssText = "color:#777;cursor:default;white-space:normal"; nn.textContent = q ? "No league matches your search" : (typeof window.__ihLeagueNote === "string" ? window.__ihLeagueNote || "No leagues with matches on this day. Try Tomorrow." : "Reading the leagues…"); list.appendChild(nn); }
       offs = {};
       az.innerHTML = "";
       ((have["#"] ? "#" : "") + "ABCDEFGHIJKLMNOPQRSTUVWXYZ").split("").forEach(function (L) { var b = document.createElement("b"); b.textContent = L; b.dataset.l = L; if (!have[L]) b.className = "off"; az.appendChild(b); });
@@ -90,6 +90,8 @@ label(); var s = list.querySelector(".iho.sel"); if (s) list.scrollTop = s.offse
 modal.classList.remove("open"); if (back && back.focus) back.focus({ preventScroll: true }); }
     document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
     btn.addEventListener("click", open);
+    /* opened before the leagues had come: the window fills by itself */
+    new MutationObserver(function () { if (modal.classList.contains("open")) { render(search.value); measure(); } }).observe(sel, { childList: true });
     modal.querySelector("#ihLeagueClose").addEventListener("click", close);
     modal.addEventListener("click", function (e) { if (e.target === modal) close(); });
     search.addEventListener("input", function () { render(search.value); list.scrollTop = 0; measure(); });

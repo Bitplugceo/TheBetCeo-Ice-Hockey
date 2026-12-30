@@ -61,11 +61,11 @@
       window.__lastRunLeague = league;
       window.__lastRunFixtureMeta = fm;
       /* Design: Every prediction reaches the learner, NO PLAY included. */
-      try { if (typeof window.ihALCapturePredictionBatch === "function" && !window.__ihFastVerifySnap) window.ihALCapturePredictionBatch({ finalPicks: out.picks, finalLines: inp.lines, league: league, fixtureMeta: fm }); } catch (_capErr) {}
+      try { if (typeof window.ihALCapturePredictionBatch === "function" && !window.__ihFastVerifySnap && !ihOnlyShown()) window.ihALCapturePredictionBatch({ finalPicks: out.picks, finalLines: inp.lines, league: league, fixtureMeta: fm }); } catch (_capErr) {}
       renderResults(out.picks, fixture, out.model);
       const plays = out.picks.filter(function (p) { return !!p.confidence && p.trackable !== false && p.marketKey !== "winner_total"; });
       let tracked = 0;
-      if (plays.length && !window.__ihAutoParlayRun && typeof addTrackedPicks === "function") {
+      if (plays.length && !window.__ihAutoParlayRun && !ihOnlyShown() && typeof addTrackedPicks === "function") {
         const now = new Date().toISOString();
         const listMin = Math.min.apply(null, ["aFTScored", "aFTAllowed", "bFTScored", "bFTAllowed"].map(function (k) { return inp[k].length; }));
         const quality = typeof window.ihDataQuality === "function" ? window.ihDataQuality({ sampleTier: listMin >= 8 ? "full" : "thin", hasH2H: !!(inp.aFTH2H && inp.bFTH2H && inp.aFTH2H.length && inp.bFTH2H.length) }) : null;

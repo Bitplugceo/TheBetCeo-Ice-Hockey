@@ -103,24 +103,12 @@
     } catch (_e) { snap = null; }
     seen[k] = { at: Date.now(), snap: snap }; return snap;
   }
-  function fastNote(snap, o) {
-    var mins = Math.max(1, Math.round((Date.now() - snap.at) / 60000)), age = mins < 90 ? mins + " min" : Math.round(mins / 60) + " h";
-    var esc = typeof safeText === "function" ? safeText : function (s) { return String(s || "").replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
-    try {
-      setStatusHTML('<div style="font-weight:bold;">⚡ Using the stats saved by the automatic prediction ' + age + " ago (no stats fetch): " + esc(snap.A) + " " + (Number(snap.nA) || 0) + "/10 • " + esc(snap.B) + " " + (Number(snap.nB) || 0) + '/10. <button type="button" id="ihFastRefreshBtn" style="margin-left:6px;padding:2px 8px;font-size:12px;">Refresh stats</button></div>', "ok");
-    } catch (_s) {}
-    setTimeout(function () {
-      var b = document.getElementById("ihFastRefreshBtn");
-      if (b) b.onclick = function () { window.__ihFastForceFull = false; seen = {}; try { withErrorBoundary(fetchMatchData, "fetchStats_fastRefresh")(); } catch (_r) {} };
-    }, 0);
-  }
   function tryApplyForSelectedFixture() {
     try {
       if (window.IH_SHADOW === true) {
         var vs = window.__ihFastVerifySnap; if (!vs) return null; window.__ihFastVerifySnap = null;
         return apply(vs) ? Promise.resolve({ ok: true, fast: true, verifying: true }) : null;
       }
-      if (window.__ihFastForceFull === true) { window.__ihFastForceFull = false; return null; }
       var o = typeof getSelectedFixtureOption === "function" ? getSelectedFixtureOption() : null;
       if (!o || !o.value) return null;
       var gen = window.__ihMatchGen;
@@ -128,7 +116,7 @@
         var snap = await fetchSnap(o.value);
         if (gen !== window.__ihMatchGen) return { ok: false, stale: true };
         if (usable(snap, o) && apply(snap)) {
-          fastNote(snap, o);
+          try { setStatusHTML(""); } catch (_s) {}
           try { engineDebug("Fast predict: stats saved by the automatic run", { eventId: snap.id, savedAt: new Date(snap.at).toISOString(), nA: snap.nA, nB: snap.nB }); } catch (_d) {}
           return { ok: true, fast: true, snapshotAt: snap.at, snap: snap };
         }
@@ -144,5 +132,5 @@
   }
   /* made by the formula that plays now? */
   function current(s) { return !!s && s.f === IHFormula.ID; }
-  window.ihFastRepredict = { current: current, savedPicks: savedPicks, VERSION: VERSION, MAX_AGE_MS: MAX_AGE_MS, capture: capture, apply: apply, usable: usable, signature: signature, fastNote: fastNote, tryApplyForSelectedFixture: tryApplyForSelectedFixture };
+  window.ihFastRepredict = { current: current, savedPicks: savedPicks, VERSION: VERSION, MAX_AGE_MS: MAX_AGE_MS, capture: capture, apply: apply, usable: usable, signature: signature, tryApplyForSelectedFixture: tryApplyForSelectedFixture };
 })();

@@ -13,7 +13,7 @@
 
   async function runLoop(fresh) {
     if (ctx.running) return;
-    ctx.running = true; ctx.want = true; S.run.forgot = 0; ctx.lastErr = "";
+    ctx.running = true; root.__ihAutoParlayRunning = true; ctx.want = true; S.run.forgot = 0; ctx.lastErr = "";
     var dk = dayKeyOf(S.cfg.day);
      
     if (fresh) {
@@ -48,7 +48,7 @@
       }
     } finally {
       var finished = ctx.want;  
-      ctx.running = false; if (S.run.forgot) S.games = {}; ctx.want = false; S.run.active = false; save(); releaseWake(); render();
+      ctx.running = false; root.__ihAutoParlayRunning = false; if (S.run.forgot) S.games = {}; ctx.want = false; S.run.active = false; save(); releaseWake(); render();
       /* Design: a game that had no line now shows its ready prediction again. */
       fillSoon();
       if (finished) { try { var _c = counts(dayKeyOf(S.cfg.day)); window.ihApDone && window.ihApDone(_c.total ? _c.play + " play" + (_c.play === 1 ? "" : "s") + " found from " + _c.total + " games" : ctx.lastErr ? ctx.lastErr : "No games found " + (S.cfg.day ? "tomorrow" : "today") + " in the chosen leagues"); } catch (eN) {} }

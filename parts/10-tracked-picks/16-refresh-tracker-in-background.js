@@ -83,7 +83,9 @@ async function refreshTrackerInBackground(forceHydrate = false) {
   try {
      
     try { await _ihLimit(hydrateTrackedPicks(forceHydrate), 25000); } catch (_hy) { console.error("[IH Engine] hydrate failed; settling from local state", _hy); }
-    await _ihLimit(refreshTrackedPickResults(), 90000);
+    const _settled = refreshTrackedPickResults();
+    if (!g_ihHydrateGood) TableView.answered(false); else TableView.answeredAfter(true, _settled);
+    await _ihLimit(_settled, 90000);
      
     const _activeEids = new Set(
       (g_trackerState.activePicks || [])

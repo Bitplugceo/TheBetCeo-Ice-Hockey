@@ -67,12 +67,12 @@
   /* the server answered: the line under the title no longer says that it did not */
   function plain() { var o = document.getElementById("engineLockOverlay"), s = o && o.querySelector(".engine-lock-sub"); if (s) s.textContent = "Enter PIN to unlock"; }
   /* LOCKED NOTE #29: chosen by the owner, see LOCKED-NOTES.md. */
-  /* Owner's order (29 Dec 2026): the page opens only when the server has said that the unlock of this device counts. Until then, and while the server can not be reached, the PIN screen stands over it; the unlock itself is kept. */
+  /* Owner's order (30 Dec 2026): one unlock counts for its 12 hours. While this phone holds one, the app opens at once and no lock is seen, at a new start and when the sport is changed. The server is asked meanwhile: when it says that the unlock does not count, the PIN screen comes. A server that can not be reached closes nothing. */
   var sure = ""; /* the unlock that the server has confirmed */
-  var CHECKING = "Checking your unlock…", NO_PIN = "No PIN is saved on the server, so the engine stays locked", again = 0;
+  var NO_PIN = "No PIN is saved on the server, so the engine stays locked", again = 0;
   function stand(t) { var o = overlay(); if (!o) return; o.classList.remove("hidden"); sub(t); }
-  function later(ms) { clearTimeout(again); again = setTimeout(function () { if (mode !== "unreachable") return; if (document.hidden) return later(5000); check(); }, ms); }
-  window.addEventListener("online", function () { if (mode === "unreachable") later(500); });
+  function later(ms) { clearTimeout(again); again = setTimeout(function () { if (!retries) return; if (document.hidden) return later(5000); check(); }, ms); }
+  window.addEventListener("online", function () { if (retries) later(500); });
   function sub(t) { var o = overlay(); var s = o && o.querySelector(".engine-lock-sub"); if (s) s.textContent = t; }
   function waitOpen(init, input) {
     return new Promise(function (res, rej) {
@@ -120,7 +120,7 @@
   setInterval(ended, 15000);
   document.addEventListener("visibilitychange", function () { if (!document.hidden) ended(); });
   /* unlocked in another tab: this one opens too */
-  window.addEventListener("storage", function (e) { if (e.key !== KEY || !tok()) return; var o = document.getElementById("engineLockOverlay"); if (o && !o.classList.contains("hidden")) check(); });
+  window.addEventListener("storage", function (e) { if (e.key !== KEY || !tok()) return; var o = document.getElementById("engineLockOverlay"); if (o && !o.classList.contains("hidden")) check(true); });
   /* [status, answer] of the lock server, or a fault after 15 seconds without one */
   function ask(path, init) {
     return new Promise(function (res, rej) {
@@ -128,16 +128,16 @@
       nf(base + path, init).then(function (r) { return r.json().catch(function () { return null; }).then(function (j) { clearTimeout(t); res([r.status, j]); }); }).catch(function (e) { clearTimeout(t); rej(e); });
     });
   }
-  function check() {
+  /* other: the unlock comes from another tab while the PIN screen stands here; it opens only after the server has said yes */
+  function check(other) {
     var t = load(), asked = String(t && t.token || "");
     ask("/lock/v1/check?token=" + encodeURIComponent(asked), { cache: "no-store" }).then(function (a) { var j = a[1];
       if (j && j.configured === true) { mode = "worker"; retries = 0; if (j.valid === true && asked && tok() === asked) { sure = asked; hide(); } else if (newer(asked)) { if (tok() === sure) hide(); else check(); /* the unlock of another tab is asked for too */ } else show(""); return; }
       if (a[0] >= 200 && a[0] < 300 && j && j.configured === false) { mode = "nopin"; retries = 0; show(""); sub(NO_PIN); return; } /* a server without a PIN opens nothing */
       throw new Error("lock check: unexpected answer");
     }).catch(function () {
-      if (sure && tok() === sure) { mode = "worker"; hide(); return; }
-      mode = "unreachable";
-      stand(tok() ? "Can't reach the server to check your unlock — trying again" : "Enter PIN to unlock (lock server not reachable — check your connection)");
+      if (tok() && (tok() === sure || tok() === asked && !other)) { mode = "worker"; hide(); if (tok() === sure) { retries = 0; return; } } /* the unlock of this phone counts until its end; the question is asked again */
+      else { mode = "unreachable"; stand("Enter PIN to unlock (lock server not reachable — check your connection)"); }
       later(Math.min(30000, 3000 * Math.pow(2, retries++)));
     });
   }
@@ -165,9 +165,9 @@
   }
   /* called by the first line of the page itself: the PIN screen stands over the page before anything of it is drawn */
   var early = false;
-  function cover() { var o = overlay(); if (!o) return; early = true; if (tok()) stand(CHECKING); else o.classList.remove("hidden"); }
+  function cover() { var o = overlay(); if (!o) return; early = true; if (tok()) mode = "worker"; else o.classList.remove("hidden"); }
   window.__engineLock = { mode: function () { return mode; }, token: tok, show: show, check: check, cover: cover };
   window.engineRelock = function () { mode = "worker"; show(""); };
-  function boot() { var o = overlay(); if (!o) return; var i = document.getElementById("engineLockInput"); if (i && !early) i.value = ""; /* what is typed while the page still loads stays */ if (pendingShow !== null) show(pendingShow); else if (tok()) stand(CHECKING); else { o.classList.remove("hidden"); if (i) try { i.focus(); } catch (_f) { } } check(); }
+  function boot() { var o = overlay(); if (!o) return; var i = document.getElementById("engineLockInput"); if (i && !early) i.value = ""; /* what is typed while the page still loads stays */ if (pendingShow !== null) show(pendingShow); else if (tok()) { mode = "worker"; hide(); } else { o.classList.remove("hidden"); if (i) try { i.focus(); } catch (_f) { } } check(); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();
