@@ -373,7 +373,7 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 | 256 | `tools/engine-lock.client.js` | 173 | load, tok, save, clearTok, until, newer, open, css and 24 more | 1, 2, 18, 22, 43, 70, 100, 186, 228, 230 | open |
 | 257 | `tools/every-ten.mjs` | 19 | loop, EVERY_S, nextAt, run | 300 | open |
 | 258 | `tools/honest-core.mjs` | 61 | honestAt, solve, walk, mean, score, report, table, RULE and 7 more | 267 | open |
-| 259 | `tools/lines-check.mjs` | 34 | gameOf, table, run, num, eventsIn | 242, 294 | open |
+| 259 | `tools/lines-check.mjs` | 39 | unpacked, gameOf, table, run, num, eventsIn | 242, 294 | open |
 | 260 | `tools/lines-core.mjs` | 158 | sportyRow, sportyMarkets, packSporty, packBook, packScores, fairLine, look, turn and 20 more | 243, 244, 247, 261 | open |
 | 261 | `tools/lines-job.mjs` | 52 | trouble, readScores, main, HOUR, scoreDays | 243, 244, 260, 263, 275, 294, 296 | open |
 | 262 | `tools/lines-lab.mjs` | 29 | trust, measure, lg, fair, cell, tell | 269 | open |

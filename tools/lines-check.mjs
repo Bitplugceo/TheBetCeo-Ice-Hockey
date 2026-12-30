@@ -3,6 +3,11 @@
    The same file stands in the ice hockey, American football, tennis and baseball engines; the server's addresses stand in worker/books-sport.js (APP).   PIN=... node tools/lines-check.mjs [hours, 30] */
 import fs from "node:fs"; import path from "node:path"; import { fileURLToPath } from "node:url"; import { APP, MARKETS } from "../worker/books-sport.js";
 const num = (v) => (/(\d{1,12})$/.exec(String(v == null ? "" : v)) || [])[1] || "", part = (spec) => (/(?:^|[|&])[a-z]+nr=(\d)/.exec(String(spec || "")) || [])[1] || "", lineIn = (spec) => { const m = /(?:^|[|&])(?:total|hcp)=(-?[\d.]+)/.exec(String(spec || "")); return m ? Number(m[1]) : null; }, mid = (l) => (l.length ? [...l].sort((a, b) => a - b)[l.length >> 1] : null);
+/* tennis packs its list: a line is [box, line, market, specifier, first side, open, second side, open, main, ...] and the event says whose it is (src, lb), when it was read (la, lm) and what the others show (ot) */
+export function unpacked(c) {
+  const by = (o, k, all) => (o && o[k] != null ? o[k] : all);
+  return { eventId: c.id, estimateStartTime: c.t, __tcat: c.cat, __tn: c.tn, markets: (c.L || []).map((x) => ({ id: x[2], specifier: x[3], status: 0, suspended: !(x[5] && x[7]), favourite: x[8], book: String(by(c.lb, x[0], c.src || "?")).toLowerCase(), at: by(c.lm, x[0], c.la), others: by(c.ot, x[0], {}) })) };
+}
 /* one game: its boxes, and what the other bookmakers say of each */
 export function gameOf(markets, now) {
   const by = new Map(), out = { boxes: 0, closed: 0, books: {}, ages: [], same: 0, near: 0, apart: 0, alone: 0 };
@@ -17,7 +22,7 @@ export function table(games, now) {
   const by = new Map(); for (const g of games) { const x = by.get(g.league) || { n: 0, got: 0, boxes: [], closed: 0, books: {}, ages: [], same: 0, near: 0, apart: 0, alone: 0 }, a = gameOf(g.markets, now); by.set(g.league, x); x.n++; if (!a.boxes) continue; x.got++; x.boxes.push(a.boxes); for (const k of ["closed", "same", "near", "apart", "alone"]) x[k] += a[k]; x.ages.push(...a.ages); for (const b of Object.keys(a.books)) x.books[b] = (x.books[b] || 0) + a.books[b]; }
   return [...by].sort((a, b) => b[1].n - a[1].n).map(([k, x]) => k + ": lines for " + x.got + " of " + x.n + " games" + (x.got ? ", boxes " + Math.min(...x.boxes) + "-" + Math.max(...x.boxes) + (x.closed ? " (" + x.closed + " closed)" : "") + ", from " + Object.entries(x.books).sort((a, b) => b[1] - a[1]).map(([b, n]) => b + " " + n).join(", ") + ", read " + Math.max(0, Math.round(mid(x.ages) || 0)) + " min ago in the middle, the oldest " + Math.max(0, Math.round(Math.max(0, ...x.ages))) + "; confirmed " + x.same + ", within a point " + x.near + ", further apart " + x.apart + ", only one shows " + x.alone : ""));
 }
-export const eventsIn = (j) => (j && Array.isArray(j.events) ? j.events.map((e) => ({ e, t: e.tournament || {}, c: e.category || {} })) : ((j && j.data && j.data.tournaments) || []).flatMap((t) => (t.events || []).map((e) => ({ e, t, c: { name: t.categoryName } }))));
+export const eventsIn = (j) => (j && Array.isArray(j.events) ? j.events.map((e) => (Array.isArray(e.L) ? unpacked(e) : e)).map((e) => ({ e, t: e.tournament || {}, c: e.category || {} })) : ((j && j.data && j.data.tournaments) || []).flatMap((t) => (t.events || []).map((e) => ({ e, t, c: { name: t.categoryName } }))));
 async function run() {
   const root = path.join(path.dirname(fileURLToPath(import.meta.url)), ".."), html = fs.readFileSync(path.join(root, "index.html"), "utf8"), m = /WORKER(?:_BASE)?_URL = "(https:\/\/[a-z0-9.-]+\.workers\.dev)/.exec(html); if (!m) throw new Error("the address of the server stands nowhere in the page");
   const base = m[1], pin = String(process.env.PIN || "").replace(/\s+/g, ""), wait = { signal: AbortSignal.timeout(150e3) }; let lk = "";
@@ -29,6 +34,6 @@ async function run() {
   if (APP.many) for (let i = 0; i < soon.length; i += 15) { const ids = soon.slice(i, i + 15).map((x) => num(x.e.eventId)), j = await get(APP.many + ids.join(",")); for (const x of soon.slice(i, i + 15)) { const a = j && j.events && j.events["sr:match:" + num(x.e.eventId)]; x.markets = a ? a.markets : []; } }
   const lines = table(soon.map((x) => ({ league: [x.c.name || x.e.__tcat, x.t.name || x.e.__tn].filter(Boolean).join(" "), markets: x.markets || x.e.markets })), Date.now()); for (const l of lines) console.log("  " + l);
   /* the first game once more, asked for alone: this is where a bookmaker is asked at that moment */
-  if (soon.length) { const j = await get(APP.one + "sr:match:" + num(soon[0].e.eventId)), d = j && (j.data || j), g = gameOf(d && d.markets, Date.now()); console.log("The next game, opened alone: " + g.boxes + " of at most " + Object.keys(MARKETS).length + " kinds of boxes, read " + Math.max(0, Math.round(Math.min(...g.ages, 1e4))) + " min ago."); }
+  if (soon.length) { const j = await get(APP.one + "sr:match:" + num(soon[0].e.eventId)), d = j && (j.data || j), g = gameOf(d && (d.tn && d.tn.L ? unpacked(d.tn) : d).markets, Date.now()); console.log("The next game, opened alone: " + g.boxes + " of at most " + Object.keys(MARKETS).length + " kinds of boxes, read " + Math.max(0, Math.round(Math.min(...g.ages, 1e4))) + " min ago."); }
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await run().catch((e) => { console.log("::error::Lines check: " + (e && e.message || e)); process.exitCode = 1; });
