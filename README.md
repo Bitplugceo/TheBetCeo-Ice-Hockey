@@ -26,7 +26,7 @@ Every subject stands alone in its own folder. Tap a folder to open it, or tap a 
 | 18 | **Look: colours, sizes, places** | [`parts/18-look`](parts/18-look) | 15 |
 | 19 | **Server** | [`parts/19-server`](parts/19-server) | 20 |
 | 20 | **Files that all six engines share** | [`shared`](shared) | 18 |
-| 21 | **Server: its other files** | [`worker`](worker) | 2 |
+| 21 | **Server: its other files** | [`worker`](worker) | 4 |
 | 22 | **App: service worker and small pages** | front folder | 1 |
 | 23 | **Jobs and tools that run on GitHub** | [`tools`](tools) | 47 |
 | 24 | **Timers on GitHub** | [`.github/workflows`](.github/workflows) | 7 |
@@ -381,8 +381,10 @@ Every subject stands alone in its own folder. Tap a folder to open it, or tap a 
 </details>
 
 <details>
-<summary><b>21. Server: its other files</b> (2)</summary>
+<summary><b>21. Server: its other files</b> (4)</summary>
 
+- [worker/books-sport.js](worker/books-sport.js)
+- [worker/books.js](worker/books.js)
 - [worker/lines-sport.js](worker/lines-sport.js)
 - [worker/lines.js](worker/lines.js)
 

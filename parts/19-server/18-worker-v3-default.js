@@ -1,12 +1,15 @@
 /* PART of new-worker.js. */
 var worker_v3_default = {
   async scheduled(controller, env, ctx) {
+    /* Design: two more bookmakers are read for the shadow measurement (worker/books.js), after everything else of this run */
+    const last = booksLast(ctx); ctx = last.ctx;
     try { await sbGateCall(env, { op: "ensurealarm" }); } catch (_e) {}
     /* Design: The line recorder comes last and on its own: it puts away the page SportyBet has just answered with, and reads Cloudbet's list once. */
     try { ctx.waitUntil(ihsRefresh(env).then(function (r) { return linesPage(env.BRAIN_BUCKET, r && r.read); }).catch(function () { return null; })); } catch (_e) {}
     try { ctx.waitUntil(linesRound(env, env.BRAIN_BUCKET).catch(function () { return null; })); } catch (_e) {}
     try { ctx.waitUntil(pushWatchTick(env, IH_PUSH_CFG).catch(function () { return null; })); } catch (_e) {}
     try { if (new Date(controller && controller.scheduledTime || Date.now()).getUTCMinutes() < 5) ctx.waitUntil(ihAdvRetireTick(env).catch(function () { return null; })); } catch (_e) {}
+    try { last.run(env.BRAIN_BUCKET, Date.now()); } catch (_b) {}
   },
   async fetch(request, env, ctx) {
     { const _mu = new URL(request.url); if (_mu.pathname.startsWith("/app-mirror/")) return await appMirrorRoute(request, _mu, "/TheBetCeo-Ice-Hockey/", "/TheBetCeo-Ice-Hockey-/"); }

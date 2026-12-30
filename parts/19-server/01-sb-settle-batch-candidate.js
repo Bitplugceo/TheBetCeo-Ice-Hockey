@@ -4,6 +4,7 @@
    change, rename, refactor or "fix" it unless the owner asks for that change in their own words.
    tests/locked-inputs.test.mjs fails, and the worker is not deployed, when it is changed. */
 import { linesRound, linesPage } from "./worker/lines.js";
+import { booksLast } from "./worker/books.js";
 
 var SB_GATE_NAME = "icehockey-provider";
 var SB_GATE_GAP_DEFAULT_MS = 9000;

@@ -4,7 +4,7 @@
    CF_TOKEN=... R2_BUCKET=... node tools/lines-job.mjs            -> only shows what it would do
    CF_TOKEN=... R2_BUCKET=... node tools/lines-job.mjs --write    -> stores the day files and deletes the folded pieces */
 import { fileURLToPath } from "url"; import path from "path";
-import { PREFIX, SPORTRADAR } from "../worker/lines-sport.js"; import { openStore } from "./r2-store.mjs"; import * as N from "./lines-names.mjs"; const { known, sportyHealth } = N;
+import { PREFIX, SPORTRADAR } from "../worker/lines-sport.js"; import { openStore } from "./r2-store.mjs"; import { BOOKS_PREFIX, booksHealth } from "../worker/books.js"; import * as N from "./lines-names.mjs"; const { known, sportyHealth } = N;
 import { packSporty, packCloudbet, packScores, newStore, loadDay, foldPiece, joinCloudbet, coverage, pieceCount, countPiece, dayOf } from "./lines-core.mjs";
 const HOUR = 3600e3, DAY = 864e5, RAW = PREFIX + "raw/", DAYS = PREFIX + "days/", SR = process.env.SR_BASE || "https://stats.fn.sportradar.com/sportradar/en/Etc:UTC/gismo/";
 /* which days' games are asked: today's and yesterday's every hour, the day before and the four to come every six hours and the first time */
@@ -25,6 +25,7 @@ async function readScores(day) {
 async function main() {
   const store = openStore(), WRITE = process.argv.includes("--write"), now = Date.now(), keyAt = (k) => Number((/-(\d+)\.json$/.exec(k) || [])[1]) || 0, state = await store.json(PREFIX + "state.json"); console.log("Recorder state: " + JSON.stringify(state));
   try { console.log(await sportyHealth(store, now)); } catch (e) { console.log("SportyBet's list could not be looked at: " + ((e && e.message) || e)); }
+  try { for (const l of booksHealth(await store.json(BOOKS_PREFIX + "meta.json"), now)) console.log("Extra bookmaker " + l); } catch (e) { console.log("The extra bookmakers could not be looked at: " + ((e && e.message) || e)); }
   const keys = (await store.list(RAW)).filter(keyAt).sort((a, b) => keyAt(a) - keyAt(b)), have = (await store.list(DAYS)).map((k) => (/(\d{4}-\d\d-\d\d)\.json\.gz$/.exec(k) || [])[1]).filter(Boolean), kind = (s) => keys.filter((k) => k.startsWith(RAW + s + "-")).length;
   console.log("Pieces waiting: " + keys.length + " (SportyBet " + kind("sb") + ", Cloudbet " + kind("cb") + "); day files: " + have.length);
   const st = newStore(), from = dayOf((keys.length ? keyAt(keys[0]) : now) - 4 * DAY), done = [], seen = pieceCount(); let bad = 0, stuck = 0, rows = 0;

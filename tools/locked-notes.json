@@ -534,5 +534,17 @@
    "later: [3, 10, 15, 0, MAIN]"
   ],
   "test": "tests/lines.test.mjs"
+ },
+ {
+  "n": 47,
+  "title": "Two more bookmakers are read for prices (owner, 30 Dec 2026)",
+  "was": "A price could only come from SportyBet or Cloudbet. A line that Cloudbet had closed, or a game whose copy of SportyBet was old, had no price anywhere else.",
+  "now": "Owner's order of 30 December 2026, after the same was approved for basketball: \"Yes. And that's how we will do it for the rest of the engines too\". Bangbet, then Superbet, are read by the timer after all its other work: soonest games first, a few in each run, with a daily cap and long pauses after a refusal. The prices are kept with the bookmaker's name and their age and are never handed out after 90 minutes. They are for the shadow measurement: they change no line and no pick.",
+  "file": "worker/books.js",
+  "has": [
+   "export const BOOKS = {",
+   "AHEAD_MS = 24 * HOUR, MAX_AGE_MS = 90 * MIN"
+  ],
+  "test": "tests/books.test.mjs"
  }
 ]

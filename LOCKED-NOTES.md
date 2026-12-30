@@ -277,3 +277,9 @@ Before: The games of the next three hours were read every 15 minutes and the one
 Now: Owner's order of 30 December 2026: "And yes let cloudbet be asked more often". Games that start within three hours are read every 5 minutes, the ones up to ten hours away every 15 minutes, later ones every half hour to every few hours. Each run of the timer makes two reads, so no part of the coming days waits. This changes only how often is asked; what was reversed on 27 December 2026 stays reversed.  
 Where: `worker/lines-sport.js`  
 Behaviour test: `tests/lines.test.mjs`
+
+**#47 Two more bookmakers are read for prices (owner, 30 Dec 2026)**  
+Before: A price could only come from SportyBet or Cloudbet. A line that Cloudbet had closed, or a game whose copy of SportyBet was old, had no price anywhere else.  
+Now: Owner's order of 30 December 2026, after the same was approved for basketball: "Yes. And that's how we will do it for the rest of the engines too". Bangbet, then Superbet, are read by the timer after all its other work: soonest games first, a few in each run, with a daily cap and long pauses after a refusal. The prices are kept with the bookmaker's name and their age and are never handed out after 90 minutes. They are for the shadow measurement: they change no line and no pick.  
+Where: `worker/books.js`  
+Behaviour test: `tests/books.test.mjs`
