@@ -98,7 +98,7 @@ S.run.active = false; S.run.discovered = {}; S.run.info = {}; ctx.lastErr = "";
    
   function forgetAll() {
 
-    if (!root.confirm("Delete ALL saved predictions? The table is empty then, and stays empty until you tap Build my slip or choose leagues. Your selected leagues, settings and booking codes stay. (Your tracker is not touched.)")) return;
+    if (!root.confirm("Delete ALL saved predictions? The table is empty then, and stays empty until you tap Predict or choose leagues. Your selected leagues, settings and booking codes stay. (Your tracker is not touched.)")) return;
     ctx.want = false;
     var keepCfg = JSON.parse(JSON.stringify(S.cfg));
     S.games = {}; S.savedMin = Date.now(); S.run.discovered = {}; S.run.info = {}; S.run.active = false;

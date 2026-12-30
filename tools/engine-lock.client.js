@@ -42,15 +42,16 @@
     var b = o.querySelector("#engineLockBtn"), i = o.querySelector("#engineLockInput");
     if (b) b.addEventListener("click", function () { unlock(); });
     if (i) i.addEventListener("keydown", function (e) { if (e.key === "Enter") unlock(); });
-    /* Design (owner's order of 24 Dec 2026): a complete PIN is sent by itself, the button stays. The server never tells how long the PIN is and wrong tries cost a wait, so this device
-       keeps only the LENGTH of the last right PIN: the first unlock on a device is by the button, from then on by itself. Two wrong ones in a row by itself: the PIN may have another length now, so the button is asked for again. */
-    if (i) i.addEventListener("input", function () { var v = i.value.trim(), up = v.length > typed; typed = v.length; if (up && v.length === pinLen() && !busy) unlock(true); });
-    /* Owner order (26 Dec 2026): instant unlock every time, no button press. When this device/address does not know the PIN length yet (first time, new mirror address, length forgotten), a complete-looking PIN (4 to 8 digits) is sent by itself once typing pauses, or at once at 8 digits. Known length still sends the moment it is complete. One send per entry; wrong PIN clears and can be retyped; button and Enter still work. */
-    if (i) i.addEventListener("input", function () { var v = i.value.trim(); if (v.length < 4) autoSent = ""; if (pinLen() || busy) return; clearTimeout(autoTimer); if (!/^\d{4,8}$/.test(v)) return; var send = function () { var now = i.value.trim(); if (!busy && /^\d{4,8}$/.test(now) && now !== autoSent) { autoSent = now; unlock(true); } }; if (v.length === 8) send(); else autoTimer = setTimeout(send, 400); });
+    /* Owner's order (30 Dec 2026): the PIN has six digits. The sixth digit sends it by itself; fewer are never sent by themselves, however slowly somebody types.
+       After two wrong ones in a row the PIN on the server may have become longer: then it is sent when typing pauses. The button and Enter send at any time. Nothing about the PIN is kept on the phone. */
+    if (i) i.addEventListener("input", function () {
+      var v = i.value.trim(), up = v.length > typed; typed = v.length; clearTimeout(autoTimer);
+      if (!up || !/^\d{6,8}$/.test(v) || missed < 2 && v.length !== PIN_SIZE) return;
+      var send = function () { if (i.value.trim() !== v) return; if (busy) { autoTimer = setTimeout(send, 200); return; } unlock(true); };
+      if (missed < 2) send(); else autoTimer = setTimeout(send, 900);
+    });
   }
-  var typed = 0, missed = 0, autoTimer = null, autoSent = "";
-  function pinLen() { try { var n = Number(localStorage.getItem(KEY + "_LEN")); return n >= 4 && n <= 8 ? n : 0; } catch (_e) { return 0; } }
-  function keepLen(n) { try { if (n) localStorage.setItem(KEY + "_LEN", String(n)); else localStorage.removeItem(KEY + "_LEN"); } catch (_e) { } }
+  var PIN_SIZE = 6, typed = 0, missed = 0, autoTimer = 0;
   /* the PIN that was sent never stays in the field; one that was typed since then does */
   function emptied(inp, pin) { if (inp && inp.value.trim() === pin) inp.value = ""; typed = inp ? inp.value.trim().length : 0; }
   var pendingShow = null;
@@ -148,10 +149,10 @@
     ask("/lock/v1/unlock", { method: "POST", cache: "no-store", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ pin: pin }) })
       .then(function (a) {
         var s = a[0], j = a[1];
-        if (j && j.ok && j.token) { sure = String(j.token); save({ token: sure, exp: until(j.exp) }); keepLen(pin.length); missed = typed = 0; mode = "worker"; if (er) er.textContent = ""; if (inp) inp.value = ""; hide(); return; }
+        if (j && j.ok && j.token) { sure = String(j.token); save({ token: sure, exp: until(j.exp) }); missed = typed = 0; mode = "worker"; if (er) er.textContent = ""; if (inp) inp.value = ""; hide(); return; }
         if (s >= 200 && s < 300 && j && j.configured === false) { mode = "nopin"; if (inp) inp.value = ""; typed = 0; /* a typed PIN never stays in the page */ if (er) er.textContent = ""; sub(NO_PIN); return; }
         emptied(inp, pin);
-        if (j && j.wrong && own === true && ++missed >= 2) { missed = 0; keepLen(0); }
+        if (j && j.wrong && own === true) missed++;
         if (j && (j.locked || j.retryInMs > 0)) { if (er) er.textContent = "Too many wrong PINs — try again in " + Math.ceil(Number(j.retryInMs || 0) / 1000) + "s"; return; }
         if (j && j.wrong) { if (er) er.textContent = "Wrong PIN" + (j.triesLeft != null ? " (" + j.triesLeft + " tries before a wait)" : ""); return; }
         if (j && j.error === "pin_not_4_to_8_digits") { if (er) er.textContent = "The PIN saved on the server is not 4 to 8 digits. Save a new one, then try again"; return; }

@@ -68,7 +68,7 @@
     if (!aOk || !bOk) {
       var st = $("fetchStatus"); g.status = "nodata"; g.err = (st && st.textContent ? st.textContent.trim() : "No recent stats found").slice(0, 160); g.at = Date.now(); return;
     }
-    if (!sameSelection(g)) { setErr(g, "Interrupted: the main screen was changed during the run. Tap Build my slip to retry."); return; }
+    if (!sameSelection(g)) { setErr(g, "Interrupted: the main screen was changed during the run. Tap Predict to retry."); return; }
     
 
 
@@ -79,7 +79,7 @@
     root.__ihAutoParlayRun = true;
     var rr; try { rr = await withTimeout(runEngine(), 20000); } finally { root.__ihAutoParlayRun = false; }
     if (rr === "__timeout__") { setErr(g, "Run timed out"); return; }
-    if (!sameSelection(g)) { setErr(g, "Interrupted: the main screen was changed during the run. Tap Build my slip to retry."); return; }
+    if (!sameSelection(g)) { setErr(g, "Interrupted: the main screen was changed during the run. Tap Predict to retry."); return; }
     var picks = root.__lastRunFinalPicks, meta = root.__lastRunFixtureMeta || {};
     var normTeam = function (v) { return String(v || "").toLowerCase().replace(/[øæœßłđðþı]/gi, (c) => ({ "ø": "o", "æ": "ae", "œ": "oe", "ß": "ss", "ł": "l", "đ": "d", "ð": "d", "þ": "th", "ı": "i" })[c.toLowerCase()]).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim(); };
     var metaHome = String(meta.homeTeam || meta.homeTeamName || "").trim(), metaAway = String(meta.awayTeam || meta.awayTeamName || "").trim();
@@ -165,7 +165,7 @@
     try {
       await Promise.race([Promise.all([pullSaved(), ihSportyGetList(ihWorkerBase(), IH_SP_LOOKUP_PAGES, false).catch(function () {}), loadDay(S.cfg.day).catch(function () {}), typeof root.ihALInit === "function" ? root.ihALInit() : null]), sleep(8000)]);
       Object.keys(S.games).forEach(function (k) { had[k] = 1; });
-      for (var i = 0; i < S.cfg.leagues.length && !stop(); i++) { try { await discover(S.cfg.leagues[i], dk); } catch (_d) { var _say = "Games of " + leagueLabel(S.cfg.leagues[i]) + " could not be loaded, tap Build my slip again"; if (String(ctx.lastErr).indexOf(_say) < 0) ctx.lastErr = (ctx.lastErr ? ctx.lastErr + "; " : "") + _say; } }
+      for (var i = 0; i < S.cfg.leagues.length && !stop(); i++) { try { await discover(S.cfg.leagues[i], dk); } catch (_d) { var _say = "Games of " + leagueLabel(S.cfg.leagues[i]) + " could not be loaded, tap Predict again"; if (String(ctx.lastErr).indexOf(_say) < 0) ctx.lastErr = (ctx.lastErr ? ctx.lastErr + "; " : "") + _say; } }
       var list = stop() ? [] : scopeGames(dk);
       for (var j = 0; j < list.length && !stop(); j++) {
         var g = list[j]; if (hasStarted(g)) { if (!had[g.key]) delete S.games[g.key]; continue; }
