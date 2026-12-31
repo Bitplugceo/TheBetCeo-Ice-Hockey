@@ -43,7 +43,7 @@ ok("ft = team A + team B, 1st period = ft x the period share", Math.abs(adv.ft -
 ok("expected power plays = average of A's drawn (2) and B's conceded (4)", Math.abs(adv.detail.a.pp - 0.5 * (2 + 4)) < 1e-9, adv.detail.a.pp);
 
 const few = M.ihAdvProjection(model, { ok: true, rowsA: rowsA.slice(0, 4), rowsB, stats });
-ok("fewer than 5 games with numbers: no projection, with the reason", !few.ok && /4 and 5/.test(few.why), few.why);
+ok("fewer than 5 games with numbers: continuous shrunk projection (Batch 5)", few.ok && Number.isFinite(few.team_a) && Number.isFinite(few.team_b), few.why);
 const bad = Object.assign({}, stats, { "100": { h: { ppg: 5, pp: 2 }, a: { ppg: 1, pp: 4 } } });
 ok("inconsistent provider numbers (more goals than power plays) are left out", M.ihAdvTeamGames(rowsA, bad).length === 4);
 ok("no stats loaded: no projection", !M.ihAdvProjection(model, { ok: false, why: "x" }).ok);
