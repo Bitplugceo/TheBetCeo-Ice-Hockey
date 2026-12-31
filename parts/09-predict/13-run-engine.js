@@ -37,6 +37,24 @@
       /* the learner's records say which league or market is on hold: a run waits for them, at most 8 seconds (the phone's storage gives up after 7) */
       try { if (typeof window.ihALGetState === "function" && (window.ihALGetState() || {}).dbStatus === "opening") await soon(window.ihALInit(), 8000); } catch (_learnerWaitError) {}
       if (_abandoned()) return { ok: false, sport: "ice-hockey", reason: "abandoned" };
+      /* Batch 5 context inputs: venue/format from Batch 1 keep-fields
+         stash, absences from the proven-absences file, rest from the
+         last game dates already read. Anything absent stays unknown. */
+      try {
+        const ctx = {};
+        const stash = window.__ihLineStash || {};
+        Object.keys(stash).forEach(function (k) { const s = stash[k];
+          if (s && String(s.eventId) === String(seen.eventId) && (s.venue || s.format)) ctx.venue = { venue: s.venue || null, format: s.format || null, periods: Number(s.format) || undefined }; });
+        const miss = window.engineAbsences ? window.engineAbsences.find({ event: seen.eventId, a: selectedTeamIds.A, b: selectedTeamIds.B, start: Date.parse(seen.eventDate || "") }) : null;
+        if (miss && Number.isFinite(Number(miss.d))) ctx.absences = { homeValue: Math.max(0, -Number(miss.d)), awayValue: Math.max(0, Number(miss.d)) };
+        const lastDay = (side) => { try { const rows = AppState.context.data[side].overall.gameRows5 || [];
+          const ts = rows.map((r) => Date.parse(r.date || r.eventDate || "")).filter(Number.isFinite);
+          const start = Date.parse(seen.eventDate || ""); if (!ts.length || !Number.isFinite(start)) return null;
+          return Math.max(0, Math.floor((start - Math.max.apply(null, ts)) / 86400000) - 1); } catch (_e) { return null; } };
+        const rA = lastDay("A"), rB = lastDay("B");
+        if (rA !== null && rB !== null) ctx.rest = { homeDays: rA, awayDays: rB };
+        inp.context = ctx;
+      } catch (_ctxInErr) {}
       const out = runModel(inp, base, fixture, rate);
       /* Batch 1 league scope from league meta: outside named scope, junior,
          exhibition, simulated or unknown = NO PLAY, never guessed. */

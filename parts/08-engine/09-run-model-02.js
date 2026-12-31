@@ -69,7 +69,9 @@
   function ihAdvProjection(model, adv) {
     if (!adv || !adv.ok) return { ok: false, why: String(adv && adv.why || "special-teams stats not loaded") };
     const A = ihAdvTeamGames(adv.rowsA, adv.stats), B = ihAdvTeamGames(adv.rowsB, adv.stats);
-    if (A.length < 5 || B.length < 5) return { ok: false, why: "special-teams numbers for " + A.length + " and " + B.length + " of the last games (needs 5 each)" + (adv.why ? "; " + adv.why : "") };
+    /* Batch 5: PP/PK continuous, never exactly-5-or-nothing; fewer
+       games shrink the ratio toward 1 instead of silencing it. */
+    if (!A.length || !B.length) return { ok: false, why: "special-teams numbers for " + A.length + " and " + B.length + " of the last games" + (adv.why ? "; " + adv.why : "") };
     const sum = function (a, f) { let t = 0; a.forEach(function (x) { t += f(x); }); return t; }, avg = function (a, f) { return sum(a, f) / a.length; };
     const all = A.concat(B), oppAll = sum(all, function (x) { return x.ppF + x.ppA; });
     const c0 = oppAll > 0 ? sum(all, function (x) { return x.ppgF + x.ppgA; }) / oppAll : 0.2, K = 15;
@@ -79,7 +81,8 @@
       const opp = 0.5 * (avg(X, function (x) { return x.ppF; }) + avg(Y, function (y) { return y.ppA; }));
       const conv = (sum(X, function (x) { return x.ppgF; }) + sum(Y, function (y) { return y.ppgA; }) + 2 * K * c0) / (sum(X, function (x) { return x.ppF; }) + sum(Y, function (y) { return y.ppA; }) + 2 * K);
       if (!(simple > 0.2) || !(lam > 0)) return null;
-      const ratio = Math.max(0.75, Math.min(1.33, (es + opp * conv) / simple));
+      const shrinkW = Math.min(A.length, B.length) / 5; /* Batch 5 continuous */
+      const ratio = 1 + (Math.max(0.75, Math.min(1.33, (es + opp * conv) / simple)) - 1) * shrinkW;
       return { lam: lam * ratio, ratio: ratio, es: es, ppExpected: opp, conv: conv };
     }
     const a = side(A, B, model.lamH), b = side(B, A, model.lamA);

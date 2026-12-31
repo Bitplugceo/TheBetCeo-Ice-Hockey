@@ -45,7 +45,27 @@
       const a = advCorrFor(kv[0], kv[1]); advMap[kv[0]] = a;
       corrMap[kv[0]] = corrFor(kv[0]) + a.c;
     });
-    const cm = window.IHBatch4 ? window.IHBatch4.applyCorrections(model, corrMap) : model;
+    const corrected = window.IHBatch4 ? window.IHBatch4.applyCorrections(model, corrMap) : model;
+    /* Batch 5 context live: capped goalie/xG/PP-PK/rest/absences/venue
+       terms shift the coherent grid once; unknown widens the range.
+       Context arrives on inp.context (adapters/keep-fields); PP/PK is
+       derived continuously from the special-teams games already read. */
+    let cm = corrected;
+    try {
+      if (window.IHBatch5) {
+        const ctx = Object.assign({}, inp.context || {});
+        if (!ctx.pp && inp.adv && inp.adv.ok) {
+          const gA = ihAdvTeamGames(inp.adv.rowsA, inp.adv.stats), gB = ihAdvTeamGames(inp.adv.rowsB, inp.adv.stats);
+          const ppOf = (rows) => { let gf = 0, f = 0, ga = 0, a = 0; rows.forEach((r) => { gf += r.ppgF; f += r.ppF; ga += r.ppgA; a += r.ppA; });
+            return f > 0 && a > 0 ? { pp: gf / f, pk: 1 - ga / a, opp: f } : null; };
+          const pa = ppOf(gA), pb = ppOf(gB);
+          if (pa && pb) ctx.pp = { homePP: pa.pp, homePK: pa.pk, awayPP: pb.pp, awayPK: pb.pk, homeOpp: pa.opp, awayOpp: pb.opp };
+        }
+        if (!ctx.venue && inp.venue) ctx.venue = inp.venue;
+        if (!ctx.absences && inp.absences) ctx.absences = inp.absences;
+        cm = window.IHBatch5.apply(corrected, ctx, {}).model;
+      }
+    } catch (_ctxErr) { cm = corrected; }
     const cMean = cm.lamH + cm.lamA;
     pushTotal("ft", "Total Goals", cm.totalDist, lines.ftLine, cMean);
     markCorr(totalMean + advMap.ft.c, corrFor("ft"), "ft", totalMean, advMap.ft);
@@ -65,7 +85,8 @@
        evidence (few effective games) widens. Model kept for the price
        pass so alternate listed lines recompute chance from the grid. */
     try {
-      if (window.IHBatch3) window.IHBatch3.apply(picks, cm, { thin: !(Number(model.nEff) >= 10) });
+      if (window.IHBatch3) window.IHBatch3.apply(picks, cm, { thin: !(Number(model.nEff) >= 10), widen: Number(cm.contextWiden) || 0 });
+      if (cm.contextWhy) picks.forEach(function (p) { if (p) { p.contextWhy = cm.contextWhy; p.context = cm.context; } });
       window.__ihLastModel = cm;
     } catch (_iv) {}
     return {model:cm,picks:picks};
