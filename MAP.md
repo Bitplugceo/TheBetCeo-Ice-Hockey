@@ -223,7 +223,7 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 | 156 | `parts/13-background-brain/03-point-in-time-window.js` | 252 | num, isMs, lower, normName, mean, sd, round, clamp and 17 more | 29, 111, 118, 132, 137, 138, 157, 158, 159, 227 | open |
 | 157 | `parts/13-background-brain/04-flatten.js` | 247 | eventKeyOf, competitionOf, resultOf, sideOf, pairClean, seriesOf, seriesDepth, classifyRecord and 7 more | 1, 12, 21, 29, 118, 148, 156, 158, 159, 227 | open |
 | 158 | `parts/13-background-brain/05-threshold-experiment.js` | 234 | sideOutcome, lineScore, policyStats, thresholdExperiment, relRows, thresholdMultExperiment, calibrationLab, categorizeReason and 6 more | 21, 28, 29, 80, 111, 136, 156, 157, 159, 160 | open |
-| 159 | `parts/13-background-brain/06-run-all.js` | 229 | evaluatePromotion, canaryMonitor, hash32, canaryArm, rowReturn, rowReturnRel, scopeRows, freshDiffs and 5 more | 80, 111, 148, 149, 156, 157, 158, 160, 227, 259 | open |
+| 159 | `parts/13-background-brain/06-run-all.js` | 229 | evaluatePromotion, canaryMonitor, hash32, canaryArm, rowReturn, rowReturnRel, scopeRows, freshDiffs and 5 more | 80, 111, 148, 149, 156, 157, 158, 160, 227, 240 | open |
 | 160 | `parts/13-background-brain/07-evidence-runner.js` | 230 | ihEvidenceRunnerInstall, esc, pct, whole, trim, batches, engineSource, runInWorker and 15 more | 5, 28, 54, 130, 148, 149, 158, 159, 180, 227 | open |
 
 ## 14. Auto Parlay
@@ -234,7 +234,7 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 | 162 | `parts/14-auto-parlay/02-draw-leagues-all.js` | 292 | digitsId, legOf, apAttachSportyBook, bestOfGame, dirOfCand, leagueTier, candKey, pickLabel and 23 more | 8, 12, 25, 161, 163, 164, 165, 167, 170, 227 | open |
 | 163 | `parts/14-auto-parlay/03-predict-one-now.js` | 216 | savedResultFor, noLines, predictOne, predictOneNow, apFinishGame, apTrackedPicksFor, apMoved, fillReady and 10 more | 11, 12, 29, 69, 93, 161, 162, 164, 167, 229 | open |
 | 164 | `parts/14-auto-parlay/04-render-all-games.js` | 305 | sigChanged, recheckSaved, runLoop, pauseRun, counts, render, markSeg, lineOf and 10 more | 5, 23, 29, 151, 161, 162, 163, 165, 166, 167 | open |
-| 165 | `parts/14-auto-parlay/05-book-slip-now.js` 🔒 | 239 | slipSnapshotKey, slipSel, renderBook, slipStats, parlayText, ihLinesAt, ihBookRows, ihBookmakerValidateLiveSelection and 19 more | 24, 29, 37, 60, 161, 162, 164, 166, 167, 242 | open |
+| 165 | `parts/14-auto-parlay/05-book-slip-now.js` 🔒 | 245 | slipSnapshotKey, slipSel, renderBook, slipStats, parlayText, ihLinesAt, ihBookRows, ihBookmakerValidateLiveSelection and 20 more | 24, 29, 161, 162, 164, 166, 167, 227, 240, 242 | open |
 | 166 | `parts/14-auto-parlay/06-run-split.js` | 197 | bkLoad, codesLostHtml, bkSave, bkKeep, bkCut, bkAdd, bkReset, openGames and 23 more | 29, 130, 160, 161, 162, 164, 165, 167, 229, 235 | open |
 | 167 | `parts/14-auto-parlay/07-bind.js` | 275 | bindMulti, copyText, fallback, openLeagues, closeLeagues, drawLeagues, setLeague, openPanel and 16 more | 9, 29, 118, 151, 161, 162, 163, 164, 165, 166 | open |
 | 168 | `parts/14-auto-parlay/08-page-ap-modal.html` | 166 | #apModal, #apHead, #apClose, #apToolbar, #apLegsMinus, #apLegs, #apLegsPlus, #apDayWrap and 52 more | 36, 162, 227 | open |
@@ -279,15 +279,15 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 | 187 | `parts/18-look/01-critical-lock.css` | 11 |  | 29 | open |
 | 188 | `parts/18-look/02-engine-1-ffffff-dark-mode.css` | 337 |  | 18, 29, 118, 151, 162, 227, 242 | open |
 | 189 | `parts/18-look/03-engine-2-dark-mode-section.css` | 338 |  | 151, 227, 229, 232, 242 | open |
-| 190 | `parts/18-look/04-engine-3-tracked-picks-table-dark-mode.css` | 337 |  | 151, 232, 259 | open |
-| 191 | `parts/18-look/05-engine-4-engine-alert-manual-settle-card.css` | 337 |  | 29, 111, 151, 232 | open |
-| 192 | `parts/18-look/06-engine-5-tracker-analytics-table-tracker-gods-eye.css` | 340 |  | 29, 162 | open |
-| 193 | `parts/18-look/07-engine-6-tracked-picks-table-tracker-panel.css` | 350 |  | 162 | open |
+| 190 | `parts/18-look/04-engine-3-tracked-picks-table-dark-mode.css` | 337 |  | 151, 232, 240, 259 | open |
+| 191 | `parts/18-look/05-engine-4-engine-alert-manual-settle-card.css` | 337 |  | 29, 111, 151, 232, 240 | open |
+| 192 | `parts/18-look/06-engine-5-tracker-analytics-table-tracker-gods-eye.css` | 340 |  | 29, 162, 240 | open |
+| 193 | `parts/18-look/07-engine-6-tracked-picks-table-tracker-panel.css` | 350 |  | 162, 240 | open |
 | 194 | `parts/18-look/08-theme.js` | 17 |  | 231, 242 | open |
 | 195 | `parts/18-look/09-edge-lab.css` | 61 |  | 150, 162 | open |
-| 196 | `parts/18-look/10-league-picker.css` | 37 |  |  | open |
-| 197 | `parts/18-look/11-auto-parlay.css` | 358 |  | 151, 156, 162 | open |
-| 198 | `parts/18-look/12-glance.css` | 11 |  | 153, 162 | open |
+| 196 | `parts/18-look/10-league-picker.css` | 37 |  | 240 | open |
+| 197 | `parts/18-look/11-auto-parlay.css` | 358 |  | 151, 156, 162, 240 | open |
+| 198 | `parts/18-look/12-glance.css` | 11 |  | 153, 162, 240 | open |
 | 199 | `parts/18-look/13-copy-confirm.js` | 12 |  |  | open |
 | 200 | `parts/18-look/14-tracker-fullscreen.css` | 30 |  | 118, 227 | open |
 | 201 | `parts/18-look/15-touch-area.css` | 27 |  | 118, 231 | open |
@@ -328,19 +328,19 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 | 226 | `shared/games-used.js` | 51 | day, last, apart, rest, playedSince, season, recent, label and 7 more | 21, 23, 25, 26, 42, 46, 60, 118, 182, 227 | open |
 | 227 | `shared/ih-formula.js` | 175 | mean, pmf, convolve, overUnder, one, league, add, pulled and 16 more | 21, 55, 56, 252, 253, 271, 273, 281, 284, 285 | open |
 | 228 | `shared/learner-honest.js` | 22 | last, lines, html, brain, LearnerHonest | 153, 223 | open |
-| 229 | `shared/line-watch.js` | 209 | hard, half, noWhole, judge, open, stand, text, firstOf and 31 more | 2, 29, 93, 94, 96, 101, 118, 163, 179, 235 | open |
-| 230 | `shared/look.css` | 87 |  | 18, 29, 118, 151, 162 | open |
+| 229 | `shared/line-watch.js` | 209 | hard, half, noWhole, judge, open, stand, text, firstOf and 31 more | 2, 29, 93, 94, 96, 101, 118, 179, 235, 240 | open |
+| 230 | `shared/look.css` | 87 |  | 18, 29, 118, 151, 162, 240 | open |
 | 231 | `shared/look.js` | 253 | $, esc, get, put, chosen, phoneDark, isDark, mark and 42 more | 1, 19, 20, 29, 38, 41, 170, 186, 232, 259 | open |
 | 232 | `shared/match-list.js` | 60 | games, head, loading, known, row, draw, settle, choose and 4 more | 1, 7, 12, 20, 26, 41, 46, 49, 67, 231 | open |
 | 233 | `shared/match-open.js` | 64 | name, link, say, wait, open, choose, dayOf, start and 1 more | 12, 29, 94, 118, 164, 167, 227, 229, 231 | open |
 | 234 | `shared/one-rule.js` | 58 | num, need, count, form, agree, reach, hard, paint and 2 more | 48, 49, 89, 93, 111, 118, 142, 161, 162, 227 | open |
 | 235 | `shared/phone-room.js` | 169 | open, rows, missing, noted, read, newest, mark, write and 11 more | 1, 23, 27, 29, 41, 42, 44, 179, 180, 229 | open |
 | 236 | `shared/price-receipt.js` | 50 | num, price, text, has, book, scope, side, why and 12 more | 1, 29, 34, 36, 49, 69, 90, 95, 111, 135 | open |
-| 237 | `shared/price-rule.js` | 28 | price, shut, stops, key, list, of, PriceRule | 29, 34, 49, 69, 111, 122, 151, 161, 163, 169 | open |
+| 237 | `shared/price-rule.js` | 30 | price, shut, least, stops, key, list, of, PriceRule | 29, 34, 49, 69, 111, 122, 151, 161, 163, 165 | open |
 | 238 | `shared/push-all.js` | 51 | get, put, bytes, pathOf, own, awake, note, ask and 4 more | 151, 184, 229, 231 | open |
 | 239 | `shared/raid.js` | 75 | watch, end, say, wait, run, each, fetch, __fetchLimit and 1 more | 29, 118, 175, 242 | open |
-| 240 | `shared/slip-book.js` | 140 | refused, no, say, why, noAnswer, keyOf, idOf, lineIn and 9 more | 29, 45, 106, 110, 111, 119, 132, 143, 184, 229 | open |
-| 241 | `shared/slip-mix.js` | 47 | num, ev, allows, worth, pick, table, take, said and 1 more | 36, 111, 137, 161, 164, 167, 227, 231 | open |
+| 240 | `shared/slip-book.js` | 159 | refused, no, say, why, noAnswer, keyOf, idOf, lineIn and 13 more | 20, 29, 45, 106, 110, 111, 118, 165, 184, 229 | open |
+| 241 | `shared/slip-mix.js` | 52 | num, ev, allows, worth, pick, table, take, said and 5 more | 36, 111, 137, 161, 164, 167, 227, 231 | open |
 | 242 | `shared/table-view.js` | 88 | shown, num, edge, hcp, team, hcpPick, side, margin and 15 more | 56, 73, 74, 79, 81, 85, 92, 94, 95, 170 | open |
 
 ## 21. Server: its other files
@@ -374,7 +374,7 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 | 257 | `tools/clock-jobs.mjs` | 4 | HOUR, JOBS | 258, 298 | open |
 | 258 | `tools/clock.mjs` | 23 | late, main | 257, 300, 304 | open |
 | 259 | `tools/engine-lock.client.js` | 173 | load, tok, save, clearTok, until, newer, open, css and 24 more | 1, 2, 18, 22, 43, 70, 100, 186, 229, 231 | open |
-| 260 | `tools/ev-lab.mjs` | 68 | fairOf, bothPrices, measure, sum, lab, tellLab, LEVELS, BOOK_MARKS and 8 more | 271 | open |
+| 260 | `tools/ev-lab.mjs` | 62 | fairOf, bothPrices, measure, sum, lab, tellLab, LEVELS, BOOK_MARKS and 5 more | 271 | open |
 | 261 | `tools/every-ten.mjs` | 19 | loop, EVERY_S, nextAt, run | 304 | open |
 | 262 | `tools/honest-core.mjs` | 61 | honestAt, solve, walk, mean, score, report, table, RULE and 7 more | 271 | open |
 | 263 | `tools/lines-check.mjs` | 39 | unpacked, gameOf, table, run, num, eventsIn | 245, 298 | open |
@@ -422,7 +422,7 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 | 300 | `.github/workflows/clock.yml` | 83 |  | 254, 255, 258, 265, 276 | open |
 | 301 | `.github/workflows/deploy-worker.yml` | 160 |  | 255 | open |
 | 302 | `.github/workflows/locked-inputs.yml` | 19 |  | 255 | open |
-| 303 | `.github/workflows/page-tests.yml` | 207 |  | 255, 296 | open |
+| 303 | `.github/workflows/page-tests.yml` | 208 |  | 255, 296 | open |
 | 304 | `.github/workflows/shadow-run.yml` | 95 |  | 255, 256, 258, 261, 296, 297 | open |
 
 ## The paths between the files

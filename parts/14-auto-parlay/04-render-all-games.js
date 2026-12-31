@@ -70,7 +70,7 @@
   function render() {
     if (!$("apModal")) return;
     var dk = dayKeyOf(S.cfg.day), c = counts(dk), running = ctx.running;
-    if (document.activeElement !== $("apLegs")) $("apLegs").value = S.cfg.legs;  
+    if (document.activeElement !== $("apLegs")) $("apLegs").value = SlipMix.box(S.cfg.legs);  
 
      
     var dayBtn = $("apDayBtn");
@@ -299,7 +299,7 @@
     return Object.freeze((Array.isArray(sel) ? sel : []).map(function (g) {
       g = g || {}; var b = g.best || {}, k = b.book || {};
       var bk = Object.freeze({ eventId: String(k.eventId || ""), marketId: String(k.marketId || ""), specifier: k.specifier == null ? null : String(k.specifier), outcomeId: String(k.outcomeId || "") });
-      var best = Object.freeze({ market: b.market, marketKey: String(b.marketKey || ""), pick: String(b.pick || ""), side: String(b.side || ""), line: b.line, reach: b.reach, dq: b.dq || null, grade: b.grade, win: b.win, projection: b.projection == null ? null : b.projection, book: bk });
+      var best = Object.freeze({ evp: Number(b.evp != null ? b.evp : b.pAdj != null ? b.pAdj : b.win), market: b.market, marketKey: String(b.marketKey || ""), pick: String(b.pick || ""), side: String(b.side || ""), line: b.line, reach: b.reach, dq: b.dq || null, grade: b.grade, win: b.win, projection: b.projection == null ? null : b.projection, book: bk });
       return Object.freeze({ key: String(g.key || ""), value: String(g.value || ""), league: String(g.league || ""), leagueLabel: String(g.leagueLabel || g.league || ""), home: String(g.home || ""), away: String(g.away || ""), eventDate: String(g.eventDate || ""), best: best });
     }));
   }

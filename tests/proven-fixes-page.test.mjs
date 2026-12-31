@@ -19,7 +19,7 @@ r = await ev(() => ({ rank: [...document.querySelectorAll("label[for=apMultiN]")
 ok("the closing-line page says what it counts", html.includes("When the line moved against you: <b>") && !html.includes("When you did not: <b>"));
 
 /* Auto Parlay */
-r = await ev(async () => { const nap = (ms) => new Promise((f) => setTimeout(f, ms)), S = IHAutoParlay._state(), C = IHAutoParlay._t.ctx;
+r = await ev(async () => { const nap = (ms) => new Promise((f) => setTimeout(f, ms)), S = IHAutoParlay._state(), C = IHAutoParlay._t.ctx; SlipBook.paying = (l) => l; /* no bookmaker answers here: the price is not the question */
   C.tableSel = [1, 2, 3].map((id) => ({ key: "k" + id, value: "sr:match:" + id, home: "Home " + id, away: "Away " + id, league: "nhl", eventDate: new Date(Date.now() + 18e6 + id * 6e4).toISOString(), best: { marketKey: "ft", side: "OVER", pick: "OVER 5.5", line: 5.5, win: 0.6, missing: [], book: { eventId: "sr:match:" + id, marketId: "18", specifier: "total=5.5", outcomeId: "12" } } })); C.tableSel[2].best = null;
   document.getElementById("apSplitBtn").click(); document.getElementById("apMultiGo").click(); await nap(1500); document.getElementById("apShuffleBtn").click(); const i = document.getElementById("apMultiN"); i.value = "2"; i.dispatchEvent(new Event("input")); document.getElementById("apMultiGo").click(); await nap(1500); return ["apBookingsWrap", "apRandWrap"].map((id) => document.getElementById(id).textContent.replace(/\s+/g, " ")); });
 ok("split and random codes keep what is not on them", r.every((t) => /Not booked \(skipped\): Home 3 vs Away 3 \(/.test(t)), r);

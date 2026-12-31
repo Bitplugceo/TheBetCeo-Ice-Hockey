@@ -131,6 +131,12 @@ function preflightLegs(snapshot) {
   return { candidates: onceEach(candidates, skipped), skipped: skipped };
 }
  
+/* what the bookmaker pays now for a leg, at its own line and side. The two sides of a total or a handicap are written as 12 and 13, whatever numbers the market has */
+function ihPriceNow(v) {
+  var L = linesOfGame(v.game), k = v.book, m = L && (L.markets || []).filter(function (x) { return x && String(x._rid != null ? x._rid : x.id) === String(k.marketId) && String(x.specifier || "").replace(/&/g, "|") === String(k.specifier || "").replace(/&/g, "|"); })[0]; if (!m) return null;
+  var ids = ihBookmakerOutcomeIds(m), all = PriceRule.list([m]), out = String(k.outcomeId), at = function (id) { return id == null ? null : PriceRule.of(all, k.marketId, m.specifier, id); };
+  return at(out) || (out === "12" ? at(ids && ids.over) : out === "13" ? at(ids && ids.under) : null);
+}
 async function validateLegs(candidates, skipped) {
   try { await ihSportyGetList(bookBaseUrl(), IH_SP_LOOKUP_PAGES, false); } catch (_e) {}
   var accepted = [];
@@ -138,7 +144,7 @@ async function validateLegs(candidates, skipped) {
     var check = ihBookmakerValidateLiveSelection(g);
     if (!check.ok) skipped.push(legName(g) + " (" + check.reason + ")"); else accepted.push({ game: check.game || g, book: check.book, sr: check.sr === true, sure: check.sr === true, others: check.others });
   });
-  return accepted;
+  return root.SlipBook.paying(accepted, ihPriceNow, function (v, why) { skipped.push(legName(v.game) + " (" + why + ")"); });
 }
  
 /* Design: SportyBet refuses a whole slip for one leg it does not take; that leg is looked for, left out and named, and the others are booked (SlipBook, the same in all engines). */
