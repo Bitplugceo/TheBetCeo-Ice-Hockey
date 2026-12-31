@@ -284,3 +284,9 @@ Before: The slip took the games with the highest chance, whatever league or mark
 Now: Owner's order of 30 December 2026: "I wand it to show the Ev settings too" and "If the engine has looked at everything together, it should now give me games that best match and can be in the same 8 game booking game ... So it might take one game from Germany and put another from Spain". The slip takes the strongest picks of all chosen leagues together; each time a league or a market stands on it already, another pick of it counts one point of chance less, and of one game the market that fits the others is taken. EV (chance times price, less 1) stands in the settings: Off, 0, 3, 5 or 10 percent and more; it begins at Off. On, only picks with a known price that bring at least that much go on the slip, best value first; no price is guessed and none is shown. Kickoff keeps the order of the starts. The same text in all six engines (shared/slip-mix.js).  
 Where: `index.html`  
 Behaviour test: `tests/slip-mix.test.mjs`
+
+**#48 All six engines stripped to last 5 only (owner, 31 Dec 2026)**  
+Before: Form, meetings and inputs used a wider window in places.  
+Now: Every engine uses last 5 only: form, meetings, inputs, gates and presentation. Zero trace of the old window anywhere. Locked rules stay.  
+Where: `shared/one-rule.js`  
+Behaviour test: `tests/shared-same.test.mjs`
