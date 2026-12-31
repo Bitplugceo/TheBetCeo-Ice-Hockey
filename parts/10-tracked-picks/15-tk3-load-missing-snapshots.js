@@ -65,7 +65,7 @@ function ihPersistSectionHtml() {
  
 function ihTk3Day(p) {
   const s = String((p && (p.createdAt || p.eventDate)) || "");
-  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 5);
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
   const t = Date.parse(s);
   return ihStrictFinite(t) ? new Date(t).toISOString().slice(0, 10) : "0000-00-00";
 }
