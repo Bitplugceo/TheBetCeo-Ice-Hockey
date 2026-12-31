@@ -214,3 +214,24 @@ jobs:
       - name: A full phone storage costs nothing (and the page tests once more on a full phone)
         if: ${{ !cancelled() }}
         run: node tests/full-phone-page.test.mjs
+      - name: Batch 1 correctness
+        if: ${{ !cancelled() }}
+        run: node tests/batch1-correctness.test.mjs
+      - name: Batch 2 evidence
+        if: ${{ !cancelled() }}
+        run: node tests/batch2-evidence.test.mjs
+      - name: Batch 3 intervals
+        if: ${{ !cancelled() }}
+        run: node tests/batch3-intervals.test.mjs
+      - name: Batch 4 core
+        if: ${{ !cancelled() }}
+        run: node tests/batch4-core.test.mjs
+      - name: Batch 5 context
+        if: ${{ !cancelled() }}
+        run: node tests/batch5-context.test.mjs
+      - name: Batch 6 learning
+        if: ${{ !cancelled() }}
+        run: node tests/batch6-learning.test.mjs
+      - name: Remaining supply
+        if: ${{ !cancelled() }}
+        run: node tests/remaining-supply.test.mjs
