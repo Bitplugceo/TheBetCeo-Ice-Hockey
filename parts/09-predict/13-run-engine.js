@@ -79,6 +79,9 @@
       } catch (_scopeErr) {}
       try { if (typeof window.applyIHMarketGate === "function") window.applyIHMarketGate(out.picks, inp, league, typeof inp !== "undefined" ? inp : null); } catch (_gateErr) { try { engineDebug && engineDebug("IH market gate failed", { error: _gateErr && _gateErr.message || String(_gateErr) }); } catch (_gdErr) {} }
       (out.picks || []).forEach(function (p) { try { if (typeof window.ihApplyAutoPauseGate === "function") window.ihApplyAutoPauseGate(p, league); } catch (_apErr) { ihGateFailed(p, "auto-pause"); } });
+      /* SportyBet-first: only SportyBet-listed market+line may play;
+         Bangbet/Superbet fill inside that universe only. */
+      try { if (typeof ihSportyFirstRows === "function") ihSportyFirstRows(out.picks); } catch (_sfErr) {}
       try { ihPricePass(out.picks); } catch (_priceErr) { (out.picks || []).forEach(function (p) { if (p && p.pick !== "NO PLAY" && p.noPlay !== true) { p.paid = null; p.blockedPick = p.blockedPick || p.pick; forcePickNoPlayWithNote(p, PriceRule.NO_PRICE); p.noPlay = true; p.status = "NO PLAY"; } }); } /* prices that could not be read are no prices */
       try {
         const _unifiedSim = ihBuildUnifiedFullMarketSimulation({
