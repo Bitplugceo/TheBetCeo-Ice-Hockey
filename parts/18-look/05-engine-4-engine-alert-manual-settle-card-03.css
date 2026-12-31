@@ -1,0 +1,95 @@
+/* PART of index.html. */
+.tracker-panel {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--panel-border);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+ 
+.tracker-delete-confirm {
+  display: none;
+  position: absolute;
+  inset: 0;
+  overscroll-behavior: contain; touch-action: none;
+  z-index: 30;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.55);
+  padding: 24px 16px;
+}
+ 
+.tracker-delete-confirm.open {
+  display: flex;
+}
+ 
+.tracker-delete-confirm-card {
+  width: min(420px, 100%);
+  max-height: 100%;
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  padding: 18px 16px 14px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+}
+ 
+.tracker-delete-confirm-card p {
+  margin: 0 0 16px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+ 
+.tracker-delete-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+ 
+.tracker-delete-confirm-actions button {
+  margin: 0;
+  min-height: 44px;
+  min-width: 72px;
+  padding: 0 16px;
+  font-size: 16px;
+  font-weight: 800;
+  border-radius: 8px;
+  border: 1px solid var(--muted);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+ 
+.tracker-delete-confirm-actions .tracker-delete-ok {
+  background: #d91f26;
+  color: #fff;
+  border-color: #d91f26;
+}
+
+.tracker-body-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: max(8px, env(safe-area-inset-bottom));
+  transform: translateZ(0);
+  -webkit-transform: translateZ(0);
+}
+
+.tracker-table-wrap {
+  margin: 0;
+  padding-bottom: 0;
+}
+ 

@@ -1,0 +1,40 @@
+<!-- PART of index.html. -->
+<div class="section" id="marketSection">
+  <h3>Market Lines <span class="autofill-indicator" id="mAutoTag">✅ Auto-filled</span></h3>
+  <div id="marketAutoStatus" style="font-size:10px;min-height:12px;margin:-4px 0 6px"></div>
+  <div id="marketCoreGrid" style="display:grid;grid-template-columns:1fr 1fr;grid-template-areas:&quot;ft hcp&quot; &quot;teamA teamB&quot; &quot;p1 p1&quot;;gap:8px;margin-top:0">
+    <div id="ftMarketCell" style="grid-area:ft;min-width:0"><label id="ftMarketLabel" for="ftMarket">FT Total Goals — O/U (regulation)</label><input id="ftMarket" placeholder="e.g. 6.5" aria-label="Total Goals Over/Under line" inputmode="decimal" /></div>
+    <div id="handicapMarketSection" style="grid-area:hcp;min-width:0"><label id="handicapMarketLabel" for="handicapMarket">Handicap — Team A (incl. OT)</label><input id="handicapMarket" placeholder="e.g. -1.5" aria-label="Handicap line for Team A" inputmode="text" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" /></div>
+    <div id="p1MarketSection" style="grid-area:p1;min-width:0"><label for="p1Market">P1 Total Goals — O/U</label><input id="p1Market" placeholder="e.g. 1.5" aria-label="1st Period Goals Over/Under line" inputmode="decimal" /></div>
+    <div id="teamAMarketSection" style="grid-area:teamA;min-width:0"><label id="teamAMarketLabel" for="teamAMarket">Team A Total Goals — O/U</label><input id="teamAMarket" placeholder="e.g. 3.5" aria-label="Team A Total Goals Over/Under line" inputmode="decimal" /></div>
+    <div id="teamBMarketSection" style="grid-area:teamB;min-width:0"><label id="teamBMarketLabel" for="teamBMarket">Team B Total Goals — O/U</label><input id="teamBMarket" placeholder="e.g. 2.5" aria-label="Team B Total Goals Over/Under line" inputmode="decimal" /></div>
+  </div>
+  <div id="backgroundMarketInputs" hidden aria-hidden="true" style="display:none">
+    <input id="teamAQ1Market" type="hidden" /><input id="teamBQ1Market" type="hidden" />
+    <input id="q1Market" type="hidden" /><input id="q2Market" type="hidden" /><input id="q3Market" type="hidden" /><input id="q4Market" type="hidden" />
+    <input id="hqMarket" type="hidden" /><input id="lqMarket" type="hidden" />
+  </div>
+</div>
+
+<div class="section" id="teamASection">
+     
+    <h3>Team A - Overall <span class="autofill-indicator" id="aAutoTag">✅ Auto-filled</span><span class="autofill-indicator" id="aIntegrityTag" style="margin-left:4px"></span></h3>
+
+     
+    <div class="market-history-block">
+       
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px">
+         
+        <div><label id="aFTScoredLabel" for="aFTScored">FT Scored  </label><input id="aFTScored" placeholder="2,3,1,2,4" aria-label="FT Scored" /></div>
+         
+        <div><label id="aFTAllowedLabel" for="aFTAllowed">FT Allowed  </label><input id="aFTAllowed" placeholder="3,2,4,1,3" aria-label="FT Allowed" /></div>
+         
+        <div><label for="aFTScoredHome">Home FT Scored </label><input id="aFTScoredHome" placeholder="2,3,1,2,4" aria-label="Home FT Scored" /></div>
+         
+        <div><label for="aFTAllowedHome">Home FT Allowed </label><input id="aFTAllowedHome" placeholder="3,2,4,1,3" aria-label="Home FT Allowed" /></div>
+      </div>
+    </div>
+
+     
+         
+         

@@ -1,0 +1,67 @@
+/* PART of index.html. */
+.tracker-analytics-section-meta {
+  font-size: 10px;
+  font-weight: 800;
+  color: rgba(255, 255, 255, 0.85);
+}
+ 
+.tracker-analytics-section-body {
+  padding: 10px;
+}
+
+.tracker-analytics-table td.num,
+.tracker-analytics-table th.num,
+.tracker-analytics-table td.rate,
+.tracker-analytics-table th.rate {
+  white-space: normal;
+  width: auto;
+}
+
+@media (max-width: 560px) {
+.tracker-analytics-table {
+font-size: 11px;
+min-width: 0; /* never wider than the phone */
+line-height: 1.1;
+}
+.tracker-analytics-table th,
+.tracker-analytics-table td {
+padding: 6px 5px;
+}
+
+  .tracker-analytics-table th {
+    white-space: normal;
+  }
+
+  .tracker-analytics-table td.note,
+  .tracker-analytics-table td:first-child {
+    white-space: normal;
+  }
+
+  .tracker-analytics-section-head,
+  .tracker-analytics-card-head {
+    padding: 7px 8px;
+    display: grid;
+    gap: 4px;
+    justify-items: start;
+  }
+
+  .tracker-analytics-card-title {
+    letter-spacing: 0.5px;
+  }
+
+  .tracker-analytics-section-meta,
+  .tracker-analytics-card-meta {
+    font-size: 9px;
+    line-height: 1.2;
+    text-align: left;
+    white-space: normal;
+  }
+
+}
+
+.tracker-empty-note {
+  color: var(--tracker-subtext);
+  font-size: 10px;
+  font-weight: 700;
+}
+ 

@@ -2,7 +2,8 @@
 import "./no-pin-open.mjs";
 /* Checks for the fixes made from the owner's list of 2,475 issues ("Audit issue N" in LOCKED-NOTES.md). Made-up data only, nothing is sent anywhere. */
 import fs from "node:fs";
-const file = (f) => fs.readFileSync(new URL("../" + f, import.meta.url), "utf8");
+import { readSplit } from "../tools/split-text.mjs";
+const file = (f) => readSplit(f);
 const html = file("index.html");
 let good = 0, bad = 0;
 const ok = (what, cond) => { cond ? good++ : bad++; if (!cond) console.log("FAIL " + what); };

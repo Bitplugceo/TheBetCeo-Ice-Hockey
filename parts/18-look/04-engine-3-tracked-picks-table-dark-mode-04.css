@@ -1,0 +1,56 @@
+/* PART of index.html. */
+.tracker-manual-btn {
+  background: #eceff3 !important;
+  color: #2a2f38 !important;
+  border: 1px solid #d7dbe1 !important;
+  box-shadow: none !important;
+  padding: 3px 6px !important;
+  margin: 0 !important;
+  min-width: 26px !important;
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  line-height: 1 !important;
+}
+
+body.dark-mode .tracker-manual-btn {
+  background: #1a1a1a !important;
+  color: #ffffff !important;
+  border-color: #2a2a2a !important;
+}
+
+#manualSettleOverlay, #manualSettleOverlay * { box-sizing: border-box; }
+.manual-settle-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  z-index: 10050;
+  background: rgba(0, 0, 0, .56);
+  align-items: center;
+  justify-content: center;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  overscroll-behavior: contain; touch-action: none; /* the page behind stays where it is */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+.manual-settle-overlay.open { display: flex; }
+.manual-settle-card {
+  width: 100%;
+  max-width: 640px;
+  max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: #ffffff;
+  color: #171717;
+  border: 1px solid #c8cdd4;
+  border-top: 2px solid #d4d7dc;
+  border-radius: 0;
+  box-shadow: 0 12px 36px rgba(0,0,0,.28);
+  padding: 18px 16px 14px;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+.manual-settle-title { font-size: 18px; line-height: 1.35; font-weight: 900; color: #171717; margin: 0 0 8px; }

@@ -1,0 +1,97 @@
+/* PART of index.html. */
+#apAllTbl td{
+  background:var(--panel,#fff);color:var(--text,#1f2430);
+  font-weight:600;font-size:10px;padding:10px 2px;
+  text-align:center;vertical-align:middle;
+  border:1px solid var(--panel-border,#e0e0e0);
+  word-break:break-word;line-height:1.25;
+}
+ 
+#apAllTbl th:nth-child(1),#apAllTbl td:nth-child(1){width:11%}
+ 
+#apAllTbl th:nth-child(2),#apAllTbl td:nth-child(2){width:12%}
+ 
+#apAllTbl th:nth-child(3),#apAllTbl td:nth-child(3){width:18%}
+ 
+#apAllTbl th:nth-child(4),#apAllTbl td:nth-child(4){width:14%}
+ 
+#apAllTbl th:nth-child(5),#apAllTbl td:nth-child(5){width:9%}
+ 
+#apAllTbl th:nth-child(6),#apAllTbl td:nth-child(6){width:12%}
+ 
+#apAllTbl th:nth-child(7),#apAllTbl td:nth-child(7){width:10%}
+ 
+#apAllTbl th:nth-child(8),#apAllTbl td:nth-child(8){width:10%}
+ 
+#apAllTbl td:nth-child(3){font-weight:800;text-transform:uppercase}
+ 
+#apAllTbl td:nth-child(6){font-weight:900}
+
+ 
+body.dark-mode #apAllTbl td,
+html.dark-mode #apAllTbl td{
+  background:#161616;color:#f2f2f2;border-color:#2a2a2a;
+}
+ 
+ 
+#apAllTbl .apMk{display:block;font-size:9px;opacity:.65;font-weight:700;margin-top:2px}
+
+
+
+
+
+
+ 
+.apEmpty{
+  padding:28px 16px;text-align:center;font-size:13px;color:var(--muted,#666c75);font-weight:700;
+}
+ 
+.apNote{
+  margin:8px 12px;padding:10px 12px;border-radius:8px;font-size:12px;
+  background:rgba(228,24,39,.08);border:1px solid rgba(228,24,39,.28);line-height:1.4;
+}
+
+ 
+.apMuted{font-size:11px;opacity:.65}
+ 
+.apFooter{
+  padding:12px;font-size:11px;color:var(--muted,#666c75);line-height:1.45;
+}
+ 
+.apFooterRow{
+  display:flex;justify-content:space-between;gap:8px;
+}
+ 
+.apFooterBtn{
+  margin:0;padding:8px 12px;border-radius:8px;
+  border:1px solid #c62828;background:transparent;color:#c62828;
+  font-size:11px;font-weight:900;cursor:pointer;
+}
+
+ 
+ 
+#apLeagueModal{position:fixed;inset:0;z-index:10060;background:rgba(0,0,0,.55);display:none}
+ 
+#apLeagueModal.open{display:block}
+ 
+#apLeagueSheet{
+  position:absolute;left:0;right:0;bottom:0;top:8vh;
+  padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);
+  background:var(--panel,#fff);color:var(--text,#111);
+  border-radius:14px 14px 0 0;display:flex;flex-direction:column;
+}
+ 
+#apLeagueHead{display:flex;gap:8px;padding:12px;border-bottom:1px solid var(--panel-border,#eee)}
+ 
+#apLeagueSearch{
+  flex:1;max-width:none;font-size:16px;padding:10px 12px;border:1px solid var(--panel-border,#ccc);
+  border-radius:10px;background:var(--panel-soft,#f6f7f9);color:inherit;margin:0;
+}
+ 
+#apLeagueHead button{
+  margin:0;font-size:14px;padding:0 16px;border:0;border-radius:10px;
+  background:#e41827;color:#fff;font-weight:900;cursor:pointer;
+}
+ 
+#apLeagueTools{display:flex;gap:8px;padding:10px 12px;border-bottom:1px solid var(--panel-border,#eee)}
+ 
