@@ -73,7 +73,7 @@
           return Object.assign({}, p, {
             dataQuality: quality,
             league: league, eventId: fm.eventId || "", eventDate: fm.eventDate || null, homeTeam: fm.homeTeam || home, awayTeam: fm.awayTeam || away,
-            homeId: selectedTeamIds.A || null, awayId: selectedTeamIds.B || null, marketName: p.name, lineAtPick: p.line, paidAtPick: PriceRule.price(p.paid) || undefined, createdAt: now, inputSource: MODEL_ID, modelVersion: MODEL_ID,
+            homeId: selectedTeamIds.A || null, awayId: selectedTeamIds.B || null, marketName: p.name, lineAtPick: p.line, paidAtPick: PriceRule.price(p.paid) || undefined, priceReceipt: p.priceReceipt || PriceReceipt.missing(p, "NO_PRICE_PASS_RECEIPT"), createdAt: now, inputSource: MODEL_ID, modelVersion: MODEL_ID,
           }, window.IH_SHADOW === true ? { auto: true } : {});
         });
         try { tracked = await addTrackedPicks(payload) === true ? payload.length : 0; } catch (_t) { try { engineDebug("Tracking hockey picks failed", { error: _t && _t.message }); } catch (_e) {} }

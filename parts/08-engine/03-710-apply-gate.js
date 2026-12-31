@@ -105,6 +105,8 @@ function ihPricePass(picks) {
     const row = !rec || !Number.isFinite(ln) ? null : Math.abs(Number(rec.line) - ln) < 1e-6 ? rec : (rec.ladder || []).find((x) => Math.abs(Number(x.line) - ln) < 1e-6);
     const out = !row ? null : mk === "handicap" ? (side === "TEAM_A" ? row.outcomeA : row.outcomeB) : side === "OVER" ? "12" : side === "UNDER" ? "13" : null;
     p.paid = out == null ? null : PriceRule.of(e.prices, row.marketId || rec.marketId, row.specifier, out);
+    const opp = !row ? null : mk === "handicap" ? (side === "TEAM_A" ? row.outcomeB : row.outcomeA) : side === "OVER" ? "13" : side === "UNDER" ? "12" : null, id = row && (row.marketId || rec.marketId), src = row && PriceReceipt.from(e.from, id, row.specifier) || {};
+    p.priceReceipt = PriceReceipt.keep(p.priceReceipt, { marketKey: mk, side: p.side, line: p.line, price: p.paid, oppositePrice: opp == null ? null : PriceRule.of(e.prices, id, row.specifier, opp), book: src.book, quoteAt: src.at || e && e.at, marketId: id, specifier: row && row.specifier, outcomeId: out, eventId: e && e.eventId, mainLine: row ? row === rec : null, reason: !Number.isFinite(ln) ? "LINE_MISSING" : !rec ? "MARKET_NOT_IN_STASH" : !row ? "LINE_NOT_IN_LADDER" : out == null ? "SIDE_UNKNOWN" : "PRICE_NOT_PUBLISHED" });
     const push = Number(p.pushProbability) || 0, c = Number(p.winProbability) / Math.max(1e-9, 1 - push);
     if (p.pick === "NO PLAY" || p.pick === "LINE UNAVAILABLE" || p.noPlay === true) return; const why = PriceRule.stops(c, p.paid); if (!why) return;
     p.blockedPick = p.blockedPick || p.pick; forcePickNoPlayWithNote(p, why); p.noPlay = true; p.status = "NO PLAY"; n++;

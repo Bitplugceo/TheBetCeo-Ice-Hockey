@@ -548,5 +548,16 @@
    "SlipMix.MAX"
   ],
   "test": "tests/slip-mix.test.mjs"
+ },
+ {
+  "n": 48,
+  "title": "Every pick keeps a price receipt (owner, 30 and 31 Dec 2026)",
+  "was": "Only the price of the picked side was kept, without the bookmaker, the other side's price, the time or the reason when there was none.",
+  "now": "Owner's order of 31 December 2026, as basketball has it since 30 December: every pick keeps a receipt of what it was made against: the bookmaker, the market, the line, the side, both prices, whether it was the main line and when the price was read, or PRICE_MISSING with the reason. It is written once and never changed. It is for the engine only: no page shows a price; the tracker says how many picks have one. It asks no bookmaker anything more.",
+  "file": "shared/price-receipt.js",
+  "has": [
+   "status: p !== null ? \"PRICED\" : \"PRICE_MISSING\""
+  ],
+  "test": "tests/price-receipt.test.mjs"
  }
 ]
