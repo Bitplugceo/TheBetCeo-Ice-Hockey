@@ -108,7 +108,7 @@
     if (info.hasH2H) score += 1;
     if (tier !== "full" && tier !== "thin" && tier !== "insufficient") return null;
     var lvl = tier === "insufficient" ? "LOW" : score >= 3 ? "HIGH" : score === 2 ? "MEDIUM" : "LOW";
-    var why = "Recent games: " + (tier === "full" ? "8+ each" : tier === "thin" ? "5–7 each (thin)" : "too few") + " · H2H: " + (info.hasH2H ? "yes" : "none recent");
+    var why = "Recent games: " + (tier === "full" ? "5 each" : tier === "thin" ? "4 each (thin)" : "too few") + " · H2H: " + (info.hasH2H ? "yes" : "none recent");
     return { level: lvl, score: score, tier: tier, h2h: !!info.hasH2H, why: why };
   }
   function dqOfPick(p) {
@@ -123,7 +123,7 @@
     rows.forEach(function (p) { var d = dqOfPick(p); groups[d ? d.level : "UNKNOWN"].push(p); });
     function rec(a) { var w = a.filter(function (p) { return /^win$/i.test(p.resultStatus); }).length, l = a.filter(function (p) { return /^loss$/i.test(p.resultStatus); }).length; return { n: w + l, w: w, l: l,
 p: a.length - w - l, wr: w + l ? w / (w + l) : null }; }
-    var h = '<div class="el-card"><div class="el-k">Data quality</div><p class="el-p">Every pick now carries a badge: <b>DQ H / M / L</b>. It reflects how many recent games backed it (8+ each is full, 5–7 is thin; fewer than 5 is never predicted), and whether games between the two teams were found. The badge stands next to the grade in the pick list. This table checks whether the badge predicts results.</p></div>';
+    var h = '<div class="el-card"><div class="el-k">Data quality</div><p class="el-p">Every pick now carries a badge: <b>DQ H / M / L</b>. It reflects how many recent games backed it (5 each is full, 4 is thin), and whether games between the two teams were found. The badge stands next to the grade in the pick list. This table checks whether the badge predicts results.</p></div>';
     h += '<div class="el-card">' + table([ "Quality", "Picks", "W-L-P", "Win%" ], ["HIGH", "MEDIUM", "LOW", "UNKNOWN"].map(function (k) { var r = rec(groups[k]); return "<tr><td>" + (k === "UNKNOWN" ? "Older picks (no data)" : k) + "</td><td>" + groups[k].length + "</td><td>" + r.w + "-" + r.l + "-" + r.p + "</td><td>" + pct(r.wr) + "</td></tr>";
 })) + "</div>";
 var hi = rec(groups.HIGH), lo = rec(groups.LOW);

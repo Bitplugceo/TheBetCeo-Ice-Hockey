@@ -3,10 +3,10 @@
 import { createRequire } from "module"; const require = createRequire(import.meta.url), F = require("../shared/ih-formula.js");
 import { scoreboard, newCalls, call } from "./scoreboard.mjs"; import { prepare, follow, DAY } from "./ratings-core.mjs";
 export const MARKETS = ["ft", "p1", "team_a", "team_b", "winner", "handicap"], LATER_FROM = Date.UTC(2025, 6, 1) / 1000; /* a setting is chosen on the seasons before this day and proved on the seasons after it */
-const LONG = 40, LIVE = F.LIVE, set = (x) => Object.assign({}, LIVE, x), FALL = set({ window: 30, decay: 0.96 });
+const LONG = 5, LIVE = F.LIVE, set = (x) => Object.assign({}, LIVE, x), FALL = set({ window: 5, decay: 0.96 });
 /* the first way is the one that plays: the ratings of the day; the second is what the app does for a game without a rating. Then come simpler numbers, and
    other settings of the second */
-export const WAYS = [["ratings", (x) => x.own], ["last five games", (x) => x.last(LIVE)], ["last five games, plain luck", (x) => x.live], ["league average", (x) => x.plain], ["ratings, plain luck", (x) => x.luck], ["last 30 games", (x) => x.long], ["half last 30 games, half ratings", (x) => x.mix(0.5)], ["quarter last 30 games, rest ratings", (x) => x.mix(0.25)],
+export const WAYS = [["ratings", (x) => x.own], ["last five games", (x) => x.last(LIVE)], ["last five games, plain luck", (x) => x.live], ["league average", (x) => x.plain], ["ratings, plain luck", (x) => x.luck], ["last five games, faded", (x) => x.long], ["half last five games (faded), half ratings", (x) => x.mix(0.5)], ["quarter last five games (faded), rest ratings", (x) => x.mix(0.25)],
   ...[["decay 0.85", { decay: 0.85 }], ["decay 0.96", { decay: 0.96 }], ["decay 1", { decay: 1 }], ["venue 0", { venue: 0 }], ["venue 1", { venue: 1 }], ["prior x0.5", { priorScale: 0.5 }], ["prior x1.5", { priorScale: 1.5 }], ["no head-to-head", { h2hMax: 0 }], ["head-to-head x2", { h2h: 0.06, h2hMax: 0.3 }]].map(([name, c]) => [name, (x) => x.last(set(c))])].map(([name, make]) => ({ name, make }));
 const K = MARKETS.length, S = WAYS.length, low = (p) => -Math.log(Math.max(1e-9, p));
 
