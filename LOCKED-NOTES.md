@@ -82,8 +82,8 @@ Where: `index.html`
 Behaviour test: `tests/games-used-page.test.mjs`
 
 **#14 A box never calls the games of an earlier season verified**  
-Before: The box said 10/10 VERIFIED while some of the ten games were from an earlier season.  
-Now: Owner's order of 27 December 2026: "Yes, fix them all, then relock and push to main". The box says "6/10 THIS SEASON + 4 OLDER", and the list of used games marks the older ones. In basketball the home and away boxes hold games of this season only. Which games count did not change: ice hockey, American football and baseball use the last five over the end of a season on purpose. Tennis has no seasons, and football's winter breaks are too long to tell a season by them.  
+Before: The box said 5/5 VERIFIED while some of the five games were from an earlier season.  
+Now: Owner's order of 27 December 2026: "Yes, fix them all, then relock and push to main", on the last-5 window of 31 December 2026 (note #50). The box says "3/5 THIS SEASON + 2 OLDER", and the list of used games marks the older ones. In basketball the home and away boxes hold games of this season only. Which games count did not change: ice hockey, American football and baseball use the last five over the end of a season on purpose. Tennis has no seasons, and football's winter breaks are too long to tell a season by them.  
 Where: `index.html`  
 Behaviour test: `tests/games-used-page.test.mjs`
 
