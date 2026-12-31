@@ -26,9 +26,9 @@ ok("tier constructor is not a tier", DataQuality.make("constructor", 1) === null
 
 /* period pair needs whole non-negative goals */
 {
-  const c = run(extract(html, "ih710PeriodPair"));
-  ok("period pair rejects boolean/fraction", Number.isNaN(c.ih710PeriodPair({ aQ: [true], bQ: [1] }, 0)) && Number.isNaN(c.ih710PeriodPair({ aQ: [0.5], bQ: [1] }, 0)));
-  ok("period pair sums real goals", c.ih710PeriodPair({ aQ: [2], bQ: [1] }, 0) === 3);
+  const c = run(extract(html, "ihLast5PeriodPair"));
+  ok("period pair rejects boolean/fraction", Number.isNaN(c.ihLast5PeriodPair({ aQ: [true], bQ: [1] }, 0)) && Number.isNaN(c.ihLast5PeriodPair({ aQ: [0.5], bQ: [1] }, 0)));
+  ok("period pair sums real goals", c.ihLast5PeriodPair({ aQ: [2], bQ: [1] }, 0) === 3);
 }
 
 /* strict finite gate behind the display line */

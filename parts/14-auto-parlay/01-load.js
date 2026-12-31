@@ -249,7 +249,7 @@ b.setHours(12, 0, 0, 0);
       side: (function () { var mk = String(p.marketKey || "").toLowerCase(); return (mk === "handicap" || mk === "winner") && typeof ihPickSide === "function" ? ihPickSide(p) : ""; })(),  
       projection: fin(p.proj) ? Number(p.proj) : (fin(p.projection) ? Number(p.projection) : (fin(p.projectedTotal) ? Number(p.projectedTotal) : null)),
       reason: String(p.noPlayReason || p.whyPick || p.note || ""),
-      h2hStatus: (function () { try { var _st = p && (p.meetingsForm || p.sevenTen), _hh = _st && _st.h2h; var _s = String((_st && _st.rule === "MEETINGS_AND_FORM" && _st.status) || (_hh && _hh.status) || (_st && _st.status) || "").toUpperCase(); return (_s === "PASS" || _s === "FAIL" || _s === "UNAVAILABLE") ? _s : ""; } catch (_h2hStatusErr) { return ""; } })(),
+      h2hStatus: (function () { try { var _st = p && (p.meetingsForm || p.lastFive), _hh = _st && _st.h2h; var _s = String((_st && _st.rule === "MEETINGS_AND_FORM" && _st.status) || (_hh && _hh.status) || (_st && _st.status) || "").toUpperCase(); return (_s === "PASS" || _s === "FAIL" || _s === "UNAVAILABLE") ? _s : ""; } catch (_h2hStatusErr) { return ""; } })(),
       book: p.sportyBook && p.sportyBook.eventId && p.sportyBook.marketId && p.sportyBook.outcomeId ? { eventId: p.sportyBook.eventId, marketId: p.sportyBook.marketId, specifier: p.sportyBook.specifier, outcomeId: p.sportyBook.outcomeId } : null  
     };
   }

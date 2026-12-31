@@ -20,8 +20,8 @@ var SB_REPAIR_BYTES_PER_TICK = 786432;
 var SB_REPAIR_HEAVY_BATCH_BYTES = 262144;
 var SB_REPAIR_MAX_BATCHES_PER_TICK = 16;
 var SB_REPAIR_SHARD_KEEP = 60;
-var SB_REPAIR_WINDOW = 10;
-var SB_REPAIR_MIN_GAMES = 8;
+var SB_REPAIR_WINDOW = 5;
+var SB_REPAIR_MIN_GAMES = 5;
 var SB_REPAIR_TOLERANCE_PTS = 1;
 var SB_REPAIR_CUTOFF_MS = 2 * 3600000;
 /* the game list holds full-game scores only, so first-half markets cannot be repaired from it */

@@ -76,7 +76,7 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 
 | No. | File | Lines | What stands in it | Works with | Audit |
 |---|---|---|---|---|---|
-| 42 | `parts/06-form-and-meetings/01-710-h2h.js` | 94 | ih710GateMeetingPool, ih710RegGoals, ih710PeriodPair, ih710H2H, ih710H2HMargins, ih710H2HQualification | 21, 47, 48, 49, 66, 226, 235 | open |
+| 42 | `parts/06-form-and-meetings/01-last5-h2h.js` | 94 | ihLast5GateMeetingPool, ihLast5RegGoals, ihLast5PeriodPair, ihLast5H2H, ihLast5H2HMargins, ihLast5H2HQualification | 21, 47, 48, 49, 66, 226, 235 | open |
 | 43 | `parts/06-form-and-meetings/02-extract-h2h-from-events.js` 🔒 | 102 | ihLiveFetchHockeyEvents, extractH2HFromEvents, stashSeriesDates, _seriesDateCacheKey, __h2hEntryCache, __h2hGateRows, __seriesDateCache | 8, 11, 22, 26, 36, 39, 48, 49, 60, 172 | open |
 | 44 | `parts/06-form-and-meetings/03-validate-last5-series-inputs.js` | 238 | last5SeriesFieldIds, isVenueSplitLast5Field, describeLast5Field, countLast5Values, validateLast5SeriesInputs, applyLast5SeriesAlert, bindLast5SeriesGuards, LAST5_MAX_GAMES and 1 more | 12, 41, 47, 61, 62, 64, 67, 68, 235 | open |
 | 45 | `parts/06-form-and-meetings/04-filter-events-as-of.js` | 48 | filterEventsAsOf, d, __IH_ASOF_INVALID | 39, 66, 172, 240 | open |
@@ -87,8 +87,8 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 | No. | File | Lines | What stands in it | Works with | Audit |
 |---|---|---|---|---|---|
 | 47 | `parts/08-engine/01-strict-finite.js` | 124 | ihStrictFinite, _ihTrySwReload, __ihSwUpdatePending | 29, 42, 44, 48, 49, 55, 56, 60, 76, 186 | open |
-| 48 | `parts/08-engine/02-710-form-rows.js` | 111 | ihH2HHides, ih710FormRows, ih710FormValues, ih710FormCheck, ih710MarginFormCheck, ih710H2HRequiredHits, ih710Value, ih710Valid and 4 more | 11, 21, 42, 43, 47, 49, 52, 66, 111, 227 | open |
-| 49 | `parts/08-engine/03-710-apply-gate.js` | 149 | ih710MarginQualification, ih710EvaluateMargin, ih710Check, ih710Shown, ihGateFailed, ih710ApplyGate, ihPricePass, byIdOf and 3 more | 11, 12, 21, 29, 34, 42, 48, 56, 69, 227 | open |
+| 48 | `parts/08-engine/02-last5-form-rows.js` | 111 | ihH2HHides, ihLast5FormRows, ihLast5FormValues, ihLast5FormCheck, ihLast5MarginFormCheck, ihLast5H2HRequiredHits, ihLast5Value, ihLast5Valid and 4 more | 11, 21, 42, 43, 47, 49, 52, 66, 111, 227 | open |
+| 49 | `parts/08-engine/03-last5-apply-gate.js` | 149 | ihLast5MarginQualification, ihLast5EvaluateMargin, ihLast5Check, ihLast5Shown, ihGateFailed, ihLast5ApplyGate, ihPricePass, byIdOf and 3 more | 11, 12, 21, 29, 34, 42, 48, 56, 69, 227 | open |
 | 50 | `parts/08-engine/04-merge-t6-into-integrity.js` | 85 | forcePickNoPlayWithNote, ihMergeT6IntoIntegrity | 49, 56, 69, 149 | open |
 | 51 | `parts/08-engine/05-record-margin-reason.js` | 120 | ihRecordMarginReason | 29 | open |
 | 52 | `parts/08-engine/06-resolve-prediction-as-of.js` | 237 | resolvePredictionAsOf, getConfidenceClass | 11, 48, 56, 66, 103 | open |
@@ -138,7 +138,7 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 | 86 | `parts/10-tracked-picks/17-live-remember.js` | 87 | parseClockToSeconds, secondsToClock, ihLiveRemember, ihLeagueDisplayName, ihLiveEffectivePeriod, ihLiveTeamAIsAway, ihLiveNormalizeInfo, ihLiveOvertimeLabel and 7 more | 16, 28, 87, 93, 94, 104, 112, 170, 177, 227 | open |
 | 87 | `parts/10-tracked-picks/18-poll-live-game-clocks-impl.js` | 325 | ihLivePeriodRowLabel, ihLivePeriodTag, ihLiveClockText, _tickLiveClocks, startLiveClockTicker, stopLiveClockTicker, isCompetitionLive, pendingTrackedEventIdsByLeague and 10 more | 12, 76, 85, 86, 93, 94, 108, 110, 111, 175 | open |
 | 88 | `parts/10-tracked-picks/19-hydrate-tracked-picks.js` | 255 | hydrateTrackedPicks, createEmptyTrackerState, getPendingActivePickCount, getTrackerActivePickCount, getTrackerArchivedPickCount, getTrackerPickStamp, trackedLineSegment, makeTrackerActiveMergeKey and 2 more | 72, 74, 83, 84, 85, 91, 92, 151, 152, 175 | open |
-| 89 | `parts/10-tracked-picks/20-mid-line-copy.js` | 61 | ihSameBetSlot, ihSameBetDedupe, ihMidLineCopy, ihMidLineOnly, ihMidLineCheck, getPickStateWeight, g_ihMidFix | 29, 31, 47, 69, 80, 82, 90, 91, 101, 151 | open |
+| 89 | `parts/10-tracked-picks/20-mid-line-copy.js` | 61 | ihSameBetSlot, ihSameBetDedupe, ihMidLineCopy, ihMidLineOnly, ihMidLineCheck, getPickStateWeight, g_ihMidFix | 29, 31, 47, 49, 69, 80, 90, 91, 101, 151 | open |
 | 90 | `parts/10-tracked-picks/21-merge-tracker-states.js` | 223 | resolveTrackedPick, ihResolveTrackedPickCore, collectTrackedPickKeys, findTrackedPickBySignature, eventStillHasPendingPicks, isPeriodAutoSettleMarket, lockDeletedPickKeys, ihKeyTwins and 4 more | 11, 47, 73, 89, 91, 100, 106, 108, 112, 151 | open |
 | 91 | `parts/10-tracked-picks/22-reconcile-tracker-bucket-conflicts.js` | 269 | mergeTrackerActivePicks, mergeTrackerArchivedPicks, isTrackedPickSettled, choosePreferredBucketPick, reconcileTrackerBucketConflicts, archiveExpiredTrackedPicks, key | 8, 11, 12, 72, 88, 89, 90, 106, 151, 175 | open |
 | 92 | `parts/10-tracked-picks/23-sort-tracked-picks-by-status-and.js` | 101 | safeParseDate, makeTrackedSignature, getTrackedPickTimeMs, isTrackedPickLiveOnPage, getTrackedPickListGroup, ihScheduledFixtureStartMs, ihSortTrackedPicksByStatusAndStartTime, isTrackedPickVisibleOnPage | 66, 76, 81, 87, 88, 89, 90, 94, 151, 242 | open |

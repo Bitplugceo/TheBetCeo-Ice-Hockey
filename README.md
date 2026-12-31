@@ -101,7 +101,7 @@ Every subject stands alone in its own folder. Tap a folder to open it, or tap a 
 <details>
 <summary><b>06. Last matches (form) and head to head</b> (5)</summary>
 
-- [parts/06-form-and-meetings/01-710-h2h.js](parts/06-form-and-meetings/01-710-h2h.js)
+- [parts/06-form-and-meetings/01-last5-h2h.js](parts/06-form-and-meetings/01-last5-h2h.js)
 - [parts/06-form-and-meetings/02-extract-h2h-from-events.js](parts/06-form-and-meetings/02-extract-h2h-from-events.js)
 - [parts/06-form-and-meetings/03-validate-last5-series-inputs.js](parts/06-form-and-meetings/03-validate-last5-series-inputs.js)
 - [parts/06-form-and-meetings/04-filter-events-as-of.js](parts/06-form-and-meetings/04-filter-events-as-of.js)
@@ -113,8 +113,8 @@ Every subject stands alone in its own folder. Tap a folder to open it, or tap a 
 <summary><b>08. The engine: the numbers behind a prediction</b> (10)</summary>
 
 - [parts/08-engine/01-strict-finite.js](parts/08-engine/01-strict-finite.js)
-- [parts/08-engine/02-710-form-rows.js](parts/08-engine/02-710-form-rows.js)
-- [parts/08-engine/03-710-apply-gate.js](parts/08-engine/03-710-apply-gate.js)
+- [parts/08-engine/02-last5-form-rows.js](parts/08-engine/02-last5-form-rows.js)
+- [parts/08-engine/03-last5-apply-gate.js](parts/08-engine/03-last5-apply-gate.js)
 - [parts/08-engine/04-merge-t6-into-integrity.js](parts/08-engine/04-merge-t6-into-integrity.js)
 - [parts/08-engine/05-record-margin-reason.js](parts/08-engine/05-record-margin-reason.js)
 - [parts/08-engine/06-resolve-prediction-as-of.js](parts/08-engine/06-resolve-prediction-as-of.js)

@@ -110,7 +110,7 @@ ok("every open pick stands on the middle line, each one once", JSON.stringify(br
 ok("counted: two automatic picks and an own one went back, one stood there already", A.fix.auto === 2 && A.fix.own === 1 && A.fix.twice === 1, A.fix);
 { const b = get(A.all, "team_b"), f = get(A.all, "ft"), p = get(A.all, "p1");
   ok("with the chance, the grade, the edge and the words of the middle line", b.pick === "Over 2.5" && b.displayPick === "Over 2.5" && b.predictionText === "Over 2.5" && b.lineAtPick === 2.5 && b.displayLineUsed === 2.5 && b.winProbability === 0.56 && b.confidenceGrade === "C" && Math.abs(b.edge - 0.4) < 1e-9 && /^Over 2\.5: model 56\.0%, expected 2\.90 goals\.$/.test(b.whyPick), b);
-  ok("the time it was made stays, the check of the other line goes", b.createdAt === made && !b.meetingsForm && !b.sevenTen && b.midLine === undefined && b.bufferSteps === undefined && b.lineCorrected && b.lineCorrected.from === 1.5, b);
+  ok("the time it was made stays, the check of the other line goes", b.createdAt === made && !b.meetingsForm && !b.lastFive && b.midLine === undefined && b.bufferSteps === undefined && b.lineCorrected && b.lineCorrected.from === 1.5, b);
   ok("the lock goes to the strongest pick of that run", p.isLock === true && p.winProbability === 0.61 && f.isLock === false && f.confidenceGrade === "B" && b.isLock === false, [p.isLock, f.isLock, f.confidenceGrade, b.isLock]); }
 ok("a pick of a game that has started and a finished one stay as they were played", A.all.filter((p) => p.eventId !== SR).every((p) => p.midLine === 5.5 && !p.lineCorrected && Math.abs(p.line - 5.5) === 1), A.all.filter((p) => p.eventId !== SR));
 ok("the server holds the same picks and knows the old ones are gone", JSON.stringify(brief(onServer())) === JSON.stringify(want) && [0, 1, 3, 4].every((i) => tombs().includes(R0.keyed[i].signature)), [brief(onServer()), tombs()]);
@@ -118,10 +118,10 @@ ok("the server holds the same picks and knows the old ones are gone", JSON.strin
 const G = await P1.evaluate(async (SR) => {
   const start = Date.now(), meet = (i, a, b) => ({ id: "m" + i, ts: start - (i + 1) * 40 * 864e5, aFT: a, bFT: b, aQ: [1, 1, a - 2], bQ: [1, 0, b - 1], finalA: a, finalB: b });
   window.__h2hGateRows = [meet(0, 4, 2), meet(1, 4, 2), meet(2, 5, 1), meet(3, 4, 2)];
-  const real = window.ih710.h2h, rows = { team_b: [2, 2, 1, 2], ft: [6, 6, 6, 6], team_a: [2, 2, 2, 2] }; window.ih710.h2h = (mk) => (rows[mk] || []).map((value) => ({ value }));
+  const real = window.ihLast5.h2h, rows = { team_b: [2, 2, 1, 2], ft: [6, 6, 6, 6], team_a: [2, 2, 2, 2] }; window.ihLast5.h2h = (mk) => (rows[mk] || []).map((value) => ({ value }));
   /* both teams' last five stand behind Over 5.5 and against nothing else that is asked here */
   const ten = (mine, opp) => ({ overall: { gameRows5: Array.from({ length: 10 }, (_, i) => ({ date: new Date(start - (i + 1) * 864e5).toISOString(), myFT: mine, oppFT: opp })) } }); AppState.context.data = { A: ten(4, 3), B: ten(4, 3) };
-  const n = ihMidLineCheck(SR), other = ihMidLineCheck("1"); window.ih710.h2h = real; await flushTrackerSave(); return { n, other, list: g_trackerState.activePicks };
+  const n = ihMidLineCheck(SR), other = ihMidLineCheck("1"); window.ihLast5.h2h = real; await flushTrackerSave(); return { n, other, list: g_trackerState.activePicks };
 }, SR);
 ok("an automatic pick the one rule would have stopped at the middle line goes out, an own pick stays", G.n === 1 && G.other === 0 && !get(G.list, "team_b") && !!get(G.list, "ft") && !!get(G.list, "team_a", true) && !brief(onServer()).includes("auto 70000001 team_b Over 2.5"), [G.n, brief(G.list), brief(onServer())]);
 await P1.context().close();

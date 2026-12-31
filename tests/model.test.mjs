@@ -124,15 +124,15 @@ ok("handicap reader refuses text and empty", M.handicapLineOf("abc") === null &&
 
 /* ---- CALC-4: the handicap H2H uses the final incl. OT/SO ---- */
 {
-  const H = new Function(`var IH_710 = { h2hWindow: 5 };
-function ih710GateMeetingPool() { return [
+  const H = new Function(`var IH_LAST5 = { h2hWindow: 5 };
+function ihLast5GateMeetingPool() { return [
   { id: 1, aFT: 2, bFT: 2, finalA: 3, finalB: 2, overtime: true },
   { id: 2, aFT: 2, bFT: 2, finalA: 2, finalB: 2, overtime: true },
   { id: 3, aFT: 3, bFT: 1 } ]; }
 ${topFn("ihStrictFinite")}
-${topFn("ih710RegGoals")}
-${topFn("ih710H2HMargins")}
-return ih710H2HMargins;`)();
+${topFn("ihLast5RegGoals")}
+${topFn("ihLast5H2HMargins")}
+return ihLast5H2HMargins;`)();
   const m = H();
   ok("H2H margins: OT win +1, level-after-OT skipped, regulation fallback", JSON.stringify(m) === "[1,2]", JSON.stringify(m));
 }

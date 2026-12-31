@@ -66,7 +66,7 @@ function extractH2HFromEvents(forcedIdA, forcedIdB) {
   const top = rows.slice(0, 5);
   if (top.length < 2) { clearAutoH2HState(); return { ok: false, count: top.length }; }
   window.__h2hEntryCache = top; window.__h2hGateRows = top.slice();
-  const put = function (id, arr) { const el = document.getElementById(id); if (el) el.value = arr.slice(0, IH_710.h2hWindow).join(","); };
+  const put = function (id, arr) { const el = document.getElementById(id); if (el) el.value = arr.slice(0, IH_LAST5.h2hWindow).join(","); };
   put("aFTH2H", top.map(function (r) { return r.aFT; })); put("bFTH2H", top.map(function (r) { return r.bFT; }));
   for (let n = 1; n <= 4; n++) {
     const withP = top.filter(function (r) { return r.aQ && r.bQ; });

@@ -100,8 +100,8 @@ function makeDurable(opts = {}) {
 }
 /* period scores */
 globalThis.ihStrictFinite = (v) => typeof v === "number" ? Number.isFinite(v) : v != null && v !== "" && typeof v !== "boolean" && Number.isFinite(Number(v));
-globalThis.eval(extract("ih710PeriodPair"));
-ok(Number.isNaN(ih710PeriodPair({ aQ: [true], bQ: [1] }, 0)) && Number.isNaN(ih710PeriodPair({ aQ: [0.5], bQ: [1] }, 0)) && ih710PeriodPair({ aQ: [1], bQ: [2] }, 0) === 3, "22 period pair whole goals only");
+globalThis.eval(extract("ihLast5PeriodPair"));
+ok(Number.isNaN(ihLast5PeriodPair({ aQ: [true], bQ: [1] }, 0)) && Number.isNaN(ihLast5PeriodPair({ aQ: [0.5], bQ: [1] }, 0)) && ihLast5PeriodPair({ aQ: [1], bQ: [2] }, 0) === 3, "22 period pair whole goals only");
 /* void not a settled push in derived buckets */
 globalThis.TableView = TableView; globalThis.normalizeLeagueKey = (s) => String(s || "").toLowerCase();
 globalThis.eval(extract("ihTrackerPickOutcome")); globalThis.eval(extract("makeDerivedBucket")); globalThis.eval(extract("applyResultToDerivedBucket"));

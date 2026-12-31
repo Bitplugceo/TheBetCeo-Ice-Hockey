@@ -134,7 +134,7 @@
     var ko = startMs(g), h = tn(g.home), a = tn(g.away), byMk = {}, corrected = false;
     rows.forEach(function (p) {
       if (!p || p.lean || p.isShadow === true || String(p.resultStatus || "pending").toLowerCase() !== "pending") return;
-      if (engineRule.hard() && ((p.meetingsForm || p.sevenTen) && (p.meetingsForm || p.sevenTen).rule === "MEETINGS_AND_FORM" ? (p.meetingsForm || p.sevenTen).status !== "PASS" : p.auto === true)) return; /* made in Normal, or by the background run before this rule */
+      if (engineRule.hard() && ((p.meetingsForm || p.lastFive) && (p.meetingsForm || p.lastFive).rule === "MEETINGS_AND_FORM" ? (p.meetingsForm || p.lastFive).status !== "PASS" : p.auto === true)) return; /* made in Normal, or by the background run before this rule */
       if (p.league && g.league && lgKey(p.league) !== lgKey(g.league)) return;
       var id = String(p.eventId == null ? "" : p.eventId).replace(/^sr:match:/i, "").trim(), same = !!id && ids.indexOf(id) >= 0;
       if (!show && (Date.parse(String(p.createdAt || "")) || Number(p.autoCapturedAt) || 0) < S.savedMin) return;
