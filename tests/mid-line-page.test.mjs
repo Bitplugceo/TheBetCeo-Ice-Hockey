@@ -49,14 +49,14 @@ const phone = async (seed) => {
     const U = new URL(u), p = U.pathname;
     if (/sportradar\.com$/.test(U.hostname)) {
       const s = p.split("/gismo/")[1] || "";
-      if (/^sport_matches\//.test(s)) return json(doc({ sport: { _id: 4, realcategories: [{ name: "Test", tournaments: [{ name: "Test League", _utid: 77, seasonid: 900, matches: s.includes(fixtureDay) ? [match(Number(SR), KO, 11, 12)] : [] }] }] } }));
+      if (/^sport_matches\//.test(s)) return json(doc({ sport: { _id: 4, realcategories: [{ name: "Test", tournaments: [{ name: "NHL", _utid: 77, seasonid: 900, matches: s.includes(fixtureDay) ? [match(Number(SR), KO, 11, 12)] : [] }] }] } }));
       if (/^stats_team_lastx\/11\//.test(s)) return json(doc({ matches: past(11, 13, 5, 3) }));
       if (/^stats_team_lastx\/12\//.test(s)) return json(doc({ matches: past(12, 14, 3, 4) }));
       if (/^stats_team_versus\//.test(s)) return json(doc({ matches: [] }));
       if (/^stats_season_fixtures2\//.test(s)) return json(doc({ matches: past(11, 13, 5, 3).concat(past(12, 14, 3, 4)) }));
       return json(doc({}), 404);
     }
-    if (p.endsWith("/sporty/list")) return json({ ok: true, bizCode: 10000, totalNum: 1, endOfData: true, builtAt: Date.now(), data: { totalNum: 1, tournaments: [{ id: "77", name: "Test League", categoryName: "Test", events: [event] }] } });
+    if (p.endsWith("/sporty/list")) return json({ ok: true, bizCode: 10000, totalNum: 1, endOfData: true, builtAt: Date.now(), data: { totalNum: 1, tournaments: [{ id: "77", name: "NHL", categoryName: "Test", events: [event] }] } });
     if (!/^\/(cloud-sync\/v3\/|ih\/fast|lock\/)/.test(p)) return r.abort();
     const a = await ask(u, { method: q.method(), headers: q.headers(), body: q.method() === "POST" ? q.postData() : undefined });
     return r.fulfill({ status: a.status, headers: Object.fromEntries(a.headers), body: await a.text() });

@@ -30,7 +30,7 @@ await page.route("**/*", async (r) => {
   const U = new URL(u), p = U.pathname; calls.push(p + U.search);
   if (/sportradar\.com$/.test(U.hostname)) {
     const q = p.split("/gismo/")[1] || "";
-    if (/^sport_matches\//.test(q)) return json(r, doc({ sport: { _id: 4, realcategories: [{ name: "Test", tournaments: [{ name: "Test League", _utid: 77, seasonid: 900, matches: q.includes(fixtureDay) ? [match(Number(SR), KO, 11, 12)] : [] }] }] } }));
+    if (/^sport_matches\//.test(q)) return json(r, doc({ sport: { _id: 4, realcategories: [{ name: "Test", tournaments: [{ name: "NHL", _utid: 77, seasonid: 900, matches: q.includes(fixtureDay) ? [match(Number(SR), KO, 11, 12)] : [] }] }] } }));
     if (/^stats_team_lastx\/11\//.test(q)) { if (slow) await new Promise((s) => setTimeout(s, slow)); return json(r, doc({ matches: past(11, 13, 4, 2) })); }
     if (/^stats_team_lastx\/12\//.test(q)) { if (slow) await new Promise((s) => setTimeout(s, slow)); return json(r, doc({ matches: past(12, 14, 2, 3) })); }
     if (/^stats_team_versus\//.test(q)) return json(r, doc({ matches: [] }));
@@ -38,7 +38,7 @@ await page.route("**/*", async (r) => {
     return json(r, doc({}), 404);
   }
   if (p.includes("/lock/v1/")) return json(r, { ok: true, configured: true, valid: true });
-  if (p.endsWith("/sporty/list")) return json(r, { ok: true, bizCode: 10000, totalNum: 1, endOfData: true, builtAt: Date.now(), data: { totalNum: 1, tournaments: [{ id: "77", name: "Test League", categoryName: "Test", events: [event] }] } });
+  if (p.endsWith("/sporty/list")) return json(r, { ok: true, bizCode: 10000, totalNum: 1, endOfData: true, builtAt: Date.now(), data: { totalNum: 1, tournaments: [{ id: "77", name: "NHL", categoryName: "Test", events: [event] }] } });
   if (p.endsWith("/ih/adv")) return json(r, { ok: true, stats: Object.fromEntries(U.searchParams.get("ids").split(",").map((i) => [i, null])) });
   if (p.endsWith("/ih/fast") && U.searchParams.get("picks")) return json(r, { ok: true, rows: savedRows });
   if (p.endsWith("/ih/fast")) return json(r, { ok: true, rows: {} });
@@ -59,7 +59,7 @@ const A = await page.evaluate(async ({ SR }) => {
   await wait(() => document.getElementById("ftMarket").value, 6000);
   const v = (id) => document.getElementById(id).value, lineMs = performance.now() - t0, stats = v("aFTScored");
   const p = [ihRequestRun(), ihRequestRun(), ihRequestRun()], early = window.__runs; await Promise.all(p);
-  return { off, listed, formula: IHFormula.ID, tag: engineRule.tag(), lines: ["ftMarket", "teamAMarket", "teamBMarket", "handicapMarket"].map(v), lineMs, stats, early, runs: window.__runs, hist: window.__hist, text: document.getElementById("results").textContent, picks: window.__lastRunFinalPicks && ihFastRepredict.savedPicks(window.__lastRunFinalPicks) };
+  return { off, listed, formula: IHFormula.ID, tag: engineRule.tag(), lines: ["ftMarket", "teamAMarket", "teamBMarket", "handicapMarket"].map(v), lineMs, stats, early, runs: window.__runs, hist: window.__hist, text: document.getElementById("results").textContent, low: (window.__lastRunFinalPicks || []).map((p) => [p.marketKey, p.qLo, p.confidence, p.isActionable !== false]), picks: window.__lastRunFinalPicks && ihFastRepredict.savedPicks(window.__lastRunFinalPicks) };
 }, { SR });
 ok("the match is listed", A.listed, A);
 ok("the main lines are on screen while the stats still load", JSON.stringify(A.lines) === '["5.5","3.5","2.5","-1.5"]' && A.stats === "" && A.lineMs < 1500, A);
@@ -69,7 +69,8 @@ ok("no price in the output", !/price|odds|\bROI\b/i.test(A.text), A.text);
 ok("a listed game is read by itself at most once, beside the lines, for boxes the list left empty", new Set(calls.filter((c) => /\/sporty\/event/.test(c)).map((c) => c.split("&")[0])).size <= 1, calls);
 ok("special-teams stats are downloaded once", calls.filter((c) => /\/ih\/adv/.test(c)).length <= 1, calls);
 ok("a real prediction has its win chance and grade", A.picks && A.picks.length >= 4 && A.picks.some((x) => x.play && x.prob >= 0.55 && /^[ABC]$/.test(x.g)), A.picks);
-ok("every play is at least 55% and graded by it", (A.picks || []).filter((x) => x.play).every((x) => { const w = x.prob / (1 - (x.pu || 0)); return w >= 0.55 - 1e-9 && x.g === (w >= 0.65 ? "A" : w >= 0.58 ? "B" : "C"); }), A.picks);
+/* the grade follows the low end of the honest range (batch 3, 31 Dec 2026) */
+ok("every play is more likely than not, and graded by the low end of its range", (A.picks || []).filter((x) => x.play).every((x) => { const low = (A.low.find((l) => l[0] === x.k) || [])[1]; return x.prob / (1 - (x.pu || 0)) >= 0.5 && Number.isFinite(low) && x.g === (low >= 0.65 ? "A" : low >= 0.58 ? "B" : "C"); }), [A.low, A.picks]);
 
 /* 2. Auto Parlay fills from the saved prediction, NO PLAY included */
 slow = 0; const base = { at: Date.now(), start: KO * 1000, league: "ih_77", A: T[11], B: T[12], mode: A.tag, f: A.formula, picks: A.picks };
