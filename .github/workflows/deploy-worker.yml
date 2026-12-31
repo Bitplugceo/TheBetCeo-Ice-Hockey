@@ -51,6 +51,7 @@ jobs:
           node tests/lock-counter.test.mjs
           node tests/no-pin-shut.test.mjs
           node tests/proven-fixes.test.mjs
+          node tests/supply-wiring.test.mjs
 
       - name: Every other test that needs no browser
         run: |
