@@ -98,8 +98,10 @@ async function ihBookTranslated(request, env) {
     else { sel.eventId = cache[id]; keep.push(sel); changed++; }
   }
   if (!keep.length) return bbSportyJson({ ok: false, error: "no_sportybet_id", detail: "None of these games has a SportyBet id yet.", dropped: dropped }, 422, BB_SPORTY_CORS);
-  if (!changed && !dropped.length) return bbSportyBookRoute(request, env);
-  const res = await bbSportyBookRoute(new Request(request.url, { method: "POST", headers: request.headers, body: JSON.stringify(Object.assign({}, body, { selections: keep })) }), env);
+  /* what SportyBet said is kept, so a refusal can be explained (worker/book-log.js); our own queue's no is not SportyBet's */
+  const note = async function (res) { try { const said = await res.clone().json(); if (said && (said.ok === true || said.bizCode != null)) await bookNote(env.BRAIN_BUCKET, "ih-books/v1/book-log.json", keep, said); } catch (_n) {} return res; };
+  if (!changed && !dropped.length) return note(await bbSportyBookRoute(request, env));
+  const res = await note(await bbSportyBookRoute(new Request(request.url, { method: "POST", headers: request.headers, body: JSON.stringify(Object.assign({}, body, { selections: keep })) }), env));
   try { const js = await res.clone().json(); js.dropped = dropped; js.translated = changed; const h = new Headers(res.headers); h.delete("Content-Length"); return new Response(JSON.stringify(js), { status: res.status, headers: h }); } catch (_e) { return res; }
 }
 

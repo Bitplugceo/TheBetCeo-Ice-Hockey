@@ -25,8 +25,8 @@ Every subject stands alone in its own folder. Tap a folder to open it, or tap a 
 | 17 | **Phone app: messages, storage, refresh, cloud copy** | [`parts/17-phone-app`](parts/17-phone-app) | 8 |
 | 18 | **Look: colours, sizes, places** | [`parts/18-look`](parts/18-look) | 15 |
 | 19 | **Server** | [`parts/19-server`](parts/19-server) | 20 |
-| 20 | **Files that all six engines share** | [`shared`](shared) | 21 |
-| 21 | **Server: its other files** | [`worker`](worker) | 6 |
+| 20 | **Files that all six engines share** | [`shared`](shared) | 22 |
+| 21 | **Server: its other files** | [`worker`](worker) | 7 |
 | 22 | **App: service worker and small pages** | front folder | 1 |
 | 23 | **Jobs and tools that run on GitHub** | [`tools`](tools) | 48 |
 | 24 | **Timers on GitHub** | [`.github/workflows`](.github/workflows) | 7 |
@@ -357,7 +357,7 @@ Every subject stands alone in its own folder. Tap a folder to open it, or tap a 
 </details>
 
 <details>
-<summary><b>20. Files that all six engines share</b> (21)</summary>
+<summary><b>20. Files that all six engines share</b> (22)</summary>
 
 - [shared/absences.js](shared/absences.js)
 - [shared/brain-watch.js](shared/brain-watch.js)
@@ -377,6 +377,7 @@ Every subject stands alone in its own folder. Tap a folder to open it, or tap a 
 - [shared/price-rule.js](shared/price-rule.js)
 - [shared/push-all.js](shared/push-all.js)
 - [shared/raid.js](shared/raid.js)
+- [shared/slip-bangbet.js](shared/slip-bangbet.js)
 - [shared/slip-book.js](shared/slip-book.js)
 - [shared/slip-mix.js](shared/slip-mix.js)
 - [shared/table-view.js](shared/table-view.js)
@@ -384,10 +385,11 @@ Every subject stands alone in its own folder. Tap a folder to open it, or tap a 
 </details>
 
 <details>
-<summary><b>21. Server: its other files</b> (6)</summary>
+<summary><b>21. Server: its other files</b> (7)</summary>
 
 - [worker/aim.js](worker/aim.js)
 - [worker/book-lines.js](worker/book-lines.js)
+- [worker/book-log.js](worker/book-log.js)
 - [worker/books-sport.js](worker/books-sport.js)
 - [worker/books.js](worker/books.js)
 - [worker/lines-sport.js](worker/lines-sport.js)

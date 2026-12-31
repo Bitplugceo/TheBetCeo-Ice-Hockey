@@ -27,6 +27,11 @@ const call = async (env, path, init) => { const r = await W.fetch(new Request("h
   ok(g.seen.length === 1 && g.seen[0].owner === "ih" && g.seen[0].kind === "book" && g.seen[0].path === "orders/share/ABC123" && g.seen[0].method === "GET", "sent as the ice hockey engine, book lane: " + JSON.stringify(g.seen[0]));
   ok(g.seen.name === "tabletennis-weur" && g.seen.hint === "weur", "same gate object as the table tennis worker (" + g.seen.name + ")");
 }
+{ /* what SportyBet answered is kept for the report, without the games (worker/book-log.js) */
+  const g = fakeGate({ gate: "ok", status: 200, at: Date.now(), text: JSON.stringify({ bizCode: 19000, message: "invalid event data 73238720" }) }), st = new Map();
+  await call({ SB_SHARED_GATE: g.ns, BRAIN_BUCKET: { get: async (k) => st.has(k) ? { text: async () => st.get(k), json: async () => JSON.parse(st.get(k)) } : null, put: async (k, v) => { st.set(k, String(v)); return {}; }, delete: async () => {}, list: async () => ({ objects: [] }), head: async () => null } }, "/sporty/book", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ selections: [{ eventId: "sr:match:73238720", marketId: "18", outcomeId: "12", specifier: "total=5.5" }] }) });
+  const L = JSON.parse(st.get("ih-books/v1/book-log.json") || "{}").list || []; ok(L.length === 1 && L[0].biz === 19000 && L[0].say === "invalid event data #" && L[0].legs.join() === "18", "SportyBet's answer is kept with the market numbers only: " + JSON.stringify(L));
+}
 { /* booking */
   const g = fakeGate({ gate: "ok", status: 200, at: Date.now(), text: JSON.stringify({ bizCode: 10000, data: { shareCode: "XYZ9", shareURL: "u" } }) });
   const r = await call({ SB_SHARED_GATE: g.ns }, "/sporty/book", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ selections: [{ eventId: "sr:match:73238720", marketId: "18", outcomeId: "12", specifier: "total=5.5" }] }) });

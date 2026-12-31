@@ -1,7 +1,7 @@
 /* Design: How much of Cloudflare's free room is used: requests of each day of the last week (100,000 a day are free, every engine shall stay under 60,000), and
    what lies in the storage, by folder (10 GB are free). Only reads; prints folders, counts and sizes, never a name of a file. The same file stands in the ice hockey,
    football and tennis engines.   CF_TOKEN=... [CF_ACC=...] R2_BUCKET=... node tools/room.mjs */
-import { fileURLToPath } from "url"; import path from "path"; import { openStore } from "./r2-store.mjs";
+import { fileURLToPath } from "url"; import path from "path"; import { openStore } from "./r2-store.mjs"; import { bookTell } from "../worker/book-log.js";
 const DAY = 864e5, MB = (b) => (b / 1e6).toFixed(1) + " MB";
 /* the first two parts of a name that are no number, date or user: "af/v1/picks/", so the public log shows no person and no game */
 export function folderOf(key) { const p = String(key).split("/").slice(0, -1), out = []; for (const x of p) { if (out.length >= 4 || !/^[a-z][a-z0-9_-]{0,24}$/i.test(x) || /\d{3,}/.test(x) || (out.some((y) => /^(picks|users?|learn|evidence|kv|hist|ledger|sync|tracker|push|settings|brain|players|fails|fast|serve|finals|days|names)$/i.test(y)) && !/^v\d$/.test(x))) break; out.push(x); } return (out.join("/") || "(top)") + "/"; }
@@ -19,6 +19,7 @@ export async function requests(env, now) {
 export async function run(env = process.env, now = Date.now(), store = openStore(env), ask = requests) {
   try { const days = await ask(env, now); for (const d of Object.keys(days).sort()) console.log(d + ": " + days[d].all + " requests (" + Object.entries(days[d].by).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + " " + v).join(", ") + ")"); const top = Math.max(0, ...Object.values(days).map((d) => d.all)); console.log((top > 6e4 ? "::warning::" : "") + "Busiest day: " + top + " of 100,000 free requests."); } catch (e) { console.log("::warning::The requests could not be read: " + String((e && e.message) || e).slice(0, 160)); }
   const list = await store.list("", true), all = list.reduce((s, o) => s + (Number(o.size) || 0), 0); console.log((all > 7e9 ? "::warning::" : "") + "Storage: " + list.length + " files, " + MB(all) + " of 10,000 MB.");
+  for (const o of list.filter((x) => /(^|\/)book-log\.json$/.test(x.key))) for (const t of bookTell(await store.json(o.key).catch(() => null), now)) console.log(t); /* what SportyBet said to the bookings */
   const all40 = folders(list, now), rest = all40.slice(40); for (const [k, x] of all40.slice(0, 40)) console.log("  " + MB(x.size).padStart(10) + "  " + String(x.n).padStart(6) + " files  " + k + (x.old ? "  (untouched for 30 days: " + x.old + ", " + MB(x.oldSize) + ")" : ""));
   if (rest.length) console.log("  and " + rest.length + " more folders with " + rest.reduce((s, x) => s + x[1].n, 0) + " files, " + MB(rest.reduce((s, x) => s + x[1].size, 0)) + ", untouched for 30 days " + MB(rest.reduce((s, x) => s + x[1].oldSize, 0)));
 }
