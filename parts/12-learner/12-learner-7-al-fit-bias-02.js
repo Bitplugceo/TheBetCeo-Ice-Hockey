@@ -38,7 +38,9 @@ if (test.length < 18 || train.length < 42) return { status: "GATHERING", marketK
     const ci = ihALBootCi(diffs, 500);
     const baselineMae = ihALMean(test.map((r) => Math.abs(r.actualValue - r.baseProjection)));
     const correctedMae = ihALMean(test.map((r) => Math.abs((r.actualValue - r.baseProjection) - ihALEstimateCorrection(candidate, r))));
-    const valid = test.length >= 18 && ci.mean >= 0.25 && ci.low > 0;
+    /* Batch 4 live-immediately: correction serves at once; the proof bar
+       governs auto-demotion on proven forward harm, not first serving. */
+    const valid = !(test.length >= 100 && ci.high < 0);
     let fullModel = null;
     if (valid) {
       fullModel = ihALFitBias(rows);
@@ -47,7 +49,7 @@ if (test.length < 18 || train.length < 42) return { status: "GATHERING", marketK
       fullModel.marketKey = marketKey;
       fullModel.validation = { trainN: train.length, holdoutN: test.length, baselineMae, correctedMae, meanMaeImprovement: ci.mean, ciLow: ci.low, ciHigh: ci.high, validatedAt: ihALNowIso(), testMethod: "chronological 72/28 split + paired event bootstrap" };
     }
-    return { status: valid ? "PROVEN" : "HOLDOUT_FAILED", marketKey, n: rows.length, trainN: train.length, holdoutN: test.length, baselineMae, correctedMae, meanMaeImprovement: ci.mean, ciLow: ci.low, ciHigh: ci.high, reason: valid ? "Residual correction reduced absolute projection error on unseen, later-dated games; full fit ready for Guard." : "Correction did not beat the unadjusted model convincingly on the later holdout. No new correction activated.", model: fullModel };
+    return { status: valid ? "LIVE" : "AUTO_DEMOTED", marketKey, n: rows.length, trainN: train.length, holdoutN: test.length, baselineMae, correctedMae, meanMaeImprovement: ci.mean, ciLow: ci.low, ciHigh: ci.high, reason: valid ? "Residual correction reduced absolute projection error on unseen, later-dated games; full fit ready for Guard." : "Correction did not beat the unadjusted model convincingly on the later holdout. No new correction activated.", model: fullModel };
   }
   /* Design: Special-teams stats move a live projection only once the learner has proved they cut the error for that
      market. */

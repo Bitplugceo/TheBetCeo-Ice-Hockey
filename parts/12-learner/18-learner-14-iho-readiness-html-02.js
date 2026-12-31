@@ -2,10 +2,10 @@
   window.ihALGetState = function () { return g_ihAL; };
   window.ihALGetDiagnostics = function () { return { summary: ihALBuildInsights(), dbStatus: g_ihAL.dbStatus, warning: g_ihAL.fallbackWarning, mode: g_ihAL.mode, lastTrainingSummary: g_ihAL.lastTrainingSummary }; };
   window.ihALSettleFromCompetition = ihALSettleFromCompetition;
-  window.ihALActiveMultiplier = function (marketKey) { try { if (localStorage.getItem("IH_LEARNER_OWNER_OFF") === "1") return 1; const b = ihALBucket(marketKey); return b ? ihALActiveMultiplier(b) : 1; } catch (_e) { return 1; } };
+  window.ihALActiveMultiplier = function (marketKey) { try { if (localStorage.getItem("IH_LEARNER_OWNER_OFF") === "1" || g_ihAL.mode === "LEARN" || g_ihAL.mode === "OFF") return 1; const b = ihALBucket(marketKey); return b ? ihALActiveMultiplier(b) : 1; } catch (_e) { return 1; } };
   window.ihALProjectionCorrection = function (marketKey, league, teamAName, teamBName) {
     try {
-      if (localStorage.getItem("IH_LEARNER_OWNER_OFF") === "1") return 0;
+      if (localStorage.getItem("IH_LEARNER_OWNER_OFF") === "1" || g_ihAL.mode === "LEARN" || g_ihAL.mode === "OFF") return 0;
       const mk = String(marketKey || "").toLowerCase(), model = g_ihAL.models && g_ihAL.models[mk];
       if (!model || model.enabled !== true || model.formula !== IHFormula.ID) return 0;
       const c = ihALEstimateCorrection(model, { marketKey: mk, league: String(league || "unknown"), teamAName: String(teamAName || ""), teamBName: String(teamBName || ""), roleA: "home" });
@@ -14,7 +14,7 @@
   };
   window.ihALLiveSummary = function () {
     try {
-      const off = localStorage.getItem("IH_LEARNER_OWNER_OFF") === "1" || g_ihAL.mode === "OFF";
+      const off = localStorage.getItem("IH_LEARNER_OWNER_OFF") === "1" || g_ihAL.mode === "OFF" || g_ihAL.mode === "LEARN";
       const proj = Object.keys(g_ihAL.models || {}).filter((k) => g_ihAL.models[k] && g_ihAL.models[k].enabled === true);
       let thr = []; try { const gs = typeof window.ihGodScopeSummary === "function" ? window.ihGodScopeSummary() : null; thr = gs ? gs.live.map((x) => x.scope) : []; } catch (_g) { thr = []; }
       const adv = {}; Object.keys(g_ihAL.advModels || {}).forEach((k) => { const m = g_ihAL.advModels[k]; if (m && m.enabled === true && m.formula === IHFormula.ID) adv[k] = Number(m.w); });
@@ -25,7 +25,7 @@
   };
   window.ihALAdvWeight = function (marketKey) {
     try {
-      if (localStorage.getItem("IH_LEARNER_OWNER_OFF") === "1" || g_ihAL.mode === "OFF") return 0;
+      if (localStorage.getItem("IH_LEARNER_OWNER_OFF") === "1" || g_ihAL.mode === "OFF" || g_ihAL.mode === "LEARN") return 0;
       const m = g_ihAL.advModels && g_ihAL.advModels[String(marketKey || "").toLowerCase()];
       const w = m && m.enabled === true && m.formula === IHFormula.ID ? Number(m.w) : 0; /* a weight belongs to the formula it was proven with */
       return Number.isFinite(w) && w > 0 && w <= 1 ? w : 0;

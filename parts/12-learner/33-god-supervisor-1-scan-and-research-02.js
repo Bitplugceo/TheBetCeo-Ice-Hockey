@@ -21,12 +21,9 @@
     S.inventory=inv;S.scopes={};results.forEach(r=>S.scopes[r.scope]=r);
     S.lastScanAt=now();S.lastResearchAt=now();S.stats.scans++;S.stats.eventsSeen=rows.length;S.stats.eligibleRows=rows.length;S.stats.scopeTests=results.length;
      
-    const al=stateAL();const current=al&&al.mode||"GUARD";
-    if(current!=="GUARD"&&!(function(){try{return localStorage.getItem("IH_LEARNER_OWNER_OFF")==="1";}catch(_o){return false;}})()&&window.__ihALBridge&&typeof window.__ihALBridge.saveMeta==="function"){
-      try{al.mode="GUARD";window.__ihALBridge.saveMeta();}catch(_e){}
-    }
+    /* Batch 4: owner mode (LEARN/OFF) is never forced back to GUARD. */
     const applied=S.scopedThresholdMultipliers||(S.scopedThresholdMultipliers={});
-    results.filter(r=>r.status==="PROVEN"&&r.q<=0.05&&Math.abs(Number(r.candidate)-Number(applied[r.scope]||1))>=0.04).forEach(r=>{
+    results.filter(r=>(r.status==="PROVEN"||r.status==="PROMISING")&&Math.abs(Number(r.candidate)-Number(applied[r.scope]||1))>=0.04).forEach(r=>{
       const old=Number(applied[r.scope]||1),next=Number(r.candidate);if(!(next>=0.70&&next<=1.35))return;
       applied[r.scope]=next;const change={id:"GOD-THR-"+now().toString(36)+"-"+Math.random().toString(36).slice(2,6),at:new Date().toISOString(),type:"SCOPED_EDGE_THRESHOLD",scope:r.scope,oldValue:old,newValue:next,evidence:{n:r.n,trainN:r.trainN,holdoutN:r.holdoutN,baseline:r.baselineHoldout,candidate:r.candidateHoldout,pairedBootstrap:r.ci,qValue:r.q},reason:r.note,rollbackAvailable:true,codeHint:"Copy this exact scope multiplier into IH_GOD_HARDCODED_SCOPED_THRESHOLDS."};
       S.changes.unshift(change);S.canaries.unshift({changeId:change.id,scope:r.scope,oldValue:old,newValue:next,appliedAt:now(),status:"WATCHING",settledEvents:0,checkedEvents:0});if(next<old)S.stats.promotions++;else S.stats.demotions++;

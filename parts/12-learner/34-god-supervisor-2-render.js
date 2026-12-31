@@ -61,7 +61,7 @@
   
 
    
-  try{const al=stateAL();if(al&&al.mode!=="GUARD"&&!(function(){try{return localStorage.getItem("IH_LEARNER_OWNER_OFF")==="1";}catch(_o){return false;}})()){al.mode="GUARD";if(window.__ihALBridge&&window.__ihALBridge.saveMeta)window.__ihALBridge.saveMeta();}}catch(_e){}
+  /* Batch 4: owner mode is never forced. */
   try{const om=stateOmega();if(om&&Number(om.level)!==3&&window.ihOmega&&window.ihOmega.setLevel)window.ihOmega.setLevel(3);}catch(_e){}
   let busy=false,lastSignature="";
   function runCycle(force){if(busy)return;busy=true;try{const data=marketRows();const sig=[data.batches.length,data.rows.length,data.rows.filter(x=>validSettled(x.m)).length].join(":");try{if(window.ihOmega&&window.ihOmega.tick)window.ihOmega.tick();}catch(_tick){}try{if(typeof window.ihALScheduleTraining==="function"&&data.rows.some(x=>validSettled(x.m)))window.ihALScheduleTraining();}catch(_alTick){}if(force||sig!==lastSignature||now()-S.lastScanAt>15*60*1000){lastSignature=sig;scanAndResearch(force);}}catch(e){pushError("autonomous-cycle",e);save();}finally{busy=false;}}
@@ -70,7 +70,7 @@
   try{const oldCapture=window.ihALCapturePredictionBatch;if(typeof oldCapture==="function")window.ihALCapturePredictionBatch=function(){const r=oldCapture.apply(this,arguments);setTimeout(()=>runCycle(false),5000);return r;};}catch(_e){}
   setTimeout(()=>{runCycle(true);},12000);
   setInterval(()=>runCycle(false),15*60000);
-  window.ihGodScopedMultiplier=function(league,mk,competition){try{if(localStorage.getItem("IH_LEARNER_OWNER_OFF")==="1")return 1;const x=S.scopedThresholdMultipliers||{},v=competition?Number(x[(norm(league)||"unknown")+"|COMP:"+String(competition)+"|"+String(mk||"").toLowerCase()]):NaN;return v>=0.7&&v<=1.35?v:1;}catch(_e){return 1;}};
+  window.ihGodScopedMultiplier=function(league,mk,competition){try{if(localStorage.getItem("IH_LEARNER_OWNER_OFF")==="1")return 1;const _a=typeof window!=="undefined"&&typeof window.ihALGetState==="function"?window.ihALGetState():null;if(_a&&(_a.mode==="LEARN"||_a.mode==="OFF"))return 1;const x=S.scopedThresholdMultipliers||{},v=competition?Number(x[(norm(league)||"unknown")+"|COMP:"+String(competition)+"|"+String(mk||"").toLowerCase()]):NaN;return v>=0.7&&v<=1.35?v:1;}catch(_e){return 1;}};
   window.ihGodScopeSummary=function(){try{const x=S.scopedThresholdMultipliers||{};const scopes=Object.keys(S.scopes||{}).map(k=>{const r=S.scopes[k]||{};return {scope:k,n:Number(r.n)||0,status:r.status||"",current:r.current,candidate:r.candidate,tried:r.tried||null};});return {required:MIN_EVENTS,gridSize:MULTIPLIERS.length,scopes,live:Object.keys(x).filter(k=>Math.abs(Number(x[k])-1)>1e-9).map(k=>({scope:k,value:Number(x[k])}))};}catch(_e){return null;}};
   window.__ihGodTest={candidateForScope,eventUtility,MULTIPLIERS,MIN_EVENTS,MIN_HOLDOUT};
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)runCycle(false);});

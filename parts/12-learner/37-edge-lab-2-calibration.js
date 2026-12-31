@@ -26,6 +26,9 @@
   }
   function applyGate(p, league) {
     try {
+      if (typeof localStorage !== "undefined" && localStorage.getItem("IH_LEARNER_OWNER_OFF") === "1") return false;
+      var _al = typeof window !== "undefined" && typeof window.ihALGetState === "function" ? window.ihALGetState() : null;
+      if (_al && (_al.mode === "LEARN" || _al.mode === "OFF")) return false;
       if (!p || typeof p !== "object") return false;
       var pk = String(p.pick || "").trim().toUpperCase();
       if (!pk || pk === "NAN" || pk === "—") return false;

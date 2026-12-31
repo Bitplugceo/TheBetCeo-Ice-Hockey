@@ -49,24 +49,32 @@
      spread of hockey scores. Every pick carries the version of both: formula / ratings. */
   function buildModel(inp, base, rate) {
     let neutral = false; try { neutral = typeof ihIsNeutralFixture === "function" && !!ihIsNeutralFixture(); } catch (_n) {}
-    const own = rate ? F.rated(rate) : null, m = own || F.fromLast(inp, base, { neutral: neutral });
-    m.formula = F.ID + "/" + (own ? rate.id : "last5");
-    /* Batch 3: interval sigma. Rated: rating posterior variance (vt/vd,
-       no longer discarded). Fallback: placeholder sigma from effective
-       games. Old ratings files without vt/vd get the placeholder. */
-    try {
-      const B3 = window.IHBatch3;
-      if (own && Number(rate.vt) > 0 && Number(rate.vd) > 0) {
-        m.sigT = Math.sqrt(Number(rate.vt)); m.sigD = Math.sqrt(Number(rate.vd));
-        m.nEff = Number(rate.n) || null; m.intervalSource = "rating-posterior";
-      } else if (B3) {
-        const nA = B3.effectiveN(inp.aFTScored, inp.aFTScoredHome);
-        const nB = B3.effectiveN(inp.bFTScored, inp.bFTScoredAway);
-        const fb = B3.fallbackSigma(nA, nB);
-        m.sigT = fb.sigT; m.sigD = fb.sigD;
-        m.nEff = Math.round(Math.min(nA, nB) * 10) / 10;
-        m.intervalSource = own ? "placeholder-old-ratings" : "fallback-effective-n";
-      }
-    } catch (_sig) {}
+    /* Batch 4: ratings and last-5 blend by evidence (no 4-day cliff, age
+       widens variance); one coherent grid for every market. Unknown/thin
+       rated teams bridge at league average with a placeholder offset. */
+    let fb = null; try { fb = F.fromLast(inp, base, { neutral: neutral }); } catch (_fb) { fb = null; }
+    const B3 = window.IHBatch3, B4 = window.IHBatch4;
+    let nA = 5, nB = 5;
+    try { if (B3) { nA = B3.effectiveN(inp.aFTScored, inp.aFTScoredHome); nB = B3.effectiveN(inp.bFTScored, inp.bFTScoredAway); } } catch (_e) {}
+    let m, sig = null;
+    if (rate && B4) {
+      const rated = F.rated(rate);
+      const meta = { n: Number(rate.n) || 0, ageDays: Number(rate.ageDays) || 0, vt: rate.vt, vd: rate.vd, fallbackNEff: Math.min(nA, nB) };
+      const bl = (meta.n >= F.MIN_GAMES) ? B4.blend(rated, fb, meta)
+        : B4.blend(rated, fb, Object.assign({}, meta, { n: meta.n }));
+      m = B4.grid(bl.t, bl.d, bl.share, {});
+      m.sigT = bl.sigT; m.sigD = bl.sigD; m.nEff = bl.nEff; m.wRated = bl.wRated;
+      m.intervalSource = "blend-evidence"; sig = bl;
+      if (meta.n < F.MIN_GAMES) { const br = B4.bridge({ leagueT: bl.t, levelSteps: 1 }); m.bridgeWhy = br.why; m.sigD = Math.max(m.sigD, br.sigD * (1 - bl.wRated)); }
+    } else if (B4) {
+      m = fb ? B4.grid(fb.lamH + fb.lamA, fb.lamH - fb.lamA, fb.share, {}) : B4.grid(5.6, 0, [0.31, 0.35, 0.34], {});
+      if (B3) { const s = B3.fallbackSigma(nA, nB); m.sigT = s.sigT; m.sigD = s.sigD; }
+      m.nEff = Math.round(Math.min(nA, nB) * 10) / 10; m.wRated = 0;
+      m.intervalSource = "fallback-effective-n";
+    } else {
+      m = rate ? F.rated(rate) : fb;
+      if (!m) m = F.scores(5.6, 0, [0.31, 0.35, 0.34]);
+    }
+    m.formula = F.ID + "/" + (rate ? rate.id : "last5");
     return m;
   }

@@ -17,7 +17,7 @@ window.ihEvPromotions = {
       var st = c ? (c.status === "PASSED" ? "CHAMPION" : c.status === "WATCHING" ? "CANARY" : "ROLLED_BACK") : (ch.type === "CANARY_ROLLBACK" ? "ROLLED_BACK" : "CHAMPION");
       out.push({
         scope: String(ch.scope || ""), state: st, kind: String(ch.type || ""),
-        explanation: String(ch.reason || ""),
+        explanation: String(ch.reason || "") + (st === "CANARY" ? " Watching at full traffic (100% of games), not a share; auto-rollback on proven harm." : ""),
         monitor: c ? { verdict: String(c.status || ""), n: Number(c.settledEvents || c.checkedEvents || 0), need: 40 } : null,
         history: [{ atMs: Date.parse(ch.at) || 0, from: ch.oldValue, to: ch.newValue }]
       });
@@ -25,7 +25,7 @@ window.ihEvPromotions = {
     return out;
   },
   killed: function () {
-    try { var g = typeof window.ihALGetState === "function" ? window.ihALGetState() : null; return !!(g && g.mode === "OFF"); } catch (_e) { return false; }
+    try { var g = typeof window.ihALGetState === "function" ? window.ihALGetState() : null; return localStorage.getItem("IH_LEARNER_OWNER_OFF") === "1" || !!(g && g.mode === "OFF"); } catch (_e) { return false; }
   },
   kill: function (on) {
     /* Design: The owner's on/off choice is kept; nothing switches it back. */

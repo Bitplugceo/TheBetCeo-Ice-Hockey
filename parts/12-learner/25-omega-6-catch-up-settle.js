@@ -20,11 +20,12 @@ if (!(p0 > 0 && p0 <= 1 && push >= 0 && push < 1 && p > .5 && p < 1)) return nul
 const tested = train.concat(hold), full = fitPlattLite(tested);
  fit.a = full.a; fit.b = full.b;
     fit.calEce = +eceOf(tested.map(x => ({ p: calApply(full, x.p), w: x.w }))).toFixed(3);
-    fit.active = hold.length >= 20 ? (holdCal < holdRaw && llCal <= llRaw + 1e-6) : (fit.calEce < fit.rawEce);
+    fit.active = !(hold.length >= 100 && llCal > llRaw + 0.002 && holdCal > holdRaw); /* live at once, auto-demote on proven harm */
     fit.note = fit.active ? "Shrink applied to pick grades: held-out error " + (holdRaw * 100).toFixed(1) + " → " + (holdCal * 100).toFixed(1) + " pts." : "Fit did not beat raw probabilities on later games — left off.";
     return fit;
   }
   function calibrate(pRaw, push) {
+    try { if (localStorage.getItem("IH_LEARNER_OWNER_OFF") === "1") return null; const _a = typeof window.ihALGetState === "function" ? window.ihALGetState() : null; if (_a && (_a.mode === "LEARN" || _a.mode === "OFF")) return null; } catch (_k) {}
     const f = S.calibFit; if (!f || !f.active || f.formula !== IHFormula.ID || S.level < 2 || !fin(pRaw)) return null;
     const ps = fin(push) ? Number(push) : 0, cond = Number(pRaw) / (1 - ps);
 if (!(ps >= 0 && ps < 1 && Number(pRaw) > 0 && Number(pRaw) <= 1)) return null;

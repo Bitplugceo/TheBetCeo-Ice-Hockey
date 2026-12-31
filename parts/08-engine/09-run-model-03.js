@@ -2,12 +2,13 @@
   /* Design: While the honest chance is being tested, a pick keeps the model's chance. Once it is live, the pick shows the honest one, the grade follows it, and a
      pick that is hardly better than a coin toss is not played. main: the same market at the bookmaker's own line. */
   function honestPick(p, main, lg) {
+    try { if (localStorage.getItem("IH_LEARNER_OWNER_OFF") === "1") return p; const _st = typeof window.ihALGetState === "function" ? window.ihALGetState() : null; if (_st && String(_st.mode).toUpperCase() === "LEARN") return p; } catch (_k) {}
     const H = window.ihRatings && window.ihRatings.honest ? window.ihRatings.honest() : null; if (!H || !p || !p.side || !(p.winProbability > 0) || !(main && main.winProbability > 0)) return p;
     const first = p.side === "Over" || p.side === "TEAM_A", free = function (x) { return x.winProbability / Math.max(1e-9, 1 - (x.pushProbability || 0)); }, of = function (x) { return (x.side === "Over" || x.side === "TEAM_A") ? free(x) : 1 - free(x); };
     const h1 = F.honest(H, H.formula, p.marketKey, lg, of(main), of(p)); if (h1 === null || !Number.isFinite(h1)) return p; const h = first ? h1 : 1 - h1, push = p.pushProbability || 0, bands = p.marketKey === "handicap" ? CFG.GRADE_WINNER : CFG.GRADE_TOTAL;
-    p.honestFrom = F.HONEST_FROM; p.modelWinProbability = p.winProbability; p.winProbability = h * (1 - push); p.lossProbability = (1 - h) * (1 - push); if (ihStrictFinite(p.midWinProbability)) { const m1 = F.honest(H, H.formula, p.marketKey, lg, of(main), of(main)); p.midWinProbability = (first ? m1 : 1 - m1) * (1 - (main.pushProbability || 0)); }
-    const grade = !p.confidence || h < F.HONEST_FROM ? "" : gradeWithMin(h, bands, 0); p.whyPick = String(p.whyPick || "") + " Honest chance " + pct(h) + ".";
-    if (!grade && p.confidence) Object.assign(p, { pick: "NO PLAY", displayPick: "NO PLAY", predictionText: "NO PLAY", noPlayReason: "Honest chance " + pct(h) + " is below the " + pct(F.HONEST_FROM) + " a pick needs.", honestStopped: true });
+    p.honestFrom = 0.5; p.modelWinProbability = p.winProbability; p.winProbability = h * (1 - push); p.lossProbability = (1 - h) * (1 - push); if (ihStrictFinite(p.midWinProbability)) { const m1 = F.honest(H, H.formula, p.marketKey, lg, of(main), of(main)); p.midWinProbability = (first ? m1 : 1 - m1) * (1 - (main.pushProbability || 0)); }
+    const grade = !p.confidence || h < 0.5 ? "" : gradeWithMin(h, bands, 0); p.whyPick = String(p.whyPick || "") + " Honest chance " + pct(h) + ".";
+    if (!grade && p.confidence) Object.assign(p, { pick: "NO PLAY", displayPick: "NO PLAY", predictionText: "NO PLAY", noPlayReason: "Honest chance " + pct(h) + " is below the 50.0% a pick needs.", honestStopped: true });
     p.confidence = p.confidenceGrade = grade; p.confidenceDisplay = grade || "NaN"; return p;
   }
 
@@ -37,32 +38,37 @@
       if (adv.ok) { p.ihAdvProjection = Math.round(Number(adv[key]) * 10000) / 10000; p.ihAdvBase = Math.round(rawModel * 10000) / 10000; p.ihAdvCorrection = ac ? ac.c : 0; p.ihAdvW = ac ? ac.w : 0; p.ihAdvDetail = adv.detail; }
       else p.ihAdvWhy = String(adv.why || "").slice(0, 160);
     };
-    const aFt = advCorrFor("ft", totalMean), cFt = corrFor("ft"), cFtAll = cFt + aFt.c, fFt = totalMean > 0 ? Math.max(0.05, totalMean + cFtAll) / totalMean : 1;
-    pushTotal("ft", "Total Goals", cFtAll ? F.moved(model, totalMean * (fFt - 1), 0).totalDist : model.totalDist, lines.ftLine, totalMean * fFt);
-    markCorr(totalMean + aFt.c, cFt, "ft", totalMean, aFt);
-    const p1Mean = model.p1 || totalMean * model.share[0], aP1 = advCorrFor("p1", p1Mean), cP1 = corrFor("p1"), p1Used = Math.max(0.05, p1Mean + aP1.c + cP1), f1p = p1Used / Math.max(1e-9, p1Mean);
-    const p1Dist = F.firstPeriod(model, f1p);
-    pushTotal("p1", "1st Period Goals", p1Dist, lines.p1Line, p1Used);
-    markCorr(p1Mean + aP1.c, cP1, "p1", p1Mean, aP1);
-    const aA = advCorrFor("team_a", model.lamH), cA = corrFor("team_a"), lamAUsed = Math.max(0.05, model.lamH + aA.c + cA);
-    pushTotal("team_a", "Team A Total Goals", cA || aA.c ? F.moved(model, lamAUsed - model.lamH, lamAUsed - model.lamH).pH : model.pH, lines.aLine, lamAUsed);
-    markCorr(model.lamH + aA.c, cA, "team_a", model.lamH, aA);
-    const aB = advCorrFor("team_b", model.lamA), cB = corrFor("team_b"), lamBUsed = Math.max(0.05, model.lamA + aB.c + cB);
-    pushTotal("team_b", "Team B Total Goals", cB || aB.c ? F.moved(model, lamBUsed - model.lamA, model.lamA - lamBUsed).pA : model.pA, lines.bLine, lamBUsed);
-    markCorr(model.lamA + aB.c, cB, "team_b", model.lamA, aB);
+    /* Batch 4: corrections once on (total, margin); every market,
+       handicap included, reads the same coherent grid. */
+    const corrMap = {}, advMap = {};
+    [["ft", totalMean], ["p1", model.p1 || totalMean * model.share[0]], ["team_a", model.lamH], ["team_b", model.lamA]].forEach(function (kv) {
+      const a = advCorrFor(kv[0], kv[1]); advMap[kv[0]] = a;
+      corrMap[kv[0]] = corrFor(kv[0]) + a.c;
+    });
+    const cm = window.IHBatch4 ? window.IHBatch4.applyCorrections(model, corrMap) : model;
+    const cMean = cm.lamH + cm.lamA;
+    pushTotal("ft", "Total Goals", cm.totalDist, lines.ftLine, cMean);
+    markCorr(totalMean + advMap.ft.c, corrFor("ft"), "ft", totalMean, advMap.ft);
+    const p1Used = cm.p1 || cMean * cm.share[0];
+    pushTotal("p1", "1st Period Goals", F.firstPeriod(cm, 1), lines.p1Line, p1Used);
+    markCorr((model.p1 || totalMean * model.share[0]) + advMap.p1.c, corrFor("p1"), "p1", model.p1 || totalMean * model.share[0], advMap.p1);
+    pushTotal("team_a", "Team A Total Goals", cm.pH, lines.aLine, cm.lamH);
+    markCorr(model.lamH + advMap.team_a.c, corrFor("team_a"), "team_a", model.lamH, advMap.team_a);
+    pushTotal("team_b", "Team B Total Goals", cm.pA, lines.bLine, cm.lamB || cm.lamA);
+    markCorr(model.lamA + advMap.team_b.c, corrFor("team_b"), "team_b", model.lamA, advMap.team_b);
 
     const handicapLine = lines.handicapLine != null && lines.handicapLine !== "" && Number.isFinite(Number(lines.handicapLine)) ? Number(lines.handicapLine) : NaN;
-    const hp = handicapPick(model, handicapLine, A, B);
-    picks.push(honestPick(ihWholeLinePick(hp, function (l) { return handicapPick(model, l, A, B); }), hp, lgName));
+    const hp = handicapPick(cm, handicapLine, A, B);
+    picks.push(honestPick(ihWholeLinePick(hp, function (l) { return handicapPick(cm, l, A, B); }), hp, lgName));
     picks.forEach(function (p) { p.formula = model.formula; });
     /* Batch 3: 80% interval on every pick, grade on qLo (live). Thin
        evidence (few effective games) widens. Model kept for the price
        pass so alternate listed lines recompute chance from the grid. */
     try {
-      if (window.IHBatch3) window.IHBatch3.apply(picks, model, { thin: !(Number(model.nEff) >= 10) });
-      window.__ihLastModel = model;
+      if (window.IHBatch3) window.IHBatch3.apply(picks, cm, { thin: !(Number(model.nEff) >= 10) });
+      window.__ihLastModel = cm;
     } catch (_iv) {}
-    return {model:model,picks:picks};
+    return {model:cm,picks:picks};
   }
 
 

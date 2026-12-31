@@ -8,7 +8,7 @@
         if (Number.isFinite(g) && g > 0) mult = Math.max(0.7, Math.min(1.35, g));
       }
     } catch (_g) {}
-    return { base: bands.C, min: Math.min(bands.B, 0.5 + (bands.C - 0.5) * mult), mult: mult };
+    return { base: bands.C, min: window.IHBatch4 ? window.IHBatch4.playMin(mult) : Math.max(0.5, Math.min(0.58, 0.5 + 0.05 * (mult - 1))), mult: mult }; /* 55% judging only, no hard floor */
   }
   function ihOmegaCalibrated(win, push) {
     try {
