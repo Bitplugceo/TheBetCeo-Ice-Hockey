@@ -102,6 +102,7 @@ jobs:
           node tests/batch4-core.test.mjs || bad="$bad batch4-core.test.mjs"
           node tests/batch5-context.test.mjs || bad="$bad batch5-context.test.mjs"
           node tests/batch6-learning.test.mjs || bad="$bad batch6-learning.test.mjs"
+          node tests/remaining-supply.test.mjs || bad="$bad remaining-supply.test.mjs"
           node tests/no-staking.test.mjs || bad="$bad no-staking.test.mjs"
           node tests/learner-honest.test.mjs || bad="$bad learner-honest.test.mjs"
           node tests/ev-lab.test.mjs || bad="$bad ev-lab.test.mjs"
