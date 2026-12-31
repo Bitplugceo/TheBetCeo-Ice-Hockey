@@ -24,9 +24,9 @@ Every subject stands alone in its own folder. Tap a folder to open it, or tap a 
 | 16 | **Debug** | [`parts/16-debug`](parts/16-debug) | 19 |
 | 17 | **Phone app: messages, storage, refresh, cloud copy** | [`parts/17-phone-app`](parts/17-phone-app) | 18 |
 | 18 | **Look: colours, sizes, places** | [`parts/18-look`](parts/18-look) | 36 |
-| 19 | **Server** | [`parts/19-server`](parts/19-server) | 55 |
+| 19 | **Server** | [`parts/19-server`](parts/19-server) | 56 |
 | 20 | **Files that all six engines share** | [`shared`](shared) | 21 |
-| 21 | **Server: its other files** | [`worker`](worker) | 9 |
+| 21 | **Server: its other files** | [`worker`](worker) | 17 |
 | 22 | **App: service worker and small pages** | front folder | 1 |
 | 23 | **Jobs and tools that run on GitHub** | [`tools`](tools) | 53 |
 | 24 | **Timers on GitHub** | [`.github/workflows`](.github/workflows) | 7 |
@@ -598,7 +598,7 @@ Every subject stands alone in its own folder. Tap a folder to open it, or tap a 
 </details>
 
 <details>
-<summary><b>19. Server</b> (55)</summary>
+<summary><b>19. Server</b> (56)</summary>
 
 - [parts/ORDER-new-worker.js](parts/ORDER-new-worker.js)
 - [parts/19-server/01-sb-settle-batch-candidate-02.js](parts/19-server/01-sb-settle-batch-candidate-02.js)
@@ -655,6 +655,7 @@ Every subject stands alone in its own folder. Tap a folder to open it, or tap a 
 - [parts/19-server/19-push-route-02.js](parts/19-server/19-push-route-02.js)
 - [parts/19-server/19-push-route-03.js](parts/19-server/19-push-route-03.js)
 - [parts/19-server/19-push-route.js](parts/19-server/19-push-route.js)
+- [parts/19-server/20-evidence2-route.js](parts/19-server/20-evidence2-route.js)
 
 </details>
 
@@ -686,7 +687,7 @@ Every subject stands alone in its own folder. Tap a folder to open it, or tap a 
 </details>
 
 <details>
-<summary><b>21. Server: its other files</b> (9)</summary>
+<summary><b>21. Server: its other files</b> (17)</summary>
 
 - [worker/aim.js](worker/aim.js)
 - [worker/book-lines.js](worker/book-lines.js)
@@ -695,8 +696,16 @@ Every subject stands alone in its own folder. Tap a folder to open it, or tap a 
 - [worker/books-03.js](worker/books-03.js)
 - [worker/books-sport.js](worker/books-sport.js)
 - [worker/books.js](worker/books.js)
+- [worker/closing.js](worker/closing.js)
+- [worker/evidence-01.js](worker/evidence-01.js)
+- [worker/evidence-02.js](worker/evidence-02.js)
+- [worker/evidence-pass.js](worker/evidence-pass.js)
+- [worker/evidence.js](worker/evidence.js)
 - [worker/lines-sport.js](worker/lines-sport.js)
 - [worker/lines.js](worker/lines.js)
+- [worker/registry-01.js](worker/registry-01.js)
+- [worker/registry-02.js](worker/registry-02.js)
+- [worker/registry.js](worker/registry.js)
 
 </details>
 

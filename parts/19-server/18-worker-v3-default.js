@@ -5,10 +5,10 @@ var worker_v3_default = {
     const last = booksLast(ctx); ctx = last.ctx;
     try { await sbGateCall(env, { op: "ensurealarm" }); } catch (_e) {}
     /* Design: The line recorder works on its own: it puts away the page SportyBet has just answered with. */
-    try { ctx.waitUntil(ihsRefresh(env).then(function (r) { return linesPage(env.BRAIN_BUCKET, r && r.read); }).catch(function () { return null; })); } catch (_e) {}
+    try { ctx.waitUntil(ihsRefresh(env).then(function (r) { return linesPage(env.BRAIN_BUCKET, r && r.read).then(function () { var input = r && r.read ? ihEvidence2SportyInput(r.read) : null; return input ? ihEvidence2Tick(env, input, Date.now()) : null; }); }).catch(function () { return null; })); } catch (_e) {}
     try { ctx.waitUntil(pushWatchTick(env, IH_PUSH_CFG).catch(function () { return null; })); } catch (_e) {}
     try { if (new Date(controller && controller.scheduledTime || Date.now()).getUTCMinutes() < 5) ctx.waitUntil(ihAdvRetireTick(env).catch(function () { return null; })); } catch (_e) {}
-    try { last.run(env.BRAIN_BUCKET, Date.now(), function (got) { return linesBooks(env.BRAIN_BUCKET, got, Date.now()); }); } catch (_b) {}
+    try { last.run(env.BRAIN_BUCKET, Date.now(), function (got) { return linesBooks(env.BRAIN_BUCKET, got, Date.now()).then(function () { return ihEvidence2Tick(env, { copies: got.map(function (x) { return x[0]; }), fixtures: got.map(function (x) { var k = x[0] || {}, g = x[1] || {}; return { id: k.id, start: k.start || g.at, league: k.league || g.l, cat: g.c || "", tid: g.t || "", home: k.home || g.h, away: k.away || g.a, hid: g.hi || "", aid: g.ai || "" }; }) }, Date.now()); }); }); } catch (_b) {}
   },
   async fetch(request, env, ctx) {
     { const _mu = new URL(request.url); if (_mu.pathname.startsWith("/app-mirror/")) return await appMirrorRoute(request, _mu, "/TheBetCeo-Ice-Hockey/", "/TheBetCeo-Ice-Hockey-/"); }
@@ -86,6 +86,8 @@ var worker_v3_default = {
       return await bbEvidenceRoute(request, env, url);
     if (url.pathname === "/evidence/v1/base")
       return await ihEvidenceBaseRoute(request, env, url);
+    if (url.pathname.startsWith("/evidence/v2/"))
+      return await ihEvidence2Route(request, env, url);
     if (url.pathname.startsWith("/learn-sync/v1/"))
       return await ihLearnRoute(request, env, url, ctx);
     if (url.pathname.startsWith("/lock/v1/"))

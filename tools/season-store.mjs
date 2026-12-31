@@ -6,6 +6,7 @@
    A row: [game, start (s), home, away, home's goals in regular time, away's, home's final, away's final, 1 neutral + 2 overtime + 4 shoot-out, season,
            home's goals per period or 0, away's or 0]
    A coming game, up to eight days ahead: [game, start (s), home, away, home's name, away's name, 1 neutral, season] */
+import { seasonDropCounters } from "../worker/evidence.js";
 export const SS_PREFIX = "ih-seasons/v1/", SINCE = Date.UTC(2022, 6, 1) / 1000;
 const SR = process.env.SR_BASE || "https://stats.fn.sportradar.com/sportradar/en/Etc:UTC/gismo/", HOUR = 3600;
 const whole = (x) => x != null && String(x).trim() !== "" && Number.isInteger(Number(x)) && Number(x) >= 0, pair = (x) => (x && whole(x.home) && whole(x.away) ? [Number(x.home), Number(x.away)] : null);
@@ -55,7 +56,7 @@ export async function readSeason(ask, sid, now = Date.now()) {
   for (let p = 2; p <= pages; p++) { const more = await ask("stats_season_fixtures2/" + sid + "/" + p); if (!more || !more.data) { all = false; break; } matches.push(...list(more.data.matches)); }
   const ids = new Set(), games = [], next = []; let last = 0;
   for (const m of matches) { if (!m || ids.has(m._id)) continue; ids.add(m._id); const g = packGame(m, sid); last = Math.max(last, Number(m.time && m.time.uts) || 0); if (g) games.push(g); else { const n = packNext(m, sid, now); if (n) next.push(n); } }
-  return { sid: String(sid), ut: Number(d._utid) || 0, name: String(d.name || ""), end: Math.max(last, Number(d.end && d.end.uts) || 0), listed: ids.size, all, next, games: games.sort((x, y) => x[1] - y[1] || x[0] - y[0]) };
+  return { sid: String(sid), ut: Number(d._utid) || 0, name: String(d.name || ""), end: Math.max(last, Number(d.end && d.end.uts) || 0), listed: ids.size, drops: seasonDropCounters(matches, now), all, next, games: games.sort((x, y) => x[1] - y[1] || x[0] - y[0]) };
 }
 
 /* the pairs of teams that met most often, and the teams with most games */
@@ -83,7 +84,7 @@ export async function fill(ask, ut, known, note, file, now) {
   for (const s of [...seasons.values()].sort((x, y) => x.end - y.end)) {
     for (const g of s.games) if (g[1] >= SINCE) old.set(g[0], g);
     out.name = s.name.replace(/\s*\d\d(\d\d)?([/-]\d\d(\d\d)?)?\s*$/, "") || out.name;
-    out.seasons[s.sid] = { name: s.name, games: s.games.length, listed: s.listed, done: s.all && now / 1000 > s.end + 14 * 24 * HOUR, at: now };
+    out.seasons[s.sid] = { name: s.name, games: s.games.length, listed: s.listed, drops: s.drops || null, done: s.all && now / 1000 > s.end + 14 * 24 * HOUR, at: now };
   }
   const games = [...old.values()].sort((x, y) => x[1] - y[1] || x[0] - y[0]); out.games = games.length;
   const coming = new Map(((file && file.next) || []).filter((g) => !whole(g[7]) && !old.has(g[0]) && g[1] > now / 1000 - 6 * HOUR).map((g) => [g[0], g])); for (const s of seasons.values()) for (const g of s.next) coming.set(g[0], g);
