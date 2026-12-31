@@ -228,3 +228,10 @@ jobs:
       - name: Remaining supply
         if: ${{ !cancelled() }}
         run: node tests/remaining-supply.test.mjs
+
+      - name: SportyBet first
+        if: ${{ !cancelled() }}
+        run: node tests/sportybet-first.test.mjs
+
+
+
