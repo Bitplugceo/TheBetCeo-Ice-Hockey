@@ -559,5 +559,17 @@
    "status: p !== null ? \"PRICED\" : \"PRICE_MISSING\""
   ],
   "test": "tests/price-receipt.test.mjs"
+ },
+ {
+  "n": 49,
+  "title": "What the learners really did stands on top of the Learning page (owner, 31 Dec 2026)",
+  "was": "The page counted the live changes in one of its boxes; what the last change was had to be looked up in the logs further down.",
+  "now": "Owner's order of 31 December 2026 (\"fix / implement everything 100%\", Part 13 of the owner's document): the first lines of the Learning page say whether anything learned plays now (TESTING, LIVE or OFF), how many learned changes are applied, and the last one with its day and its number of games. The count is the same as in the box below. Nothing is rounded up: 0 stays 0, a day or a number that was not recorded is said to be so, a count that could not be read is NaN. It shows only; no learner changes anything it did not change before. The same text in all six engines (shared/learner-honest.js).",
+  "file": "index.html",
+  "has": [
+   "LEARNER-HONEST BEGIN",
+   "LearnerHonest.html({"
+  ],
+  "test": "tests/learner-honest.test.mjs"
  }
 ]

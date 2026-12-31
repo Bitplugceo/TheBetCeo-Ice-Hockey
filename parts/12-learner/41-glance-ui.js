@@ -26,7 +26,13 @@
     if (al && !al.off) live += al.projections.length + al.thresholds.length + advKeys.length;
     var off = false; try { off = !!(api && typeof api.killed === "function" && api.killed()); } catch (_e) {}
     var hit = Number.isFinite(rec.winPct) ? rec.winPct.toFixed(1) + "% hit rate" : "no decided picks yet";
-    return '<div id="ihLearnGlance"><div class="bbg-h">At a glance</div><div class="bbg-g">' +
+    /* one count and one last change, from the same lists the boxes below show (shared/learner-honest.js) */
+    var H = null; try { H = window.ihRatings.honest(); } catch (_h) { H = null; }
+    var changes = entries.filter(function (e) { return e && (e.state === "CANARY" || e.state === "CHAMPION"); }).map(function (e) { var c = e.challenger || e.champion || {}; return { what: String(e.kind || "setting").replace(/_/g, " ") + " of " + (e.scope || e.key || "?"), at: c.sinceMs, n: c.evidence && c.evidence.events }; });
+    if (al && !al.off) al.projections.concat(al.thresholds, advKeys).forEach(function (k) { changes.push({ what: "learned correction of " + k, at: al.lastTrainingAt }); });
+    if (H && H.state === "LIVE") changes.push({ what: "honest win chance went live", at: H.live });
+    var honestTop = LearnerHonest.html({ live: live, off: off, changes: changes, parts: [["Honest win chance", H ? (H.state === "LIVE" ? "LIVE" : "TESTING, the shown chance is the engine's own") : "not read yet"], LearnerHonest.brain()] });
+    return '<div id="ihLearnGlance">' + honestTop + '<div class="bbg-h">At a glance</div><div class="bbg-g">' +
       '<div class="bbg-t"><span>Predictions saved</span><b>' + pool.length + "</b><i>" + auto + " by the automatic run · " + (pool.length - auto) + " yours</i></div>" +
       '<div class="bbg-t"><span>Settled</span><b>' + rec.settled + "</b><i>" + rec.wins + "W-" + rec.losses + "L-" + rec.pushes + "P · " + hit + " · " + voided + " void kept apart</i></div>" +
       '<div class="bbg-t"><span>Waiting for results</span><b>' + nW + " match" + (nW === 1 ? "" : "es") + "</b><i>started; settled from the Sportradar final</i></div>" +

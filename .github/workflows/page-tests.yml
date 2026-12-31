@@ -95,6 +95,7 @@ jobs:
           node tests/brain-watch.test.mjs || bad="$bad brain-watch.test.mjs"
           node tests/slip-book.test.mjs || bad="$bad slip-book.test.mjs"
           node tests/slip-mix.test.mjs || bad="$bad slip-mix.test.mjs"
+          node tests/learner-honest.test.mjs || bad="$bad learner-honest.test.mjs"
           node tests/ev-lab.test.mjs || bad="$bad ev-lab.test.mjs"
           node tests/price-receipt.test.mjs || bad="$bad price-receipt.test.mjs"
           node tests/reach.test.mjs || bad="$bad reach.test.mjs"

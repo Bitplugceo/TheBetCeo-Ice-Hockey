@@ -290,3 +290,9 @@ Before: Only the price of the picked side was kept, without the bookmaker, the o
 Now: Owner's order of 31 December 2026, as basketball has it since 30 December: every pick keeps a receipt of what it was made against: the bookmaker, the market, the line, the side, both prices, whether it was the main line and when the price was read, or PRICE_MISSING with the reason. It is written once and never changed. It is for the engine only: no page shows a price; the tracker says how many picks have one. It asks no bookmaker anything more.  
 Where: `shared/price-receipt.js`  
 Behaviour test: `tests/price-receipt.test.mjs`
+
+**#49 What the learners really did stands on top of the Learning page (owner, 31 Dec 2026)**  
+Before: The page counted the live changes in one of its boxes; what the last change was had to be looked up in the logs further down.  
+Now: Owner's order of 31 December 2026 ("fix / implement everything 100%", Part 13 of the owner's document): the first lines of the Learning page say whether anything learned plays now (TESTING, LIVE or OFF), how many learned changes are applied, and the last one with its day and its number of games. The count is the same as in the box below. Nothing is rounded up: 0 stays 0, a day or a number that was not recorded is said to be so, a count that could not be read is NaN. It shows only; no learner changes anything it did not change before. The same text in all six engines (shared/learner-honest.js).  
+Where: `index.html`  
+Behaviour test: `tests/learner-honest.test.mjs`

@@ -25,7 +25,7 @@ Every subject stands alone in its own folder. Tap a folder to open it, or tap a 
 | 17 | **Phone app: messages, storage, refresh, cloud copy** | [`parts/17-phone-app`](parts/17-phone-app) | 8 |
 | 18 | **Look: colours, sizes, places** | [`parts/18-look`](parts/18-look) | 15 |
 | 19 | **Server** | [`parts/19-server`](parts/19-server) | 20 |
-| 20 | **Files that all six engines share** | [`shared`](shared) | 20 |
+| 20 | **Files that all six engines share** | [`shared`](shared) | 21 |
 | 21 | **Server: its other files** | [`worker`](worker) | 6 |
 | 22 | **App: service worker and small pages** | front folder | 1 |
 | 23 | **Jobs and tools that run on GitHub** | [`tools`](tools) | 48 |
@@ -357,7 +357,7 @@ Every subject stands alone in its own folder. Tap a folder to open it, or tap a 
 </details>
 
 <details>
-<summary><b>20. Files that all six engines share</b> (20)</summary>
+<summary><b>20. Files that all six engines share</b> (21)</summary>
 
 - [shared/absences.js](shared/absences.js)
 - [shared/brain-watch.js](shared/brain-watch.js)
@@ -365,6 +365,7 @@ Every subject stands alone in its own folder. Tap a folder to open it, or tap a 
 - [shared/decided.js](shared/decided.js)
 - [shared/games-used.js](shared/games-used.js)
 - [shared/ih-formula.js](shared/ih-formula.js)
+- [shared/learner-honest.js](shared/learner-honest.js)
 - [shared/line-watch.js](shared/line-watch.js)
 - [shared/look.css](shared/look.css)
 - [shared/look.js](shared/look.js)
