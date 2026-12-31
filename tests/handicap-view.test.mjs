@@ -6,7 +6,7 @@ import path from "path"; import { fileURLToPath } from "url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 let pass = 0, fail = 0; const ok = (n, c, x) => { if (c) pass++; else { fail++; console.log("  FAIL " + n + (x === undefined ? "" : " — " + JSON.stringify(x).slice(0, 1200))); } };
 const KO = Math.floor((Date.now() + 2 * 36e5) / 1000), DAY = 86400, SR = "70000001";
-const out = (id, desc) => ({ id, desc, isActive: 1 });
+const out = (id, desc) => ({ id, desc, isActive: 1, paid: 1.95 });
 const tot = (id, l, main) => ({ id: String(id), specifier: "total=" + l, status: 0, cbMain: main, cbKey: "k" + id, desc: "Total", outcomes: [out("12", "Over " + l), out("13", "Under " + l)] });
 const hcp = (x, main) => ({ id: "223", specifier: "hcp=" + x, status: 0, cbMain: main, cbKey: "hcp", desc: "Handicap", outcomes: [out("1", "Home (" + x + ")"), out("2", "Away (" + -x + ")")] });
 const event = { eventId: "sr:match:37700001", provider: "cloudbet", sbEventId: SR, homeTeamName: "Test Bears", awayTeamName: "Mock Wolves", estimateStartTime: KO * 1000, status: 0, matchStatus: "Not start",
@@ -69,7 +69,7 @@ ok("tracker: the home side's line in its column, the picked team's own line in t
 ok("the column shows the home side's line whichever side is picked, without a plus", B.tracker.lines.join() === "-1.5,-1.5,1.5,1.5", B.tracker.lines); ok("the lock is 4px on purpose, the same in all five engines", B.tracker.lock === "4px", B.tracker.lock);
 ok("old texts are tidied, whole tens stay", JSON.stringify(B.tidy) === JSON.stringify(["Bears -1.5", "Bears +2", "Bears -10", "Bears -0.25", "Bears +1.5"]), B.tidy);
 ok("a market without a line says so and shows no line 0", B.p1 && /line has not been supplied/.test(B.p1.why[0]) && !B.p1.why.some((x) => /line 0|UNRESOLVED/.test(x)), B.p1);
-const A = await seen([[-1, true]]);
+const A = await seen([[-1, true], [-0.5, false], [-1.5, false]]);
 ok("a -1 handicap is played at -0.5, never at the whole number", A.hcp && A.hcp.pick === "Test Bears -0.5" && A.line === -0.5 && A.mid === -1 && A.side === "TEAM_A" && A.hcp.why.some((x) => /vs line Test Bears -0\.5/.test(x)), [A.hcp, A.line, A.mid]);
 ok("no page errors", errors.length === 0, errors);
 await browser.close();

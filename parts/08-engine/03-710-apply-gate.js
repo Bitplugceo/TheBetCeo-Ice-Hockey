@@ -95,19 +95,21 @@ function ih710ApplyGate(p, rawMarketInputs) {
     return fail("GATE_EXECUTION_ERROR", String(e && e.message || e || "Unknown error; fail-closed."));
   }
 }
-/* the price of each pick at its own line, when the bookmaker shows one; a pick it can not pay is NO PLAY (shared/price-rule.js) */
+/* the price of each pick at its own line; without a price, or when the price does not pay, it is NO PLAY (shared/price-rule.js) */
 const IH_PRICE_FIELD = { ft: "ftMarket", p1: "p1Market", team_a: "teamAMarket", team_b: "teamBMarket", handicap: "handicapMarket" };
 function ihPricePass(picks) {
-  const v = window.__ihSportyVerifiedEvent, stash = window.__ihLineStash || {}; if (!v || !Array.isArray(picks) || String(v.fixture) !== String(byIdOf("fixtureSelect"))) return 0;
-  const e = Object.keys(stash).map((k) => stash[k]).filter((x) => x && x.lines && String(x.eventId) === String(v.eventId)).sort((a, b) => b.at - a.at)[0]; if (!e) return 0; let n = 0;
+  const v = window.__ihSportyVerifiedEvent, stash = window.__ihLineStash || {}; if (!Array.isArray(picks)) return 0; const mine = !!v && String(v.fixture) === String(byIdOf("fixtureSelect"));
+  const e = mine ? Object.keys(stash).map((k) => stash[k]).filter((x) => x && x.lines && String(x.eventId) === String(v.eventId)).sort((a, b) => b.at - a.at)[0] : null; let n = 0;
   picks.forEach((p) => {
-    if (!p || typeof p !== "object") return; const mk = String(p.marketKey || "").toLowerCase(), rec = e.lines[IH_PRICE_FIELD[mk]], ln = Number(p.line), side = String(p.side || "").toUpperCase(); if (!rec || p.line == null || !Number.isFinite(ln)) return;
-    const row = Math.abs(Number(rec.line) - ln) < 1e-6 ? rec : (rec.ladder || []).find((x) => Math.abs(Number(x.line) - ln) < 1e-6); if (!row) return;
-    const out = mk === "handicap" ? (side === "TEAM_A" ? row.outcomeA : row.outcomeB) : side === "OVER" ? "12" : side === "UNDER" ? "13" : null;
-    p.paid = PriceRule.of(e.prices, row.marketId || rec.marketId, row.specifier, out);
+    if (!p || typeof p !== "object") return; const mk = String(p.marketKey || "").toLowerCase(), rec = e ? e.lines[IH_PRICE_FIELD[mk]] : null, ln = p.line == null ? NaN : Number(p.line), side = String(p.side || "").toUpperCase();
+    const row = !rec || !Number.isFinite(ln) ? null : Math.abs(Number(rec.line) - ln) < 1e-6 ? rec : (rec.ladder || []).find((x) => Math.abs(Number(x.line) - ln) < 1e-6);
+    const out = !row ? null : mk === "handicap" ? (side === "TEAM_A" ? row.outcomeA : row.outcomeB) : side === "OVER" ? "12" : side === "UNDER" ? "13" : null;
+    p.paid = out == null ? null : PriceRule.of(e.prices, row.marketId || rec.marketId, row.specifier, out);
+    const opp = !row ? null : mk === "handicap" ? (side === "TEAM_A" ? row.outcomeB : row.outcomeA) : side === "OVER" ? "13" : side === "UNDER" ? "12" : null, id = row && (row.marketId || rec.marketId), src = row && PriceReceipt.from(e.from, id, row.specifier) || {};
+    p.priceReceipt = PriceReceipt.keep(p.priceReceipt, { marketKey: mk, side: p.side, line: p.line, price: p.paid, oppositePrice: opp == null ? null : PriceRule.of(e.prices, id, row.specifier, opp), book: src.book, quoteAt: src.at || e && e.at, marketId: id, specifier: row && row.specifier, outcomeId: out, eventId: e && e.eventId, mainLine: row ? row === rec : null, reason: !Number.isFinite(ln) ? "LINE_MISSING" : !rec ? "MARKET_NOT_IN_STASH" : !row ? "LINE_NOT_IN_LADDER" : out == null ? "SIDE_UNKNOWN" : "PRICE_NOT_PUBLISHED" });
     const push = Number(p.pushProbability) || 0, c = Number(p.winProbability) / Math.max(1e-9, 1 - push);
-    if (p.pick === "NO PLAY" || p.noPlay === true || PriceRule.keeps(c, p.paid)) return;
-    p.blockedPick = p.blockedPick || p.pick; forcePickNoPlayWithNote(p, PriceRule.WHY); p.noPlay = true; p.status = "NO PLAY"; n++;
+    if (p.pick === "NO PLAY" || p.pick === "LINE UNAVAILABLE" || p.noPlay === true) return; const why = PriceRule.stops(c, p.paid); if (!why) return;
+    p.blockedPick = p.blockedPick || p.pick; forcePickNoPlayWithNote(p, why); p.noPlay = true; p.status = "NO PLAY"; n++;
   });
   return n;
 }

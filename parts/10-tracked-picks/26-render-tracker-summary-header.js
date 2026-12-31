@@ -27,14 +27,14 @@ function ihTrackerSummarySnapshot() {
   const kept = ihTrackerLook();
   /* NO PLAY at the line of now: not an open pick */
   const isPending = (p) => !(p && p.nowOff === true) && !ihTrackerPickOutcome(p) && ["", "pending"].includes(String(p?.resultStatus || "").toLowerCase());
-  if (!kept.sum) { const pool = getCanonicalTrackedPicksPool(); kept.sum = { rec: ihTrackerRecord(pool), total: pool.length, open: pool.filter(isPending) }; }
-  const { rec, total, open: pendingPicks } = kept.sum;
+  if (!kept.sum) { const pool = getCanonicalTrackedPicksPool(); kept.sum = { rec: ihTrackerRecord(pool), receipts: PriceReceipt.words(pool), total: pool.length, open: pool.filter(isPending) }; }
+  const { rec, receipts, total, open: pendingPicks } = kept.sum;
    
   const live = pendingPicks.filter(
     (p) => p?.eventId && typeof g_liveGameStatus !== "undefined" && g_liveGameStatus && g_liveGameStatus.has(p.eventId),
   ).length;
   const waiting = pendingPicks.filter((p) => !TableView.onPage(safeParseDate(p.eventDate) || safeParseDate(p.createdAt))).length;
-  return { ...rec, total, pending: pendingPicks.length - waiting, waiting, live };
+  return { ...rec, receipts, total, pending: pendingPicks.length - waiting, waiting, live };
 }
  
 TableView.asking(() => { ihRenderTrackerSummaryHeader(); if (window.__rvRepaint) window.__rvRepaint(); });
@@ -54,7 +54,7 @@ function ihRenderTrackerSummaryHeader() {
     /* the small battery in Engine Health: the share of won picks, from ten results on */
     const _n = s.wins + s.losses, _wrap = document.getElementById("engineHealthBatteryWrap"), _fill = document.getElementById("enginePerfFill"), _pct = document.getElementById("enginePerfPct"), _rate = _n >= 10 ? Math.round(100 * s.wins / _n) : 0;
     if (_wrap) _wrap.style.display = _n >= 10 ? "" : "none"; if (_fill) _fill.style.width = _rate + "%"; if (_pct) _pct.textContent = _n >= 10 ? _rate + "%" : "NaN";
-    el.textContent = TableView.counts(s) +
+    el.textContent = TableView.counts(s) + (s.receipts || "") +
       (g_ihTrackerSyncError ? ` • ⚠ server sync: ${g_ihTrackerSyncError.msg}` : "");
     return s;
   } catch (_eHdr) {

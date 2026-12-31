@@ -53,7 +53,7 @@ try {
 const evId = ihALNormCbEventId(r.eventId || r.event && r.event.eventId || data.eventId), lines = ihLineEntry(r, parsed);
 if (evId && Object.keys(lines).length) {
 window.__ihLineStash = window.__ihLineStash || {};
-window.__ihLineStash[ihALStashKey(league, evId, engA, engB)] = { at: Date.now(), eventId: evId, lines: lines, prices: PriceRule.list(markets) };
+window.__ihLineStash[ihALStashKey(league, evId, engA, engB)] = { at: Date.now(), eventId: evId, lines: lines, prices: PriceRule.list(markets), from: PriceReceipt.sources(markets) };
 window.__ihSportyVerifiedEvent = { eventId: evId, fixture: String(document.getElementById("fixtureSelect")?.value || ""), league: String(league || ""), at: Date.now() };
 }
 } catch (_pe) {}

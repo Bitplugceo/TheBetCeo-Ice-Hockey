@@ -71,7 +71,7 @@ b.setHours(12, 0, 0, 0);
    
    
 /* LOCKED NOTE #27: chosen by the owner, see LOCKED-NOTES.md. */
-  function freshCfg() { return { legs: 8, day: 0, allMode: true, leagues: [], minGrade: "B", rankBy: "WIN", ev: "OFF" }; }
+  function freshCfg() { return { legs: 8, day: 0, allMode: true, leagues: [], minGrade: "B", rankBy: "WIN" }; }
    
   function load(srcObj) {
     var s = null;
@@ -79,7 +79,7 @@ b.setHours(12, 0, 0, 0);
     else { try { s = JSON.parse(localStorage.getItem(LS_KEY) || "null"); } catch (e) { s = null; } }
     if (!s || typeof s !== "object" || s.v !== 1) s = { v: 1 };
     s.cfg = Object.assign(freshCfg(), s.cfg && typeof s.cfg === "object" ? s.cfg : {});
-    s.cfg.legs = clampInt(s.cfg.legs, 1, 50, 8);
+    s.cfg.legs = clampInt(s.cfg.legs, 1, SlipMix.MAX, SlipMix.MAX);
     s.cfg.day = s.cfg.day === 1 ? 1 : 0;
     if (!Array.isArray(s.cfg.leagues)) s.cfg.leagues = [];
     s.cfg.leagues = s.cfg.leagues.filter(function (v, i, a) { return typeof v === "string" && v && a.indexOf(v) === i; });
@@ -89,7 +89,7 @@ b.setHours(12, 0, 0, 0);
     /* Design: saved predictions have no age limit here; a game is read again only when one of its lines moves */
     delete s.cfg.ttlH; delete s.cfg.diversify; delete s.cfg.skipNegEv; delete s.cfg.onlyPriced; delete s.odds;
     s.cfg.rankBy = s.cfg.rankBy === "TIME" ? "TIME" : "WIN";
-    s.cfg.ev = SlipMix.level(s.cfg.ev);
+    delete s.cfg.ev;
     s.savedMin = Number(s.savedMin) || 0;
     if (!s.games || typeof s.games !== "object" || Array.isArray(s.games)) s.games = {};
     s.run = Object.assign({ active: false, discovered: {}, info: {} }, s.run && typeof s.run === "object" ? s.run : {});

@@ -4,6 +4,7 @@
   function savedResultFor(g, show) {
     var x = [g.value, g.eventId, g.srMatchId, g.sbId].map(function (v) { return String(v == null ? "" : v).replace(/^sr:match:/i, "").trim(); }).filter(Boolean).map(function (id) { return SV.rows[id] || SV.rows["sr:match:" + id]; }).filter(Boolean)[0], L = linesOfGame(g), now = Date.now();
     if (!x || !Array.isArray(x.picks) || !x.picks.length || !(Number(x.start) > now) || !(now - Number(x.at) <= 6 * 3600e3) || Number(x.at) > now + 3600e3 || !show && Number(x.at) < S.savedMin || x.mode !== engineRule.tag() || !root.ihFastRepredict.current(x)) return null;
+    if (x.picks.some(function (p) { return p && p.play === true && !PriceRule.price(p.pd); })) return null; /* a pick saved without its price (before the owner's order of 31 December 2026): predicted again */
     if (L) {
       var have = {}, moved = false;
       x.picks.forEach(function (p) { var f = AP_FIELD[p.k], q = L.lines[f], m = fin(p.ml) ? Number(p.ml) : fin(p.line) ? Number(p.line) : NaN; if (!f || !isFinite(m)) return; have[f] = 1; if (q && Number(q.line) !== m) moved = true; });

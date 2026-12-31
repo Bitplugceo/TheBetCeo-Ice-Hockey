@@ -119,7 +119,7 @@ S.run.active = false; S.run.discovered = {}; S.run.info = {}; ctx.lastErr = "";
     $("apPill").addEventListener("click", openPanel);
     $("apPill").addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openPanel(); } });
      
-    function setLegs(n) { S.cfg.legs = clampInt(n, 1, 50, S.cfg.legs); save(); render(); }
+    function setLegs(n) { S.cfg.legs = clampInt(n, 1, SlipMix.MAX, S.cfg.legs); save(); render(); }
     $("apLegsMinus").addEventListener("click", function () { setLegs(S.cfg.legs - 1); });
     $("apLegsPlus").addEventListener("click", function () { setLegs(S.cfg.legs + 1); });
      
@@ -127,7 +127,7 @@ S.run.active = false; S.run.discovered = {}; S.run.info = {}; ctx.lastErr = "";
       var raw = String($("apLegs").value || "").trim();
       if (!/^\d{1,2}$/.test(raw)) return;
       var n = parseInt(raw, 10);
-      if (n >= 1 && n <= 50 && n !== S.cfg.legs) setLegs(n);
+      if (n >= 1 && n <= SlipMix.MAX && n !== S.cfg.legs) setLegs(n);
     });
     $("apLegs").addEventListener("change", function () { setLegs($("apLegs").value); });
      
@@ -169,7 +169,6 @@ S.run.active = false; S.run.discovered = {}; S.run.info = {}; ctx.lastErr = "";
     function seg(id, fn) { $(id).addEventListener("click", function (e) { var b = e.target && e.target.closest && e.target.closest("button"); if (!b) return; fn(b); save(); render(); }); }
     seg("apGradeSeg", function (b) { S.cfg.minGrade = b.dataset.g; });
     seg("apRankSeg", function (b) { S.cfg.rankBy = b.dataset.r === "TIME" ? "TIME" : "WIN" ; });
-    seg("apEvSeg", function (b) { S.cfg.ev = SlipMix.level(b.dataset.e); });
      
     $("apSortTime").addEventListener("click", function () {
       ctx.sortTime = ctx.sortTime !== true;
