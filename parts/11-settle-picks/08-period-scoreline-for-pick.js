@@ -38,8 +38,11 @@ function settleTrackedPickFromCompetition(pick, competition, allowPartialSettlem
   if (pick && competition && ihSettleExplicitVoid(pick, competition)) {
     pick.actualScore = "VOID";
     pick.voidReason = String((competition.status && competition.status.type && (competition.status.type.description || competition.status.type.name)) || "cancelled");
-    pick.engineResultStatus = "push";
-    return "push";
+    /* Batch 1: void is not push — distinct status, learner must not
+       absorb voids as pushes. */
+    pick.engineResultStatus = "void";
+    pick.resultStatus = "void";
+    return "void";
   }
   const _gate = ihSettleGate(pick, competition, allowPartialSettlement);
    

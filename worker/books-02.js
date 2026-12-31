@@ -37,7 +37,7 @@ export async function store(B, name, id, g, r, now) {
   const open = new Set(Object.keys(r.p).map(boxOf)), shut = {}; for (const k of Object.keys(r.shut || {})) if (!open.has(boxOf(k))) shut[k] = now;
   const said = new Set(Object.keys(shut).map(boxOf)), older = (k, at) => { if (at > 0 && now - at <= MAX_AGE_MS && !open.has(boxOf(k)) && !said.has(boxOf(k))) shut[k] = at; };
   if (was && was.v === 1) { for (const k of Object.keys(was.p || {})) older(k, was.at); for (const k of Object.keys(was.shut || {})) older(k, was.shut[k]); }
-  const kept = { v: 1, book: name, id, at: now, start: g.at, home: g.h, away: g.a, league: g.l, p: r.p, ...(Object.keys(shut).length ? { shut } : {}) };
+  const kept = { v: 1, book: name, id, at: now, quoteAt: Number(r.quoteAt) > 0 ? Number(r.quoteAt) : null, start: g.at, home: g.h, away: g.a, league: g.l, p: r.p, ...(Object.keys(shut).length ? { shut } : {}) };
   await B.put(KEY(name, id), JSON.stringify(kept), JSON_TYPE); return kept;
 }
 /* the list of games as the timer last wrote it, held for half a minute */

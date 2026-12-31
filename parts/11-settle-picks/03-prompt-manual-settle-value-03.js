@@ -33,7 +33,7 @@ function ihValidateManualSettlementScore(pick, status, score) {
   const scoreText = String(score == null ? "" : score).trim();
    
   const isSingleScoreMarket = /^(?:q[2-4]|hq|lq|q1_team_[ab])$/.test(mk);
-  const isPairScoreMarket = /^(?:ft|p1|q1|h1|team_a|team_b|h1_team_a|h1_team_b|winner)$/.test(mk);
+  const isPairScoreMarket = /^(?:ft|p1|q1|h1|team_a|team_b|h1_team_a|h1_team_b|winner|handicap)$/.test(mk);
   const isWinnerAlias = mk === "winner" && /^(?:home|away|h|a)$/i.test(scoreText);
   if (isSingleScoreMarket && (!/^\d+$/.test(scoreText) || !Number.isSafeInteger(Number(scoreText)))) return { ok: false, message: "Enter one non-negative whole-number score for this period market." };
   if (isPairScoreMarket && !/^\d+\s*[-–:]\s*\d+$/.test(scoreText) && !isWinnerAlias) return { ok: false, message: "Enter two non-negative whole-number scores separated by a hyphen, or HOME/AWAY for a winner market." };
@@ -56,6 +56,21 @@ function ihValidateManualSettlementScore(pick, status, score) {
     if (!Number.isFinite(h) || !Number.isFinite(a) || !["home", "away"].includes(side)) return { ok: true };
     const implied = h === a ? "push" : ((h > a) === (side === "home") ? "win" : "loss");
     if (implied !== finalStatus) return { ok: false, message: `Entered ${finalStatus.toUpperCase()} contradicts score ${scoreText}; score implies ${implied.toUpperCase()}.` };
+    return { ok: true };
+  }
+  /* Batch 1: manual handicap validated before learner — final score
+     incl. OT cannot tie, and typed result must match score + line. */
+  if (mk === "handicap" && pair) {
+    const h = Number(pair[1]), a = Number(pair[2]);
+    if (h === a) return { ok: false, message: "Handicap includes OT and the shootout: enter the FINAL score (it cannot be a tie)." };
+    const side0 = String(pick.side || "").toLowerCase();
+    const line0 = ihStrictFinite(pick && pick.lineAtPick) ? Number(pick.lineAtPick) : ihStrictFinite(pick && pick.line) ? Number(pick.line) : NaN;
+    if (!Number.isFinite(line0)) return { ok: false, message: "The stored handicap line is missing; the settlement cannot be verified." };
+    if (["team_a", "home", "team_b", "away"].includes(side0)) {
+      const net = (h - a) + line0;
+      const implied = Math.abs(net) < 1e-9 ? "push" : (net > 0) === (side0 === "team_a" || side0 === "home") ? "win" : "loss";
+      if (implied !== finalStatus) return { ok: false, message: `Entered ${finalStatus.toUpperCase()} contradicts score ${scoreText} with handicap ${line0}; score implies ${implied.toUpperCase()}.` };
+    }
     return { ok: true };
   }
   const actual = typeof actualForMarket === "function" ? actualForMarket({ ...pick, actualScore: scoreText }) : NaN;

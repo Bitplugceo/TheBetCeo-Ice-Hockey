@@ -62,7 +62,7 @@
 
   function handicapLineOf(raw) {
     const t = (typeof normalizeDashes === "function" ? normalizeDashes(String(raw == null ? "" : raw)) : String(raw == null ? "" : raw)).replace(/\u2212/g, "-").replace(/\s+/g, "");
-    return /^[+-]?\d{1,2}(?:\.\d+)?$/.test(t) && Math.abs(Number(t) * 2 - Math.round(Number(t) * 2)) < 1e-9 ? Number(t) : null;
+    return /^[+-]?\d{1,2}(?:\.\d+)?$/.test(t) && Math.abs(Number(t) * 4 - Math.round(Number(t) * 4)) < 1e-9 ? Number(t) : null;
   }
   function readInputs() {
     const errs = [];
@@ -70,10 +70,12 @@
     const inp = {};
     ["aFTScored", "aFTAllowed", "bFTScored", "bFTAllowed", "aFTScoredHome", "aFTAllowedHome", "bFTScoredAway", "bFTAllowedAway", "aFTH2H", "bFTH2H"].forEach(function (id) { inp[id] = get(id); });
     for (let p = 1; p <= 3; p++) ["aQ" + p + "Scored", "aQ" + p + "Allowed", "bQ" + p + "Scored", "bQ" + p + "Allowed"].forEach(function (id) { inp[id] = get(id); });
-    const line = function (id) { const v = parseMarketLine((byId(id) && byId(id).value || "").trim()); return ihStrictFinite(v) && Math.abs(v * 2 - Math.round(v * 2)) < 1e-9 ? v : null; };
+    /* Batch 1: exact listed quarter lines allowed (push counted in the
+       price gate); absolute bounds per market, impossible line = no line. */
+    const line = function (id, mk) { const v = parseMarketLine((byId(id) && byId(id).value || "").trim()); const q = ihStrictFinite(v) && Math.abs(v * 4 - Math.round(v * 4)) < 1e-9 ? v : null; return q != null && window.IHBatch1 && !window.IHBatch1.lineSane(mk, q) ? null : q; };
     inp.lines = {
-      ftLine: line("ftMarket"), p1Line: line("p1Market"),
-      aLine: line("teamAMarket"), bLine: line("teamBMarket"), handicapLine: handicapLineOf(byId("handicapMarket") && byId("handicapMarket").value)
+      ftLine: line("ftMarket", "ft"), p1Line: line("p1Market", "p1"),
+      aLine: line("teamAMarket", "team_a"), bLine: line("teamBMarket", "team_b"), handicapLine: (function () { const h = handicapLineOf(byId("handicapMarket") && byId("handicapMarket").value); return h != null && window.IHBatch1 && !window.IHBatch1.lineSane("handicap", h) ? null : h; })()
     };
     return { inp: inp, errs: errs };
   }

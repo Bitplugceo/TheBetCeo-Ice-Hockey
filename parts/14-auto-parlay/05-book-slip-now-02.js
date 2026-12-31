@@ -56,7 +56,10 @@ function preflightLegs(snapshot) {
  
 /* what the bookmaker pays now for a leg, at its own line and side. The two sides of a total or a handicap are written as 12 and 13, whatever numbers the market has */
 function ihPriceNow(v) {
-  var L = linesOfGame(v.game), k = v.book, m = L && (L.markets || []).filter(function (x) { return x && String(x._rid != null ? x._rid : x.id) === String(k.marketId) && String(x.specifier || "").replace(/&/g, "|") === String(k.specifier || "").replace(/&/g, "|"); })[0]; if (!m) return null;
+  /* Batch 1: booking revalidation on SportyBet's own price only. A market
+     whose lead book is not sportybet has no booking price here, however
+     good another book's price looks. */
+  var L = linesOfGame(v.game), k = v.book, m = L && (L.markets || []).filter(function (x) { return x && String(x._rid != null ? x._rid : x.id) === String(k.marketId) && String(x.specifier || "").replace(/&/g, "|") === String(k.specifier || "").replace(/&/g, "|") && (!x.book || x.book === "sportybet"); })[0]; if (!m) return null;
   var ids = ihBookmakerOutcomeIds(m), all = PriceRule.list([m]), out = String(k.outcomeId), at = function (id) { return id == null ? null : PriceRule.of(all, k.marketId, m.specifier, id); };
   return at(out) || (out === "12" ? at(ids && ids.over) : out === "13" ? at(ids && ids.under) : null);
 }

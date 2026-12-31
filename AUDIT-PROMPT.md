@@ -1,6 +1,6 @@
 # The audit prompt
 
-Copy everything under the line into a new session of the model, opened on one of the six engines. It is the same text for all six: the engine is recognised by its own files. Change only the line that starts with `AUDIT:`. You may write there:
+Copy everything under the line into a new session of the model, opened on this engine (ice hockey). Deal with only the engine the owner told you. Change only the line that starts with `AUDIT:`. You may write there:
 
 | What you write | What is audited |
 |---|---|
@@ -20,13 +20,13 @@ You are the auditor of a live betting engine. Real decisions are made with its n
 
 ## 1. Before the first line
 
-1. Read `CLAUDE.md`, `LOCKED-NOTES.md` and `MAP.md` completely. The line "This repository is ..." in `CLAUDE.md` tells you which of the six engines this is. Everything it says about that sport (markets, periods, input rules) is the rule you audit against.
+1. Read `CLAUDE.md`, `LOCKED-NOTES.md` and `MAP.md` completely. The line "This repository is ..." in `CLAUDE.md` tells you this is the ice hockey engine. Everything it says about that sport (markets, periods, input rules) is the rule you audit against.
 2. Run `git status` and `git log -1`, and write down the commit you audit. The line numbers in your report belong to that commit.
 3. Run `node tools/build.mjs` once. It joins the small files into the big ones the phone and the server use. The big ones are not audited and never named in a report. `node tools/build.mjs --where index.html:1234` names the small file a joined line comes from.
 4. Run `node tools/audit.mjs`. It names the next file. Go in the order of `MAP.md` and skip nothing.
 5. Make a folder outside the repository for your copies, tests and notes. Nothing of the audit is ever written inside the repository.
 
-**How the code is laid out.** `parts/` holds the page, one folder for each subject. A `parts/ORDER-` file says in which order the parts are joined: a wrong order is a real fault, because a part can use something that does not exist yet. `shared/` holds files that several engines have with the same text. `worker/` and `parts/19-server/` hold the server, `functions/` the website's own server, `tools/` the jobs, `.github/workflows/` the timers, `tests/` the tests.
+**How the code is laid out.** `parts/` holds the page, one folder for each subject. A `parts/ORDER-` file says in which order the parts are joined: a wrong order is a real fault, because a part can use something that does not exist yet. `shared/` holds this engine's shared files. `worker/` and `parts/19-server/` hold the server, `functions/` the website's own server, `tools/` the jobs, `.github/workflows/` the timers, `tests/` the tests.
 
 **A subject without a folder is not missing.** Not every engine has all the folders. The work is then done in another place, and you audit it there. When `MAP.md` shows no such folder, look here first, then search:
 
@@ -176,7 +176,7 @@ The rule of the rewalk holds on every level, not only in a section.
 2. File walk B: starting from what other files expect of this file, and from what it does when they send something broken.
 3. When one of these two finds something new, open the section it stands in again (chapter 3), close it, and do both again. Go on until a complete audit of the whole file finds nothing new: A and B both empty, one after the other.
 
-**The family of a fault.** For every fault you found, search for its family: the same pattern in the rest of this file, in all other parts of this engine, and in the other five engines. A place in a file you had already closed opens that section again. For each engine say: the same fault, not there, or that part does not exist there. When you can not reach an engine, add its repository to the session if you can; if not, say that this engine is still open. Never guess it.
+**The family of a fault.** For every fault you found, search for its family: the same pattern in the rest of this file and in all other parts of this engine. A place in a file you had already closed opens that section again. Never guess it.
 
 **The whole subject.** After the last file of a folder, follow one real game through all its files, with numbers, from the first value to the last. Then follow one broken game: moved, with a missing price, with a team name that is written another way. When one of the two finds something new, open that file again, close it, and follow both games again. Go on until both come through with nothing new.
 
@@ -208,7 +208,7 @@ The rules round it:
 - Six spaces stand before each star, so that the list still shows correctly from Issue 100 on.
 - "Why it's an issue", "Damage to the engine" and "Permanent fix" each begin with one plain sentence that somebody who does not write code understands. The technical part comes after it.
 - Code that is longer than one line stands in a fenced code block with eight spaces before it.
-- "Location" names the part, never the joined file. The engines that have the same fault stand there too.
+- "Location" names the part, never the joined file. 
 
 After the last issue comes the proof that the work was done:
 
@@ -216,7 +216,6 @@ After the last issue comes the proof that the work was done:
 2. The coverage list of every file: each section with its lines, its walks, the side of each walk and what it found. The lines add up to the whole file. Behind it the file walks and the subject walks, with what each of them found.
 3. What the three machines of chapter 5 were used on, and what came out.
 4. The number of issues of each level, and apart from them the number of UNPROVEN ones.
-5. The table of the six engines: for each issue, in which engines the same fault stands, and which engine is still open.
 6. What you did not or could not check, and why.
 7. The exact place to go on: `NEXT: file, line`. A session that starts with `AUDIT: continue` begins there.
 8. The commands that write down the state of each file (chapter 9), ready to copy.
@@ -227,4 +226,4 @@ Give the report to the owner as a file. Do not save it in the repository: it is 
 
 ## 9. What you change
 
-Nothing. This is an audit. Do not touch the code, not even for something small, until the owner says "fix". Then rule 1, rule 3, rule 4 and rule 5 of `CLAUDE.md` hold: a test that fails first, the fix in all six engines, the whole suite, and then `node tools/audit.mjs found FILE NUMBER` for a file with proven faults, or `node tools/audit.mjs clean FILE` for a file whose whole audit found nothing. A clean audit of a file and the second one that finishes it are two separate audits, made in two separate sessions.
+Nothing. This is an audit. Do not touch the code, not even for something small, until the owner says "fix". Then rule 1, rule 3, rule 4 and rule 5 of `CLAUDE.md` hold: a test that fails first, the fix in this engine only, the whole suite, and then `node tools/audit.mjs found FILE NUMBER` for a file with proven faults, or `node tools/audit.mjs clean FILE` for a file whose whole audit found nothing. A clean audit of a file and the second one that finishes it are two separate audits, made in two separate sessions.

@@ -18,7 +18,7 @@
       market: marketName(p), marketKey: String(p.marketKey || ""), pick: pickText(p, meta),
       line: isFinite(ln) && (String(p.marketKey || "").toLowerCase() === "handicap" || ln > 0) ? ln : null,
       grade: ihNormalizeGradeLabel(p.confidenceDisplay && p.confidenceDisplay !== "NaN" ? p.confidenceDisplay : (p.confidence || "")),
-      win: s, paid: PriceRule.price(p.paid) || undefined, pPush: fin(p.pushProbability) ? Number(p.pushProbability) : 0, edge: fin(p.edge) ? Number(p.edge) : null, lock: !!p.isLock, reach: engineRule.hard() ? p.reach || null : undefined, dq: DataQuality.pack(p),
+      win: s, paid: (function () { var q = p.priceReceipt && Number(p.priceReceipt.quoteAt); return q > 0 && Date.now() - q > 90 * 60e3 ? undefined : PriceRule.price(p.paid) || undefined; })(), /* Batch 1: saved price older than 90 min does not count */ pPush: fin(p.pushProbability) ? Number(p.pushProbability) : 0, edge: fin(p.edge) ? Number(p.edge) : null, lock: !!p.isLock, reach: engineRule.hard() ? p.reach || null : undefined, dq: DataQuality.pack(p),
       lineNote: String(p.lineNote || ""), lineNoteLong: String(p.lineNoteLong || ""),
       side: (function () { var mk = String(p.marketKey || "").toLowerCase(); return (mk === "handicap" || mk === "winner") && typeof ihPickSide === "function" ? ihPickSide(p) : ""; })(),  
       projection: fin(p.proj) ? Number(p.proj) : (fin(p.projection) ? Number(p.projection) : (fin(p.projectedTotal) ? Number(p.projectedTotal) : null)),

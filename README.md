@@ -9,7 +9,7 @@ Every subject stands alone in its own folder. Tap a folder to open it, or tap a 
 | | Subject | Folder | Files |
 |---|---|---|---|
 | 01 | **Start of the page: first safety, addresses, storage, buttons** | [`parts/01-start`](parts/01-start) | 26 |
-| 03 | **Leagues and teams** | [`parts/03-leagues-and-teams`](parts/03-leagues-and-teams) | 15 |
+| 03 | **Leagues and teams** | [`parts/03-leagues-and-teams`](parts/03-leagues-and-teams) | 16 |
 | 04 | **Where games, results and statistics come from** | [`parts/04-data-sources`](parts/04-data-sources) | 16 |
 | 05 | **Games of the day and betting lines** | [`parts/05-games-and-lines`](parts/05-games-and-lines) | 34 |
 | 06 | **Last matches (form) and head to head** | [`parts/06-form-and-meetings`](parts/06-form-and-meetings) | 8 |
@@ -66,7 +66,7 @@ Every subject stands alone in its own folder. Tap a folder to open it, or tap a 
 </details>
 
 <details>
-<summary><b>03. Leagues and teams</b> (15)</summary>
+<summary><b>03. Leagues and teams</b> (16)</summary>
 
 - [parts/03-leagues-and-teams/01-ih-league-group.js](parts/03-leagues-and-teams/01-ih-league-group.js)
 - [parts/03-leagues-and-teams/02-strict-team-name-match.js](parts/03-leagues-and-teams/02-strict-team-name-match.js)
@@ -82,6 +82,7 @@ Every subject stands alone in its own folder. Tap a folder to open it, or tap a 
 - [parts/03-leagues-and-teams/06-on-league-change.js](parts/03-leagues-and-teams/06-on-league-change.js)
 - [parts/03-leagues-and-teams/07-league-picker-02.js](parts/03-leagues-and-teams/07-league-picker-02.js)
 - [parts/03-leagues-and-teams/07-league-picker.js](parts/03-leagues-and-teams/07-league-picker.js)
+- [parts/03-leagues-and-teams/08-ih-scope.js](parts/03-leagues-and-teams/08-ih-scope.js)
 - [parts/03-leagues-and-teams/08-league-base.js](parts/03-leagues-and-teams/08-league-base.js)
 
 </details>

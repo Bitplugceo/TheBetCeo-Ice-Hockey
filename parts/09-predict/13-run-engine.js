@@ -38,6 +38,17 @@
       try { if (typeof window.ihALGetState === "function" && (window.ihALGetState() || {}).dbStatus === "opening") await soon(window.ihALInit(), 8000); } catch (_learnerWaitError) {}
       if (_abandoned()) return { ok: false, sport: "ice-hockey", reason: "abandoned" };
       const out = runModel(inp, base, fixture, rate);
+      /* Batch 1 league scope from league meta: outside named scope, junior,
+         exhibition, simulated or unknown = NO PLAY, never guessed. */
+      try {
+        const _sc = window.IHBatch1 && meta ? window.IHBatch1.scope(meta.name, meta.category) : null;
+        if (_sc && !_sc.playable) (out.picks || []).forEach(function (p) {
+          if (p && p.pick !== "NO PLAY" && p.pick !== "LINE UNAVAILABLE") {
+            p.blockedPick = p.blockedPick || p.pick; forcePickNoPlayWithNote(p, _sc.reason);
+            p.noPlay = true; p.status = "NO PLAY"; p.scopeGroup = null;
+          }
+        }); else if (_sc) (out.picks || []).forEach(function (p) { if (p) p.scopeGroup = _sc.group; });
+      } catch (_scopeErr) {}
       try { if (typeof window.applyIHMarketGate === "function") window.applyIHMarketGate(out.picks, inp, league, typeof inp !== "undefined" ? inp : null); } catch (_gateErr) { try { engineDebug && engineDebug("IH market gate failed", { error: _gateErr && _gateErr.message || String(_gateErr) }); } catch (_gdErr) {} }
       (out.picks || []).forEach(function (p) { try { if (typeof window.ihApplyAutoPauseGate === "function") window.ihApplyAutoPauseGate(p, league); } catch (_apErr) { ihGateFailed(p, "auto-pause"); } });
       try { ihPricePass(out.picks); } catch (_priceErr) { (out.picks || []).forEach(function (p) { if (p && p.pick !== "NO PLAY" && p.noPlay !== true) { p.paid = null; p.blockedPick = p.blockedPick || p.pick; forcePickNoPlayWithNote(p, PriceRule.NO_PRICE); p.noPlay = true; p.status = "NO PLAY"; } }); } /* prices that could not be read are no prices */
@@ -73,7 +84,7 @@
           return Object.assign({}, p, {
             dataQuality: quality,
             league: league, eventId: fm.eventId || "", eventDate: fm.eventDate || null, homeTeam: fm.homeTeam || home, awayTeam: fm.awayTeam || away,
-            homeId: selectedTeamIds.A || null, awayId: selectedTeamIds.B || null, marketName: p.name, lineAtPick: p.line, paidAtPick: PriceRule.price(p.paid) || undefined, priceReceipt: p.priceReceipt || PriceReceipt.missing(p, "NO_PRICE_PASS_RECEIPT"), createdAt: now, inputSource: MODEL_ID, modelVersion: MODEL_ID,
+            homeId: selectedTeamIds.A || null, awayId: selectedTeamIds.B || null, marketName: p.name, lineAtPick: p.line, settlementBasis: window.IHBatch1 ? window.IHBatch1.basis(p.marketKey) : undefined, scopeGroup: p.scopeGroup || undefined, paidAtPick: PriceRule.price(p.paid) || undefined, priceReceipt: p.priceReceipt || PriceReceipt.missing(p, "NO_PRICE_PASS_RECEIPT"), createdAt: now, inputSource: MODEL_ID, modelVersion: MODEL_ID,
           }, window.IH_SHADOW === true ? { auto: true } : {});
         });
         try { tracked = await addTrackedPicks(payload) === true ? payload.length : 0; } catch (_t) { try { engineDebug("Tracking hockey picks failed", { error: _t && _t.message }); } catch (_e) {} }
