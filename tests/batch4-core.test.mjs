@@ -81,5 +81,8 @@ ok("AL applies gate LEARN", /LEARN/.test(read("parts/12-learner/18-learner-14-ih
 ok("no forced GUARD on start", !/ihALSetMode\(_ownerOff \? "OFF" : "GUARD"\)/.test(read("parts/12-learner/35-learner-start.js")));
 ok("adapter no false canary share", !/20%|0\.2[^0-9]/.test(read("parts/13-background-brain/02-evidence-promotions-adapter.js")) && /100%|full/i.test(read("parts/13-background-brain/02-evidence-promotions-adapter.js")));
 ok("honest floor not 52.5", !/HONEST_FROM/.test(read("parts/08-engine/09-run-model-03.js").split("function honestPick")[1].split("function runModel")[0].replace(/honestFrom/g, "")));
+{ /* on the page the formula loads after this part: a game is counted all the same (31 Dec 2026: every prediction stopped with "reading 'MAX_GOALS'") */
+  const win = {}; let g = null; try { const late = new Function("window", read("parts/08-engine/12-ih-core.js") + "\nreturn window.IHBatch4;")(win); win.IHFormula = F; g = late.grid(5.6, 0.3, [0.31, 0.35, 0.34]); } catch (_e) { /* told below */ }
+  ok("the core counts a game when the formula was loaded after it", g && g.pHomeWin > g.pAwayWin && Math.abs(g.pHomeWin + g.pAwayWin - 1) < 1e-9); }
 console.log(`batch4-core: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -8,7 +8,9 @@
      coefficients, labelled, until settled evidence fits them. The proof bar
      governs demotion/correction, never first serving. 55% is a judging
      score only, not a play floor. No price is shown here. */
-  var F = (typeof window !== "undefined" && window.IHFormula) || (typeof IHFormula !== "undefined" ? IHFormula : null);
+  /* the formula stands further down in the page than this part: it is looked up when a game is counted, never while the page loads */
+  var F = null;
+  function formula() { return F || (F = (typeof window !== "undefined" && window.IHFormula) || (typeof IHFormula !== "undefined" ? IHFormula : null)); }
   var PLACEHOLDER = true;
   var AGE_TAU_DAYS = 14;        /* placeholder: rating weight half-life scale */
   var AGE_VAR_PER_DAY = 0.004;  /* placeholder: variance added per day of age */
@@ -64,7 +66,7 @@
 
   /* --- one coherent grid: overdispersed total, empty-net state term --- */
   function grid(t, d, share, opts) {
-    opts = opts || {};
+    opts = opts || {}; formula();
     var size = fin(opts.size) && Number(opts.size) > 0 ? Number(opts.size) : TOTAL_SIZE;
     var en = fin(opts.emptyNet) ? Number(opts.emptyNet) : EMPTY_NET;
     /* mix the shaped grid over a spread of totals (NegBin-like): five

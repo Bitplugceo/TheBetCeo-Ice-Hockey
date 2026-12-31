@@ -30,7 +30,7 @@ await page.route("**/*", async (r) => {
   const U = new URL(u), p = U.pathname; calls.push(p + U.search);
   if (/sportradar\.com$/.test(U.hostname)) {
     const q = p.split("/gismo/")[1] || "";
-    if (/^sport_matches\//.test(q)) return json(r, doc({ sport: { _id: 4, realcategories: [{ name: "Test", tournaments: [{ name: "Test League", _utid: 77, seasonid: 900, matches: q.includes(fixtureDay) ? [match(Number(SR), KO, 11, 12)] : [] }] }] } }));
+    if (/^sport_matches\//.test(q)) return json(r, doc({ sport: { _id: 4, realcategories: [{ name: "Test", tournaments: [{ name: "NHL", _utid: 77, seasonid: 900, matches: q.includes(fixtureDay) ? [match(Number(SR), KO, 11, 12)] : [] }] }] } }));
     if (/^stats_team_lastx\/11\//.test(q)) { if (slow) await new Promise((s) => setTimeout(s, slow)); return json(r, doc({ matches: past(11, 13, 3, 2) })); }
     if (/^stats_team_lastx\/12\//.test(q)) { if (slow) await new Promise((s) => setTimeout(s, slow)); return json(r, doc({ matches: past(12, 14, 2, 3) })); }
     if (/^stats_team_versus\//.test(q)) return json(r, doc({ matches: [] }));
@@ -38,7 +38,7 @@ await page.route("**/*", async (r) => {
     return json(r, doc({}), 404);
   }
   if (p.includes("/lock/v1/")) return json(r, { ok: true, configured: true, valid: true });
-  if (p.endsWith("/sporty/list")) return json(r, { ok: true, bizCode: 10000, totalNum: 1, endOfData: true, builtAt: Date.now(), data: { totalNum: 1, tournaments: [{ id: "77", name: "Test League", categoryName: "Test", events: [event] }] } });
+  if (p.endsWith("/sporty/list")) return json(r, { ok: true, bizCode: 10000, totalNum: 1, endOfData: true, builtAt: Date.now(), data: { totalNum: 1, tournaments: [{ id: "77", name: "NHL", categoryName: "Test", events: [event] }] } });
   if (p.endsWith("/ih/fast") && U.searchParams.get("picks")) return json(r, { ok: true, rows: savedRows });
   if (p.endsWith("/ih/fast")) return json(r, { ok: true, rows: {} });
   return r.abort();
@@ -52,7 +52,7 @@ const seen = async (rows) => {
     const off = new Date(Date.now() + 2 * 36e5).getDate() === new Date().getDate() ? 0 : 1;
     await loadFixtures(off); const fs = document.getElementById("fixtureSelect"); fs.value = SR; onFixtureSelect();
     await wait(() => document.getElementById("ftMarket").value && document.getElementById("aFTScored").value, 9000); await ihRequestRun();
-    const row = (name) => { const r = [...document.getElementById("results").rows].find((x) => x.cells[0].innerText.trim() === name); r && r.querySelectorAll("details").forEach((d) => { d.open = true; }); return r && { proj: r.cells[1].innerText.trim(), edge: r.cells[2].innerText.trim(), pick: r.querySelector(".ih-why-toggle").innerText.replace("🔒", "").trim(), why: [...r.querySelectorAll("li")].map((x) => x.innerText) }; };
+    const row = (name) => { const r = [...document.getElementById("results").rows].find((x) => x.cells[0].innerText.trim() === name); r && r.querySelectorAll("details").forEach((d) => { d.open = true; }); return r && { proj: r.cells[1].innerText.trim(), edge: r.cells[2].innerText.trim(), pick: r.querySelector(".ih-why-toggle").innerText.replace("🔒", "").trim().replace(/\s+\d+% \(\d+–\d+%\)$/, "") /* the chance and its range stand behind the pick */, why: [...r.querySelectorAll("li")].map((x) => x.innerText) }; };
     const p = (window.__lastRunFinalPicks || []).find((x) => x.marketKey === "handicap"), box = document.getElementById("handicapMarket"), sec = document.getElementById("marketSection"); if (sec.classList.contains("collapsed")) sec.classList.remove("collapsed");
     const old = Object.assign({}, p, { homeTeam: "Test Bears", awayTeam: "Mock Wolves", pick: p.pick.replace(/([.]5)$/, "$10"), predictionText: p.pick.replace(/([.]5)$/, "$10"), actualScore: "Team B covers (3-1; Team A margin 2, line -2.5)" });
     return { hcp: row("Handicap"), p1: row("1st Period Goals"), side: p.side, line: p.line, mid: p.midLine, box: { type: box.type, value: box.value, shown: !!box.closest("#marketCoreGrid"), label: document.getElementById("handicapMarketLabel").innerText }, status: document.getElementById("marketAutoStatus").innerText,

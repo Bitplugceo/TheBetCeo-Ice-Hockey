@@ -15,7 +15,7 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 
 | No. | File | Lines | What stands in it | Works with | Audit |
 |---|---|---|---|---|---|
-| 1 | `parts/ORDER-index.html` | 843 | #time-limit-v1, #phone-room-v1, #line-watch-v1, #slip-book-v1, #ih-ios-no-focus-zoom-v1, #engine-one-rule-v1, #look-css, #look-js and 32 more | 42, 63, 67, 75, 123, 250, 319, 340, 343, 579 | open |
+| 1 | `parts/ORDER-index.html` | 843 | #time-limit-v1, #phone-room-v1, #line-watch-v1, #slip-book-v1, #ih-ios-no-focus-zoom-v1, #engine-one-rule-v1, #look-css, #look-js and 32 more | 42, 63, 67, 75, 250, 319, 340, 343, 345, 579 | open |
 | 2 | `parts/01-start/01-addresses.js` | 6 | ENGINE_LOCK_CFG | 250, 536, 579 | open |
 | 3 | `parts/01-start/02-ios-no-focus-zoom.js` | 9 |  |  | open |
 | 4 | `parts/01-start/03-move-old-storage-02.js` | 101 | openDb, listDbNames, readStore, done, copyDb, openWithSchema, copyRecords | 5, 65, 423 | open |
@@ -154,17 +154,17 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 | 112 | `parts/08-engine/06-resolve-prediction-as-of.js` | 101 | resolvePredictionAsOf | 20, 103, 143 | open |
 | 113 | `parts/08-engine/07-get-league-market-eligibility-02.js` | 74 | withErrorBoundary, ihLabelEligible, ihLabelCapture, IH_LABEL_FORM_SEL, filterEventsAsOf | 21, 25, 37, 38, 67, 90, 145, 412, 429 | open |
 | 114 | `parts/08-engine/07-get-league-market-eligibility.js` | 61 | getLeagueMarketEligibility, getAllowedMarketsForLeague | 29, 41, 65, 66, 106, 148, 205, 209, 225, 534 | open |
-| 115 | `parts/08-engine/08-ratings.js` | 64 | ihRatingsInstall, pull, ready, find, rows, honest, ownRows, ihRatings and 1 more | 42, 63, 65, 66, 67, 117, 123, 124, 148, 534 | open |
+| 115 | `parts/08-engine/08-ratings.js` | 64 | ihRatingsInstall, pull, ready, find, rows, honest, ownRows, ihRatings and 1 more | 42, 63, 65, 66, 67, 117, 124, 148, 250, 534 | open |
 | 116 | `parts/08-engine/09-run-model-02.js` 🔒 | 94 | ihAdvStore, ihAdvSave, ihAdvRowsFor, ihAdvLoad, ihAdvRead, ihAdvTeamGames, ihAdvProjection, side | 20, 63, 67, 117, 147, 148, 276, 281, 351, 505 | open |
-| 117 | `parts/08-engine/09-run-model-03.js` | 133 | honestPick, runModel, handicapLineOf, readInputs, ihLockHistory, __ihLastModel | 41, 42, 115, 116, 118, 123, 124, 148, 297, 534 | open |
+| 117 | `parts/08-engine/09-run-model-03.js` | 133 | honestPick, runModel, handicapLineOf, readInputs, ihLockHistory, __ihLastModel | 41, 42, 65, 115, 116, 118, 124, 148, 297, 534 | open |
 | 118 | `parts/08-engine/09-run-model.js` | 79 | ihLearnerPlayMin, ihOmegaCalibrated, gradeWithMin, totalPick, missingLinePick, handicapPick | 11, 41, 117, 124, 169, 250, 327, 333, 534, 538 | open |
 | 119 | `parts/08-engine/10-build-unified-full-market-simulation-02.js` | 60 | ihUnifiedSeedOf, ihUnifiedRng, ihUnifiedGamma, ihUnifiedNormal, ihUnifiedPoisson, ihUnifiedSimSummary, ihUnifiedSimMarginSummary | 120, 121 | open |
 | 120 | `parts/08-engine/10-build-unified-full-market-simulation-03.js` | 67 | ihBuildUnifiedFullMarketSimulation | 66, 119, 148, 250, 534 | open |
 | 121 | `parts/08-engine/10-build-unified-full-market-simulation-04.js` | 75 | ihApplyUnifiedSimulationToPick, applyIHMarketGate | 73, 102, 106, 107, 119, 148, 250, 261, 391, 534 | open |
 | 122 | `parts/08-engine/10-build-unified-full-market-simulation.js` | 58 | ihLockOldChoose, ihLockRankChoose, renderResults, shortWhy | 21, 65, 85, 110, 117, 148, 204, 394, 534, 550 | open |
-| 123 | `parts/08-engine/11-ih-intervals.js` | 164 | formula, gradeOf, effectiveN, fallbackSigma, chanceAt, whyLabel, setGrade, apply and 5 more | 1, 42, 66, 105, 115, 117, 124, 125, 148, 534 | open |
-| 124 | `parts/08-engine/12-ih-core.js` | 184 | fin, clamp, agedSigma, ratedWeight, blend, bridge, grid, corrections and 9 more | 42, 65, 115, 117, 118, 123, 125, 126, 348, 534 | open |
-| 125 | `parts/08-engine/13-ih-context.js` | 263 | goalieTerm, xgTerm, ppTerm, restTerm, absencesTerm, venueTerm, terms, apply and 10 more | 117, 123, 124, 126, 250, 351, 423, 534, 548 | open |
+| 123 | `parts/08-engine/11-ih-intervals.js` | 164 | formula, gradeOf, effectiveN, fallbackSigma, chanceAt, whyLabel, setGrade, apply and 5 more | 42, 66, 105, 117, 148, 250, 379, 391, 534 | open |
+| 124 | `parts/08-engine/12-ih-core.js` | 186 | formula, fin, clamp, agedSigma, ratedWeight, blend, bridge, grid and 10 more | 42, 65, 115, 117, 118, 125, 126, 158, 348, 534 | open |
+| 125 | `parts/08-engine/13-ih-context.js` | 263 | goalieTerm, xgTerm, ppTerm, restTerm, absencesTerm, venueTerm, terms, apply and 10 more | 117, 124, 126, 250, 351, 423, 534, 548 | open |
 | 126 | `parts/08-engine/14-ih-learning.js` | 354 | powerDevig, calibrate, applyPick, fitLevel, solve3, fitCalibration, evMargin, monitorState and 14 more | 66, 105, 124, 125, 250, 261, 264, 336, 340, 384 | open |
 
 ## 09. Predict page: from the numbers to the pick
@@ -335,13 +335,13 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 | 273 | `parts/12-learner/09-learner-4-al-try-legacy-migration.js` | 100 | ihALImportLegacyShadow, ihALTryLegacyMigration | 41, 65, 66, 73, 260, 261, 263, 267, 270, 271 | open |
 | 274 | `parts/12-learner/10-learner-5-al-capture-prediction-batch-02.js` | 98 | ihALResolveTeamARole, ihALSides, list, home | 20, 66, 67, 73, 244, 246, 260, 261, 263, 275 | open |
 | 275 | `parts/12-learner/10-learner-5-al-capture-prediction-batch-03.js` | 40 | ihALCompetitionScores | 263, 274, 277 | open |
-| 276 | `parts/12-learner/10-learner-5-al-capture-prediction-batch.js` | 101 | ihALCapturePredictionBatch | 20, 65, 85, 87, 114, 116, 123, 260, 271, 534 | open |
+| 276 | `parts/12-learner/10-learner-5-al-capture-prediction-batch.js` | 101 | ihALCapturePredictionBatch | 20, 65, 85, 87, 114, 116, 169, 260, 271, 534 | open |
 | 277 | `parts/12-learner/11-learner-6-al-settle-from-competition-02.js` | 94 | ihALSettleFromCompetition, ihALRecordPregameEligible, ihALHasLine | 65, 66, 67, 261, 263, 267, 278, 280, 287, 534 | open |
 | 278 | `parts/12-learner/11-learner-6-al-settle-from-competition-03.js` | 97 | ihALLatestByEventMarket, ihALAllMarketRows, ihALAllTrainingRows, ihALGateAllowedForThreshold, ihALGetThresholdEvents, ihALScoreEventAtMultiplier, ihALBootCi, game and 1 more | 65, 66, 115, 250, 277, 281, 283, 285, 287, 297 | open |
 | 279 | `parts/12-learner/11-learner-6-al-settle-from-competition-04.js` | 12 | ihALEvaluateMultiplier | 263, 278, 283, 285, 345 | open |
 | 280 | `parts/12-learner/11-learner-6-al-settle-from-competition.js` | 59 | ihALActualForMarket, ihALScoreResult, ihALEarlyActual, n, ihALRecheckable | 65, 124, 225, 232, 240, 243, 260, 263, 277, 534 | open |
-| 281 | `parts/12-learner/12-learner-7-al-fit-bias-02.js` | 84 | ihALEstimateCorrection, ihALFitBiasWithValidation, ihALAdvRows, ihALAdvGain, ihALAdvValidate, cut, sameStart, train | 41, 65, 115, 116, 123, 263, 278, 282, 283, 534 | open |
-| 282 | `parts/12-learner/12-learner-7-al-fit-bias-03.js` | 37 | ihALAdvTrainAll, ihALBuildSampleFromPick | 87, 123, 263, 278, 281, 284, 297, 534 | open |
+| 281 | `parts/12-learner/12-learner-7-al-fit-bias-02.js` | 84 | ihALEstimateCorrection, ihALFitBiasWithValidation, ihALAdvRows, ihALAdvGain, ihALAdvValidate, cut, sameStart, train | 41, 65, 115, 116, 124, 263, 278, 282, 283, 534 | open |
+| 282 | `parts/12-learner/12-learner-7-al-fit-bias-03.js` | 37 | ihALAdvTrainAll, ihALBuildSampleFromPick | 87, 263, 278, 281, 284, 297, 534 | open |
 | 283 | `parts/12-learner/12-learner-7-al-fit-bias.js` | 101 | ihALAnalyzeThresholdBucket, ihALTeamKeys, ihALPairKey, ihALClamp, ihALMean, ihALFitBias | 250, 260, 263, 278, 279, 281, 284, 297, 355, 534 | open |
 | 284 | `parts/12-learner/13-learner-8-al-train-all-02.js` | 75 | ihALTrainAll, uniqueKeys | 7, 41, 65, 67, 124, 250, 260, 263, 287, 534 | open |
 | 285 | `parts/12-learner/13-learner-8-al-train-all-03.js` | 75 | ihALCheckCanaries, ihALExportBuildPart, ihALExport, evs | 67, 260, 261, 263, 278, 279, 284, 345, 355, 366 | open |
@@ -382,9 +382,9 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 | 320 | `parts/12-learner/26-omega-7-watchdog.js` | 95 | ihRenderWaitingGames | 65, 66, 204, 222, 231, 302, 316, 345, 366, 534 | open |
 | 321 | `parts/12-learner/27-omega-8-css-02.js` | 101 | jobSig, runJob, tick | 7, 65, 67, 302, 303, 304, 305, 310, 313, 316 | open |
 | 322 | `parts/12-learner/27-omega-8-css-03.js` | 16 | pc | 102, 302, 579 | open |
-| 323 | `parts/12-learner/27-omega-8-css.js` | 84 | ihLearnerChangeReport, hardcodePack, onCapture, noteError, L, bar, sec2, er and 2 more | 11, 42, 67, 123, 250, 261, 274, 302, 326, 327 | open |
+| 323 | `parts/12-learner/27-omega-8-css.js` | 84 | ihLearnerChangeReport, hardcodePack, onCapture, noteError, L, bar, sec2, er and 2 more | 11, 42, 67, 250, 261, 274, 302, 314, 326, 327 | open |
 | 324 | `parts/12-learner/28-omega-9-info.js` | 99 | showInfo, closeInfo, __ihOmegaInfoKeysInstalled | 40, 41, 65, 66, 67, 326, 327, 394, 395, 430 | open |
-| 325 | `parts/12-learner/29-omega-10-learning-hub-html.js` | 96 | rejectedLab, learningHubHtml, sig | 41, 65, 102, 123, 124, 250, 261, 302, 303, 534 | open |
+| 325 | `parts/12-learner/29-omega-10-learning-hub-html.js` | 96 | rejectedLab, learningHubHtml, sig | 41, 65, 102, 124, 250, 261, 297, 302, 303, 534 | open |
 | 326 | `parts/12-learner/30-omega-11-render.js` | 101 | render, decisionBody, __ihEdgeLabLearnerCache | 65, 66, 67, 76, 323, 324, 330, 345, 425, 534 | open |
 | 327 | `parts/12-learner/31-omega-12-ensure-learner-info-buttons-02.js` | 64 | boot, renderConfigsPanel, ihOmega, __ihOmegaHistoricalRecoveryState | 301, 302, 303, 311, 313, 315, 318, 323, 324, 328 | open |
 | 328 | `parts/12-learner/31-omega-12-ensure-learner-info-buttons.js` | 83 | refreshUi, captureDetailsState, restoreDetailsState, ensureLearnerInfoButtons, key | 302, 303, 318, 321, 324, 327, 365, 579 | open |
@@ -394,14 +394,14 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 | 332 | `parts/12-learner/33-god-supervisor-1-scan-and-research.js` | 95 | installIHGODSupervisor, save, pushError, stateAL, stateOmega, compId, pregameVerified, validSettled and 12 more | 29, 65, 66, 67, 73, 75, 259, 331, 333, 534 | open |
 | 333 | `parts/12-learner/34-god-supervisor-2-render.js` | 77 | rejectedReview, rejectedSummary, codePack, render, runCycle, ihGODGetState, ihGODScan, ihGODRender and 7 more | 41, 65, 66, 118, 170, 191, 250, 287, 297, 332 | open |
 | 334 | `parts/12-learner/35-learner-start.js` | 14 |  | 296, 297, 327, 538 | open |
-| 335 | `parts/12-learner/36-edge-lab-1-ledger-rows-02.js` | 101 | ownRows, winReset, winPush, triggerFromState, triggerCheck, recoverCheck, replayScope, computeScopes and 4 more | 65, 115, 123, 250, 336, 337, 340, 341, 345, 534 | open |
+| 335 | `parts/12-learner/36-edge-lab-1-ledger-rows-02.js` | 101 | ownRows, winReset, winPush, triggerFromState, triggerCheck, recoverCheck, replayScope, computeScopes and 4 more | 65, 115, 250, 336, 337, 340, 341, 345, 534 | open |
 | 336 | `parts/12-learner/36-edge-lab-1-ledger-rows-03.js` | 51 | scopeSig, scopeSigNow, releaseAll, scopes, trialOf, s | 65, 66, 126, 325, 326, 335, 337, 340, 341, 366 | open |
 | 337 | `parts/12-learner/36-edge-lab-1-ledger-rows.js` | 86 | ihEdgeLabModule, ihTrackerHistoryMeta, num, lc, esc, pct, fx, sgn and 11 more | 20, 65, 66, 335, 336, 340, 341, 342, 347, 534 | open |
 | 338 | `parts/12-learner/37-edge-lab-2-calibration-02.js` | 101 | sideDir, parseLines, loadEvent, captureClosing, clvData, split, rec, closeLine | 20, 61, 63, 65, 66, 67, 79, 341, 343, 534 | open |
 | 339 | `parts/12-learner/37-edge-lab-2-calibration-03.js` | 11 | registerTab, buildTabs, table, cls | 337, 341, 346 | open |
 | 340 | `parts/12-learner/37-edge-lab-2-calibration.js` | 104 | trials, pauseFor, applyGate, calibration, pickSide, mk, st, also and 8 more | 1, 65, 105, 297, 335, 336, 337, 341, 342, 366 | open |
 | 341 | `parts/12-learner/38-edge-lab-3-render-pause-02.js` | 71 | render, ensureOverlay, open, close, ihEdgeLab, ihApplyAutoPauseGate, ihEdgeLabReleaseAll | 7, 67, 148, 335, 336, 337, 338, 339, 340, 342 | open |
-| 342 | `parts/12-learner/38-edge-lab-3-render-pause.js` | 99 | renderClv, recRow, topGroups, groupBy, renderRecords, renderCal, renderPause | 65, 66, 123, 204, 250, 261, 337, 340, 341, 534 | open |
+| 342 | `parts/12-learner/38-edge-lab-3-render-pause.js` | 99 | renderClv, recRow, topGroups, groupBy, renderRecords, renderCal, renderPause | 65, 66, 204, 250, 261, 336, 337, 340, 341, 534 | open |
 | 343 | `parts/12-learner/39-edge-lab-two-1-w-02.js` | 101 | matchLabel, lineOf, dq, dqOfPick, renderQuality, rec, notifPerm, notify and 11 more | 1, 65, 67, 73, 148, 207, 338, 345, 346, 347 | open |
 | 344 | `parts/12-learner/39-edge-lab-two-1-w-03.js` | 2 |  | 345 | open |
 | 345 | `parts/12-learner/39-edge-lab-two-1-w.js` | 101 | ihEdgeLab2Module, $, ago, loadS, saveS, fail, send, start and 11 more | 151, 158, 189, 193, 194, 195, 196, 197, 335, 343 | open |
@@ -418,17 +418,17 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 | 351 | `parts/13-background-brain/03-point-in-time-window-02.js` | 97 | wilson, shrink, holm, benjaminiHochberg, binomLowerTail, binomUpperTail, normCdf, tCdf and 2 more | 116, 125, 126, 318, 319, 321, 353, 358, 360, 362 | open |
 | 352 | `parts/13-background-brain/03-point-in-time-window-03.js` | 59 | asMs, finalAvailableAt, pointInTimeWindow | 362 | open |
 | 353 | `parts/13-background-brain/03-point-in-time-window.js` | 98 | num, isMs, lower, normName, mean, sd, round, clamp and 4 more | 41, 65, 250, 261, 336, 351, 354, 357, 362, 534 | open |
-| 354 | `parts/13-background-brain/04-flatten-02.js` | 73 | flatten | 1, 42, 65, 66, 123, 170, 250, 337, 353, 357 | open |
+| 354 | `parts/13-background-brain/04-flatten-02.js` | 73 | flatten | 1, 42, 65, 66, 170, 250, 337, 353, 357, 362 | open |
 | 355 | `parts/13-background-brain/04-flatten-03.js` | 101 | tierOf, coverageMatrix, bucket, chronoSplit, perEvent | 1, 22, 23, 41, 65, 138, 157, 159, 261, 362 | open |
 | 356 | `parts/13-background-brain/04-flatten-04.js` | 3 | rowWin | 65, 358 | open |
 | 357 | `parts/13-background-brain/04-flatten.js` | 73 | eventKeyOf, competitionOf, resultOf, sideOf, pairClean, seriesOf, seriesDepth, classifyRecord | 42, 65, 170, 204, 353, 354, 355, 359, 362, 534 | open |
 | 358 | `parts/13-background-brain/05-threshold-experiment-02.js` | 99 | calibrationLab, categorizeReason, noPlayLab, residualProfile, teamMarketMemory | 63, 250, 314, 351, 355, 356, 360, 362, 364, 366 | open |
-| 359 | `parts/13-background-brain/05-threshold-experiment-03.js` | 55 | shadowVetoLab, slimFeatures, slimBatch | 42, 65, 66, 123, 357, 362, 366, 534 | open |
+| 359 | `parts/13-background-brain/05-threshold-experiment-03.js` | 55 | shadowVetoLab, slimFeatures, slimBatch | 42, 65, 66, 357, 362, 366, 534 | open |
 | 360 | `parts/13-background-brain/05-threshold-experiment.js` | 82 | sideOutcome, lineScore, policyStats, thresholdExperiment, relRows, thresholdMultExperiment | 170, 250, 337, 351, 355, 358, 361, 362, 430, 538 | open |
 | 361 | `parts/13-background-brain/06-run-all-02.js` | 91 | hash32, canaryArm, rowReturn, rowReturnRel, scopeRows, freshDiffs, promotionExplain, advancePromotions and 2 more | 170, 250, 355, 360, 362, 363, 366, 534, 548 | open |
 | 362 | `parts/13-background-brain/06-run-all-03.js` | 91 | runAll | 351, 352, 355, 357, 358, 359, 360, 361, 363, 366 | open |
 | 363 | `parts/13-background-brain/06-run-all.js` | 49 | evaluatePromotion, canaryMonitor | 170, 340, 351, 361, 362, 579 | open |
-| 364 | `parts/13-background-brain/07-evidence-runner-02.js` | 98 | current, statusPill, liveChangesHtml, pastHtml, cardHtml, render | 41, 63, 67, 115, 123, 124, 170, 250, 336, 337 | open |
+| 364 | `parts/13-background-brain/07-evidence-runner-02.js` | 98 | current, statusPill, liveChangesHtml, pastHtml, cardHtml, render | 41, 63, 67, 115, 124, 170, 250, 336, 337, 340 | open |
 | 365 | `parts/13-background-brain/07-evidence-runner-03.js` | 33 | prevRender, renderConfigsPanel, ihEvidence | 327, 328, 364, 366 | open |
 | 366 | `parts/13-background-brain/07-evidence-runner.js` | 101 | ihEvidenceRunnerInstall, esc, pct, whole, trim, batches, engineSource, runInWorker and 6 more | 7, 63, 67, 75, 115, 336, 340, 362, 365, 423 | open |
 
@@ -513,7 +513,7 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 | 426 | `parts/17-phone-app/02-durable-storage-2-restore-from-input.js` | 99 | syncLedger, trackerNow, trackerWait, trackerBack, collectLs, buildBackup, setLastBackup, ledgerFollowUp and 2 more | 65, 67, 154, 161, 266, 420, 421, 422, 423, 425 | open |
 | 427 | `parts/17-phone-app/03-tk3-push-delta-02.js` | 52 |  | 181, 182, 184, 185, 366, 403, 416, 428, 430 | open |
 | 428 | `parts/17-phone-app/03-tk3-push-delta.js` | 96 | ihTk3ApplyAccepted, ihTk3PushDelta, day, c | 7, 153, 154, 163, 164, 174, 179, 181, 184, 185 | open |
-| 429 | `parts/17-phone-app/04-fast-install-02.js` | 36 | tryApplyForSelectedFixture, savedPicks, current, __ihFastVerifySnap, ihFastRepredict | 87, 90, 113, 123, 137, 138, 148, 204, 377, 430 | open |
+| 429 | `parts/17-phone-app/04-fast-install-02.js` | 36 | tryApplyForSelectedFixture, savedPicks, current, __ihFastVerifySnap, ihFastRepredict | 87, 90, 113, 137, 138, 148, 204, 377, 430, 534 | open |
 | 430 | `parts/17-phone-app/04-fast-install.js` | 101 | ihFastInstall, fieldEls, jclone, teamId, trimEvents, countList, startMsOf, norm and 8 more | 1, 11, 13, 20, 56, 137, 324, 429, 533, 534 | open |
 | 431 | `parts/17-phone-app/05-refresh-fab.js` | 94 | clamp, vw, vh, place, saved, save, wait, refreshToNewest and 2 more | 33, 67, 345, 424, 539, 542 | open |
 | 432 | `parts/17-phone-app/06-app-notify-02.js` | 72 | recipe, watchItem, sendWatch, panel, appNotifyPanel | 345, 347, 405, 433, 534, 538, 545 | open |
@@ -604,7 +604,7 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 | 507 | `parts/19-server/12-evidence-route-03.js` | 95 | bbMaintRoute, bbInventoryNamespaceOf, bbRedactKeyForViewer, bbInventoryClassify, bbInventorySummarize, bbInventoryListAll | 67, 345, 355, 366, 492, 506, 511, 524 | open |
 | 508 | `parts/19-server/12-evidence-route.js` | 74 | bbEvidenceRoute, BB_EVIDENCE_PREFIX, BB_EVIDENCE_MAX_BYTES | 491, 492, 495, 502, 503, 506, 524, 542 | open |
 | 509 | `parts/19-server/13-inventory-route-02.js` | 99 | bbLegacyTrackerKey, bbIsLegacyTracker, bbPurgePrefixes, bbPurgeListAll, bbLockSha256Hex, bbLockHmacHex, bbLockSameHex, ihLockSecret and 15 more | 355, 479, 510, 511, 512, 513, 515, 536, 579 | open |
-| 510 | `parts/19-server/13-inventory-route-03.js` | 85 | ihLockGate, ihFastPicks, ihFastFormula, ihFastValid, ihFastPrune, ihFastKey, ihReadJson, ihFastGet and 6 more | 41, 67, 68, 75, 123, 421, 509, 515, 524, 536 | open |
+| 510 | `parts/19-server/13-inventory-route-03.js` | 85 | ihLockGate, ihFastPicks, ihFastFormula, ihFastValid, ihFastPrune, ihFastKey, ihReadJson, ihFastGet and 6 more | 41, 67, 68, 75, 421, 490, 509, 515, 524, 536 | open |
 | 511 | `parts/19-server/13-inventory-route.js` | 50 | bbInventoryRoute | 67, 332, 355, 484, 492, 506, 507, 509, 524, 539 | open |
 | 512 | `parts/19-server/14-lock-route-02.js` | 63 | bbLockRoute | 261, 492, 509, 515, 524, 536, 538, 579 | open |
 | 513 | `parts/19-server/14-lock-route-03.js` | 49 | bbPurgeV1Route | 67, 491, 492, 506, 509, 524 | open |
@@ -643,7 +643,7 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 | 541 | `shared/one-rule.js` | 58 | num, need, count, form, agree, reach, hard, paint and 2 more | 104, 106, 196, 204, 250, 261, 326, 367, 369, 534 | open |
 | 542 | `shared/phone-room.js` | 169 | open, rows, missing, noted, read, newest, mark, write and 11 more | 1, 47, 59, 65, 67, 90, 93, 96, 424, 536 | open |
 | 543 | `shared/price-receipt.js` | 50 | num, price, text, has, book, scope, side, why and 12 more | 1, 65, 66, 73, 76, 105, 148, 198, 210, 250 | open |
-| 544 | `shared/price-rule.js` | 30 | price, shut, least, stops, key, list, of, PriceRule | 66, 73, 105, 123, 148, 250, 276, 345, 369, 377 | open |
+| 544 | `shared/price-rule.js` | 30 | price, shut, least, stops, key, list, of, PriceRule | 66, 73, 105, 148, 250, 276, 345, 369, 377, 382 | open |
 | 545 | `shared/push-all.js` | 51 | get, put, bytes, pathOf, own, awake, note, ask and 4 more | 345, 432, 433, 536, 538 | open |
 | 546 | `shared/raid.js` | 75 | watch, end, say, wait, run, each, fetch, __fetchLimit and 1 more | 67, 261, 409, 550 | open |
 | 547 | `shared/slip-bangbet.js` | 76 | id, bare, lines, find, ask, pool, rowsForBook, keyOf and 2 more | 65, 66, 67, 345, 382, 536, 548, 550 | open |
