@@ -57,7 +57,17 @@ function renderBook() {
       var c = g.cal || { p: g.best.win, lg: g.league, dir: dirOfCand(g.best) }, k = groups[String(c.lg || g.league) + "|" + String(c.dir || "")] || 1;
       return p * Math.max(0, c.p - 0.02 - 0.01 * Math.min(k - 1, 3));
     }, 1);
-    return { combined: combined, raw: raw, stress: stress };
+    /* Batch 6: internal copula ranking on lower-bound EV; the joint
+       numbers stay internal and are never rendered. */
+    var rankScore = null;
+    try {
+      if (window.IHBatch6) rankScore = window.IHBatch6.parlayJoint(sel.map(function (g) {
+        var b = g.best || {};
+        return { q: Number(b.win), qLo: fin(b.qLo) ? Number(b.qLo) : Number(b.win),
+          price: fin(b.paid) ? Number(b.paid) : null, league: g.league, dir: dirOfCand(b) };
+      })).rankScore;
+    } catch (_e) { rankScore = null; }
+    return { combined: combined, raw: raw, stress: stress, rankScore: rankScore };
   }
    
    
@@ -72,7 +82,9 @@ function renderBook() {
       lines.push("   " + marketLabel(b, g) + ": " + pickLabel(b, g) + " · " + (b.grade ? "grade " + b.grade + " · " : "") + (fin(b.win) ? Math.round(Number(b.win) * 100) + "%" : "NaN"));
     });
      
-    lines.push("Product of legs ≈ " + fmtPct(st.combined) + " (assumes independent legs; model " + fmtPct(st.raw) + ", stress " + fmtPct(st.stress) + ")");
+    /* Batch 6: joint chance/price/return are never shown; the
+       copula joint is internal ranking only (IHBatch6.parlayJoint). */
+    lines.push(window.IHBatch6 ? window.IHBatch6.parlayDisplay() : "Combined chance is not shown.");
     return lines.join("\n");
   }
  

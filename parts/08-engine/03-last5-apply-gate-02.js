@@ -23,10 +23,28 @@ function ihPricePass(picks) {
       }
     }
     if (p.pick === "NO PLAY" || p.pick === "LINE UNAVAILABLE" || p.noPlay === true) return;
+    /* Batch 6: one calibration stack with the de-vigged market prior
+       (bounded, never displayed, never resurrects NO PLAY — checked
+       above). Identity until settled evidence supplies coefficients.
+       EV margin is zero until a losing band is proven. */
+    let evNeed = 0;
+    if (window.IHBatch6) {
+      const oppPrice = opp == null ? null : PriceRule.of(e.prices, id, row.specifier, opp);
+      const dv = p.paid > 1 && oppPrice > 1 ? window.IHBatch6.powerDevig([p.paid, oppPrice]) : null;
+      const cal = window.__ihCalibration || {};
+      window.IHBatch6.applyPick(p, { coeffs: cal.coeffs, n: cal.n,
+        marketP: dv ? dv[0] : null, demoted: cal.demoted === true });
+      evNeed = window.IHBatch6.evMargin(window.__ihEvMarginRows || []).margin;
+      p.evMargin = evNeed;
+    }
+    const cCal = Number(p.winProbability) / Math.max(1e-9, 1 - push);
     const quoteAt = (e && e.quoteAt) || (src && src.at) || (e && e.at) || null;
     let why = window.IHBatch1
-      ? window.IHBatch1.priceGate({ win: c, push: push, price: p.paid, quoteAt: quoteAt, now: Date.now() })
-      : PriceRule.stops(c, p.paid);
+      ? window.IHBatch1.priceGate({ win: cCal, push: push, price: p.paid, quoteAt: quoteAt, now: Date.now() })
+      : PriceRule.stops(cCal, p.paid);
+    if (!why && evNeed > 0 && window.IHBatch1 &&
+        !(window.IHBatch1.ev(cCal, push, p.paid) > evNeed))
+      why = "The bookmaker pays too little for this pick: at its own win chance it would not earn money over time.";
     /* Alternate listed lines (Batch 3 completed): every other listed
        same-market line at its own price, same side only, chance
        recomputed from the score grid for that exact line (never the
@@ -44,6 +62,7 @@ function ihPricePass(picks) {
         if (!ch || !(ap > 1)) continue;
         const cond = ch.win / Math.max(1e-9, 1 - (ch.push || 0));
         if (window.IHBatch1.priceGate({ win: cond, push: ch.push || 0, price: ap, quoteAt: quoteAt, now: Date.now() })) continue;
+        if (evNeed > 0 && !(window.IHBatch1.ev(cond, ch.push || 0, ap) > evNeed)) continue; /* Batch 6 */
         rows.push({ line: xl, win: ch.win, push: ch.push || 0, pay: ap, outcome: ao, alt: alt });
       }
       const best = window.IHBatch3.bestAlt(rows, 0);
