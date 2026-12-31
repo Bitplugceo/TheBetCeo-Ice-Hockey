@@ -55,6 +55,10 @@ function ihPricePass(picks) {
         const xl = Number(alt.line);
         if (!Number.isFinite(xl) || Math.abs(xl - ln) < 1e-6) continue;
         if (!window.IHBatch1.lineSane(mk, xl)) continue;
+        /* SportyBet-listed only: an alternate line SportyBet does not
+           list never rescues a pick (other books only fill listed lines) */
+        if (window.IHSportyFirst) { const _cat = window.IHSportyFirst.catalogue(e);
+          if (_cat.known && !_cat.offered(mk, xl)) continue; }
         const ao = mk === "handicap" ? (side === "TEAM_A" ? alt.outcomeA : alt.outcomeB) : out;
         if (ao == null) continue;
         const ap = PriceRule.of(e.prices, alt.marketId || rec.marketId, alt.specifier, ao);

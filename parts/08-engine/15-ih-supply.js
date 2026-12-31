@@ -16,7 +16,12 @@
   var URLS = {
     nhlSchedule: "https://api-web.nhle.com/v1/schedule/now",
     nhlClubStats: "https://api-web.nhle.com/v1/club-stats/{TEAM}/now",
-    moneypuck: "https://moneypuck.com/moneypuck/playerData/seasonSummary/{SEASON}/regular/teams.csv"
+    moneypuck: "https://moneypuck.com/moneypuck/playerData/seasonSummary/{SEASON}/regular/teams.csv",
+    /* NHL stats team summary (PP%/PK%): free/no-key, same terms-risk as
+       api-web; field names powerPlayPct/penaltyKillPct checked in notes,
+       exact abbrev field UNVERIFIED so the parser accepts several and
+       anything unrecognised stays unknown = wider, never guessed */
+    nhlTeamSummary: "https://api.nhle.com/stats/rest/en/team/summary?limit=50&cayenneExp={EXP}"
   };
   var TERMS = {
     nhl: "NHL api-web free/no-key; terms-risk: personal non-commercial only, anti-scraping terms; refusal degrades wider",
@@ -100,6 +105,26 @@
     var y = d.getUTCMonth() >= 6 ? d.getUTCFullYear() : d.getUTCFullYear() - 1;
     return String(y);
   }
+  function parseTeamSummary(j, homeAb, awayAb, fixture) {
+    var rows = j && Array.isArray(j.data) ? j.data : [];
+    var find = function (ab, name) {
+      return rows.filter(function (r) {
+        var a = String(r.teamAbbrev || r.teamAbbreviation || r.abbrev || "").toUpperCase();
+        var n = String(r.teamFullName || r.teamName || "");
+        return a === ab || (name && n.toLowerCase() === String(name).toLowerCase());
+      })[0] || null;
+    };
+    var h = find(homeAb, fixture && fixture.home), a = find(awayAb, fixture && fixture.away);
+    if (!h || !a) return null;
+    var pc = function (v) { v = Number(v); return v > 1 ? v / 100 : v; };
+    var out = { homePP: pc(h.powerPlayPct), homePK: pc(h.penaltyKillPct),
+      awayPP: pc(a.powerPlayPct), awayPK: pc(a.penaltyKillPct),
+      homeOpp: Number(h.powerPlayOpportunities) || 20,
+      awayOpp: Number(a.powerPlayOpportunities) || 20,
+      source: "nhl-stats-team-summary", terms: TERMS.nhl };
+    return [out.homePP, out.homePK, out.awayPP, out.awayPK]
+      .every(function (v) { return v > 0 && v < 1; }) ? out : null;
+  }
   /* supply context for one fixture; only NHL scope fetches goalie/xG,
      HockeyTech/European only when owner-configured feed URLs exist
      (window.__ihContextFeeds = {hockeytech: url, european: url});
@@ -121,8 +146,26 @@
       var hg = topGoalie(stats[0]), ag = topGoalie(stats[1]);
       if (hg && ag) {
         var g = B5.parseNhlGoalies({ homeTeam: { goalies: [hg] }, awayTeam: { goalies: [ag] } });
-        if (g) out.goalie = g;
+        if (g) {
+          /* start share from games-started share of the club's goalies
+             (placeholder estimate until a lineup is known) */
+          var share = function (j, top) {
+            var tot = (j && Array.isArray(j.goalies) ? j.goalies : [])
+              .reduce(function (a, x) { return a + (Number(x.gamesStarted) || 0); }, 0);
+            return tot > 0 ? Math.max(0.3, Math.min(0.95, (Number(top.gamesStarted) || 0) / tot)) : 0.7;
+          };
+          g.homeStartP = share(stats[0], hg); g.awayStartP = share(stats[1], ag);
+          out.goalie = g;
+        }
       }
+      /* PP/PK for both clubs in one cached call (12h via nhl cache key
+         below is per-season; budget/backoff shared with api-web) */
+      var sid = seasonOf() + String(Number(seasonOf()) + 1);
+      var exp = encodeURIComponent("gameTypeId=2 and seasonId<=" + sid + " and seasonId>=" + sid);
+      var ts = await fetchSource("nhl", "nhl:teams:" + sid,
+        URLS.nhlTeamSummary.replace("{EXP}", exp), false, opts.fetchFn);
+      var pp = parseTeamSummary(ts, homeAb, awayAb, fixture);
+      if (pp) out.pp = pp;
       var csv = await fetchSource("moneypuck", "mp:" + seasonOf(),
         URLS.moneypuck.replace("{SEASON}", seasonOf()), true, opts.fetchFn);
       if (csv) {
@@ -141,7 +184,7 @@
     if (feeds.hockeytech) {
       var hj = await fetchSource("hockeytech", "ht:" + feeds.hockeytech, feeds.hockeytech, false, opts.fetchFn);
       var pp = hj && B5.parseHockeyTech(hj);
-      if (pp) out.pp = pp;
+      if (pp && !out.pp) out.pp = pp;
     }
     if (feeds.european) {
       var ej = await fetchSource("european", "eu:" + feeds.european, feeds.european, false, opts.fetchFn);
@@ -155,7 +198,7 @@
      Push/void/pending excluded. Identity until evidence; the fit and
      EV-margin proof bars live in Batch 6, this only supplies rows. */
   function settledRows(picks) {
-    var rows = [];
+    var rows = [], seen = {};
     (Array.isArray(picks) ? picks : []).forEach(function (p) {
       if (!p) return;
       var st = String(p.resultStatus || "").toLowerCase();
@@ -164,6 +207,9 @@
       if (!(prob > 0 && prob < 1)) return;
       var price = Number(p.paidAtPick || p.paid);
       var push = Number(p.pushProbability) || 0;
+      var dk = [p.eventId || "", p.marketKey || "", p.line == null ? "" : p.line,
+        p.side || "", st].join("|");
+      if (p.eventId && seen[dk]) return; seen[dk] = 1;
       rows.push({ p: prob, y: st === "win" ? 1 : 0,
         market: String(p.marketKey || "?"), league: String(p.scopeGroup || p.league || "?"),
         ev: price > 1 ? (1 - push) * (prob / Math.max(1e-9, 1 - push) * price - 1) : null,
@@ -186,7 +232,21 @@
      the globals Batch 6 price pass already reads; safe no-op absent */
   function publish(picks) {
     var src = picks;
-    if (!src) {
+    if (!src && typeof window !== "undefined") {
+      try {
+        if (typeof window.getCanonicalTrackedPicksPool === "function")
+          src = window.getCanonicalTrackedPicksPool();
+        else if (typeof getCanonicalTrackedPicksPool === "function")
+          src = getCanonicalTrackedPicksPool();
+      } catch (_e) { src = null; }
+      if (!Array.isArray(src) || !src.length) {
+        try {
+          var stt = (typeof AppState !== "undefined" && AppState.tracker && AppState.tracker.state) || {};
+          src = (stt.activePicks || []).concat(stt.archivedPicks || []);
+        } catch (_e2) { src = null; }
+      }
+    }
+    if (!src || !src.length) {
       src = [];
       var st = storage();
       if (st) {
@@ -208,10 +268,46 @@
     }
     return out;
   }
+  /* --- evidence persistence outbox: prediction evidence is queued in
+     local storage first (bounded, deduped by event+made-at) and flushed
+     to the Batch 2 route; a failed flush keeps the queue for the next
+     run instead of losing the row. Counts only, no price shown. --- */
+  var OUTBOX_KEY = "IH_EVIDENCE_OUTBOX_V1", OUTBOX_MAX = 50;
+  function queueEvidence(rec) {
+    if (!rec || !rec.eventId) return 0;
+    var q = loadJson(OUTBOX_KEY, []);
+    if (!Array.isArray(q)) q = [];
+    var dk = String(rec.eventId) + "|" + String(rec.at || "");
+    if (!q.some(function (r) { return String(r.eventId) + "|" + String(r.at || "") === dk; }))
+      q.push(rec);
+    if (q.length > OUTBOX_MAX) q = q.slice(q.length - OUTBOX_MAX);
+    saveJson(OUTBOX_KEY, q);
+    return q.length;
+  }
+  async function flushEvidence(base, user, fetchFn) {
+    var q = loadJson(OUTBOX_KEY, []);
+    if (!Array.isArray(q) || !q.length) return { sent: 0, kept: 0 };
+    if (!base || !/^[a-zA-Z0-9_-]{8,120}$/.test(String(user || "")))
+      return { sent: 0, kept: q.length };
+    try {
+      var f = fetchFn || (typeof fetch !== "undefined" ? fetch : null);
+      if (!f) return { sent: 0, kept: q.length };
+      var r = await f(String(base).replace(/\/+$/, "") + "/evidence/v2/predictions", {
+        method: "POST",
+        signal: typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined,
+        headers: { "Content-Type": "application/json", "X-Engine-User": String(user) },
+        body: JSON.stringify({ records: q }) });
+      if (!r || !r.ok) return { sent: 0, kept: q.length };
+      saveJson(OUTBOX_KEY, []);
+      return { sent: q.length, kept: 0 };
+    } catch (_e) { return { sent: 0, kept: q.length }; }
+  }
   var api = { URLS: URLS, TERMS: TERMS, BUDGET: BUDGET, nhlAbbrev: nhlAbbrev,
     allow: allow, used: used, refuse: refuse, cachePut: cachePut, cacheGet: cacheGet,
     fetchSource: fetchSource, supply: supply, settledRows: settledRows,
-    produce: produce, publish: publish, seasonOf: seasonOf };
+    produce: produce, publish: publish, seasonOf: seasonOf,
+    parseTeamSummary: parseTeamSummary, queueEvidence: queueEvidence,
+    flushEvidence: flushEvidence };
   if (typeof window !== "undefined") window.IHSupply = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })();

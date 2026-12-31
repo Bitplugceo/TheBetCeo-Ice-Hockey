@@ -113,7 +113,10 @@
           if (_base && /^[a-zA-Z0-9_-]{8,120}$/.test(_user)) {
             const _rec = window.IHBatch3.evidenceRecord({ eventId: fm.eventId, at: Date.now(), league: meta && meta.name, cat: meta && meta.category, home: home, away: away, hid: selectedTeamIds.A, aid: selectedTeamIds.B, start: Date.parse(fm.eventDate || "") || null, model: MODEL_ID, picks: out.picks, candidates: window.__ihLastModel ? [{ key: window.__ihLastModel.intervalSource || "model", c: window.__ihLastModel.t != null ? window.__ihLastModel.t : window.__ihLastModel.lamH + window.__ihLastModel.lamA, d: window.__ihLastModel.d != null ? window.__ihLastModel.d : window.__ihLastModel.lamH - window.__ihLastModel.lamA, sigR: window.__ihLastModel.sigD || null, nEff: window.__ihLastModel.nEff || null }] : [] });
             _rec.priceReceipt = (out.picks.find(function (p) { return p && p.priceReceipt; }) || {}).priceReceipt || null;
-            fetch(_base + "/evidence/v2/predictions", { method: "POST", signal: AbortSignal.timeout(15000), headers: { "Content-Type": "application/json", "X-Engine-User": _user }, body: JSON.stringify({ records: [_rec] }) }).catch(function () {});
+            if (window.IHSupply && window.IHSupply.queueEvidence) {
+              window.IHSupply.queueEvidence(_rec);
+              window.IHSupply.flushEvidence(_base, _user).catch(function () {});
+            } else fetch(_base + "/evidence/v2/predictions", { method: "POST", signal: AbortSignal.timeout(15000), headers: { "Content-Type": "application/json", "X-Engine-User": _user }, body: JSON.stringify({ records: [_rec] }) }).catch(function () {});
           }
         }
       } catch (_evErr) {}

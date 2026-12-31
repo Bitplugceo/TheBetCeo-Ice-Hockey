@@ -34,7 +34,13 @@ const missedRow = (fixture, slot, now, reason) => ({ v: 1,
 export function closingRowsFor(fixture, copies, now) {
   if (!fixture || !fixture.id || !(Number(fixture.start) > 0)) return [];
   const mb = (Number(fixture.start) - now) / 60e3, slot = slotFor(mb);
-  if (!slot) return [];
+  if (!slot) {
+    /* started within the last 2h with no capture in this pass: every slot
+       is missed, said plainly, never backfilled with a later price */
+    if (mb < 0 && mb >= -120)
+      return CLOSING_SLOTS.map((s) => missedRow(fixture, s, now, "not_captured_before_start"));
+    return [];
+  }
   const rows = [], main = fixture.main || {}, group = scopeOf(fixture.league, fixture.cat).group;
   const push = (book, key, pair, suspended, quoteAt, capturedAt) => {
     const [box, rest] = String(key).split("|"), [id, part] = box.split(":");

@@ -144,7 +144,7 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 | 102 | `parts/08-engine/01-strict-finite.js` | 50 | ihStrictFinite | 93, 96, 104, 106, 117, 121, 135, 164, 170, 172 | open |
 | 103 | `parts/08-engine/02-last5-form-rows-02.js` | 17 | ihLast5CutoffMs, ihLast5LeagueKey | 20, 93, 104, 106, 112, 145, 536 | open |
 | 104 | `parts/08-engine/02-last5-form-rows.js` | 95 | ihH2HHides, ihLast5FormRows, ihLast5FormValues, ihLast5FormCheck, ihLast5MarginFormCheck, ihLast5H2HRequiredHits, ihLast5Value, ihLast5Valid and 2 more | 20, 42, 93, 95, 102, 103, 105, 106, 146, 536 | open |
-| 105 | `parts/08-engine/03-last5-apply-gate-02.js` | 117 | ihPricePass, byIdOf, IH_H2H_Q_IDS, ihLast5 | 21, 22, 41, 73, 93, 106, 123, 126, 127, 342 | open |
+| 105 | `parts/08-engine/03-last5-apply-gate-02.js` | 121 | ihPricePass, byIdOf, IH_H2H_Q_IDS, ihLast5 | 21, 41, 73, 93, 106, 123, 126, 127, 128, 342 | open |
 | 106 | `parts/08-engine/03-last5-apply-gate.js` | 99 | ihLast5MarginQualification, ihLast5EvaluateMargin, ihLast5Check, ihLast5Shown, ihGateFailed, ihLast5ApplyGate, IH_PRICE_FIELD | 20, 41, 42, 67, 93, 103, 104, 105, 121, 536 | open |
 | 107 | `parts/08-engine/04-merge-t6-into-integrity.js` | 85 | forcePickNoPlayWithNote, ihMergeT6IntoIntegrity | 105, 106, 121, 150, 342 | open |
 | 108 | `parts/08-engine/05-record-margin-reason-02.js` | 57 | ihRecordMarginReason | 65 | open |
@@ -166,8 +166,8 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 | 124 | `parts/08-engine/12-ih-core.js` | 184 | fin, clamp, agedSigma, ratedWeight, blend, bridge, grid, corrections and 9 more | 42, 65, 115, 117, 118, 123, 125, 126, 350, 536 | open |
 | 125 | `parts/08-engine/13-ih-context.js` | 263 | goalieTerm, xgTerm, ppTerm, restTerm, absencesTerm, venueTerm, terms, apply and 10 more | 117, 123, 124, 126, 127, 128, 252, 353, 425, 536 | open |
 | 126 | `parts/08-engine/14-ih-learning.js` | 354 | powerDevig, calibrate, applyPick, fitLevel, solve3, fitCalibration, evMargin, monitorState and 14 more | 66, 105, 124, 125, 127, 252, 263, 266, 338, 386 | open |
-| 127 | `parts/08-engine/15-ih-supply.js` | 217 | nhlAbbrev, dayKey, allow, used, refuse, cachePut, cacheGet, storage and 12 more | 1, 14, 16, 75, 105, 125, 126, 150, 294, 326 | open |
-| 128 | `parts/08-engine/16-ih-sporty-first.js` | 129 | catalogue, filterRows, guard, ihSportyFirstRows, IHSportyFirst | 41, 50, 51, 66, 73, 85, 125, 150, 252, 536 | open |
+| 127 | `parts/08-engine/15-ih-supply.js` | 313 | nhlAbbrev, dayKey, allow, used, refuse, cachePut, cacheGet, storage and 15 more | 1, 14, 75, 105, 125, 126, 150, 266, 294, 326 | open |
+| 128 | `parts/08-engine/16-ih-sporty-first.js` | 129 | catalogue, filterRows, guard, ihSportyFirstRows, IHSportyFirst | 41, 50, 51, 66, 73, 85, 105, 125, 150, 252 | open |
 
 ## 09. Predict page: from the numbers to the pick
 
@@ -194,7 +194,7 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 | 147 | `parts/09-predict/11-wipe-match-state.js` | 89 | ihLabelRestore, ihWipeMatchState, __ihMatchGen, __ihGamesUsed, __espnCoreFetchGen, __ihRunSeq, __engineRunInProgress, __ihPickedFixtureTeams and 10 more | 11, 13, 20, 33, 37, 38, 140, 143, 169, 414 | open |
 | 148 | `parts/09-predict/12-clear-all.js` | 88 | clearAll, __seriesDateCache, __lastRunParsed, __lastRunFinalLines, __lastRunFixtureMeta, __lastEventsA, __lastEventsB, __ihGamesUsed and 2 more | 11, 13, 20, 21, 33, 36, 66, 83, 140, 142 | open |
 | 149 | `parts/09-predict/13-run-engine-02.js` | 10 | seed, iceHockeyModel | 42, 90, 116, 117, 198, 206, 263, 432, 536 | open |
-| 150 | `parts/09-predict/13-run-engine.js` | 155 | runEngine, warm, carry, __engineRunInProgress, __ihUnifiedMarketSimulation, __lastRunParsed, __lastRunFinalPicks, __lastRunFinalLines and 2 more | 53, 63, 75, 90, 107, 116, 117, 121, 123, 127 | open |
+| 150 | `parts/09-predict/13-run-engine.js` | 158 | runEngine, warm, carry, __engineRunInProgress, __ihUnifiedMarketSimulation, __lastRunParsed, __lastRunFinalPicks, __lastRunFinalLines and 2 more | 53, 63, 75, 90, 107, 116, 117, 121, 123, 127 | open |
 
 ## 10. Tracked Picks page
 
@@ -209,7 +209,7 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 | 157 | `parts/10-tracked-picks/03-load-tracker-state-from-local-04.js` | 36 | defaultTrackerDerivedState, ihPickModelVersion, normalizeModelVersion, getCurrentModelVersion | 15, 159, 163, 216, 257 | open |
 | 158 | `parts/10-tracked-picks/03-load-tracker-state-from-local.js` | 101 | loadTrackerStateFromLocal, g_zombiePurgeRanThisSession | 14, 16, 17, 67, 73, 127, 153, 154, 155, 189 | open |
 | 159 | `parts/10-tracked-picks/04-get-canonical-tracked-picks-pool-02.js` | 50 | ihTrackerRecord, makeDerivedBucket, g_trackerDerivedState, g_ihDerivedStale | 18, 65, 157, 160, 161, 173, 175, 212, 216, 551 | open |
-| 160 | `parts/10-tracked-picks/04-get-canonical-tracked-picks-pool.js` | 97 | ihLrCompute, ihLrScheduleRefresh, ihRenderLearnerPage, ihRenderLearnerSection, getCanonicalTrackedPicksPool, getAllTrackedPicksForReport, ihTrackerPickOutcome, g_ihLr and 1 more | 20, 68, 117, 124, 159, 175, 211, 212, 347, 350 | open |
+| 160 | `parts/10-tracked-picks/04-get-canonical-tracked-picks-pool.js` | 97 | ihLrCompute, ihLrScheduleRefresh, ihRenderLearnerPage, ihRenderLearnerSection, getCanonicalTrackedPicksPool, getAllTrackedPicksForReport, ihTrackerPickOutcome, g_ihLr and 1 more | 20, 68, 117, 124, 127, 175, 211, 212, 347, 350 | open |
 | 161 | `parts/10-tracked-picks/05-rd-build-tracker-derived-state-from-02.js` | 95 | applyResultToDerivedBucket, upsertDerivedBucket, derivedMapToObject, buildFallbackProfileKey, buildFallbackEnvironmentKey, buildTrackerDerivedStateFromPicks, idOf, eventId and 1 more | 29, 159, 160, 162, 163, 164, 216, 347, 357, 551 | open |
 | 162 | `parts/10-tracked-picks/05-rd-build-tracker-derived-state-from-03.js` | 97 | _ihRdBuildTrackerDerivedStateFromPicks, buildTrackerDerivedState | 160, 161, 163, 164, 257, 536, 551 | open |
 | 163 | `parts/10-tracked-picks/05-rd-build-tracker-derived-state-from-04.js` | 40 | buildTrackerVersionStates, rebuildTrackerDerivedState, g_lastDerivedUpdatedAt, rows, currentUpdatedAt, g_trackerHydratePromise, g_trackerServerArchiveStripped, g_trackerFollowupTimer and 1 more | 18, 20, 155, 157, 160, 161, 162, 189, 195, 216 | open |
@@ -663,10 +663,10 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 | 556 | `worker/books-03.js` | 29 | shadowPrice, shadowPrices, shadowTell | 554, 555, 557, 558 | open |
 | 557 | `worker/books-sport.js` | 15 | OU, PREFIX, AHEAD_H, MARKETS, NAMES, SPORT_NAME, FULL, SUPER and 1 more | 553, 554, 555, 556, 583 | open |
 | 558 | `worker/books.js` | 5 |  | 553, 554, 555, 556, 585, 587, 593 | open |
-| 559 | `worker/closing.js` | 91 | slotFor, closingRowsFor, closeOf, closingCounts, CLOSING_SLOTS, PLAYED, price, missedRow | 553, 560, 562, 568 | open |
+| 559 | `worker/closing.js` | 97 | slotFor, closingRowsFor, closeOf, closingCounts, CLOSING_SLOTS, PLAYED, price, missedRow | 553, 560, 562, 568 | open |
 | 560 | `worker/evidence-01.js` | 139 | fieldInventory, mergeInventory, coverageCounters, mergeCounters, seasonDropReason, seasonDropCounters, MARKET_KEY, blankBook and 4 more | 559, 563, 568 | open |
 | 561 | `worker/evidence-02.js` | 144 | validateReceipt, predictionEvidenceRow, replayEvidence, dailyCoverageReport, retentionPlan, driftCheck, rollbackState, numOrNull and 3 more | 563, 568 | open |
-| 562 | `worker/evidence-pass.js` | 188 | getJson, updateJson, appendEvidenceRows, registryStep, pruneStep, evidencePass, evidenceReport, recordPredictionEvidence and 3 more | 559, 563, 568 | open |
+| 562 | `worker/evidence-pass.js` | 195 | getJson, updateJson, appendEvidenceRows, registryStep, pruneStep, evidencePass, evidenceReport, recordPredictionEvidence and 3 more | 559, 563, 568 | open |
 | 563 | `worker/evidence.js` | 5 |  | 560, 561, 562, 614 | open |
 | 564 | `worker/lines-sport.js` | 15 | PREFIX, BLOCKED, SPORTY, SIDED, ENDED, OLD | 565, 584, 585, 587, 593, 609, 613, 620 | open |
 | 565 | `worker/lines.js` | 21 | linesPage, linesBooks, JSON_TYPE, piece, whole, BOOK_SRC | 564 | open |
@@ -745,9 +745,9 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 | 623 | `.github/workflows/backtest.yml` | 100 |  | 573, 575, 577, 583, 587, 593, 595, 598, 602, 604 | open |
 | 624 | `.github/workflows/brain.yml` | 38 |  | 574, 575 | open |
 | 625 | `.github/workflows/clock.yml` | 83 |  | 574, 575, 578, 587, 598 | open |
-| 626 | `.github/workflows/deploy-worker.yml` | 160 |  | 575 | open |
+| 626 | `.github/workflows/deploy-worker.yml` | 161 |  | 575 | open |
 | 627 | `.github/workflows/locked-inputs.yml` | 19 |  | 575 | open |
-| 628 | `.github/workflows/page-tests.yml` | 208 |  | 575, 620 | open |
+| 628 | `.github/workflows/page-tests.yml` | 235 |  | 575, 620 | open |
 | 629 | `.github/workflows/shadow-run.yml` | 95 |  | 575, 576, 578, 581, 620, 621 | open |
 
 ## The paths between the files

@@ -45,17 +45,22 @@ export async function appendEvidenceRows(B, kind, rows, idOf, timeOf) {
     byDay.get(k).push(r);
   }
   for (const [key, dayRows] of byDay) {
-    await updateJson(B, key, { v: 1, rows: {} }, (v) => {
+    let dayWritten = 0, dayRefused = 0;
+    const res = await updateJson(B, key, { v: 1, rows: {} }, (v) => {
+      dayWritten = 0; dayRefused = 0;
       v.rows = v.rows && typeof v.rows === "object" ? v.rows : {};
       let changed = false;
       for (const r of dayRows) {
         const id = idOf(r);
-        if (!id || id === "__proto__") { refused++; continue; }
-        if (Object.prototype.hasOwnProperty.call(v.rows, id)) { refused++; continue; }
-        v.rows[id] = r; written++; changed = true;
+        if (!id || id === "__proto__") { dayRefused++; continue; }
+        if (Object.prototype.hasOwnProperty.call(v.rows, id)) { dayRefused++; continue; }
+        v.rows[id] = r; dayWritten++; changed = true;
       }
       if (!changed) return false;
     });
+    /* a CAS/store failure writes nothing: never count it as written */
+    if (res && res.ok) { written += dayWritten; refused += dayRefused; }
+    else refused += dayWritten + dayRefused;
   }
   return { written, refused };
 }
@@ -124,7 +129,9 @@ export async function evidencePass(env, input, now) {
   }
   const closeRows = [];
   for (const f of byFixture.values()) {
-    if (!(Number(f.start) > now) || Number(f.start) - now > 75 * 60e3) continue;
+    /* closing scheduling: capture slots before start, and for 2h after
+       start record any uncaptured slot as missed (never backfilled) */
+    if (!(Number(f.start) > 0) || Number(f.start) - now > 75 * 60e3 || now - Number(f.start) > 120 * 60e3) continue;
     closeRows.push(...closingRowsFor(f, copies.filter((c) => String(c.id) === String(f.id)), now));
   }
   out.closing = Object.assign(closingCounts(closeRows),
