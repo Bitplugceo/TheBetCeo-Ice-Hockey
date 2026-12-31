@@ -13,12 +13,12 @@ export const ID = F.ID + "/" + RATING_ID, SINCE = Date.UTC(2026, 11, 20) / 1000,
 const DAY = 86400, day = (s) => new Date(s * 1000).toISOString().slice(0, 10);
 /* the last run of the day's job before a game begins */
 export const ready = (start) => Math.floor((start - RUN) / DAY) * DAY + RUN;
-export const rowOf = (x, n, ut) => [x.t, x.d, x.p[0], x.p[1], x.r || 0, x.e || 0, n, ut];
+export const rowOf = (x, n, ut) => [x.t, x.d, x.p[0], x.p[1], x.r || 0, x.e || 0, n, ut, x.vt || null, x.vd || null]; /* Batch 3: posterior variance */
 /* what the app shows of the backtest: for each market the games since July 2025, how far the ratings and the last five games were off, and the lines whose
    chance was called at 58% or more: how many, the chance called, the share that came true */
 export const pastOf = (p) => ({ at: p.at, from: p.from, to: p.to, since: p.laterFrom, games: p.games, leagues: Object.keys(p.per).length, near: p.near.length, markets: Object.fromEntries(MARKETS.map((m, k) => { const s = p.since[m], c = p.called[1][0][k].slice(STEPS.indexOf(0.58)).reduce((a, x) => a.map((v, i) => v + x[i]), [0, 0, 0]), r = (x) => Math.round(x * 1e3) / 1e3; return [m, s && c[0] ? [s.n, s.misses[0], s.misses[1], c[0], r(c[1] / c[0]), r(c[2] / c[0])] : null]; }).filter((x) => x[1])) });
 /* a row as the formula reads it */
-export const rateOf = (w) => ({ t: w[0], d: w[1], p: [w[2], w[3], 1 - w[2] - w[3]], r: w[4], e: w[5] });
+export const rateOf = (w) => ({ t: w[0], d: w[1], p: [w[2], w[3], 1 - w[2] - w[3]], r: w[4], e: w[5], vt: w[8] || null, vd: w[9] || null });
 /* the games of one competition since a day, each with what was known on its own morning */
 export function rateSince(file, since = SINCE) {
   const P = prepare(file), K = follow(P), out = {}; for (const g of P.rows) if (g.t >= since && K.until(ready(g.t))) out[g.id] = rowOf(K.rate(g), K.games(g), file.ut); return out;

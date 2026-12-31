@@ -5,6 +5,16 @@
    The same file stands in all six engines; what differs between them is in books-sport.js. */
 import { MARKETS, NAMES, PART_WORD } from "./books-sport.js"; import { sportyPrices, MAX_AGE_MS, crossed } from "./books.js";
 const TIE_MS = 3 * 60e3, ORDER = ["bangbet", "sportybet", "superbet"], TITLE = { bangbet: "Bangbet", sportybet: "SportyBet", superbet: "Superbet" }, NTH = { 1: "1st", 2: "2nd", 3: "3rd", 4: "4th", 5: "5th" };
+/* Batch 1: one line-sanity rule all books before join — absolute bounds
+   per market, quarter steps allowed, impossible lines neither serve nor
+   confirm. Settlement basis stored per market. */
+const BOUNDS = { 18: [2.5, 12.5], 412: [2.5, 12.5], 19: [0.5, 7.5], 20: [0.5, 7.5], 446: [0.5, 4.5], 410: [-9.5, 9.5] };
+export function lineSane(id, line) {
+  const b = BOUNDS[id], l = Number(line);
+  if (!b) return true; /* winner etc: no bound, never played */
+  return Number.isFinite(l) && Math.abs(l * 4 - Math.round(l * 4)) < 1e-9 && l >= b[0] && l <= b[1];
+}
+export const basisOf = (id) => String(id) === "410" ? "ot-inclusive" : "regulation";
 const boxOf = (key) => key.split("|")[0], lineOf = (key) => { const s = key.split("|")[1]; return s === "" ? null : s.includes(",") ? s : Number(s); }; /* a total and a handicap at once stay together as they are */
 
 /* SportyBet's stored copy of a game as one of the three; own: its own way to write each line, needed for booking; a market with sporty: true is a line SportyBet's list shows too */
@@ -30,7 +40,7 @@ function market(copy, key, prices, main, names, own, paid, table) {
 export function joinLines(copies, names, now, paid = false, table = NAMES) {
   const fit = (copies || []).filter((c) => c && c.p && ORDER.includes(c.book) && now - c.at >= -60e3 && now - c.at <= MAX_AGE_MS), first = names && names.home && names.away ? names : fit.find((c) => c.home) || {};
   /* a bookmaker that writes the two teams the other way round than the app does would put a handicap on the wrong team: it is left out, whichever it is */
-  const good = fit.filter((c) => !(c.home && c.away && crossed(c, first))), served = (k) => Object.prototype.hasOwnProperty.call(table, boxOf(k).split(":")[0]);
+  const good = fit.filter((c) => !(c.home && c.away && crossed(c, first))), served = (k) => Object.prototype.hasOwnProperty.call(table, boxOf(k).split(":")[0]) && lineSane(boxOf(k).split(":")[0], lineOf(k));
   const open = good.map((c) => ({ c, g: group(c.p, served) })), shut = good.map((c) => ({ c, g: group(c.shut, (k) => served(k) && now - c.shut[k] <= MAX_AGE_MS) })), own = Object.assign({}, ...good.map((c) => c.own || {}));
   const boxes = new Set([...open, ...shut].flatMap((x) => Object.keys(x.g))), markets = [], confirm = { boxes: 0, same: 0, near: 0, other: 0, alone: 0, closed: 0 }, count = {};
   for (const box of [...boxes].sort((a, b) => a.localeCompare(b, "en", { numeric: true }))) {
@@ -42,7 +52,12 @@ export function joinLines(copies, names, now, paid = false, table = NAMES) {
     const top = pickNewest(has.map((x) => x.c)), mine = has.find((x) => x.c === top).g[box], main = mainKey(top.p, mine), others = has.filter((x) => x.c !== top).map((x) => [x.c.book, lineOf(mainKey(x.c.p, x.g[box]))]);
     count[top.book] = (count[top.book] || 0) + 1; const at = lineOf(main);
     if (!others.length) confirm.alone++; else if (others.some(([, l]) => l === at)) confirm.same++; else if (others.some(([, l]) => Math.abs(l - at) <= 1)) confirm.near++; else confirm.other++;
-    for (const k of mine) { const m = market(top, k, top.p[k], k === main, names, own[k], paid, table); if (k === main && others.length) m.others = Object.fromEntries(others); markets.push(m); }
+    for (const k of mine) { const m = market(top, k, top.p[k], k === main, names, own[k], paid, table);
+      m.settlementBasis = basisOf(boxOf(k).split(":")[0]); m.quoteAt = top.quoteAt || top.at;
+      if (k === main) { const ds = others.map(([, l]) => Math.abs(Number(l) - at)).filter(Number.isFinite);
+        m.verified = !ds.length || Math.min(...ds) <= 1; m.verifiedWiden = ds.length && Math.min(...ds) > 1 && Math.min(...ds) <= 2 ? 0.05 : 0;
+        if (others.length) m.others = Object.fromEntries(others); }
+      markets.push(m); }
   }
   if (!markets.length) return null;
   const lead = Object.keys(count).sort((a, b) => count[b] - count[a] || ORDER.indexOf(a) - ORDER.indexOf(b))[0] || markets[0].book;

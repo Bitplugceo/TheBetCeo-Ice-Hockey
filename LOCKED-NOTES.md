@@ -18,7 +18,7 @@ Behaviour test: `tests/look-page.test.mjs`
 
 **#3 No winner market**  
 Before: The owner said on 25 December 2026: no winner market in any of the five engines. Baseball still predicted the winner of the game; ice hockey only named it in its list of allowed markets; the other three had none.  
-Now: No engine predicts, plays or books a market that is only on the winner. The handicap and Winner & Total stay. Winner picks of before that day keep their name and their result. Baseball still reads the bookmaker's chance on the winner, because its formula takes the expected margin from it.  
+Now: No engine predicts, plays or books a market that is only on the winner. The handicap stays. Winner & Total is excluded from plays (owner's order of 31 December 2026): it is never predicted, played or booked. Winner picks of before that day keep their name and their result. Baseball still reads the bookmaker's chance on the winner, because its formula takes the expected margin from it.  
 Where: `index.html`  
 Behaviour test: `tests/verified-fixes.test.mjs`
 

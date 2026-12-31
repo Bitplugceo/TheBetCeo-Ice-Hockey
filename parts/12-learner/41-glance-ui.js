@@ -27,11 +27,16 @@
     /* one count and one last change, from the same lists the boxes below show (shared/learner-honest.js) */
     var H = null; try { H = window.ihRatings.honest(); } catch (_h) { H = null; }
     /* what plays now, each thing once: the log above keeps every step of the same setting, so it is no count. NaN as long as it could not be read */
-    var live = al ? (al.off ? 0 : al.projections.length + al.thresholds.length + advKeys.length) + (H && H.state === "LIVE" ? 1 : 0) : NaN;
+    /* Batch 4: LIVE count from one registry incl Omega, EdgeLab, brain */
+    var omegaLive = false; try { var _os = window.ihOmega && window.ihOmega.state ? window.ihOmega.state() : null; omegaLive = !!(_os && _os.calibFit && _os.calibFit.active && _os.level >= 2); } catch (_o) {}
+    var edgePaused = 0; try { edgePaused = window.ihEdgeLab && window.ihEdgeLab.scopes ? Array.from(window.ihEdgeLab.scopes(false).values()).filter(function (x) { return x.status === "PAUSED"; }).length : 0; } catch (_e2) {}
+    var brainState = "not read yet"; try { var _br = LearnerHonest.brain(); brainState = _br && /LIVE|PROVEN/i.test(_br[1]) && !/TESTING/i.test(_br[1]) ? "LIVE" : "TESTING"; } catch (_b) {}
+    var reg = window.IHBatch4 ? window.IHBatch4.liveRegistry({ al: al && !al.off ? al.projections.length : 0, god: al && !al.off ? al.thresholds.length : 0, adv: al && !al.off ? advKeys.length : 0, honest: !!(H && H.state === "LIVE"), omega: omegaLive && !(al && al.off), edgeLabPaused: al && al.off ? 0 : edgePaused, brain: brainState }) : null;
+    var live = al ? (reg ? reg.count : 0) : NaN;
     var changes = entries.filter(function (e) { return e && (e.state === "CANARY" || e.state === "CHAMPION"); }).map(function (e) { var c = e.challenger || e.champion || {}; return { what: String(e.kind || "setting").replace(/_/g, " ") + " of " + (e.scope || e.key || "?"), at: c.sinceMs || ((e.history || [])[0] || {}).atMs, n: c.evidence && c.evidence.events }; });
     if (al && !al.off) al.projections.concat(al.thresholds, advKeys).forEach(function (k) { changes.push({ what: "learned correction of " + k, at: al.lastTrainingAt }); });
     if (H && H.state === "LIVE") changes.push({ what: "honest win chance went live", at: H.live });
-    var honestTop = LearnerHonest.html({ live: live, off: off, changes: changes, parts: [["Honest win chance", H ? (H.state === "LIVE" ? "LIVE" : "TESTING, the shown chance is the engine's own") : "not read yet"], LearnerHonest.brain()] });
+    var honestTop = LearnerHonest.html({ live: live, off: off, changes: changes, parts: [["Honest win chance", H ? (H.state === "LIVE" ? "LIVE" : "TESTING, the shown chance is the engine's own") : "not read yet"]].concat(reg ? reg.parts : [], [LearnerHonest.brain()]) });
     return '<div id="ihLearnGlance">' + honestTop + '<div class="bbg-h">At a glance</div><div class="bbg-g">' +
       '<div class="bbg-t"><span>Predictions saved</span><b>' + pool.length + "</b><i>" + auto + " by the automatic run · " + (pool.length - auto) + " yours</i></div>" +
       '<div class="bbg-t"><span>Settled</span><b>' + rec.settled + "</b><i>" + rec.wins + "W-" + rec.losses + "L-" + rec.pushes + "P · " + hit + " · " + voided + " void kept apart</i></div>" +

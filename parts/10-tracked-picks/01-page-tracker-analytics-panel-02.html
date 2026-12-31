@@ -1,0 +1,62 @@
+<!-- PART of index.html. -->
+<div id="manualSettleOverlay" class="manual-settle-overlay" aria-hidden="true">
+   
+  <div class="manual-settle-card" role="dialog" aria-modal="true" aria-labelledby="manualSettleTitle" aria-describedby="manualSettleMarket">
+     
+    <p id="manualSettleTitle" class="manual-settle-title"></p>
+     
+    <p id="manualSettleMatch" class="manual-settle-match"></p>
+     
+    <p id="manualSettleMarket" class="manual-settle-market"></p>
+     
+    <div class="manual-settle-teams">
+       
+       
+      <label for="manualSettleInputA"><span id="manualSettleLabelA">Team A</span><input id="manualSettleInputA" type="text" inputmode="numeric" autocomplete="off" /></label>
+       
+       
+      <label for="manualSettleInputB"><span id="manualSettleLabelB">Team B</span><input id="manualSettleInputB" type="text" inputmode="numeric" autocomplete="off" /></label>
+    </div>
+     
+     
+    <label id="manualSettleOr" for="manualSettleInput" class="manual-settle-market" style="display:block">or a single value (old style):</label>
+     
+    <input id="manualSettleInput" type="text" autocomplete="off" autocapitalize="characters" />
+     
+    <div class="manual-settle-actions">
+       
+      <button type="button" id="manualSettleCancelBtn">Cancel</button>
+       
+      <button type="button" id="manualSettleOkBtn">OK</button>
+    </div>
+  </div>
+</div>
+
+ 
+ 
+<div
+  id="afdbOverlay"
+  style="
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 99999;
+    background: rgba(0, 0, 0, 0.96);
+    flex-direction: column;
+    font-family: ui-monospace, Consolas, monospace;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  "
+>
+   
+  <div
+    id="afdbPanel"
+    style="width: 100%; height: 100%; display: flex; flex-direction: column; overflow: hidden"
+  ></div>
+</div>
+
+ 
+

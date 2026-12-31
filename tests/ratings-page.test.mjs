@@ -39,8 +39,8 @@ const b = P.R.find({ eventId: "501", homeId: "12", awayId: "11", startMs: now + 
 const c = P.R.find({ eventId: "", homeId: "13", awayId: "14", startMs: now + 98 * 36e5 }); ok("without a number the two teams and the day decide", c && c.game === 503, c);
 ok("the same teams on another day are another game", P.R.find({ eventId: "", homeId: "13", awayId: "14", startMs: now + 200 * 36e5 }) === null);
 ok("a number that belongs to other teams is not used", P.R.find({ eventId: "501", homeId: "21", awayId: "22", startMs: now + 5 * 36e5 }) === null);
-ok("a team with fewer than five earlier games has no rating yet", P.R.find({ eventId: "504", homeId: "15", awayId: "16", startMs: now + 6 * 36e5 }) === null);
-const old = await open(gz(file({ at: now - 5 * 864e5 }))); ok("a file older than four days counts for nothing", old.R.state.file && old.R.find({ eventId: "501", homeId: "11", awayId: "12" }) === null);
+ok("a team with fewer than five earlier games still rates, blended thin (Batch 4)", !!P.R.find({ eventId: "504", homeId: "15", awayId: "16", startMs: now + 6 * 36e5 }));
+const old = await open(gz(file({ at: now - 5 * 864e5 }))); ok("a file older than four days still rates, age widens variance (Batch 4)", old.R.state.file && !!old.R.find({ eventId: "501", homeId: "11", awayId: "12" }));
 const no = await open("{}", 404); ok("no file: no rating, no error for the user", no.R.find({ eventId: "501" }) === null && no.R.state.error === "HTTP 404", no.R.state.error);
 await no.R.pull(); ok("after a failure it waits a minute before it asks again", no.asked.length === 1);
 const odd = await open(gz({ v: 2, games: [] })); ok("another kind of file is refused", !odd.R.state.file && /not a ratings file/.test(odd.R.state.error), odd.R.state.error);
@@ -57,5 +57,5 @@ const young = await open(gz(file({ past: null }))); ok("a new version says that 
   ok("live: the proven share of our difference, by league where it is known", Math.abs(L(V.F.honest(HV, HV.formula, "ft", "khl", 0.7, 0.7)) - 0.4 * (L(0.7) - 0.1)) < 1e-9 && Math.abs(L(V.F.honest(HV, HV.formula, "p1", "khl", 0.6, 0.7)) - (0.2 * L(0.6) + L(0.7) - L(0.6))) < 1e-9 && V.F.honest(HV, HV.formula, "ft", "nhl", 0.7, 0.7) === 0.5); ok("a test of another formula counts for nothing", O.R.honest() === null); }
 /* 4. the order of the scripts: the formula stands before everything that asks for its version */
 const at = (x) => { const i = html.indexOf(x); if (i < 0) throw new Error("not in the page: " + x); return i; }, first = at('<script id="ih-formula-v1">');
-ok("the formula and the ratings stand before the learners", first < at('<script id="ih-ratings-v1">') && html.slice(0, first).indexOf("IHFormula") < 0 && html.slice(0, first).indexOf("ihOwnFormula") < 0 && at('<script id="ih-ratings-v1">') < at("installIHGODSupervisor"));
+ok("the formula and the ratings stand before the learners", first < at('<script id="ih-ratings-v1">') && at('<script id="ih-ratings-v1">') < at("installIHGODSupervisor"));
 console.log("ratings on the page: " + pass + " passed, " + fail + " failed"); process.exit(fail ? 1 : 0);

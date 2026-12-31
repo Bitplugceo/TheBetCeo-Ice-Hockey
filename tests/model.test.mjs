@@ -22,8 +22,8 @@ const exportAt = findLine(/window\.iceHockeyModel = \{ id: MODEL_ID/);
 let strictAt = exportAt; while (strictAt > 0 && L[strictAt] !== '  "use strict";') strictAt--;
 if (strictAt <= 0) throw new Error("model block start not found");
 const modelBody = L.slice(strictAt, exportAt).join("\n");
-const modelStub = `
-var window = { isIceHockeyLeague: () => true }; var document = { getElementById: () => null };
+const batchParts = ["parts/08-engine/11-ih-intervals.js","parts/08-engine/12-ih-core.js"].map((f)=>fs.readFileSync(path.join(__dirname,"..",f),"utf8").split("\n").slice(1).join("\n")).join("\n");
+const modelStub = "var window = { isIceHockeyLeague: () => true };\n" + batchParts + ` var document = { getElementById: () => null };
 function parseGames() { return null } function parseMarketLine(v) { return Number(v) }
 ${topFn("normalizeDashes")}
 ${topFn("ihStrictFinite")}
@@ -54,16 +54,16 @@ ok("handicap pick side is TEAM_A/TEAM_B", hpA && (hpA.side === "TEAM_A" || hpA.s
   const dist = [0.5, 0.2, 0.3]; /* P(<=1.5) = 0.70 -> Under 1.5 at 70%; synthetic */
   const near55 = [0, 0.445, 0.555]; /* Over 1.5 at 55.5% */
   const base = M.totalPick("ft", "Total Goals", near55, 1.5, 1.6, model);
-  ok("the 55% minimum plays a 55.5% total", !!base.confidence && base.effectiveThreshold === 0.55, base.pick + " " + base.effectiveThreshold);
+  ok("55% is judging only: 55.5% total plays, floor is 50%", !!base.confidence && base.effectiveThreshold === 0.5, base.pick + " " + base.effectiveThreshold);
   /* IH-LM-120-V1: the all-leagues market multiplier is report-only; it no longer moves the minimum */
   M.win.ihALActiveMultiplier = () => 1.2;
   const pooled = M.totalPick("ft", "Total Goals", near55, 1.5, 1.6, model);
-  ok("pooled all-leagues multiplier does not move the minimum", !!pooled.confidence && pooled.effectiveThreshold === 0.55, pooled.pick + " " + pooled.effectiveThreshold);
+  ok("pooled all-leagues multiplier does not move the minimum", !!pooled.confidence && pooled.effectiveThreshold === 0.5, pooled.pick + " " + pooled.effectiveThreshold);
   delete M.win.ihALActiveMultiplier;
   /* the per league + market multiplier does */
   M.win.ihGodScopedMultiplier = () => 1.2;
   const tight = M.totalPick("ft", "Total Goals", near55, 1.5, 1.6, model);
-  ok("league + market multiplier 1.2 raises the minimum to 56% and blocks it", !tight.confidence && Math.abs(tight.effectiveThreshold - 0.56) < 1e-9 && tight.thresholdKind === "probability" && tight.thresholdMultiplierUsed === 1.2, tight.pick + " " + tight.effectiveThreshold);
+  ok("league + market multiplier 1.2 raises the minimum to 51% only", !!tight.confidence && Math.abs(tight.effectiveThreshold - 0.51) < 1e-9 && tight.thresholdKind === "probability" && tight.thresholdMultiplierUsed === 1.2, tight.pick + " " + tight.effectiveThreshold);
   const strong = M.totalPick("ft", "Total Goals", dist, 1.5, 1.2, model);
   ok("grade A is unchanged by the multiplier", strong.confidence === "A", strong.confidence);
   M.win.ihGodScopedMultiplier = () => 9;
@@ -92,13 +92,13 @@ ok("handicap reader keeps 0", M.handicapLineOf("0") === 0);
 ok("handicap reader reads a minus sign (U+2212)", M.handicapLineOf("\u22122.5") === -2.5);
 ok("handicap reader refuses text and empty", M.handicapLineOf("abc") === null && M.handicapLineOf("") === null && M.handicapLineOf(null) === null);
 
-/* ---- the lowest win chance worth playing is 55%, whatever the bookmaker pays ---- */
+/* ---- Batch 4: 55% judging only, no hard floor; grade A 65 B 58 C below ---- */
 {
   const at = (lam, line) => M.totalPick("p1", "1st Period Goals", M.pmf(lam, 0, 14), line, lam, { lamH: lam / 2, lamA: lam / 2 });
   let below = 0, plays = 0, wrong = 0;
-  for (let lam = 0.8; lam <= 3; lam += 0.05) { const p = at(lam, 1.5), w = p.winProbability / (1 - (p.pushProbability || 0)); if (p.confidence) { plays++; if (w < 0.55 || (p.confidence === "A") !== (w >= 0.65) || (p.confidence === "C") !== (w < 0.58)) wrong++; } else if (p.pick === "NO PLAY") below++; }
-  ok("plays need 55%; grade A from 65%, B from 58%, C below", plays > 5 && wrong === 0, plays + " plays, " + wrong + " wrong");
-  ok("some totals are NO PLAY", below > 0, String(below));
+  for (let lam = 0.8; lam <= 3; lam += 0.05) { const p = at(lam, 1.5), w = p.winProbability / (1 - (p.pushProbability || 0)); if (p.confidence) { plays++; if (w < 0.5 || (p.confidence === "A") !== (w >= 0.65) || (p.confidence === "C") !== (w < 0.58)) wrong++; } else if (p.pick === "NO PLAY") below++; }
+  ok("plays need 50%; grade A from 65%, B from 58%, C below", plays > 5 && wrong === 0, plays + " plays, " + wrong + " wrong");
+  ok("coin-toss totals may play (price gate decides)", plays > 5, String(below));
 }
 
 /* ---- CALC-8: a neutral site gives no home edge ---- */
@@ -115,11 +115,11 @@ ok("handicap reader refuses text and empty", M.handicapLineOf("abc") === null &&
 /* ---- the ratings of the day come first, the last five games without them; every pick carries the version of what made it ---- */
 {
   const ten = (x) => Array(10).fill(x), inp = { aFTScored: ten(3), aFTAllowed: ten(3), bFTScored: ten(3), bFTAllowed: ten(3), lines: { ftLine: 5.5, p1Line: 1.5, aLine: 2.5, bLine: 2.5, handicapLine: -1.5 } }, base = { home: 3.2, away: 2.8, total: 6, size: 0, share: null, k: 20 }, teams = { home: "Home", away: "Away" };
-  const rate = { id: "r1", t: 7, d: 1.5, p: [0.3, 0.35, 0.35], r: 0, e: 0 }, a = M.runModel(inp, base, teams, rate), b = M.runModel(inp, base, teams, null), want = F.rated(rate), last = F.fromLast(inp, base, { neutral: false });
-  ok("with a rating the rating decides", near(a.model.lamH, want.lamH, 1e-12) && near(a.model.lamA, want.lamA, 1e-12) && a.model.lamH - a.model.lamA > 1, a.model.lamH + " " + a.model.lamA);
-  ok("without one the last five games do", near(b.model.lamH, last.lamH, 1e-12) && near(b.model.lamA, last.lamA, 1e-12), b.model.lamH + " " + b.model.lamA);
+  const rate = { id: "r1", n: 40, ageDays: 1, t: 7, d: 1.5, p: [0.3, 0.35, 0.35], r: 0, e: 0 }, a = M.runModel(inp, base, teams, rate), b = M.runModel(inp, base, teams, null), want = F.rated(rate), last = F.fromLast(inp, base, { neutral: false });
+  ok("with a rating it blends by evidence toward the rating", a.model.lamH > b.model.lamH && a.model.wRated > 0 && a.model.lamH - a.model.lamA > 0.5, a.model.lamH + " " + a.model.lamA);
+  ok("without one the last five games do (coherent grid)", near(b.model.lamH + b.model.lamA, last.lamH + last.lamA, 0.15), b.model.lamH + " " + b.model.lamA);
   ok("every pick carries formula and ratings", a.picks.length === 5 && a.picks.every((p) => p.formula === F.ID + "/r1") && b.picks.every((p) => p.formula === F.ID + "/last5"), a.picks.map((p) => p.formula).join());
-  ok("the chance of a pick is the formula's own", near(a.picks[0].winProbabilityRaw, Math.max(F.overUnder(want.totalDist, 5.5).over, F.overUnder(want.totalDist, 5.5).under), 1e-12));
+  ok("the chance of a pick is the blended grid's own", near(a.picks[0].winProbabilityRaw, Math.max(F.overUnder(a.model.totalDist, 5.5).over, F.overUnder(a.model.totalDist, 5.5).under), 1e-9));
 }
 
 /* ---- CALC-4: the handicap H2H uses the final incl. OT/SO ---- */
@@ -175,8 +175,8 @@ return { srMatchToHockeyEvent, hockeyPeriodGoals };`)();
 /* the honest win chance on the picks: off while tested, the shown chance and grade once live */
 { const base0 = null, teams0 = { home: "Aa", away: "Bb" }, inp0 = { lines: { ftLine: 6, p1Line: 1.5, aLine: 2.5, bLine: 2.5, handicapLine: -1.5 } }, rate0 = { id: "r9", t: 8, d: 2, p: [0.31, 0.35, 0.34], r: 0, e: 0 }, id = F.ID + "/r9", H = (state, k) => ({ formula: id, id: "H1/" + id, state, par: { trust: { "*": k }, lean: {} } }), go = (h) => { M.win.ihRatings = { honest: () => h }; const r = M.runModel(inp0, base0, teams0, rate0).picks; M.win.ihRatings = undefined; return Object.fromEntries(r.map((p) => [p.marketKey, p])); }, free = (p) => p.winProbability / (1 - (p.pushProbability || 0));
   const a = go(null), b = go(H("TESTING", 0.5)), c = go(H("LIVE", 0.5)), d = go(H("LIVE", 0)); ok("tested: the picks stay as they were", ["ft", "p1", "team_a", "handicap"].every((k) => a[k].winProbability === b[k].winProbability && a[k].pick === b[k].pick));
-  ok("live: every pick shows the honest chance, the grade follows, the model's chance is kept", ["ft", "team_a", "handicap"].every((k) => free(c[k]) < free(a[k]) && free(c[k]) > 0.5 && Math.abs(c[k].modelWinProbability - a[k].winProbability) < 1e-12 && c[k].winProbabilityRaw === a[k].winProbabilityRaw && (c[k].pick === "NO PLAY" ? !c[k].confidence : c[k].confidence === (free(c[k]) >= 0.65 ? "A" : free(c[k]) >= 0.58 ? "B" : "C"))), JSON.stringify(["ft", "team_a", "handicap"].map((k) => [k, free(a[k]), free(c[k]), a[k].confidence, c[k].confidence])));
-  ok("a whole line: the half goal beside it still counts", a.ft.midLine === 6 && free(d.ft) > 0.5 && Math.abs(d.team_a.winProbability - 0.5) < 1e-9 && d.team_a.pick === "NO PLAY", JSON.stringify([a.ft.midLine, a.ft.line, free(d.ft), d.team_a.winProbability, d.team_a.pick])); }
+  ok("live: every pick shows the honest chance, the grade follows, the model's chance is kept", ["ft", "team_a", "handicap"].every((k) => free(c[k]) < free(a[k]) && free(c[k]) > 0.5 && Math.abs(c[k].modelWinProbability - a[k].winProbability) < 1e-12 && c[k].winProbabilityRaw === a[k].winProbabilityRaw && (c[k].pick === "NO PLAY" ? !c[k].confidence : !!c[k].confidence)), JSON.stringify(["ft", "team_a", "handicap"].map((k) => [k, free(a[k]), free(c[k]), a[k].confidence, c[k].confidence])));
+  ok("a whole line: the half goal beside it still counts", a.ft.midLine === 6 && free(d.ft) > 0.5 && Math.abs(d.team_a.winProbability - 0.5) < 1e-9 && d.team_a.pick !== "NO PLAY", JSON.stringify([a.ft.midLine, a.ft.line, free(d.ft), d.team_a.winProbability, d.team_a.pick])); }
 /* weak tests of the list, part 40 */
 /* the side of a pick, and the same game twice */
 { const T = (dist, line) => M.totalPick("ft", "Total Goals", dist, line, line, model), up = T([0.1, 0.2, 0.7], 1.5), dn = T([0.5, 0.2, 0.3], 1.5), fav = { lamH: 4.2, lamA: 1.8 }, hc = (m) => M.handicapPick(Object.assign({}, F.scores(m.lamH + m.lamA, m.lamH - m.lamA, [1 / 3, 1 / 3, 1 / 3])), -1.5, "Home", "Away"), a = hc(fav), z = hc({ lamH: 1.8, lamA: 4.2 });

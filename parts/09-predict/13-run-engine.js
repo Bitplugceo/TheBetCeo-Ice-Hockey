@@ -37,7 +37,36 @@
       /* the learner's records say which league or market is on hold: a run waits for them, at most 8 seconds (the phone's storage gives up after 7) */
       try { if (typeof window.ihALGetState === "function" && (window.ihALGetState() || {}).dbStatus === "opening") await soon(window.ihALInit(), 8000); } catch (_learnerWaitError) {}
       if (_abandoned()) return { ok: false, sport: "ice-hockey", reason: "abandoned" };
+      /* Batch 5 context inputs: venue/format from Batch 1 keep-fields
+         stash, absences from the proven-absences file, rest from the
+         last game dates already read. Anything absent stays unknown. */
+      try {
+        const ctx = {};
+        const stash = window.__ihLineStash || {};
+        Object.keys(stash).forEach(function (k) { const s = stash[k];
+          if (s && String(s.eventId) === String(seen.eventId) && (s.venue || s.format)) ctx.venue = { venue: s.venue || null, format: s.format || null, periods: Number(s.format) || undefined }; });
+        const miss = window.engineAbsences ? window.engineAbsences.find({ event: seen.eventId, a: selectedTeamIds.A, b: selectedTeamIds.B, start: Date.parse(seen.eventDate || "") }) : null;
+        if (miss && Number.isFinite(Number(miss.d))) ctx.absences = { homeValue: Math.max(0, -Number(miss.d)), awayValue: Math.max(0, Number(miss.d)) };
+        const lastDay = (side) => { try { const rows = AppState.context.data[side].overall.gameRows5 || [];
+          const ts = rows.map((r) => Date.parse(r.date || r.eventDate || "")).filter(Number.isFinite);
+          const start = Date.parse(seen.eventDate || ""); if (!ts.length || !Number.isFinite(start)) return null;
+          return Math.max(0, Math.floor((start - Math.max.apply(null, ts)) / 86400000) - 1); } catch (_e) { return null; } };
+        const rA = lastDay("A"), rB = lastDay("B");
+        if (rA !== null && rB !== null) ctx.rest = { homeDays: rA, awayDays: rB };
+        inp.context = ctx;
+      } catch (_ctxInErr) {}
       const out = runModel(inp, base, fixture, rate);
+      /* Batch 1 league scope from league meta: outside named scope, junior,
+         exhibition, simulated or unknown = NO PLAY, never guessed. */
+      try {
+        const _sc = window.IHBatch1 && meta ? window.IHBatch1.scope(meta.name, meta.category) : null;
+        if (_sc && !_sc.playable) (out.picks || []).forEach(function (p) {
+          if (p && p.pick !== "NO PLAY" && p.pick !== "LINE UNAVAILABLE") {
+            p.blockedPick = p.blockedPick || p.pick; forcePickNoPlayWithNote(p, _sc.reason);
+            p.noPlay = true; p.status = "NO PLAY"; p.scopeGroup = null;
+          }
+        }); else if (_sc) (out.picks || []).forEach(function (p) { if (p) p.scopeGroup = _sc.group; });
+      } catch (_scopeErr) {}
       try { if (typeof window.applyIHMarketGate === "function") window.applyIHMarketGate(out.picks, inp, league, typeof inp !== "undefined" ? inp : null); } catch (_gateErr) { try { engineDebug && engineDebug("IH market gate failed", { error: _gateErr && _gateErr.message || String(_gateErr) }); } catch (_gdErr) {} }
       (out.picks || []).forEach(function (p) { try { if (typeof window.ihApplyAutoPauseGate === "function") window.ihApplyAutoPauseGate(p, league); } catch (_apErr) { ihGateFailed(p, "auto-pause"); } });
       try { ihPricePass(out.picks); } catch (_priceErr) { (out.picks || []).forEach(function (p) { if (p && p.pick !== "NO PLAY" && p.noPlay !== true) { p.paid = null; p.blockedPick = p.blockedPick || p.pick; forcePickNoPlayWithNote(p, PriceRule.NO_PRICE); p.noPlay = true; p.status = "NO PLAY"; } }); } /* prices that could not be read are no prices */
@@ -62,6 +91,19 @@
       window.__lastRunFixtureMeta = fm;
       /* Design: Every prediction reaches the learner, NO PLAY included. */
       try { if (typeof window.ihALCapturePredictionBatch === "function" && !window.__ihFastVerifySnap && !ihOnlyShown()) window.ihALCapturePredictionBatch({ finalPicks: out.picks, finalLines: inp.lines, league: league, fixtureMeta: fm }); } catch (_capErr) {}
+      /* Batch 3: prediction evidence (with qLo/qHi/nEff) to the Batch 2
+         POST route. Fire-and-forget, 15s timeout, failure changes no pick. */
+      try {
+        if (window.IHBatch3 && fm.eventId && !window.__ihFastVerifySnap && !ihOnlyShown()) {
+          const _base = typeof IH_WORKER_BASE_URL === "string" ? IH_WORKER_BASE_URL.replace(/\/+$/, "") : "";
+          const _user = typeof getTrackerUserKey === "function" ? String(getTrackerUserKey() || "") : "";
+          if (_base && /^[a-zA-Z0-9_-]{8,120}$/.test(_user)) {
+            const _rec = window.IHBatch3.evidenceRecord({ eventId: fm.eventId, at: Date.now(), league: meta && meta.name, cat: meta && meta.category, home: home, away: away, hid: selectedTeamIds.A, aid: selectedTeamIds.B, start: Date.parse(fm.eventDate || "") || null, model: MODEL_ID, picks: out.picks, candidates: window.__ihLastModel ? [{ key: window.__ihLastModel.intervalSource || "model", c: window.__ihLastModel.t != null ? window.__ihLastModel.t : window.__ihLastModel.lamH + window.__ihLastModel.lamA, d: window.__ihLastModel.d != null ? window.__ihLastModel.d : window.__ihLastModel.lamH - window.__ihLastModel.lamA, sigR: window.__ihLastModel.sigD || null, nEff: window.__ihLastModel.nEff || null }] : [] });
+            _rec.priceReceipt = (out.picks.find(function (p) { return p && p.priceReceipt; }) || {}).priceReceipt || null;
+            fetch(_base + "/evidence/v2/predictions", { method: "POST", signal: AbortSignal.timeout(15000), headers: { "Content-Type": "application/json", "X-Engine-User": _user }, body: JSON.stringify({ records: [_rec] }) }).catch(function () {});
+          }
+        }
+      } catch (_evErr) {}
       renderResults(out.picks, fixture, out.model);
       const plays = out.picks.filter(function (p) { return !!p.confidence && p.trackable !== false && p.marketKey !== "winner_total"; });
       let tracked = 0;
@@ -73,7 +115,7 @@
           return Object.assign({}, p, {
             dataQuality: quality,
             league: league, eventId: fm.eventId || "", eventDate: fm.eventDate || null, homeTeam: fm.homeTeam || home, awayTeam: fm.awayTeam || away,
-            homeId: selectedTeamIds.A || null, awayId: selectedTeamIds.B || null, marketName: p.name, lineAtPick: p.line, paidAtPick: PriceRule.price(p.paid) || undefined, priceReceipt: p.priceReceipt || PriceReceipt.missing(p, "NO_PRICE_PASS_RECEIPT"), createdAt: now, inputSource: MODEL_ID, modelVersion: MODEL_ID,
+            homeId: selectedTeamIds.A || null, awayId: selectedTeamIds.B || null, marketName: p.name, lineAtPick: p.line, settlementBasis: window.IHBatch1 ? window.IHBatch1.basis(p.marketKey) : undefined, scopeGroup: p.scopeGroup || undefined, paidAtPick: PriceRule.price(p.paid) || undefined, priceReceipt: p.priceReceipt || PriceReceipt.missing(p, "NO_PRICE_PASS_RECEIPT"), createdAt: now, inputSource: MODEL_ID, modelVersion: MODEL_ID,
           }, window.IH_SHADOW === true ? { auto: true } : {});
         });
         try { tracked = await addTrackedPicks(payload) === true ? payload.length : 0; } catch (_t) { try { engineDebug("Tracking hockey picks failed", { error: _t && _t.message }); } catch (_e) {} }
@@ -98,12 +140,3 @@
     ihAdvRowsFor("A").concat(ihAdvRowsFor("B")).forEach(function (r) { const k = String(r && r.eventId || ""); if (st[k]) adv[k] = st[k]; });
     return { league: meta && meta.id || "", base: meta && baseCache.get(meta.id) || null, adv: adv };
   }
-  function seed(c) {
-    if (!c) return;
-    if (c.league && c.base && !baseCache.get(c.league)) baseCache.set(c.league, c.base);
-    const st = ihAdvStore(); let n = 0;
-    Object.keys(c.adv || {}).forEach(function (k) { if (/^\d{1,12}$/.test(k) && !(st[k] && st[k].s)) { st[k] = c.adv[k]; n++; } });
-    if (n) ihAdvSave();
-  }
-  window.iceHockeyModel = { id: MODEL_ID, warm: warm, carry: carry, seed: seed, config: CFG, buildModel: buildModel, runModel: runModel, overUnder: overUnder, pmf: pmf, leagueStatsFromRows: leagueStatsFromRows, advProjection: ihAdvProjection, advLoad: ihAdvLoad };
-})();

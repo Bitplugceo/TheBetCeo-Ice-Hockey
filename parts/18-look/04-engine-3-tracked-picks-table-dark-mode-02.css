@@ -1,0 +1,97 @@
+/* PART of index.html. */
+.conf-b {
+  background: #2e7d32 !important;
+  color: #fff !important;
+  font-weight: 800 !important;
+}
+
+.conf-c {
+  background: #9c6200 !important;
+  color: #fff !important;
+  font-weight: 800 !important;
+}
+
+.conf-none {
+  background: var(--panel-soft-2) !important;
+  color: var(--muted) !important;
+  font-weight: 700 !important;
+}
+
+/* Design: 4px is intentional (owner's order of 23 Dec 2026): the lock icon stays this small in all five engines. Do not make it bigger. */
+.lock {
+  font-size: 4px !important;
+  display: inline-block;
+  vertical-align: middle;
+  transform: translateY(-1px);
+  margin-left: 4px;
+  margin-right: 0;
+}
+
+.why-pick-details {
+  display: block;
+  margin-top: 0;
+  font-size: 10px;
+  font-weight: 600;
+  white-space: normal;
+}
+ 
+.why-pick-details[open] {
+  margin-top: 6px;
+}
+ 
+.why-pick-details summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  list-style: none;
+  outline: none;
+  display: none;
+}
+ 
+.why-pick-details summary::-webkit-details-marker {
+  display: none;
+}
+ 
+.why-pick-details[open] summary {
+  color: var(--text);
+}
+ 
+.why-pick-body {
+  margin-top: 4px;
+  padding: 6px 8px;
+  background: var(--panel-soft);
+  border: 1px solid var(--table-border);
+}
+ 
+.why-pick-list {
+  margin: 0;
+  padding-left: 14px;
+  display: grid;
+  gap: 4px;
+}
+ 
+.why-pick-list li {
+  color: var(--text);
+  font-size: 10px;
+  line-height: 1.35;
+  font-weight: 600;
+}
+
+.track-pending {
+  background: #eceff3 !important;
+  color: #2a2f38 !important;
+  font-weight: 800 !important;
+}
+ 
+body.dark-mode .track-pending {
+  background: #f0f0f0 !important;
+  color: #111111 !important;
+  font-weight: 800 !important;
+}
+
+#trackedPicksTable {
+  font-size: 12px !important;
+  background: var(--panel) !important;
+}
+ 

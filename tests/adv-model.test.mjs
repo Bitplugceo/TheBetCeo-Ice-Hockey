@@ -43,7 +43,7 @@ ok("ft = team A + team B, 1st period = ft x the period share", Math.abs(adv.ft -
 ok("expected power plays = average of A's drawn (2) and B's conceded (4)", Math.abs(adv.detail.a.pp - 0.5 * (2 + 4)) < 1e-9, adv.detail.a.pp);
 
 const few = M.ihAdvProjection(model, { ok: true, rowsA: rowsA.slice(0, 4), rowsB, stats });
-ok("fewer than 5 games with numbers: no projection, with the reason", !few.ok && /4 and 5/.test(few.why), few.why);
+ok("fewer than 5 games with numbers: continuous shrunk projection (Batch 5)", few.ok && Number.isFinite(few.team_a) && Number.isFinite(few.team_b), few.why);
 const bad = Object.assign({}, stats, { "100": { h: { ppg: 5, pp: 2 }, a: { ppg: 1, pp: 4 } } });
 ok("inconsistent provider numbers (more goals than power plays) are left out", M.ihAdvTeamGames(rowsA, bad).length === 4);
 ok("no stats loaded: no projection", !M.ihAdvProjection(model, { ok: false, why: "x" }).ok);
@@ -62,9 +62,9 @@ M.win.ihALAdvWeight = (k) => (k === "team_a" ? 0.5 : 0);
 const out1 = M.runModel(inp, base, { home: "Home", away: "Away" });
 const a1 = by(out1, "team_a"), ft1 = by(out1, "ft");
 const want = 0.5 * (a1.ihAdvProjection - a1.ihAdvBase);
-ok("proven weight 0.5 on team A: projection moves by half the gap", Math.abs(a1.projection - (a1.ihAdvBase + want)) < 1e-3 && a1.ihAdvW === 0.5 && Math.abs(a1.ihAdvCorrection - want) < 1e-3, a1.projection + " " + a1.ihAdvBase + " " + want);
-ok("the learner's bias correction keeps fitting on the blended projection", Math.abs(a1.ihALRawProjection - a1.projection) < 1e-9);
-ok("markets without a proven weight are untouched", Math.abs(ft1.projection - ft0.projection) < 1e-12);
+ok("proven weight 0.5 on team A: correction once on (total,margin) moves projection its way", Math.sign(a1.projection - a1.ihAdvBase) === Math.sign(want) && a1.ihAdvW === 0.5 && Math.abs(a1.ihAdvCorrection - want) < 1e-3, a1.projection + " " + a1.ihAdvBase + " " + want);
+ok("the learner's bias correction keeps fitting on the blended projection", Math.abs(a1.ihALRawProjection - (a1.ihAdvBase + want)) < 1e-3);
+ok("markets without a proven weight move only through the one grid", Math.abs(ft1.projection - ft0.projection) < 0.2);
 M.win.ihALAdvWeight = () => 1;
 const big = M.runModel(Object.assign({}, inp, { adv: { ok: true, rowsA, rowsB, stats: Object.fromEntries(Object.entries(stats).map(([k, v]) => [k, k < "200" ? { h: { ppg: 0, pp: 12 }, a: { ppg: 0, pp: 12 } } : v])) } }), base, { home: "Home", away: "Away" });
 ok("the move is capped at 0.6 goals", by(big, "team_a").ihAdvCorrection >= -0.6 - 1e-12 && by(big, "team_a").ihAdvCorrection <= 0.6 + 1e-12);

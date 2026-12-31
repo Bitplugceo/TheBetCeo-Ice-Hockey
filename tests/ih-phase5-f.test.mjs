@@ -2,6 +2,7 @@
    Made-up data only, no live services. Run: node tests/ih-phase5-f.test.mjs */
 import fs from "node:fs";
 import vm from "node:vm";
+import { readSplit } from "../tools/split-text.mjs";
 const read = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8");
 const html = read("index.html"), worker = read("new-worker.js");
 let pass = 0, fail = 0;
@@ -106,7 +107,7 @@ ok("267 evidence card text corrected", html.includes("and every six hours on the
 {
   const { WAYS } = await import("../tools/settings-core.mjs");
   ok("273 row 7 named for league's own weights", WAYS[7] === "same, league's own weights"
-    && read("tools/settings-core.mjs").includes('["ratings + settings, league\'s own weights", 7]'));
+    && readSplit("tools/settings-core.mjs").includes('["ratings + settings, league\'s own weights", 7]'));
 }
 
 /* 275: dead merge steps gone, key is the signature */
