@@ -1,0 +1,15 @@
+import assert from "node:assert";
+import fs from "node:fs";
+let pass=0,fail=0; const t=(n,f)=>{try{f();pass++;}catch(e){fail++;console.log("FAIL",n,e.message);}};
+const src=fs.readFileSync(new URL("../parts/08-engine/15-ih-supply.js",import.meta.url),"utf8");
+global.window={}; eval(src.replace("/* PART of index.html. */",""));
+const S=window.IHSupply;
+t("supply exists",()=>assert.ok(S));
+t("budget refusal backoff",()=>{const st={};assert.equal(S.allow("nhl",st,1000),true);S.refuse("nhl",st,1000);assert.equal(S.allow("nhl",st,2000),false);assert.equal(S.allow("nhl",st,1000+16*60000),true);});
+t("moneypuck 1/day",()=>{const st={};S.used("moneypuck",st,0);assert.equal(S.allow("moneypuck",st,1000),false);});
+t("cache ttl",()=>{const c={};S.cachePut(c,"k",{a:1},1000,60);assert.deepEqual(S.cacheGet(c,"k",2000),{a:1});assert.equal(S.cacheGet(c,"k",1000+61*60000),null);});
+t("settled rows to calibration",()=>{const rows=S.settledRows([{resultStatus:"win",winProbability:0.7,marketKey:"ft",league:"NHL",paidAtPick:1.5},{resultStatus:"loss",winProbability:0.6,marketKey:"ft",paidAtPick:1.8},{resultStatus:"push",winProbability:0.5}]);assert.equal(rows.length,2);assert.equal(rows[0].y,1);assert.ok(Math.abs(rows[0].ret-0.5)<1e-9);assert.equal(rows[1].ret,-1);});
+t("producer identity thin",()=>{const p=S.produce([{resultStatus:"win",winProbability:0.7}]);assert.equal(p.calibration.demoted,false);assert.equal(p.calibration.n,1);assert.equal(p.evRows.length,0);});
+t("nhl team abbrev map",()=>{assert.equal(S.nhlAbbrev("Toronto Maple Leafs"),"TOR");assert.equal(S.nhlAbbrev("Unknown HC"),null);});
+t("urls labelled",()=>{assert.ok(S.URLS.nhlSchedule.includes("api-web.nhle.com"));assert.ok(S.URLS.moneypuck.includes("moneypuck.com"));assert.ok(/terms-risk/.test(S.TERMS.nhl));assert.ok(/MoneyPuck/.test(S.TERMS.moneypuck));});
+console.log(`remaining-supply ${pass} passed, ${fail} failed`); process.exit(fail?1:0);

@@ -55,6 +55,16 @@
         if (rA !== null && rB !== null) ctx.rest = { homeDays: rA, awayDays: rB };
         inp.context = ctx;
       } catch (_ctxInErr) {}
+      /* Remaining: live goalie/xG/PP supply (cached, budgeted,
+         refusal = unknown wider) raced so it never blocks the run;
+         calibration producer publishes settled-evidence rows. */
+      try { if (window.IHSupply) window.IHSupply.publish(); } catch (_pubErr) {}
+      try {
+        if (window.IHSupply && !window.__ihFastVerifySnap) {
+          const _sup = await soon(window.IHSupply.supply(fixture), window.IH_SHADOW === true ? 20000 : 4000);
+          if (_sup) inp.context = Object.assign({}, inp.context || {}, _sup);
+        }
+      } catch (_supErr) {}
       const out = runModel(inp, base, fixture, rate);
       /* Batch 1 league scope from league meta: outside named scope, junior,
          exhibition, simulated or unknown = NO PLAY, never guessed. */
