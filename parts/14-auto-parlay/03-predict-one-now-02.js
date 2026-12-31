@@ -10,7 +10,7 @@
       var ln = usedLine(p), rawPick = String(p.displayPick || p.bufferedPickText || p.pick || "NO PLAY").trim();
       var isNoPlay = !rawPick || /^NO PLAY$/i.test(rawPick);
       if (!isFinite(proj) && !isNoPlay && !p.projectionOnly) return null;
-      return { market: marketName(p), marketKey: String(p.marketKey || ""), line: isFinite(ln) ? ln : null, projection: isFinite(proj) ? proj : null, pick: rawPick || "NO PLAY", grade: ihNormalizeGradeLabel(p.confidenceDisplay || p.confidence || ""), win: fin(p.winProbability) ? Number(p.winProbability) : null, lock: !!p.isLock, reason: String(p.noPlayReason || p.whyPick || p.note || "") };
+      return { market: marketName(p), marketKey: String(p.marketKey || ""), line: isFinite(ln) ? ln : null, projection: isFinite(proj) ? proj : null, pick: rawPick || "NO PLAY", grade: ihNormalizeGradeLabel(p.confidenceDisplay || p.confidence || ""), win: fin(p.winProbability) ? Number(p.winProbability) : null, q: fin(p.q) ? Number(p.q) : null, qLo: fin(p.qLo) ? Number(p.qLo) : null, qHi: fin(p.qHi) ? Number(p.qHi) : null, lock: !!p.isLock, reason: String(p.noPlayReason || p.whyPick || p.note || "") };
     }).filter(Boolean);
     g.at = Date.now(); g.err = ""; g.eventId = String(meta.eventId || g.value || "");
     if (meta.eventDate && !g.eventDate) g.eventDate = String(meta.eventDate);

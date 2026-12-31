@@ -16,6 +16,7 @@ function ihPricePass(picks) {
       p.settlementBasis = window.IHBatch1.basis(mk);
       const vf = window.IHBatch1.verified(rec && rec.others, ln);
       p.verified = vf.ok; p.verifiedWiden = vf.widen;
+      if (vf.widen > 0 && window.IHBatch3) window.IHBatch3.widen(p, vf.widen); /* Batch 3 */
       if (!vf.ok && p.pick !== "NO PLAY" && p.noPlay !== true) {
         p.blockedPick = p.blockedPick || p.pick; forcePickNoPlayWithNote(p, vf.why);
         p.noPlay = true; p.status = "NO PLAY"; n++; return;
@@ -26,26 +27,34 @@ function ihPricePass(picks) {
     let why = window.IHBatch1
       ? window.IHBatch1.priceGate({ win: c, push: push, price: p.paid, quoteAt: quoteAt, now: Date.now() })
       : PriceRule.stops(c, p.paid);
-    /* Alternate listed lines: main line fails price/edge -> other listed
-       same-market lines at their own prices, same side only. Chance at an
-       alternate line is not recomputed here, so a stricter line never
-       borrows the main-line chance: only easier-or-equal lines for the
-       side may stand, with the main-line chance as a floor. */
-    if (why && rec && Array.isArray(rec.ladder) && window.IHBatch1) {
-      const easier = rec.ladder.filter((x) => {
-        const xl = Number(x.line); if (!Number.isFinite(xl) || Math.abs(xl - ln) < 1e-6) return false;
-        if (!window.IHBatch1.lineSane(mk, xl)) return false;
-        if (mk === "handicap") return side === "TEAM_A" ? xl > ln : xl < ln;
-        return side === "OVER" ? xl < ln : xl > ln;
-      });
-      for (const alt of easier) {
+    /* Alternate listed lines (Batch 3 completed): every other listed
+       same-market line at its own price, same side only, chance
+       recomputed from the score grid for that exact line (never the
+       main-line chance borrowed), best EV wins, one row stays. */
+    if (why && rec && Array.isArray(rec.ladder) && window.IHBatch1 && window.IHBatch3 && window.__ihLastModel) {
+      const rows = [];
+      for (const alt of rec.ladder) {
+        const xl = Number(alt.line);
+        if (!Number.isFinite(xl) || Math.abs(xl - ln) < 1e-6) continue;
+        if (!window.IHBatch1.lineSane(mk, xl)) continue;
         const ao = mk === "handicap" ? (side === "TEAM_A" ? alt.outcomeA : alt.outcomeB) : out;
-        const ap = ao == null ? null : PriceRule.of(e.prices, alt.marketId || rec.marketId, alt.specifier, ao);
-        if (!window.IHBatch1.priceGate({ win: c, push: push, price: ap, quoteAt: quoteAt, now: Date.now() })) {
-          p.altFromLine = ln; p.line = Number(alt.line); p.paid = ap; why = "";
-          p.priceReceipt = PriceReceipt.keep(null, { marketKey: mk, side: p.side, line: p.line, price: ap, book: src.book, quoteAt: quoteAt, marketId: alt.marketId || rec.marketId, specifier: alt.specifier, outcomeId: ao, eventId: e && e.eventId, mainLine: false, reason: "ALT_LISTED_LINE" });
-          break;
-        }
+        if (ao == null) continue;
+        const ap = PriceRule.of(e.prices, alt.marketId || rec.marketId, alt.specifier, ao);
+        const ch = window.IHBatch3.chanceAt(window.__ihLastModel, mk, p.side, xl);
+        if (!ch || !(ap > 1)) continue;
+        const cond = ch.win / Math.max(1e-9, 1 - (ch.push || 0));
+        if (window.IHBatch1.priceGate({ win: cond, push: ch.push || 0, price: ap, quoteAt: quoteAt, now: Date.now() })) continue;
+        rows.push({ line: xl, win: ch.win, push: ch.push || 0, pay: ap, outcome: ao, alt: alt });
+      }
+      const best = window.IHBatch3.bestAlt(rows, 0);
+      if (best) {
+        p.altFromLine = ln; p.line = best.line; p.displayLineUsed = best.line;
+        p.winProbability = best.win; p.pushProbability = best.push; p.paid = best.pay;
+        if (typeof p.pick === "string") p.pick = p.displayPick = p.predictionText =
+          p.pick.replace(/-?\d+(?:\.\d+)?(?!.*\d)/, String(best.line));
+        window.IHBatch3.apply([p], window.__ihLastModel, { thin: !(Number(window.__ihLastModel.nEff) >= 10), widen: Number(p.verifiedWiden) || 0 });
+        why = "";
+        p.priceReceipt = PriceReceipt.keep(null, { marketKey: mk, side: p.side, line: p.line, price: best.pay, book: src.book, quoteAt: quoteAt, marketId: best.alt.marketId || rec.marketId, specifier: best.alt.specifier, outcomeId: best.outcome, eventId: e && e.eventId, mainLine: false, reason: "ALT_LISTED_LINE" });
       }
     }
     if (!why) return;

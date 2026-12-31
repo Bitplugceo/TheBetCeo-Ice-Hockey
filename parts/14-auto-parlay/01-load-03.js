@@ -90,7 +90,7 @@
   }
    
   function strength(p) {
-    var w = Number(p.winProbability), push = fin(p.pushProbability) ? Number(p.pushProbability) : 0;
+    var w = fin(p.qLo) ? Number(p.qLo) * (1 - (fin(p.pushProbability) ? Number(p.pushProbability) : 0)) : Number(p.winProbability), push = fin(p.pushProbability) ? Number(p.pushProbability) : 0; /* Batch 3: rank on qLo */
         return push >= 0 && push < 1 ? Math.min(1, Math.max(0, w / (1 - push))) : w;
   }
    

@@ -34,7 +34,7 @@
     if (!g || !(g[4][6] >= IHFormula.MIN_GAMES)) return null; var w = g[4], side = h && a ? same(g) : 1;
     /* Design: the new absences of both teams, only where they are proven (shared/absences.js) */
     var miss = window.engineAbsences ? window.engineAbsences.find({ event: g[0], a: side > 0 ? g[2] : g[3], b: side > 0 ? g[3] : g[2], start: g[1] * 1000 }) : null;
-    return { id: String(st.file.id).split("/")[1] || "", game: g[0], n: w[6], t: w[0] + (miss ? miss.t : 0), d: side * w[1] + (miss ? miss.d : 0), p: [w[2], w[3], 1 - w[2] - w[3]], r: side * w[4], e: w[5] };
+    return { id: String(st.file.id).split("/")[1] || "", game: g[0], n: w[6], t: w[0] + (miss ? miss.t : 0), d: side * w[1] + (miss ? miss.d : 0), p: [w[2], w[3], 1 - w[2] - w[3]], r: side * w[4], e: w[5], vt: Number(w[8]) > 0 ? Number(w[8]) : null, vd: Number(w[9]) > 0 ? Number(w[9]) : null };
   }
   /* Design: The formula is judged by the past seasons, not by the few games on this phone: every day the server plays all stored games again, each with what
      was known that morning (tools/backtest-job.mjs). These rows tell its result: [name, text]. */

@@ -55,6 +55,13 @@
     const hp = handicapPick(model, handicapLine, A, B);
     picks.push(honestPick(ihWholeLinePick(hp, function (l) { return handicapPick(model, l, A, B); }), hp, lgName));
     picks.forEach(function (p) { p.formula = model.formula; });
+    /* Batch 3: 80% interval on every pick, grade on qLo (live). Thin
+       evidence (few effective games) widens. Model kept for the price
+       pass so alternate listed lines recompute chance from the grid. */
+    try {
+      if (window.IHBatch3) window.IHBatch3.apply(picks, model, { thin: !(Number(model.nEff) >= 10) });
+      window.__ihLastModel = model;
+    } catch (_iv) {}
     return {model:model,picks:picks};
   }
 

@@ -47,7 +47,14 @@ export function track(teams, stat, cfg = RATING[stat][0]) {
 export function blend(teams, stat, list = RATING[stat]) {
   const all = list.map((cfg) => ({ S: track(teams, stat, cfg), miss: 0, w: 1 })), played = new Int32Array(teams), mix = (f) => { let a = 0, b = 0; for (const x of all) { a += x.w * f(x.S); b += x.w; } return a / b; };
   return {
-    get base() { return mix((S) => S.base); }, get games() { return all[0].S.games; }, get luck() { return mix((S) => S.luck); }, before: (g) => ({ y: mix((S) => S.before(g).y) }),
+    get base() { return mix((S) => S.base); }, get games() { return all[0].S.games; }, get luck() { return mix((S) => S.luck); },
+    /* Batch 3: posterior variance of the rating (goals^2), no longer
+       discarded: within-memory luck*(A.v+B.v+baseV) plus the spread of
+       the memories' own answers. */
+    before: (g) => { const ys = all.map((x) => x.S.before(g)), y = mix((S) => S.before(g).y);
+      const v = mix((S) => { const b = S.before(g); return S.luck * (b.A.v + b.B.v + (stat === MARGIN && g.neutral ? 0 : S.baseV)); })
+        + all.reduce((s, x, i) => s + x.w * (ys[i].y - y) ** 2, 0) / all.reduce((s, x) => s + x.w, 0);
+      return { y, v }; },
     learn: (g) => {
       if (Math.min(played[g.a], played[g.b]) >= 5) {
         for (const x of all) { const cut = 3 * Math.sqrt(x.S.luck), e = Math.max(-cut, Math.min(cut, g.y[stat] - x.S.before(g).y)); x.miss += e * e; }
@@ -71,7 +78,7 @@ export function follow(P, lists = RATING) {
   const n = P.team.size, T = blend(n, TOTAL, lists[TOTAL]), D = blend(n, MARGIN, lists[MARGIN]), S = trackParts(), r = (x, d) => Math.round(x * d) / d, K = { known: 0, T, D }, last = new Float64Array(n).fill(-1e12), start = new Map(), played = new Int32Array(n);
   K.until = (t) => { for (; K.known < P.rows.length && P.rows[K.known].t + P.wait <= t; K.known++) { const g = P.rows[K.known]; T.learn(g); D.learn(g); S.learn(g); for (const i of [g.a, g.b]) { last[i] = Math.max(last[i], g.t); played[i]++; } if (!start.has(g.season)) start.set(g.season, g.t); } return T.games >= 10; };
   const tired = (i, t) => (i >= 0 && Math.round((t - last[i]) / DAY) <= 1 ? 1 : 0), count = (i) => (i < 0 ? 0 : played[i]);
-  K.rate = (g, flip) => { const side = flip ? -1 : 1, rest = side * (tired(g.b, g.t) - tired(g.a, g.t)), out = { t: r(T.before(g).y, 1000), d: r(side * D.before(g).y, 1000), p: S.now().map((x) => r(x, 1e4)) }; if (rest) out.r = rest; if (start.has(g.season) && (g.t - start.get(g.season)) / DAY > 150) out.e = 1; return out; };
+  K.rate = (g, flip) => { const side = flip ? -1 : 1, rest = side * (tired(g.b, g.t) - tired(g.a, g.t)), tb = T.before(g), db = D.before(g), out = { t: r(tb.y, 1000), d: r(side * db.y, 1000), p: S.now().map((x) => r(x, 1e4)), vt: r(tb.v, 10000), vd: r(db.v, 10000) }; if (rest) out.r = rest; if (start.has(g.season) && (g.t - start.get(g.season)) / DAY > 150) out.e = 1; return out; };
   K.games = (g) => Math.min(count(g.a), count(g.b)); return K;
 }
 export const RATING_ID = F.codeId([RATING, SPORT, prepare, track, blend, trackParts, follow]);

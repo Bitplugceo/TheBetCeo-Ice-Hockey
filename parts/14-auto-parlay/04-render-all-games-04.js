@@ -37,7 +37,7 @@
         + '<td>' + esc(lineOf(b)) + '</td>'
         + '<td>' + esc(pickLabel(b, g)) + (isLocked(b, g) ? ' <span class="lock">🔒</span>' : "") + (b.lineNote ? '<div class="line-note" style="font-size:9px;font-weight:600;opacity:.75;white-space:normal">' + esc(b.lineNote) + '</div>' : '') + (!b.lineNote && !isBackup && _moved(g) ? '<div class="line-note" style="font-size:9px;font-weight:600;opacity:.75;white-space:normal">The line moved, tap Predict</div>' : '') + '</td>'
         + '<td>' + esc(b.grade || 'NaN') + DataQuality.html(b) + '</td>'
-        + '<td class="apWin">' + (fin(b.win) ? Math.round(Number(b.win) * 100) + '%' : 'NaN') + '</td></tr>';
+        + '<td class="apWin">' + (fin(b.win) ? Math.round(Number(b.win) * 100) + '%' + (fin(b.qLo) && fin(b.qHi) ? ' (' + Math.round(Number(b.qLo) * 100) + '–' + Math.round(Number(b.qHi) * 100) + '%)' : '') : 'NaN') + '</td></tr>';
     }
 
     var rows = [];

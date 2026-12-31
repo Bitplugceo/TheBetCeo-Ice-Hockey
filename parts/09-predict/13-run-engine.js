@@ -73,6 +73,19 @@
       window.__lastRunFixtureMeta = fm;
       /* Design: Every prediction reaches the learner, NO PLAY included. */
       try { if (typeof window.ihALCapturePredictionBatch === "function" && !window.__ihFastVerifySnap && !ihOnlyShown()) window.ihALCapturePredictionBatch({ finalPicks: out.picks, finalLines: inp.lines, league: league, fixtureMeta: fm }); } catch (_capErr) {}
+      /* Batch 3: prediction evidence (with qLo/qHi/nEff) to the Batch 2
+         POST route. Fire-and-forget, 15s timeout, failure changes no pick. */
+      try {
+        if (window.IHBatch3 && fm.eventId && !window.__ihFastVerifySnap && !ihOnlyShown()) {
+          const _base = typeof IH_WORKER_BASE_URL === "string" ? IH_WORKER_BASE_URL.replace(/\/+$/, "") : "";
+          const _user = typeof getTrackerUserKey === "function" ? String(getTrackerUserKey() || "") : "";
+          if (_base && /^[a-zA-Z0-9_-]{8,120}$/.test(_user)) {
+            const _rec = window.IHBatch3.evidenceRecord({ eventId: fm.eventId, at: Date.now(), league: meta && meta.name, cat: meta && meta.category, home: home, away: away, hid: selectedTeamIds.A, aid: selectedTeamIds.B, start: Date.parse(fm.eventDate || "") || null, model: MODEL_ID, picks: out.picks, candidates: window.__ihLastModel ? [{ key: window.__ihLastModel.intervalSource || "model", c: window.__ihLastModel.t != null ? window.__ihLastModel.t : window.__ihLastModel.lamH + window.__ihLastModel.lamA, d: window.__ihLastModel.d != null ? window.__ihLastModel.d : window.__ihLastModel.lamH - window.__ihLastModel.lamA, sigR: window.__ihLastModel.sigD || null, nEff: window.__ihLastModel.nEff || null }] : [] });
+            _rec.priceReceipt = (out.picks.find(function (p) { return p && p.priceReceipt; }) || {}).priceReceipt || null;
+            fetch(_base + "/evidence/v2/predictions", { method: "POST", signal: AbortSignal.timeout(15000), headers: { "Content-Type": "application/json", "X-Engine-User": _user }, body: JSON.stringify({ records: [_rec] }) }).catch(function () {});
+          }
+        }
+      } catch (_evErr) {}
       renderResults(out.picks, fixture, out.model);
       const plays = out.picks.filter(function (p) { return !!p.confidence && p.trackable !== false && p.marketKey !== "winner_total"; });
       let tracked = 0;

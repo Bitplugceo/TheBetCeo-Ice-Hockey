@@ -50,5 +50,23 @@
   function buildModel(inp, base, rate) {
     let neutral = false; try { neutral = typeof ihIsNeutralFixture === "function" && !!ihIsNeutralFixture(); } catch (_n) {}
     const own = rate ? F.rated(rate) : null, m = own || F.fromLast(inp, base, { neutral: neutral });
-    m.formula = F.ID + "/" + (own ? rate.id : "last5"); return m;
+    m.formula = F.ID + "/" + (own ? rate.id : "last5");
+    /* Batch 3: interval sigma. Rated: rating posterior variance (vt/vd,
+       no longer discarded). Fallback: placeholder sigma from effective
+       games. Old ratings files without vt/vd get the placeholder. */
+    try {
+      const B3 = window.IHBatch3;
+      if (own && Number(rate.vt) > 0 && Number(rate.vd) > 0) {
+        m.sigT = Math.sqrt(Number(rate.vt)); m.sigD = Math.sqrt(Number(rate.vd));
+        m.nEff = Number(rate.n) || null; m.intervalSource = "rating-posterior";
+      } else if (B3) {
+        const nA = B3.effectiveN(inp.aFTScored, inp.aFTScoredHome);
+        const nB = B3.effectiveN(inp.bFTScored, inp.bFTScoredAway);
+        const fb = B3.fallbackSigma(nA, nB);
+        m.sigT = fb.sigT; m.sigD = fb.sigD;
+        m.nEff = Math.round(Math.min(nA, nB) * 10) / 10;
+        m.intervalSource = own ? "placeholder-old-ratings" : "fallback-effective-n";
+      }
+    } catch (_sig) {}
+    return m;
   }
