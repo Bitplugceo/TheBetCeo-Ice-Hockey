@@ -20,15 +20,15 @@
     var nW = Object.keys(waiting).length, nU = Object.keys(upcoming).length;
     var api = window.ihEvPromotions, entries = [];
     try { entries = api && typeof api.liveEntries === "function" ? api.liveEntries() || [] : []; } catch (_e) { entries = []; }
-    var live = entries.filter(function (e) { return e && (e.state === "CANARY" || e.state === "CHAMPION"); }).length;
     var al = null; try { al = typeof window.ihALLiveSummary === "function" ? window.ihALLiveSummary() : null; } catch (_a) { al = null; }
     var advKeys = al ? Object.keys(al.adv || {}) : [];
-    if (al && !al.off) live += al.projections.length + al.thresholds.length + advKeys.length;
     var off = false; try { off = !!(api && typeof api.killed === "function" && api.killed()); } catch (_e) {}
     var hit = Number.isFinite(rec.winPct) ? rec.winPct.toFixed(1) + "% hit rate" : "no decided picks yet";
     /* one count and one last change, from the same lists the boxes below show (shared/learner-honest.js) */
     var H = null; try { H = window.ihRatings.honest(); } catch (_h) { H = null; }
-    var changes = entries.filter(function (e) { return e && (e.state === "CANARY" || e.state === "CHAMPION"); }).map(function (e) { var c = e.challenger || e.champion || {}; return { what: String(e.kind || "setting").replace(/_/g, " ") + " of " + (e.scope || e.key || "?"), at: c.sinceMs, n: c.evidence && c.evidence.events }; });
+    /* what plays now, each thing once: the log above keeps every step of the same setting, so it is no count. NaN as long as it could not be read */
+    var live = al ? (al.off ? 0 : al.projections.length + al.thresholds.length + advKeys.length) + (H && H.state === "LIVE" ? 1 : 0) : NaN;
+    var changes = entries.filter(function (e) { return e && (e.state === "CANARY" || e.state === "CHAMPION"); }).map(function (e) { var c = e.challenger || e.champion || {}; return { what: String(e.kind || "setting").replace(/_/g, " ") + " of " + (e.scope || e.key || "?"), at: c.sinceMs || ((e.history || [])[0] || {}).atMs, n: c.evidence && c.evidence.events }; });
     if (al && !al.off) al.projections.concat(al.thresholds, advKeys).forEach(function (k) { changes.push({ what: "learned correction of " + k, at: al.lastTrainingAt }); });
     if (H && H.state === "LIVE") changes.push({ what: "honest win chance went live", at: H.live });
     var honestTop = LearnerHonest.html({ live: live, off: off, changes: changes, parts: [["Honest win chance", H ? (H.state === "LIVE" ? "LIVE" : "TESTING, the shown chance is the engine's own") : "not read yet"], LearnerHonest.brain()] });

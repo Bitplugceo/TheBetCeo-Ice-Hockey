@@ -340,7 +340,7 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 | 238 | `shared/push-all.js` | 51 | get, put, bytes, pathOf, own, awake, note, ask and 4 more | 151, 184, 229, 231 | open |
 | 239 | `shared/raid.js` | 75 | watch, end, say, wait, run, each, fetch, __fetchLimit and 1 more | 29, 118, 175, 242 | open |
 | 240 | `shared/slip-book.js` | 159 | refused, no, say, why, noAnswer, keyOf, idOf, lineIn and 13 more | 20, 29, 45, 106, 110, 111, 118, 165, 184, 229 | open |
-| 241 | `shared/slip-mix.js` | 52 | num, ev, allows, worth, pick, table, take, said and 5 more | 36, 111, 137, 161, 164, 167, 227, 231 | open |
+| 241 | `shared/slip-mix.js` | 54 | num, ev, allows, worth, pick, table, take, said and 5 more | 36, 111, 137, 161, 164, 167, 227, 229, 231 | open |
 | 242 | `shared/table-view.js` | 88 | shown, num, edge, hcp, team, hcpPick, side, margin and 15 more | 56, 73, 74, 79, 81, 85, 92, 94, 95, 170 | open |
 
 ## 21. Server: its other files
