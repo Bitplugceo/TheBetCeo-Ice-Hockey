@@ -233,5 +233,6 @@ jobs:
         if: ${{ !cancelled() }}
         run: node tests/sportybet-first.test.mjs
 
-
-
+      - name: Supply wiring
+        if: ${{ !cancelled() }}
+        run: node tests/supply-wiring.test.mjs
