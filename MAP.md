@@ -748,7 +748,7 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 | 626 | `.github/workflows/clock.yml` | 83 |  | 575, 576, 579, 588, 599 | open |
 | 627 | `.github/workflows/deploy-worker.yml` | 160 |  | 576 | open |
 | 628 | `.github/workflows/locked-inputs.yml` | 19 |  | 576 | open |
-| 629 | `.github/workflows/page-tests.yml` | 216 |  | 576, 621 | open |
+| 629 | `.github/workflows/page-tests.yml` | 230 |  | 576, 621 | open |
 | 630 | `.github/workflows/shadow-run.yml` | 95 |  | 576, 577, 579, 582, 621, 622 | open |
 
 ## The paths between the files
