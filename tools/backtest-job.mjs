@@ -1,5 +1,5 @@
 /* Design: The backtest. Every stored past game (tools/season-store.mjs) is played again the way the app would have seen it that day (tools/backtest-core.mjs):
-   with the ratings of that morning, with the last ten games as the app does without a rating, with the league's average alone, and with other settings. A
+   with the ratings of that morning, with the last five games as the app does without a rating, with the league's average alone, and with other settings. A
    way that is nearer to the results than the one that plays, on the seasons before July 2025 and again on the games since, is named. It asks the storage
    directly, so it uses none of the Worker's daily requests. CF_TOKEN=... R2_BUCKET=... node tools/backtest-job.mjs [--write] */
 import { Worker, isMainThread, parentPort, workerData } from "worker_threads"; import { fileURLToPath } from "url"; import path from "path"; import { createRequire } from "module"; const require = createRequire(import.meta.url), F = require("../shared/ih-formula.js");
@@ -26,8 +26,8 @@ async function run() {
     const x = before[m], y = since[m]; console.log(m + ": " + x.n + " games before, " + y.n + " since; ratings loss " + x.ways[0].loss.toFixed(4) + " | " + y.ways[0].loss.toFixed(4) + ", miss " + x.ways[0].miss.toFixed(3) + " | " + y.ways[0].miss.toFixed(3));
     x.ways.map((w, i) => [w, y.ways[i]]).slice(1).sort((p, q) => p[0].d - q[0].d).forEach(([p, q]) => console.log("  " + p.way + ": " + p.d.toFixed(4) + " +-" + p.se.toFixed(4) + " | " + q.d.toFixed(4) + " +-" + q.se.toFixed(4) + ", miss " + p.miss.toFixed(3) + " | " + q.miss.toFixed(3)));
   }
-  console.log("Called chance against what came true, at a plain line (games since " + day(LATER_FROM) + "):"); MARKETS.forEach((m, k) => ["ratings", "last ten games"].forEach((w, i) => console.log("  " + m + ", " + w + ": " + tellCalls(called[1][i][k]))));
-  console.log("By competition (all years): games, then how much more the last ten games and the league's average lose than the ratings");
+  console.log("Called chance against what came true, at a plain line (games since " + day(LATER_FROM) + "):"); MARKETS.forEach((m, k) => ["ratings", "last five games"].forEach((w, i) => console.log("  " + m + ", " + w + ": " + tellCalls(called[1][i][k]))));
+  console.log("By competition (all years): games, then how much more the last five games and the league's average lose than the ratings");
   for (const [ut, r] of Object.entries(by).sort((x, y) => y[1].judged - x[1].judged).slice(0, 40)) { const c = readCells(r.cells, MARKETS, names), l = index.leagues[ut], f = (m) => c[m].ways[1].d.toFixed(4) + " " + c[m].ways[3].d.toFixed(4); if (c.ft && c.winner) console.log("  " + (l.country ? l.country + ", " : "") + l.title + " (" + ut + "): " + c.ft.n + ", full game " + f("ft") + ", handicap " + f("handicap")); }
   const near = beats(before, since); console.log(near.length ? "Nearer than what plays, before and since: " + near.map((x) => x[0] + " " + x[1] + " " + x[2] + " | " + x[3]).join(", ") : "Nothing that was tried is nearer than what plays.");
   const per = {}; for (const [ut, r] of Object.entries(by)) if (r.judged >= 100) { const c = readCells(r.cells, MARKETS, names); per[ut] = Object.fromEntries(MARKETS.filter((m) => c[m]).map((m) => [m, [c[m].n, r4(c[m].ways[0].loss), r4(c[m].ways[1].d), r4(c[m].ways[3].d)]])); }

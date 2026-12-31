@@ -68,7 +68,7 @@ const phone = async (seed) => {
 /* 1. the rule itself, and picks as the engine stored them before the order */
 const P0 = await phone();
 const made = iso(Date.now() - 3 * HOUR), later = iso(KO * 1000), begun = iso(Date.now() - HOUR);
-const old = (o) => Object.assign({ auto: true, league: "ih_77", eventId: SR, eventDate: later, homeTeam: "Test Bears", awayTeam: "Mock Wolves", createdAt: made, resultStatus: "pending", formula: "1.1b5fta7/last10", fullModel: true,
+const old = (o) => Object.assign({ auto: true, league: "ih_77", eventId: SR, eventDate: later, homeTeam: "Test Bears", awayTeam: "Mock Wolves", createdAt: made, resultStatus: "pending", formula: "1.1b5fta7/last5", fullModel: true,
   bufferSteps: 1, bufferVersion: "IH-BUFFER-LINE-V1", sevenTen: { ok: true, h2h: { status: "PASS" } } }, o);
 const total = (mk, name, side, line, mid, win, midWin, proj, grade, o) => old(Object.assign({ marketKey: mk, name, marketName: name, side, line, lineAtPick: line, displayLineUsed: line, pick: side + " " + line, displayPick: side + " " + line, predictionText: side + " " + line,
   proj, projection: proj, edge: side === "Over" ? proj - line : line - proj, winProbability: win, winProbabilityRaw: win, confidence: grade, confidenceGrade: grade, confidenceDisplay: grade, midLine: mid, midPick: side + " " + mid, midEdge: side === "Over" ? proj - mid : mid - proj, midWinProbability: midWin,
@@ -119,8 +119,8 @@ const G = await P1.evaluate(async (SR) => {
   const start = Date.now(), meet = (i, a, b) => ({ id: "m" + i, ts: start - (i + 1) * 40 * 864e5, aFT: a, bFT: b, aQ: [1, 1, a - 2], bQ: [1, 0, b - 1], finalA: a, finalB: b });
   window.__h2hGateRows = [meet(0, 4, 2), meet(1, 4, 2), meet(2, 5, 1), meet(3, 4, 2)];
   const real = window.ih710.h2h, rows = { team_b: [2, 2, 1, 2], ft: [6, 6, 6, 6], team_a: [2, 2, 2, 2] }; window.ih710.h2h = (mk) => (rows[mk] || []).map((value) => ({ value }));
-  /* both teams' last ten stand behind Over 5.5 and against nothing else that is asked here */
-  const ten = (mine, opp) => ({ overall: { gameRows10: Array.from({ length: 10 }, (_, i) => ({ date: new Date(start - (i + 1) * 864e5).toISOString(), myFT: mine, oppFT: opp })) } }); AppState.context.data = { A: ten(4, 3), B: ten(4, 3) };
+  /* both teams' last five stand behind Over 5.5 and against nothing else that is asked here */
+  const ten = (mine, opp) => ({ overall: { gameRows5: Array.from({ length: 10 }, (_, i) => ({ date: new Date(start - (i + 1) * 864e5).toISOString(), myFT: mine, oppFT: opp })) } }); AppState.context.data = { A: ten(4, 3), B: ten(4, 3) };
   const n = ihMidLineCheck(SR), other = ihMidLineCheck("1"); window.ih710.h2h = real; await flushTrackerSave(); return { n, other, list: g_trackerState.activePicks };
 }, SR);
 ok("an automatic pick the one rule would have stopped at the middle line goes out, an own pick stays", G.n === 1 && G.other === 0 && !get(G.list, "team_b") && !!get(G.list, "ft") && !!get(G.list, "team_a", true) && !brief(onServer()).includes("auto 70000001 team_b Over 2.5"), [G.n, brief(G.list), brief(onServer())]);

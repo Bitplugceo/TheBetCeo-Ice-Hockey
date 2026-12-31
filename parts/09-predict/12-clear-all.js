@@ -46,7 +46,7 @@ _fixtureCache.clear();
     window.__seriesDateCache = {};
   } catch (_eSeries) { if (typeof reportSoftFailure === "function") reportSoftFailure("empty-catch", _eSeries); }
   setStatusText("", "");
-  if (typeof applyLast10SeriesAlert === "function") applyLast10SeriesAlert();
+  if (typeof applyLast5SeriesAlert === "function") applyLast5SeriesAlert();
   setFetchAuditIssues([]);
   closeDrop("dropA");
   closeDrop("dropB");

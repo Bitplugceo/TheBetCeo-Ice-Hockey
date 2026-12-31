@@ -38,11 +38,11 @@
  
  
 var IH_710 = { h2hWindow: 10, h2hMinMeetings: 2, h2hMinShare: 0.6 };
-/* Design: Hard: a pick, in every market, stays only when nothing in the meetings or the last ten games speaks against it (shared/one-rule.js). Normal: both are only shown. */
+/* Design: Hard: a pick, in every market, stays only when nothing in the meetings or the last five games speaks against it (shared/one-rule.js). Normal: both are only shown. */
 function ihH2HHides(c) { return engineRule.hard() && !!c && String(c.h2hStatus || "").toUpperCase() === "FAIL"; }
-/* the last ten games of one team: the stored games, or what is typed in the boxes when no game was fetched */
+/* the last five games of one team: the stored games, or what is typed in the boxes when no game was fetched */
 function ih710FormRows(t) {
-  const D = AppState.context && AppState.context.data, rows = (D && D[t] && D[t].overall && D[t].overall.gameRows10) || [], cut = ih710CutoffMs();
+  const D = AppState.context && AppState.context.data, rows = (D && D[t] && D[t].overall && D[t].overall.gameRows5) || [], cut = ih710CutoffMs();
   if (rows.length) return rows.filter(function (g) { const at = ihParseEventTimeMs(g && g.date); return g && !(at >= cut); });
   const box = function (id) { const el = document.getElementById(t.toLowerCase() + id), v = String(el && el.value || "").trim(); return v ? v.split(/[,\s]+/).filter(Boolean).map(Number) : []; }, S = box("FTScored"), A = box("FTAllowed"), P = box("Q1Scored"), Q = box("Q1Allowed");
   return S.length !== A.length ? [] : S.map(function (x, i) { return { myFT: x, oppFT: A[i], periods: P.length === S.length && Q.length === S.length ? { mine: [P[i]], opp: [Q[i]] } : null }; });
@@ -56,7 +56,7 @@ function ih710FormValues(t, mk) {
   });
 }
 function ih710FormCheck(mk, line, side) { const of = /team_([ab])/.exec(mk), teams = {}; (of ? [of[1].toUpperCase()] : ["A", "B"]).forEach(function (t) { teams[t] = ih710FormValues(t, mk); }); return engineRule.form(teams, line, side); }
-/* handicap and winner: the margins of the last ten games with overtime, seen from the picked team; the winner is a handicap of 0 */
+/* handicap and winner: the margins of the last five games with overtime, seen from the picked team; the winner is a handicap of 0 */
 function ih710MarginFormCheck(team, line) {
   const own = function (t, sign) { return ih710FormRows(t).map(function (g) { const f = ihStrictFinite(g.finalMyFT) && ihStrictFinite(g.finalOppFT), a = f ? g.finalMyFT : g.myFT, b = f ? g.finalOppFT : g.oppFT; return !ihStrictFinite(a) || !ihStrictFinite(b) || Number(a) === Number(b) && g.overtime === true ? NaN : sign * (Number(a) - Number(b)); }); };
   return engineRule.form({ A: own("A", team === "A" ? 1 : -1), B: own("B", team === "B" ? 1 : -1) }, team === "A" ? -line : line, "OVER");

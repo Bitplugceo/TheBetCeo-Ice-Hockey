@@ -50,5 +50,5 @@
   function buildModel(inp, base, rate) {
     let neutral = false; try { neutral = typeof ihIsNeutralFixture === "function" && !!ihIsNeutralFixture(); } catch (_n) {}
     const own = rate ? F.rated(rate) : null, m = own || F.fromLast(inp, base, { neutral: neutral });
-    m.formula = F.ID + "/" + (own ? rate.id : "last10"); return m;
+    m.formula = F.ID + "/" + (own ? rate.id : "last5"); return m;
   }

@@ -25,7 +25,7 @@ function fillVenueMarketInputs(prefix, venueStats, role) {
     if (!el) return;
     const pm = /^period(\d)(Scored|Allowed)$/.exec(statKey);
     const value = pm ? (venueStats[pm[2] === "Scored" ? "periodScored" : "periodAllowed"] || {})[pm[1]] : venueStats[statKey];
-    el.value = Array.isArray(value) && value.length ? value.slice(0, 10).join(",") : "";
+    el.value = Array.isArray(value) && value.length ? value.slice(0, 5).join(",") : "";
   });
 }
 

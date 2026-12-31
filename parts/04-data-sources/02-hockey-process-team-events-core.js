@@ -108,9 +108,9 @@ function hockeyProcessTeamEventsCore(events, teamId, label, fixtureTournamentId,
     });
   });
   games.splice(0, games.length, ...GamesUsed.recent(games, Number.isFinite(asOfMs) ? asOfMs : Date.now(), function (g) { return g.ts * 1000; })); /* this season and the last one, the newest first */
-  const overall = games.slice(0, 10);
-  const homeGames = games.filter(function (g) { return g.isHome; }).slice(0, 10);
-  const awayGames = games.filter(function (g) { return !g.isHome; }).slice(0, 10);
+  const overall = games.slice(0, 5);
+  const homeGames = games.filter(function (g) { return g.isHome; }).slice(0, 5);
+  const awayGames = games.filter(function (g) { return !g.isHome; }).slice(0, 5);
   const pick = function (arr, field) { return arr.map(function (g) { return g[field]; }); };
   const row = function (g) { return {
     eventId: g.eventId, date: g.date, isHome: g.isHome, myFT: g.myFT, oppFT: g.oppFT,

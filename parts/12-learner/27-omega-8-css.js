@@ -23,7 +23,7 @@ sec2("[3] ENGINE SETTINGS TIMELINE (auto-detected config shifts)");
 if (Array.isArray(S.eras) && S.eras.length) {
 const er = S.eras[S.eras.length - 1];
 L.push("Current era: " + er.id + " \u00b7 since " + new Date(er.at).toISOString());
-(er.diffs || []).slice(0, 10).forEach(d => L.push("  diff: " + d));
+(er.diffs || []).slice(0, 5).forEach(d => L.push("  diff: " + d));
 } else L.push("(no eras recorded)");
 if (Array.isArray(S.cfgChanges) && S.cfgChanges.length) {
 S.cfgChanges.slice(0, 15).forEach(c => {

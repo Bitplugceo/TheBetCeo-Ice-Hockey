@@ -30,7 +30,7 @@
       /* LOCKED NOTE #14: chosen by the owner, see LOCKED-NOTES.md. */
       var own = !h2h && root.GamesUsed && !badCount(input.value, req) && root.GamesUsed.label(input.id, n, req); if (own) label = own;
       var short = !own && !h2h && n > 0 && n < req && !badCount(input.value, req);
-      if (span.textContent !== label) { if (short) span.innerHTML = '<span class="l10-count-short">' + n + "</span>/" + req + " INCOMPLETE"; else span.textContent = label; updated++; }
+      if (span.textContent !== label) { if (short) span.innerHTML = '<span class="l5-count-short">' + n + "</span>/" + req + " INCOMPLETE"; else span.textContent = label; updated++; }
     }
     return updated;
   }

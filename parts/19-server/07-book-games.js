@@ -2,7 +2,7 @@
 /* Design (owner's orders of 30 Dec 2026): the games and their lines come from Bangbet, SportyBet and Superbet alone. The list of games is Bangbet's list and SportyBet's stored one put together, each
    game once: both use the same number for a game. The lines of a game are joined in worker/book-lines.js: for each box the copy that was read last counts, the others confirm it. */
 var IH_GAMES_KEY = "ih-books/v1/list.json", IH_GAMES_TTL_MS = 4 * 60e3, IH_GAMES_MEM = null, IH_GAMES_PAGE = 100, IH_LINES_MAX_IDS = 15;
-/* a game that is opened is asked for now; a copy of the last minute is good enough. Many games at once: a copy of the last ten minutes */
+/* a game that is opened is asked for now; a copy of the last minute is good enough. Many games at once: a copy of the last five minutes */
 var IH_LINES_YOUNG_MS = 60e3, IH_LINES_MANY_MS = 10 * 60e3;
 function ihBookAsk() { return { fetch: function (u, o) { return fetch(u, Object.assign({ signal: AbortSignal.timeout(7000) }, o)); } }; }
 async function ihGames(env) {

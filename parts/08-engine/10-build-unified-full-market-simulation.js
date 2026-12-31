@@ -251,7 +251,7 @@
         p.marketIntegrityExpected = true;
         const txt = String(p.pick || "").toUpperCase();
         p.marketIntegrity = { status: "CLEAR", side: txt.startsWith("UNDER") ? "UNDER" : txt.startsWith("OVER") ? "OVER" : (txt === "HOME" || txt === "AWAY" ? txt : ""), signals: [], baitAligned: false };
-      } catch (_gatePickErr) { ihGateFailed(p, "last ten games and head-to-head"); }
+      } catch (_gatePickErr) { ihGateFailed(p, "last five games and head-to-head"); }
     });
     return picks;
   };

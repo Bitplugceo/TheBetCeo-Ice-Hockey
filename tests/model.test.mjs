@@ -112,13 +112,13 @@ ok("handicap reader refuses text and empty", M.handicapLineOf("abc") === null &&
   ok("home rink still gives home ice", h.lamH > h.lamA + 0.1, h.lamH + " vs " + h.lamA);
 }
 
-/* ---- the ratings of the day come first, the last ten games without them; every pick carries the version of what made it ---- */
+/* ---- the ratings of the day come first, the last five games without them; every pick carries the version of what made it ---- */
 {
   const ten = (x) => Array(10).fill(x), inp = { aFTScored: ten(3), aFTAllowed: ten(3), bFTScored: ten(3), bFTAllowed: ten(3), lines: { ftLine: 5.5, p1Line: 1.5, aLine: 2.5, bLine: 2.5, handicapLine: -1.5 } }, base = { home: 3.2, away: 2.8, total: 6, size: 0, share: null, k: 20 }, teams = { home: "Home", away: "Away" };
   const rate = { id: "r1", t: 7, d: 1.5, p: [0.3, 0.35, 0.35], r: 0, e: 0 }, a = M.runModel(inp, base, teams, rate), b = M.runModel(inp, base, teams, null), want = F.rated(rate), last = F.fromLast(inp, base, { neutral: false });
   ok("with a rating the rating decides", near(a.model.lamH, want.lamH, 1e-12) && near(a.model.lamA, want.lamA, 1e-12) && a.model.lamH - a.model.lamA > 1, a.model.lamH + " " + a.model.lamA);
-  ok("without one the last ten games do", near(b.model.lamH, last.lamH, 1e-12) && near(b.model.lamA, last.lamA, 1e-12), b.model.lamH + " " + b.model.lamA);
-  ok("every pick carries formula and ratings", a.picks.length === 5 && a.picks.every((p) => p.formula === F.ID + "/r1") && b.picks.every((p) => p.formula === F.ID + "/last10"), a.picks.map((p) => p.formula).join());
+  ok("without one the last five games do", near(b.model.lamH, last.lamH, 1e-12) && near(b.model.lamA, last.lamA, 1e-12), b.model.lamH + " " + b.model.lamA);
+  ok("every pick carries formula and ratings", a.picks.length === 5 && a.picks.every((p) => p.formula === F.ID + "/r1") && b.picks.every((p) => p.formula === F.ID + "/last5"), a.picks.map((p) => p.formula).join());
   ok("the chance of a pick is the formula's own", near(a.picks[0].winProbabilityRaw, Math.max(F.overUnder(want.totalDist, 5.5).over, F.overUnder(want.totalDist, 5.5).under), 1e-12));
 }
 

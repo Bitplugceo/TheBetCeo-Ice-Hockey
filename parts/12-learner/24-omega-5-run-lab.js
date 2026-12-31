@@ -168,7 +168,7 @@ const ci = bootCI(Array.from(perGame.values()), 800, ihOmegaLookAlpha(S.lab.look
     return out;
   })();
 const wholeSeries = str => String(str || "").split(/[\s,;]+/).filter(Boolean).every(v => /^\d+$/.test(v) && Number(v) <= 60) ? parseSeries(str) : [];
-const parseSeries = (str) => String(str || "").split(/[\s,;]+/).filter(Boolean).map(Number).filter((v) => Number.isFinite(v) && v >= 0).slice(0, 10);
+const parseSeries = (str) => String(str || "").split(/[\s,;]+/).filter(Boolean).map(Number).filter((v) => Number.isFinite(v) && v >= 0).slice(0, 5);
   function captureSeries() { const o = {}; Object.keys(SID).forEach((mk) => { const s = {}; Object.keys(SID[mk]).forEach((k) => { const id = SID[mk][k]; const el = id ? document.getElementById(id) : null; s[k] = wholeSeries(el ? el.value : ""); }); o[mk] = s; }); return o; }
   const brainLines = () => { try { return window.engineBrain.rows(); } catch (_e) { return []; } };
   const pastRows = () => { try { return window.ihRatings.rows(); } catch (_e) { return []; } };

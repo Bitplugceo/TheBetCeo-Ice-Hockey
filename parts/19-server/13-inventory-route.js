@@ -209,7 +209,7 @@ async function ihReadUsage(env, fetchImpl) {
   const list = acc.workersInvocationsAdaptive; if (j.errors && j.errors.length || !Array.isArray(list) || list.some((x) => !(x && x.sum && Number(x.sum.requests) >= 0))) return { ok: false, error: "analytics_unreadable", status: r.status };
   if (j.errors && !Array.isArray(j.errors) || list.some((x) => { const v = x.sum.requests; return v === null || typeof v === "boolean" || String(v).trim() === ""; })) return { ok: false, error: "analytics_unreadable", status: r.status };
   const used = list.reduce((s2, x) => s2 + (Number(x && x.sum && x.sum.requests) || 0), 0);
-  return { ok: true, used: used, cap: IH_FREE_DAILY, day: d0.slice(0, 10), at: Date.now() };
+  return { ok: true, used: used, cap: IH_FREE_DAILY, day: d0.slice(0, 5), at: Date.now() };
 }
 async function ihUsageRoute(env, fetchImpl) {
   const cache = typeof caches !== "undefined" && caches.default ? caches.default : null;

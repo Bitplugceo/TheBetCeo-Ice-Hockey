@@ -21,7 +21,7 @@ function buildBestPickOnlyShadowExperiment(items = []) {
    
   settledItems.forEach((pick) => {
      
-const eventKey = String(pick?.eventId || (pick?.matchupKey ? pick.matchupKey + "|" + String(pick?.eventDate || pick?.createdAt || "").slice(0, 10) : "") || `${pick?.homeTeam || "—"}_${pick?.awayTeam || "—"}_${pick?.eventDate || ""}`,
+const eventKey = String(pick?.eventId || (pick?.matchupKey ? pick.matchupKey + "|" + String(pick?.eventDate || pick?.createdAt || "").slice(0, 5) : "") || `${pick?.homeTeam || "—"}_${pick?.awayTeam || "—"}_${pick?.eventDate || ""}`,
     );
     const groupKey = [String(pick?.league || "unknown"), eventKey].join("|");
     if (!grouped.has(groupKey)) grouped.set(groupKey, []);

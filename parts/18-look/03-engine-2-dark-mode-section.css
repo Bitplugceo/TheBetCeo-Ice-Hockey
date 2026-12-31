@@ -269,16 +269,16 @@ button:disabled {
   color: #d98a00;
 }
  
-body.ih-last10-alert{
+body.ih-last5-alert{
   background:#4a0d0d !important;
 }
  
-body.ih-last10-alert .wrapper{
+body.ih-last5-alert .wrapper{
   outline:4px solid #d92d2a;
   outline-offset:0;
 }
  
-#last10SeriesAlert{
+#last5SeriesAlert{
   display:none;
   margin:8px 0 0;
   padding:10px 12px;
@@ -291,9 +291,9 @@ body.ih-last10-alert .wrapper{
   border-radius:6px;
 }
  
-#last10SeriesAlert.visible{display:block;}
+#last5SeriesAlert.visible{display:block;}
  
-.last10-short-field,body.dark-mode input.last10-short-field{border:2px solid #d92d2a !important;background:#ffe8e8 !important;color:#7a0d0d !important;}
+.last5-short-field,body.dark-mode input.last5-short-field{border:2px solid #d92d2a !important;background:#ffe8e8 !important;color:#7a0d0d !important;}
 
 .autofill-indicator {
   font-size: 10px;

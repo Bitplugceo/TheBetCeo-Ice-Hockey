@@ -6,7 +6,7 @@ export const MARKETS = ["ft", "p1", "team_a", "team_b", "winner", "handicap"], L
 const LONG = 40, LIVE = F.LIVE, set = (x) => Object.assign({}, LIVE, x), FALL = set({ window: 30, decay: 0.96 });
 /* the first way is the one that plays: the ratings of the day; the second is what the app does for a game without a rating. Then come simpler numbers, and
    other settings of the second */
-export const WAYS = [["ratings", (x) => x.own], ["last ten games", (x) => x.last(LIVE)], ["last ten games, plain luck", (x) => x.live], ["league average", (x) => x.plain], ["ratings, plain luck", (x) => x.luck], ["last 30 games", (x) => x.long], ["half last 30 games, half ratings", (x) => x.mix(0.5)], ["quarter last 30 games, rest ratings", (x) => x.mix(0.25)],
+export const WAYS = [["ratings", (x) => x.own], ["last five games", (x) => x.last(LIVE)], ["last five games, plain luck", (x) => x.live], ["league average", (x) => x.plain], ["ratings, plain luck", (x) => x.luck], ["last 30 games", (x) => x.long], ["half last 30 games, half ratings", (x) => x.mix(0.5)], ["quarter last 30 games, rest ratings", (x) => x.mix(0.25)],
   ...[["last five games", { window: 5 }], ["decay 0.85", { decay: 0.85 }], ["decay 0.96", { decay: 0.96 }], ["decay 1", { decay: 1 }], ["venue 0", { venue: 0 }], ["venue 1", { venue: 1 }], ["prior x0.5", { priorScale: 0.5 }], ["prior x1.5", { priorScale: 1.5 }], ["no head-to-head", { h2hMax: 0 }], ["head-to-head x2", { h2h: 0.06, h2hMax: 0.3 }]].map(([name, c]) => [name, (x) => x.last(set(c))]), ["only the newest five meetings", (x) => x.met5]].map(([name, make]) => ({ name, make }));
 const K = MARKETS.length, S = WAYS.length, low = (p) => -Math.log(Math.max(1e-9, p));
 
@@ -31,7 +31,7 @@ function calls(to, way, m, real, lines) {
   for (const l of [-1.5, 1.5]) { const r = F.handicap(m, l), a = r.a >= r.b; call(to[way][5], a ? r.a : r.b, real.fh - real.fa + l > 0 === a); }
 }
 
-/* the app's lists for a game: goals for and against of the last games of both teams in this competition, their games on the same side, and the last ten
+/* the app's lists for a game: goals for and against of the last games of both teams in this competition, their games on the same side, and the last five
    games against each other */
 export function inputs(A, B, met) {
   const take = (l, k) => l.slice(0, LONG).map((x) => x[k]), ten = (l, w, i) => { const v = l.filter((x) => x.p).slice(0, 10).map((x) => x.p[w][i]); return v; };

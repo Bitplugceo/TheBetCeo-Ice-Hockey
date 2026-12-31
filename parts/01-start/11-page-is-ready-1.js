@@ -116,7 +116,7 @@ document.addEventListener("DOMContentLoaded", () => {
 const fixtureSelect = document.getElementById("fixtureSelect");
   if (fixtureSelect) fixtureSelect.addEventListener("change", onFixtureSelect);
   if (fixtureSelect) ["focus", "pointerdown", "touchstart"].forEach((t) => fixtureSelect.addEventListener(t, ihWarmSportyList, { passive: true }));
-  if (typeof bindLast10SeriesGuards === "function") bindLast10SeriesGuards();
+  if (typeof bindLast5SeriesGuards === "function") bindLast5SeriesGuards();
   let teamSearchTimeoutA = null;
   let teamSearchTimeoutB = null;
   const teamAName = document.getElementById("teamAName");
@@ -279,7 +279,7 @@ window.__ihMatchGen = (window.__ihMatchGen || 0) + 1;
     bucketMap[id] = [side, market];
   });
   /* the periods, typed by hand, are the owner's own numbers too */
-  last10SeriesFieldIds().filter((id) => /^[ab]Q[1-4]/.test(id)).forEach((id) => { bucketMap[id] = [id.charAt(0) === "a" ? "A" : "B", id.charAt(2) === "1" ? "h1" : "ft"]; });
+  last5SeriesFieldIds().filter((id) => /^[ab]Q[1-4]/.test(id)).forEach((id) => { bucketMap[id] = [id.charAt(0) === "a" ? "A" : "B", id.charAt(2) === "1" ? "h1" : "ft"]; });
    
   Object.entries(bucketMap).forEach(([id, [side, bucket]]) => {
     const el = document.getElementById(id);
@@ -318,7 +318,7 @@ window.__ihMatchGen = (window.__ihMatchGen || 0) + 1;
   [
     "ftMarket", "p1Market", "handicapMarket", "teamAMarket", "teamBMarket",
     "teamAQ1Market", "teamBQ1Market", "q1Market", "q2Market", "q3Market", "q4Market",
-    "hqMarket", "lqMarket"].concat(last10SeriesFieldIds().filter((id) => !bucketMap[id])).forEach((id) => {
+    "hqMarket", "lqMarket"].concat(last5SeriesFieldIds().filter((id) => !bucketMap[id])).forEach((id) => {
     const el = document.getElementById(id);
      
     if (el)

@@ -119,7 +119,7 @@ function renderHealthDashboardPanel() {
         <div class="tracker-summary-cell">
           <div class="tracker-summary-label">Recent Errors</div>
           <div class="tracker-summary-value">${snap.errorCount}</div>
-          <div class="tracker-summary-sub">${snap.warnCount} warnings (last 100 log lines)</div>
+          <div class="tracker-summary-sub">${snap.warnCount} warnings (last 50 log lines)</div>
         </div>
         <div class="tracker-summary-cell">
           <div class="tracker-summary-label">Storage Used</div>

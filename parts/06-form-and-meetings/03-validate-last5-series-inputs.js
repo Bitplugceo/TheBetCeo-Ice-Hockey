@@ -79,7 +79,7 @@
 
  
  
-function last10SeriesFieldIds() {
+function last5SeriesFieldIds() {
    
   const ids = [];
   ["a", "b"].forEach((p) => {
@@ -97,7 +97,7 @@ function last10SeriesFieldIds() {
 
  
  
-function isVenueSplitLast10Field(id) {
+function isVenueSplitLast5Field(id) {
   return /Home$|Away$/.test(String(id || ""));
 }
  
@@ -112,12 +112,12 @@ function isVenueSplitLast10Field(id) {
 
  
  
-const LAST10_MAX_GAMES = 10;
+const LAST5_MAX_GAMES = 5;
  
 
  
  
-function describeLast10Field(id) {
+function describeLast5Field(id) {
   const m = /^([ab])(FT|1H|2H|Q[1-4])(Scored|Allowed)(Home|Away)?$/.exec(String(id || ""));
   if (!m) return String(id || "");
   const part = m[2] === "Q4" ? "OT" : m[2].replace("Q", "P"); /* ice hockey: three periods and overtime */
@@ -126,7 +126,7 @@ function describeLast10Field(id) {
 
  
  
-function countLast10Values(raw) {
+function countLast5Values(raw) {
    
   return String(raw == null ? "" : raw)
     .split(/[,;\s]+/)  
@@ -137,33 +137,33 @@ function countLast10Values(raw) {
  
 
  
-function validateLast10SeriesInputs() {
+function validateLast5SeriesInputs() {
   const issues = [];
   const flagged = new Set();
   const counts = {};
-  const ids = last10SeriesFieldIds();
+  const ids = last5SeriesFieldIds();
    
   ids.forEach(function (id) {
     const el = document.getElementById(id);
     if (!el) return;
-    el.classList.remove("last10-short-field");
-    if (isVenueSplitLast10Field(id)) return;
+    el.classList.remove("last5-short-field");
+    if (isVenueSplitLast5Field(id)) return;
     const raw = String(el.value || "").trim();
     if (!raw) return;
-    const n = countLast10Values(raw);
+    const n = countLast5Values(raw);
     counts[id] = n;
      
-    if (n > LAST10_MAX_GAMES) {
+    if (n > LAST5_MAX_GAMES) {
        
       issues.push(
-        describeLast10Field(id) + ": " + n + " values; maximum is " + LAST10_MAX_GAMES + " (use the newest ten).",
+        describeLast5Field(id) + ": " + n + " values; maximum is " + LAST5_MAX_GAMES + " (use the newest five).",
       );
       flagged.add(id);
     }
   });
    
   ids.forEach(function (id) {
-    if (!/Scored$/.test(id) || isVenueSplitLast10Field(id)) return;
+    if (!/Scored$/.test(id) || isVenueSplitLast5Field(id)) return;
     const otherId = id.replace(/Scored$/, "Allowed");
     const elS = document.getElementById(id);
     const elA = document.getElementById(otherId);
@@ -172,7 +172,7 @@ function validateLast10SeriesInputs() {
     const nA = counts[otherId] || 0;
      
     if ((nS || nA) && nS !== nA) {
-      issues.push(describeLast10Field(id) + " has " + nS + " game(s) but Allowed has " + nA + " (must match).");
+      issues.push(describeLast5Field(id) + " has " + nS + " game(s) but Allowed has " + nA + " (must match).");
       flagged.add(id);
       flagged.add(otherId);
     }
@@ -180,7 +180,7 @@ function validateLast10SeriesInputs() {
    
   flagged.forEach(function (id) {
     const el = document.getElementById(id);
-    if (el) el.classList.add("last10-short-field");
+    if (el) el.classList.add("last5-short-field");
   });
   return issues;
 }
@@ -189,20 +189,20 @@ function validateLast10SeriesInputs() {
  
  
  
-function applyLast10SeriesAlert(issues) {
-  const banner = document.getElementById("last10SeriesAlert");
+function applyLast5SeriesAlert(issues) {
+  const banner = document.getElementById("last5SeriesAlert");
   let list;
    
   try {
-    list = issues || validateLast10SeriesInputs();
+    list = issues || validateLast5SeriesInputs();
   } catch (_e10) {
     list = [];
-    if (typeof logDebug === "function") logDebug("validateLast10SeriesInputs failed", _e10);
+    if (typeof logDebug === "function") logDebug("validateLast5SeriesInputs failed", _e10);
   }
   if (!Array.isArray(list)) list = [];
    
   if (list.length) {
-    document.body.classList.add("ih-last10-alert");
+    document.body.classList.add("ih-last5-alert");
      
     if (banner) {
       banner.classList.add("visible");
@@ -214,7 +214,7 @@ function applyLast10SeriesAlert(issues) {
       setStatusText("⚠ Last-10 input validation: " + list.length + " field(s) need a look. " + list[0], "err");
     }
   }   else {
-    document.body.classList.remove("ih-last10-alert");
+    document.body.classList.remove("ih-last5-alert");
      
     if (banner) {
       banner.classList.remove("visible");
@@ -225,14 +225,14 @@ function applyLast10SeriesAlert(issues) {
   return list;
 }
  
-function bindLast10SeriesGuards() {
-  if (window.__last10SeriesGuardsBound) return;
-  window.__last10SeriesGuardsBound = true;
+function bindLast5SeriesGuards() {
+  if (window.__last5SeriesGuardsBound) return;
+  window.__last5SeriesGuardsBound = true;
    
-  last10SeriesFieldIds().forEach(function (id) {
+  last5SeriesFieldIds().forEach(function (id) {
     const el = document.getElementById(id);
     if (!el) return;
-    el.addEventListener("input", function () { applyLast10SeriesAlert(); });
-    el.addEventListener("change", function () { applyLast10SeriesAlert(); });
+    el.addEventListener("input", function () { applyLast5SeriesAlert(); });
+    el.addEventListener("change", function () { applyLast5SeriesAlert(); });
   });
 }

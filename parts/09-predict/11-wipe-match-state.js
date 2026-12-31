@@ -73,7 +73,7 @@ function ihWipeMatchState(reason) {
   setStatusText("", "");
   resetResultsTable();
   const _dash = document.getElementById("syndicateDashboard"); if (_dash) _dash.remove();
-  try { if (typeof applyLast10SeriesAlert === "function") applyLast10SeriesAlert(); } catch (_e) {}
+  try { if (typeof applyLast5SeriesAlert === "function") applyLast5SeriesAlert(); } catch (_e) {}
   try { validateFetchSection(); } catch (_e) {}
   const _bm = document.getElementById("marketAutoStatus"); if (_bm) { _bm.textContent = ""; _bm.style.color = ""; }
   ["ihCrossLeagueNote", "ihH1EstNote"].forEach((id) => { const el = document.getElementById(id); if (el) el.remove(); });

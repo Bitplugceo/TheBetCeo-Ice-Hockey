@@ -57,7 +57,7 @@ const pick = (key, grade, wp, extra) => Object.assign({ name: key, marketKey: ke
   ok("the current rule's choice is still recorded", picks[0].lockOld === true && picks[0].lockNew === false);
   ok("the why list says the evidence rule chose it", /Chosen by the evidence rule/.test(P.els.results.innerHTML));
   /* picks of an older formula say nothing about this one */
-  const Q = page(past("0.old/last10")), old = [pick("ft", "C", 0.6), pick("p1", "C", 0.56)];
+  const Q = page(past("0.old/last5")), old = [pick("ft", "C", 0.6), pick("p1", "C", 0.56)];
   Q.M.renderResults(old, { home: "A", away: "B" }, {});
   ok("an older formula's history does not choose the lock", old[0].isLock === true && old[0].lockRule === "current", JSON.stringify(old.map((p) => [p.isLock, p.lockRule])));
   /* grade still comes first in ice hockey */

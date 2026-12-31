@@ -94,7 +94,7 @@
   }
   /* LOCKED INPUT ihAdvRowsFor: owner order, do not change. */
   function ihAdvRowsFor(side) {
-    try { const d = AppState && AppState.context && AppState.context.data && AppState.context.data[side]; const r = d && d.overall && d.overall.gameRows10; return Array.isArray(r) ? r.slice(0, 10) : []; } catch (_e) { return []; }
+    try { const d = AppState && AppState.context && AppState.context.data && AppState.context.data[side]; const r = d && d.overall && d.overall.gameRows5; return Array.isArray(r) ? r.slice(0, 5) : []; } catch (_e) { return []; }
   }
   /* END LOCKED INPUT */
   let ihAdvBusy = null;

@@ -24,7 +24,7 @@ function ihVisibleWipe(keepTeams) {
   try { setFetchAuditIssues([]); } catch (_e) {}
   try { resetResultsTable(); } catch (_e) {}
   const t = document.getElementById("results"); if (t) t.style.display = "none";
-  try { if (typeof applyLast10SeriesAlert === "function") applyLast10SeriesAlert(); } catch (_e) {}
+  try { if (typeof applyLast5SeriesAlert === "function") applyLast5SeriesAlert(); } catch (_e) {}
   try { if (typeof renderHeaderErrorState === "function") renderHeaderErrorState(); } catch (_e) {}
   ["leagueSection", "marketSection", "teamASection", "teamBSection", "h2hSection"].forEach((id) => { try { closeSection(id); } catch (_e) {} });
   try { openSection("espnSection"); } catch (_e) {}
@@ -149,7 +149,7 @@ function ihRequestRun() {
   const L = g_ihLoading, id = ++g_ihRunQueued;
   if (!L || L.gen !== (window.__ihMatchGen || 0)) return ihRunFresh();
   const t = document.getElementById("results");
-  if (t) { t.innerHTML = '<tr><td colspan="5"><span class="spinner"></span>Predicting as soon as the last 10 are in…</td></tr>'; t.style.display = "table"; }
+  if (t) { t.innerHTML = '<tr><td colspan="5"><span class="spinner"></span>Predicting as soon as the last 5 are in…</td></tr>'; t.style.display = "table"; }
   return Promise.race([L.p.catch(() => null), new Promise((res) => setTimeout(res, IH_RUN_WAIT_MS))]).then(() => {
     if (id !== g_ihRunQueued || L.gen !== (window.__ihMatchGen || 0)) return false;
     if (t && t.querySelector(".spinner")) resetResultsTable();

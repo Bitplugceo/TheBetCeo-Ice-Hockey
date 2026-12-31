@@ -44,7 +44,7 @@
     if (!P) { if (f) out.push(["Past seasons", "they are being played again with this version"]); return out; }
     out.push(["Games", P.games.toLocaleString() + " games of " + P.leagues + " competitions, " + date(P.from) + " to " + date(P.to) + "; the numbers below are for the games since " + date(P.since)], ["Other settings that did better", P.near ? P.near + " (being looked at)" : "none"]);
     Object.keys(P.markets || {}).filter(function (k) { return k !== "winner"; }).forEach(function (k) { /* no winner market: it is not told either */
-      var m = P.markets[k]; out.push([names[k] || k, "misses by " + m[1].toFixed(2) + " goals (the last ten games alone: " + m[2].toFixed(2) + ")" + "; " + m[3].toLocaleString() + " calls of 58% or more were called " + per(m[4]) + " and won " + per(m[5])]);
+      var m = P.markets[k]; out.push([names[k] || k, "misses by " + m[1].toFixed(2) + " goals (the last five games alone: " + m[2].toFixed(2) + ")" + "; " + m[3].toLocaleString() + " calls of 58% or more were called " + per(m[4]) + " and won " + per(m[5])]);
     });
     return out;
   }

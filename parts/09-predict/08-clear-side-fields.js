@@ -54,7 +54,7 @@ function clearSideFields(side) {
   if (side === "A") AppState.injuries.A = defaultInjuryMeta();
   if (side === "B") AppState.injuries.B = defaultInjuryMeta();
   hideInjuryBox(side);
-  if (typeof applyLast10SeriesAlert === "function") applyLast10SeriesAlert();
+  if (typeof applyLast5SeriesAlert === "function") applyLast5SeriesAlert();
 }
  
 function clearH2HFields() {

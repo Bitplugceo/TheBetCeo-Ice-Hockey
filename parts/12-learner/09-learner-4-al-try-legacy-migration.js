@@ -222,7 +222,7 @@ if ((type === "checkbox" || type === "radio") && !el.checked) return;
     const of = (s) => { try { return AppState.context.data[s] || {}; } catch (_e) { return {}; } };
     const rest = (d) => ihStrictFinite(d.restDays) ? Number(d.restDays) : null;
     const start = (d) => {
-      const rows = (d.overall && Array.isArray(d.overall.gameRows10) ? d.overall.gameRows10 : []).map((r) => r && r.periods && r.periods.mine).filter((m) => Array.isArray(m) && m.length >= 3 && m.slice(0, 3).every((x) => ihStrictFinite(x)));
+      const rows = (d.overall && Array.isArray(d.overall.gameRows5) ? d.overall.gameRows5 : []).map((r) => r && r.periods && r.periods.mine).filter((m) => Array.isArray(m) && m.length >= 3 && m.slice(0, 3).every((x) => ihStrictFinite(x)));
       const sum = (i) => rows.reduce((s, m) => s + Number(m[i]), 0), all = sum(0) + sum(1) + sum(2);
       if (rows.length < 5 || !all) return "unknown";
       return sum(0) / all >= 0.4 ? "fast-start" : sum(2) / all >= 0.4 ? "strong-finish" : "balanced";

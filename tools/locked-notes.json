@@ -154,7 +154,7 @@
   "n": 14,
   "title": "A box never calls the games of an earlier season verified",
   "was": "The box said 10/10 VERIFIED while some of the ten games were from an earlier season.",
-  "now": "Owner's order of 27 December 2026: \"Yes, fix them all, then relock and push to main\". The box says \"6/10 THIS SEASON + 4 OLDER\", and the list of used games marks the older ones. In basketball the home and away boxes hold games of this season only. Which games count did not change: ice hockey, American football and baseball use the last ten over the end of a season on purpose. Tennis has no seasons, and football's winter breaks are too long to tell a season by them.",
+  "now": "Owner's order of 27 December 2026: \"Yes, fix them all, then relock and push to main\". The box says \"6/10 THIS SEASON + 4 OLDER\", and the list of used games marks the older ones. In basketball the home and away boxes hold games of this season only. Which games count did not change: ice hockey, American football and baseball use the last five over the end of a season on purpose. Tennis has no seasons, and football's winter breaks are too long to tell a season by them.",
   "file": "index.html",
   "has": [
    "var own = !h2h && root.GamesUsed"
@@ -165,7 +165,7 @@
   "n": 15,
   "title": "Rest days count the games of every competition",
   "was": "A cup or European game the day before was not seen, so a team counted as rested.",
-  "now": "Owner's order of 27 December 2026: \"Yes, fix them all, then relock and push to main\". The last game in any competition sets the rest days. It never enters the last ten. In ice hockey the rest days are only kept for study. The formulas of baseball, tennis and football use no rest days, and American football's teams play in one competition only.",
+  "now": "Owner's order of 27 December 2026: \"Yes, fix them all, then relock and push to main\". The last game in any competition sets the rest days. It never enters the last five. In ice hockey the rest days are only kept for study. The formulas of baseball, tennis and football use no rest days, and American football's teams play in one competition only.",
   "file": "index.html",
   "has": [
    "if (start && AppState.context.data[side]) AppState.context.data[side].restDays = rest;"
@@ -231,7 +231,7 @@
  {
   "n": 21,
   "title": "The recent form counts games of this season and the last one, nothing older",
-  "was": "The last ten games, and the last ten at home or away, were filled up from any older season.",
+  "was": "The last five games, and the last five at home or away, were filled up from any older season.",
   "now": "Owner's order of 29 December 2026: \"Anything older than last season should be counted out but if it's still within the range of this current season and last then it's acceptable\". One shared rule in all engines: a game of the last twelve months always counts, one older than two years never, and between them the breaks between seasons are counted (tennis: calendar years). The meetings of the two teams have their own rule, and the team ratings weigh old games down by themselves.",
   "file": "index.html",
   "has": [

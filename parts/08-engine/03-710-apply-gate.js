@@ -25,7 +25,7 @@ function ih710Check(mk, line, side) {
   if (mk === "winner" || mk === "handicap") { const t = /B$/.test(side) ? "B" : "A", l = mk === "winner" ? 0 : Number(line); return engineRule.agree(ih710MarginQualification(ih710H2HMargins(), l, t, true), ih710MarginFormCheck(t, l)); }
   const m = mk === "winner_total" ? "ft" : mk; return engineRule.agree(ih710H2HQualification(window.ih710.h2h(m), Number(line), side), ih710FormCheck(m, Number(line), side));
 }
-/* a pick stopped by its honest chance: what the meetings and the last ten games say is still shown and kept; it decides nothing */
+/* a pick stopped by its honest chance: what the meetings and the last five games say is still shown and kept; it decides nothing */
 function ih710Shown(p) {
   const mk = String(p.marketKey || "").toLowerCase(), m = mk === "winner_total" ? "ft" : mk, side = String(p.side || "").toUpperCase(), line = Number(p.line); if (!Number.isFinite(line) || !Number.isFinite(ih710CutoffMs())) return;
   const team = /B$/.test(side) ? "B" : "A", margin = mk === "handicap" || mk === "winner", h2h = margin ? ih710MarginQualification(ih710H2HMargins(), line, team, true) : ih710H2HQualification(ih710H2H(m), line, side), form = margin ? ih710MarginFormCheck(team, line) : ih710FormCheck(m, line, side);
@@ -56,7 +56,7 @@ function ih710ApplyGate(p, rawMarketInputs) {
     forcePickNoPlayWithNote(p, (code === "FORM_FAIL" ? "RECENT FORM: " : "H2H QUALIFICATION: ") + code + (detail ? " \u2014 " + detail : ""));
     return true;
   };
-  /* the meetings and the last ten games must both stand behind the pick; without two meetings that decide the form decides alone */
+  /* the meetings and the last five games must both stand behind the pick; without two meetings that decide the form decides alone */
   const settle = (h2h, form) => {
     const why = engineRule.agree(h2h, form);
     p.h2hIdentity = { resolved: true, note: "" };
@@ -64,7 +64,7 @@ function ih710ApplyGate(p, rawMarketInputs) {
     p.sevenTen = { ok: !why || !engineRule.hard(), status: why ? "FAIL" : "PASS", rule: "MEETINGS_AND_FORM", hardVetoWouldApply: !!why && !engineRule.hard(), market: mk, form: form, h2h: h2h };
     if (!engineRule.hard()) return false;
     if (why === "meetings") return fail("H2H_SUPPORT_FAIL", h2h.used + " verified same-market meeting(s) do not meet the support threshold (" + h2h.hits + "/" + h2h.used + " support; " + h2h.requiredHits + " needed; " + h2h.pushes + " push(es) excluded; support is measured over decided meetings only).", { form: form, h2h: h2h });
-    if (why) return fail("FORM_FAIL", "the last ten games do not back this pick: " + form.text + ".", { form: form, h2h: h2h });
+    if (why) return fail("FORM_FAIL", "the last five games do not back this pick: " + form.text + ".", { form: form, h2h: h2h });
     return false;
   };
   try {

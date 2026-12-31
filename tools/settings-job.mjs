@@ -1,5 +1,5 @@
 /* Design: The backtest of every setting for ice hockey (tools/settings-core.mjs, tools/settings-run.mjs): brings in the stored past seasons, the ratings that play in the app, its older
-   formula from the last ten games, and the NHL lines that are stored. It only reads; the log shows totals.  CF_TOKEN=... CF_ACC=... R2_BUCKET=... node tools/settings-job.mjs */
+   formula from the last five games, and the NHL lines that are stored. It only reads; the log shows totals.  CF_TOKEN=... CF_ACC=... R2_BUCKET=... node tools/settings-job.mjs */
 import fs from "fs"; import { fileURLToPath } from "url"; import { SS_PREFIX } from "./season-store.mjs"; import { replay, LATER_FROM, WAYS } from "./backtest-core.mjs"; import { prepare } from "./ratings-core.mjs"; import { joinGames, flipped } from "./past-lines.mjs"; import { NHL, KEY, clean } from "./past-lines-job.mjs"; import { thread, main, isMainThread, workerData } from "./settings-run.mjs";
 const pair = (h, a) => [h + a, h - a], p1 = (m) => m.p1 || (m.lamH + m.lamA) * m.share[0]; export const PARTS = ["regular time", "1st period"];
 export function bring(file, had) {

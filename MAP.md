@@ -78,9 +78,9 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 |---|---|---|---|---|---|
 | 42 | `parts/06-form-and-meetings/01-710-h2h.js` | 94 | ih710GateMeetingPool, ih710RegGoals, ih710PeriodPair, ih710H2H, ih710H2HMargins, ih710H2HQualification | 21, 47, 48, 49, 66, 226, 234 | open |
 | 43 | `parts/06-form-and-meetings/02-extract-h2h-from-events.js` 🔒 | 102 | ihLiveFetchHockeyEvents, extractH2HFromEvents, stashSeriesDates, _seriesDateCacheKey, __h2hEntryCache, __h2hGateRows, __seriesDateCache | 8, 11, 22, 26, 36, 39, 48, 49, 60, 172 | open |
-| 44 | `parts/06-form-and-meetings/03-validate-last10-series-inputs.js` | 238 | last10SeriesFieldIds, isVenueSplitLast10Field, describeLast10Field, countLast10Values, validateLast10SeriesInputs, applyLast10SeriesAlert, bindLast10SeriesGuards, LAST10_MAX_GAMES and 1 more | 12, 41, 47, 61, 62, 64, 67, 68, 234 | open |
+| 44 | `parts/06-form-and-meetings/03-validate-last5-series-inputs.js` | 238 | last5SeriesFieldIds, isVenueSplitLast5Field, describeLast5Field, countLast5Values, validateLast5SeriesInputs, applyLast5SeriesAlert, bindLast5SeriesGuards, LAST5_MAX_GAMES and 1 more | 12, 41, 47, 61, 62, 64, 67, 68, 234 | open |
 | 45 | `parts/06-form-and-meetings/04-filter-events-as-of.js` | 48 | filterEventsAsOf, d, __IH_ASOF_INVALID | 39, 66, 172, 238 | open |
-| 46 | `parts/06-form-and-meetings/05-l10-ui.js` | 46 | parseCount, badCount, ensureSpans, updateLabels, updateAll, ihUpdateSampleCountLabels | 5, 60, 67, 180, 226, 230, 231 | open |
+| 46 | `parts/06-form-and-meetings/05-l5-ui.js` | 46 | parseCount, badCount, ensureSpans, updateLabels, updateAll, ihUpdateSampleCountLabels | 5, 60, 67, 180, 226, 230, 231 | open |
 
 ## 08. The engine: the numbers behind a prediction
 

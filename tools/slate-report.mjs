@@ -5,7 +5,7 @@
      [{ l: league, t: start, at: made, names: [home, away], failed: why the game was not predicted, m: [{ p: 1 with a pick, w: why not }] }]
    The same file stands in ice hockey, American football, tennis and baseball; basketball reads its own from the storage.   SLATE_FILE=... node tools/slate-report.mjs */
 import fs from "fs"; import path from "path"; import { fileURLToPath } from "url";
-export const FAULT = /no rating of both teams|ratings of today have not been loaded|last 10 incomplete|market validator|TRUST NOT LOADED|Provider details|last-30 0\/|last-30 \d+\/0\b|not loaded|could not be (read|loaded)|(fetch|request) failed|fetch did not start|timed out|not selected|list changed|not in its league|HTTP \d|broke: |^run: /i;
+export const FAULT = /no rating of both teams|ratings of today have not been loaded|last 5 incomplete|market validator|TRUST NOT LOADED|Provider details|last-30 0\/|last-30 \d+\/0\b|not loaded|could not be (read|loaded)|(fetch|request) failed|fetch did not start|timed out|not selected|list changed|not in its league|HTTP \d|broke: |^run: /i;
 /* ice hockey: a team of a friendly tournament that has too few finished matches of its own is normal; a list that the provider did not send ("Provider details", no raw records) is a fault */
 const day = (ms) => new Date(ms).toISOString().slice(0, 10), top = (o, n) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, n);
 /* the reason of a no-play in a few general words: no name and no number */

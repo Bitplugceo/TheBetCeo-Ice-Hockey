@@ -235,7 +235,7 @@
       if (deeperJobs.length) {
         const deeper = await Promise.all(deeperJobs);
         deeper.forEach(function (entry) {
-          /* when the last 100 do not load, the last 30 that did load stay */
+          /* when the last 50 do not load, the last 30 that did load stay */
           if (entry[2]) { historyFailures.push("Team " + entry[0] + " last-100 expansion: " + String(entry[2].message || entry[2])); return; }
           if (entry[0] === "A") eventsA = mergeEvents([entry[1], rawA, rawH2H, seasonRows], meta);
           else eventsB = mergeEvents([entry[1], rawB, rawH2H, seasonRows], meta);

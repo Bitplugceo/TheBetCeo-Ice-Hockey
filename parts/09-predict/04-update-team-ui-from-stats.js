@@ -30,26 +30,26 @@ function ihNoteGames(ids, names, meta, startIso, stats, events) {
     });
     const met = window.__h2hEntryCache || [];
     window.__ihGamesUsed = { start: start, next: next, x: { about: "Only games of this league count, also over the end of a season. Scores are after regulation time: overtime and shootout are left out.", marks: marks, sides: sides,
-      h2h: { rows: met.map((r) => ({ t: r.ts * 1000, home: null, opp: names[0] + " v " + names[1], my: r.aFT, their: r.bFT, extra: r.overtime === true })), notes: met.length ? [] : ["Fewer than two meetings are known, so the last ten games decide alone."] } } };
+      h2h: { rows: met.map((r) => ({ t: r.ts * 1000, home: null, opp: names[0] + " v " + names[1], my: r.aFT, their: r.bFT, extra: r.overtime === true })), notes: met.length ? [] : ["Fewer than two meetings are known, so the last five games decide alone."] } } };
     ihShowGames();
   } catch (e) { try { engineDebug("ihNoteGames failed", { error: e && e.message || String(e) }); } catch (_e) {} }
 }
 function updateTeamUIFromStats(side, stats) {
   if (!stats) return;
   const prefix = side === "A" ? "a" : "b";
-  const display10S = stats.scoredList.slice(0, 10);
-  const display10A = stats.allowedList.slice(0, 10);
+  const display5S = stats.scoredList.slice(0, 5);
+  const display5A = stats.allowedList.slice(0, 5);
    
   const _rawList = function (k) { return Array.isArray(stats[k]) ? stats[k] : []; };
-  const box10S = _rawList("scoredList").slice(0, 10);
-  const box10A = _rawList("allowedList").slice(0, 10);
+  const box5S = _rawList("scoredList").slice(0, 5);
+  const box5A = _rawList("allowedList").slice(0, 5);
    
   const setVal = (id, val) => {
     const el = document.getElementById(id);
     if (el) el.value = val;
   };
-  setVal(prefix + "FTScored", box10S.join(","));
-  setVal(prefix + "FTAllowed", box10A.join(","));
+  setVal(prefix + "FTScored", box5S.join(","));
+  setVal(prefix + "FTAllowed", box5A.join(","));
    
   const role = typeof getFixtureSideRole === "function" ? getFixtureSideRole(side) : "";
    
@@ -66,7 +66,7 @@ function updateTeamUIFromStats(side, stats) {
      
     function setBox(el, arr) {
       if (!el) return;
-      el.value = Array.isArray(arr) && arr.length ? arr.slice(0, 10).join(",") : "";
+      el.value = Array.isArray(arr) && arr.length ? arr.slice(0, 5).join(",") : "";
     }
      
     if (role === "away") {
@@ -97,8 +97,8 @@ function updateTeamUIFromStats(side, stats) {
    
   for (let n = 1; n <= 4; n++) {
     const _ps = stats.periodScored && stats.periodScored[n], _pa = stats.periodAllowed && stats.periodAllowed[n];
-    setVal(prefix + "Q" + n + "Scored", Array.isArray(_ps) && _ps.length >= 2 ? _ps.slice(0, 10).join(",") : "");
-    setVal(prefix + "Q" + n + "Allowed", Array.isArray(_pa) && _pa.length >= 2 ? _pa.slice(0, 10).join(",") : "");
+    setVal(prefix + "Q" + n + "Scored", Array.isArray(_ps) && _ps.length >= 2 ? _ps.slice(0, 5).join(",") : "");
+    setVal(prefix + "Q" + n + "Allowed", Array.isArray(_pa) && _pa.length >= 2 ? _pa.slice(0, 5).join(",") : "");
   }
   if (!AppState.context.data[side]) AppState.context.data[side] = {};
   if (!AppState.context.data[side].overall) AppState.context.data[side].overall = {};
@@ -108,18 +108,18 @@ function updateTeamUIFromStats(side, stats) {
   AppState.context.data[side].dataSourceByMarket = _marketSourceMap;
   AppState.context.data[side].dataSource = _marketSourceMap.ft || "sportradar_gismo";
   AppState.context.data[side].inputIntegrity = stats.inputIntegrity || null;
-  AppState.context.data[side].overall.eventIds10 = (stats.eventIds || []).slice(0, 10);
-  AppState.context.data[side].overall.gameRows10 = (stats.overallGameRows || []).slice(0, 10);
+  AppState.context.data[side].overall.eventIds5 = (stats.eventIds || []).slice(0, 5);
+  AppState.context.data[side].overall.gameRows5 = (stats.overallGameRows || []).slice(0, 5);
   AppState.context.data[side].venue = {};
    
   AppState.context.data[side].overall.ftScored10 = stats.scoredList;
   AppState.context.data[side].overall.ftAllowed10 = stats.allowedList;
   AppState.context.data[side].overall.scored10 = stats.scoredList;
   AppState.context.data[side].overall.allowed10 = stats.allowedList;
-  AppState.context.data[side].overall.scored = display10S;
-  AppState.context.data[side].overall.allowed = display10A;
+  AppState.context.data[side].overall.scored = display5S;
+  AppState.context.data[side].overall.allowed = display5A;
   AppState.context.data[side].lastGameDate = stats.lastGameDate || "";
-  AppState.context.data[side].restDays = null; AppState.context.data[side].overall.ftScoredDates10 = []; AppState.context.data[side].overall.ftAllowedDates10 = []; /* nothing of an earlier load stays */
+  AppState.context.data[side].restDays = null; AppState.context.data[side].overall.ftScoredDates5 = []; AppState.context.data[side].overall.ftAllowedDates5 = []; /* nothing of an earlier load stays */
    
   if (stats.lastGameDate) {
     const _lastMs = Date.parse(stats.lastGameDate);
@@ -153,24 +153,24 @@ function updateTeamUIFromStats(side, stats) {
       : { scored: stats.homeScoredDates || [], allowed: stats.homeAllowedDates || [] };
     AppState.context.data[side].venue.ftScored10 = _venueScored;
     AppState.context.data[side].venue.ftAllowed10 = _venueAllowed;
-    AppState.context.data[side].venue.ftScoredDates10 = _venueDates.scored.slice(0, 10);
-    AppState.context.data[side].venue.ftAllowedDates10 = _venueDates.allowed.slice(0, 10);
+    AppState.context.data[side].venue.ftScoredDates5 = _venueDates.scored.slice(0, 5);
+    AppState.context.data[side].venue.ftAllowedDates5 = _venueDates.allowed.slice(0, 5);
      
     AppState.context.data[side].venue.dateAlignment =
       _venueDates.scored.length === _venueScored.length && _venueDates.allowed.length === _venueAllowed.length;
   }
    
-  AppState.context.data[side].venue.eventIds10 = ((stats.venueGameRows?.[role === "away" ? "away" : "home"]) || []).map(r => r.eventId).slice(0, 10);
+  AppState.context.data[side].venue.eventIds5 = ((stats.venueGameRows?.[role === "away" ? "away" : "home"]) || []).map(r => r.eventId).slice(0, 5);
    
   if (Array.isArray(stats.ftScoredDates) && stats.ftScoredDates.length) {
-    AppState.context.data[side].overall.ftScoredDates10 = stats.ftScoredDates.slice(0, 10);
-    AppState.context.data[side].overall.ftAllowedDates10 = (Array.isArray(stats.ftAllowedDates) && stats.ftAllowedDates.length ? stats.ftAllowedDates : stats.ftScoredDates).slice(0, 10);  
+    AppState.context.data[side].overall.ftScoredDates5 = stats.ftScoredDates.slice(0, 5);
+    AppState.context.data[side].overall.ftAllowedDates5 = (Array.isArray(stats.ftAllowedDates) && stats.ftAllowedDates.length ? stats.ftAllowedDates : stats.ftScoredDates).slice(0, 5);  
     if (typeof stashSeriesDates === "function") stashSeriesDates(side, "ft", stats.ftScoredDates, "scored");
   }
   const tagEl = document.getElementById(prefix + "AutoTag");
    
   if (tagEl) {
-    tagEl.style.display = display10S.length >= 2 ? "inline" : "none";
+    tagEl.style.display = display5S.length >= 2 ? "inline" : "none";
   }
   setTeamInputIntegrityTag(side, stats);
 }

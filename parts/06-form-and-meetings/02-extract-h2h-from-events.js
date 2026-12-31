@@ -63,7 +63,7 @@ function extractH2HFromEvents(forcedIdA, forcedIdB) {
     });
   });
   rows.sort(function (x, y) { return y.ts - x.ts; });
-  const top = rows.slice(0, 10);
+  const top = rows.slice(0, 5);
   if (top.length < 2) { clearAutoH2HState(); return { ok: false, count: top.length }; }
   window.__h2hEntryCache = top; window.__h2hGateRows = top.slice();
   const put = function (id, arr) { const el = document.getElementById(id); if (el) el.value = arr.slice(0, IH_710.h2hWindow).join(","); };
