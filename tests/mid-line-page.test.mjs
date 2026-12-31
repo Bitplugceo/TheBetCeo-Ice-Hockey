@@ -10,7 +10,7 @@ let pass = 0, fail = 0; const ok = (n, c, x) => { if (c) pass++; else { fail++; 
 const HOUR = 36e5, KO = Math.floor((Date.now() + 2 * HOUR) / 1000), DAY = 86400, SR = "70000001", USER = "THE_BET_CEO_KEY_H_ICEHOCKEY", iso = (ms) => new Date(ms).toISOString();
 
 /* the bookmaker's list: three lines per total, the middle one is the main line */
-const out = (id, desc) => ({ id, desc, isActive: 1 });
+const out = (id, desc) => ({ id, desc, isActive: 1, paid: 1.95 });
 const tot = (id, l, main) => ({ id: String(id), specifier: "total=" + l, status: 0, cbMain: main, cbKey: "k" + id, desc: "Total", outcomes: [out("12", "Over " + l), out("13", "Under " + l)] });
 const hcp = (x, main) => ({ id: "223", specifier: "hcp=" + x, status: 0, cbMain: main, cbKey: "hcp", desc: "Handicap", outcomes: [out("1", "Home (" + x + ")"), out("2", "Away (" + -x + ")")] });
 const three = (id, m) => [tot(id, m - 1, false), tot(id, m, true), tot(id, m + 1, false)];

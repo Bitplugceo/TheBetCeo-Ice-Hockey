@@ -8,7 +8,7 @@ import path from "path"; import { fileURLToPath } from "url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 let pass = 0, fail = 0; const ok = (n, c, x) => { if (c) pass++; else { fail++; console.log("  FAIL " + n + (x === undefined ? "" : " — " + JSON.stringify(x).slice(0, 1200))); } };
 const KO = Math.floor((Date.now() + 2 * 36e5) / 1000), DAY = 86400, SR = "70000001";
-const out = (id, desc) => ({ id, desc, isActive: 1 });
+const out = (id, desc) => ({ id, desc, isActive: 1, paid: 1.95 });
 const tot = (id, l, main) => ({ id: String(id), specifier: "total=" + l, status: 0, cbMain: main, cbKey: "k" + id, desc: "Total", outcomes: [out("12", "Over " + l), out("13", "Under " + l)] });
 const hcp = (x, main) => ({ id: "223", specifier: "hcp=" + x, status: 0, cbMain: main, cbKey: "hcp", desc: "Handicap", outcomes: [out("1", "Home (" + x + ")"), out("2", "Away (" + -x + ")")] });
 const event = { eventId: "sr:match:37700001", provider: "cloudbet", sbEventId: SR, homeTeamName: "Test Bears", awayTeamName: "Mock Wolves", estimateStartTime: KO * 1000, status: 0, matchStatus: "Not start",
@@ -87,6 +87,7 @@ ok("no price in the lines", !/price|odds/i.test(JSON.stringify(S0.lines)), S0.li
 ok("made by an older formula: not used", !(await use(Object.assign({}, base, { f: "1.1b5fta7" }))).used && !(await use(Object.assign({}, base, { f: null }))).used);
 ok("made under an older rule: not used", !(await use(Object.assign({}, base, { mode: "hard" }))).used);
 ok("main line moved: not used", !(await use(Object.assign({}, base, { picks: A.picks.map((p) => p.k === "ft" ? Object.assign({}, p, { line: 6.5, ml: 6.5 }) : p) }))).used);
+ok("a pick saved without its price: not used", !(await use(Object.assign({}, base, { picks: A.picks.map((p) => p.k === "ft" ? Object.assign({}, p, { play: true, pd: undefined }) : p) }))).used && (await use(Object.assign({}, base, { picks: A.picks.map((p) => p.k === "ft" ? Object.assign({}, p, { play: true, pd: 1.9 }) : p) }))).used);
 ok("a listed market without a saved row: not used", !(await use(Object.assign({}, base, { picks: A.picks.filter((p) => p.k !== "ft") }))).used);
 ok("older than 12 hours: not used", !(await use(Object.assign({}, base, { at: Date.now() - 13 * 36e5 }))).used);
 ok("all NO PLAY is a prediction too", (await use(Object.assign({}, base, { picks: A.picks.map((p) => Object.assign({}, p, { play: false, pick: "NO PLAY" })) }))).used);

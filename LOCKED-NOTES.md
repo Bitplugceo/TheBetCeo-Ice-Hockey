@@ -135,15 +135,15 @@ Now: Owner's order of 29 December 2026: "if price is available then record it". 
 Where: `tools/money-core.mjs`  
 Behaviour test: `tests/order2.test.mjs`
 
-**#23 Design choice: the price is known to the engine only and is never shown, and no price stops no pick**  
-Before: Not a fault. Audits asked for the price, the breakeven or the expected return beside a pick, and for no pick without a price.  
-Now: Owner's order of 29 December 2026: "let it be known to the engine alone it should never show"; "if the engine has tried all it's possible best and still can't find prices then let it predict like that". The price is recorded with the lines, no page shows it beside a pick, and a pick without one is made as always, also on a line a bookmaker has suspended. Do not report this again.  
+**#23 The price is known to the engine only and is never shown, and a pick without a price is no pick (owner, 29 and 31 Dec 2026)**  
+Before: First, by the owner's order of 29 December 2026, a pick without a price was made as always. That is over.  
+Now: Owner's order of 29 December 2026: "let it be known to the engine alone it should never show". No page shows a price beside a pick. Owner's order of 31 December 2026: "every line must have a price; any pick without price is NO PLAY". A suspended line, a line typed by hand or one that no bookmaker prices now is NO PLAY with the reason in words; the engine's own opinion is kept with it and goes on being judged. No price is invented or taken from another line.  
 Where: `shared/price-rule.js`  
 Behaviour test: `tests/order2.test.mjs`
 
 **#24 A pick that its own price can not pay is no pick**  
 Before: Nothing asked whether the price pays for the win chance: a pick of 62% was played at 1.45 too, where it loses money by its own number.  
-Now: Owner's order of 29 December 2026: "if price is available use it, if not then let it work like that". After all other rules, a pick with a known price stays only when the win chance it is played on, times that price, is at least 1; else it is NO PLAY with the reason in words, without the number. No price, a suspended line or a line typed by hand: made as always. The stricter form, with the learned honest chance or a margin on top, is NOT used: it is measured every day by the money job (chance times price, kept against dropped, 300 games needed) and tells when it is proven. The learner goes on judging the line alone.  
+Now: Owner's order of 29 December 2026: "if price is available use it, if not then let it work like that". After all other rules, a pick with a known price stays only when the win chance it is played on, times that price, is more than 1; else it is NO PLAY with the reason in words, without the number. No price: no pick (owner, 31 December 2026). The stricter form, with the learned honest chance or a margin on top, is NOT used: it is measured every day by the money job (chance times price, kept against dropped, 300 games needed) and tells when it is proven. The learner goes on judging the line alone.  
 Where: `shared/price-rule.js`  
 Behaviour test: `tests/order2.test.mjs`
 
@@ -279,8 +279,8 @@ Now: Owner's order of 30 December 2026, after the same was approved for basketba
 Where: `worker/books.js`  
 Behaviour test: `tests/books.test.mjs`
 
-**#47 The slip of Auto Parlay is mixed over leagues and markets, and EV can be set (owner, 30 Dec 2026)**  
-Before: The slip took the games with the highest chance, whatever league or market they came from, and the EV was worked out but could not be set.  
-Now: Owner's order of 30 December 2026: "I wand it to show the Ev settings too" and "If the engine has looked at everything together, it should now give me games that best match and can be in the same 8 game booking game ... So it might take one game from Germany and put another from Spain". The slip takes the strongest picks of all chosen leagues together; each time a league or a market stands on it already, another pick of it counts one point of chance less, and of one game the market that fits the others is taken. EV (chance times price, less 1) stands in the settings: Off, 0, 3, 5 or 10 percent and more; it begins at Off. On, only picks with a known price that bring at least that much go on the slip, best value first; no price is guessed and none is shown. Kickoff keeps the order of the starts. The same text in all six engines (shared/slip-mix.js).  
+**#47 The slip of Auto Parlay is mixed over leagues and markets, and holds only what is worth its price (owner, 30 and 31 Dec 2026)**  
+Before: The slip took the games with the highest chance, whatever league or market they came from. EV was a setting with five choices that began at Off.  
+Now: Owner's order of 30 December 2026: "I wand it to show the Ev settings too" and "If the engine has looked at everything together, it should now give me games that best match and can be in the same 8 game booking game ... So it might take one game from Germany and put another from Spain". The slip takes the strongest picks of all chosen leagues together; each time a league or a market stands on it already, another pick of it counts one point of chance less, and of one game the market that fits the others is taken. Owner's order of 31 December 2026: "For the Ev just make one settings permanent" and "Auto Parlay up to 8 legs only as many as pass EV gate never fill count". The choice is gone; one rule is always on: a pick goes on the slip only when a price is known and its EV (chance times price, less 1) is above 0, best value first. At most eight picks, never filled up. The higher levels of 3, 5 and 10 percent are only measured, not used. No price is guessed and none is shown. Kickoff keeps the order of the starts. The same text in all six engines (shared/slip-mix.js).  
 Where: `index.html`  
 Behaviour test: `tests/slip-mix.test.mjs`

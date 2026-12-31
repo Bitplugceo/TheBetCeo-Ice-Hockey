@@ -40,7 +40,7 @@
       const out = runModel(inp, base, fixture, rate);
       try { if (typeof window.applyIHMarketGate === "function") window.applyIHMarketGate(out.picks, inp, league, typeof inp !== "undefined" ? inp : null); } catch (_gateErr) { try { engineDebug && engineDebug("IH market gate failed", { error: _gateErr && _gateErr.message || String(_gateErr) }); } catch (_gdErr) {} }
       (out.picks || []).forEach(function (p) { try { if (typeof window.ihApplyAutoPauseGate === "function") window.ihApplyAutoPauseGate(p, league); } catch (_apErr) { ihGateFailed(p, "auto-pause"); } });
-      try { ihPricePass(out.picks); } catch (_priceErr) {}
+      try { ihPricePass(out.picks); } catch (_priceErr) { (out.picks || []).forEach(function (p) { if (p && p.pick !== "NO PLAY" && p.noPlay !== true) { p.paid = null; p.blockedPick = p.blockedPick || p.pick; forcePickNoPlayWithNote(p, PriceRule.NO_PRICE); p.noPlay = true; p.status = "NO PLAY"; } }); } /* prices that could not be read are no prices */
       try {
         const _unifiedSim = ihBuildUnifiedFullMarketSimulation({
           league: league, teamAFT: out.model.lamH, teamBFT: out.model.lamA, size: out.model.size, share: out.model.share, model: out.model,

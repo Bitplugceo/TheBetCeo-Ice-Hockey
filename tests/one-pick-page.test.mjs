@@ -5,7 +5,7 @@ import path from "path"; import { fileURLToPath } from "url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 let pass = 0, fail = 0; const ok = (n, c, x) => { if (c) pass++; else { fail++; console.log("  FAIL " + n + (x === undefined ? "" : " — " + JSON.stringify(x).slice(0, 1200))); } };
 const KO = Math.floor(Math.min(Date.now() + 2 * 36e5, new Date().setHours(24, 0, 0, 0) - 5000) / 1000) /* always today, also late in the evening */, DAY = 86400, SR = "70000001";
-const out = (id, desc) => ({ id, desc, isActive: 1 });
+const out = (id, desc) => ({ id, desc, isActive: 1, paid: 1.95 });
 const tot = (id, l, main) => ({ id: String(id), specifier: "total=" + l, status: 0, cbMain: main, cbKey: "k" + id, desc: "Total", outcomes: [out("12", "Over " + l), out("13", "Under " + l)] });
 const hcp = (x, main) => ({ id: "223", specifier: "hcp=" + x, status: 0, cbMain: main, cbKey: "hcp", desc: "Handicap", outcomes: [out("1", "Home (" + x + ")"), out("2", "Away (" + -x + ")")] });
 let FT = 5.5; const event = { eventId: "sr:match:37700001", provider: "cloudbet", sbEventId: SR, homeTeamName: "Test Bears", awayTeamName: "Mock Wolves", estimateStartTime: KO * 1000, status: 0, matchStatus: "Not start",
@@ -47,7 +47,7 @@ const HOUR = 36e5, iso = (h) => new Date(Date.now() - h * HOUR).toISOString();
 const row = (o) => Object.assign({ league: "ih_77", eventId: SR, eventDate: new Date(KO * 1000).toISOString(), homeTeam: "Test Bears", awayTeam: "Mock Wolves", marketKey: "ft", marketName: "Full Time Total", confidence: "B", confidenceGrade: "B", confidenceDisplay: "B", winProbability: 0.62, pushProbability: 0, effectiveThreshold: 0.55, proj: 6.1, resultStatus: "pending", side: "Over", inputSource: "test" }, o);
 const formula = await page.evaluate(() => IHFormula.ID);
 const save = (line, side, play, prob, min) => { FT = line; savedRows = { [SR]: { at: Date.now() - min * 6e4, start: KO * 1000, league: "ih_77", A: T[11], B: T[12], mode: "meetings-form-1-n", f: formula, picks: [
-  { k: "ft", n: "Full Time Total", pick: play ? side + " " + line : "NO PLAY", line, ml: line, s: side, g: play ? "B" : null, prob, pu: 0, edge: 0.6, proj: 6.1, play, th: 0.55, lk: play, why: play ? null : "below the minimum" },
+  { k: "ft", n: "Full Time Total", pick: play ? side + " " + line : "NO PLAY", line, ml: line, s: side, g: play ? "B" : null, prob, pu: 0, pd: 1.95, edge: 0.6, proj: 6.1, play, th: 0.55, lk: play, why: play ? null : "below the minimum" },
   { k: "team_a", n: "Team A", pick: "NO PLAY", line: 3.5, ml: 3.5, s: "Under", prob: 0.52, pu: 0, edge: 0.1, proj: 3.4, play: false, th: 0.55 }, { k: "team_b", n: "Team B", pick: "NO PLAY", line: 2.5, ml: 2.5, s: "Under", prob: 0.52, pu: 0, edge: 0.1, proj: 2.4, play: false, th: 0.55 },
   { k: "handicap", n: "Handicap", pick: "NO PLAY", line: -1.5, ml: -1.5, s: "TEAM_B", prob: 0.53, pu: 0, edge: 0.1, proj: 0.9, play: false, th: 0.55 }] } }; };
 const seen = async () => { await page.evaluate(() => { const A = window.IHAutoParlay; A.saved.at = 0; _ihSpListCache = null; }); await page.evaluate(() => window.IHAutoParlay.fillReady()); return page.evaluate(() => ({ table: document.getElementById("apAllWrap").textContent.replace(/\s+/g, " "), games: Object.values(IHAutoParlay._state().games).map((g) => [g.status, g.src, g.best && g.best.pick]) })); };
