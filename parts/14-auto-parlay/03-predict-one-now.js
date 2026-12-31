@@ -11,7 +11,7 @@
     }
     var picks = x.picks.map(function (p) {
       var play = p.play === true && (!L || !!L.lines[AP_FIELD[p.k]]), o = { marketKey: p.k, name: p.n || String(p.k).toUpperCase(), pick: play ? p.pick : "NO PLAY", displayPick: play ? p.pick : "NO PLAY", line: p.line, displayLineUsed: p.line, reach: p.rc || null, dq: p.dq || null, side: p.s || "", confidence: p.g || "", confidenceGrade: p.g || "", confidenceDisplay: p.g || "",
-        winProbability: p.prob, paid: PriceRule.price(p.pd) || undefined, pushProbability: fin(p.pu) ? Number(p.pu) : 0, effectiveThreshold: p.th, edge: p.edge, proj: p.proj, isLock: p.lk === true, noPlayReason: p.why || "", sevenTen: p.h ? { h2h: { status: p.h } } : null, fromSaved: true };
+        winProbability: p.prob, paid: PriceRule.price(p.pd) || undefined, pushProbability: fin(p.pu) ? Number(p.pu) : 0, effectiveThreshold: p.th, edge: p.edge, proj: p.proj, isLock: p.lk === true, noPlayReason: p.why || "", meetingsForm: p.h ? { h2h: { status: p.h } } : null, fromSaved: true };
       if (fin(p.ml) && Number(p.ml) !== Number(p.line)) o.midLine = Number(p.ml);
       if (play && typeof root.ihApplyAutoPauseGate === "function") { try { root.ihApplyAutoPauseGate(o, g.league); } catch (_p) { ihGateFailed(o, "auto-pause"); } }
       return o;
@@ -133,7 +133,7 @@
     var ko = startMs(g), h = tn(g.home), a = tn(g.away), byMk = {}, corrected = false;
     rows.forEach(function (p) {
       if (!p || p.lean || p.isShadow === true || String(p.resultStatus || "pending").toLowerCase() !== "pending") return;
-      if (engineRule.hard() && (p.sevenTen && p.sevenTen.rule === "MEETINGS_AND_FORM" ? p.sevenTen.status !== "PASS" : p.auto === true)) return; /* made in Normal, or by the background run before this rule */
+      if (engineRule.hard() && ((p.meetingsForm || p.sevenTen) && (p.meetingsForm || p.sevenTen).rule === "MEETINGS_AND_FORM" ? (p.meetingsForm || p.sevenTen).status !== "PASS" : p.auto === true)) return; /* made in Normal, or by the background run before this rule */
       if (p.league && g.league && lgKey(p.league) !== lgKey(g.league)) return;
       var id = String(p.eventId == null ? "" : p.eventId).replace(/^sr:match:/i, "").trim(), same = !!id && ids.indexOf(id) >= 0;
       if (!show && (Date.parse(String(p.createdAt || "")) || Number(p.autoCapturedAt) || 0) < S.savedMin) return;

@@ -207,11 +207,11 @@ function applyLast5SeriesAlert(issues) {
     if (banner) {
       banner.classList.add("visible");
        
-      banner.textContent = "⚠ LAST-10 INPUT — " + list.length + " field(s) need a look. " + list[0];
+      banner.textContent = "⚠ LAST-5 INPUT — " + list.length + " field(s) need a look. " + list[0];
     }
      
     if (typeof setStatusText === "function") {
-      setStatusText("⚠ Last-10 input validation: " + list.length + " field(s) need a look. " + list[0], "err");
+      setStatusText("⚠ Last-5 input validation: " + list.length + " field(s) need a look. " + list[0], "err");
     }
   }   else {
     document.body.classList.remove("ih-last5-alert");
@@ -220,7 +220,7 @@ function applyLast5SeriesAlert(issues) {
       banner.classList.remove("visible");
       banner.textContent = "";
     }
-    if (/^⚠ Last-10 input validation:/.test(String((document.getElementById("fetchStatus") || {}).textContent || "")) && typeof setStatusText === "function") setStatusText("", "");
+    if (/^⚠ Last-5 input validation:/.test(String((document.getElementById("fetchStatus") || {}).textContent || "")) && typeof setStatusText === "function") setStatusText("", "");
   }
   return list;
 }

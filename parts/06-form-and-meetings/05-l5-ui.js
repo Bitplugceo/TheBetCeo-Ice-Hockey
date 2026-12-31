@@ -13,7 +13,7 @@
         if (!h2h && !TEAM_RE.test(id)) return;
         var lab = inp.parentElement && inp.parentElement.querySelector("label"); if (!lab || lab.querySelector('.last5-label-note[data-count-for="' + id + '"]')) return;
         var sp = doc.createElement("span"); sp.className = "last5-label-note"; sp.setAttribute("data-count-for", id);
-        sp.setAttribute("data-required", "10"); if (h2h) sp.setAttribute("data-h2h", H2H_USED[id] ? "1" : "2");
+        sp.setAttribute("data-required", "5"); if (h2h) sp.setAttribute("data-h2h", H2H_USED[id] ? "1" : "2");
         lab.appendChild(sp);
       });
     });
@@ -24,7 +24,7 @@
     var nodes = doc.querySelectorAll(".last5-label-note[data-count-for]"), updated = 0;
     for (var i = 0; i < nodes.length; i++) {
       var span = nodes[i], input = doc.getElementById(span.getAttribute("data-count-for")); if (!input) continue;
-      var n = parseCount(input.value), req = parseInt(span.getAttribute("data-required"), 10) || 10, h2h = span.getAttribute("data-h2h");
+      var n = parseCount(input.value), req = parseInt(span.getAttribute("data-required"), 10) || 5, h2h = span.getAttribute("data-h2h");
       var label = h2h === "1" ? (n >= 3 ? Math.min(n, req) + "/" + req + " USED" : n + " (needs 3+)") : h2h === "2" ? Math.min(n, req) + "/" + req : badCount(input.value, req) ? n + "/" + req + " CHECK THE NUMBERS" : n >= req ? req + "/" + req + " VERIFIED" : n + "/" + req + " INCOMPLETE";
       /* Design: a box never calls the games of an earlier season verified: it says how many are of this one */
       /* LOCKED NOTE #14: chosen by the owner, see LOCKED-NOTES.md. */

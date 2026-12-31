@@ -24,10 +24,10 @@ ${topFn("ihHalfLine")/* and ihWholeLinePick below it */}
 ` + modelBody + `
 return { ihAdvProjection, ihAdvTeamGames, runModel, buildModel, win: window, AppState: AppState };`)(F);
 
-/* ten games per team; team A's power play scored 2 goals a game from 2 chances (unsustainable), team B's penalty kill
+/* five games per team; team A's power play scored 2 goals a game from 2 chances (unsustainable), team B's penalty kill
    is average. Goals for and against are equal, so the plain average says nothing new. */
 const rowsA = [], rowsB = [], stats = {};
-for (let i = 0; i < 10; i++) {
+for (let i = 0; i < 5; i++) {
   rowsA.push({ eventId: String(100 + i), isHome: i % 2 === 0, myFT: 3, oppFT: 3 });
   stats[String(100 + i)] = i % 2 === 0 ? { h: { ppg: 2, pp: 2 }, a: { ppg: 1, pp: 4 } } : { h: { ppg: 1, pp: 4 }, a: { ppg: 2, pp: 2 } };
   rowsB.push({ eventId: String(200 + i), isHome: i % 2 === 1, myFT: 3, oppFT: 3 });
@@ -35,21 +35,21 @@ for (let i = 0; i < 10; i++) {
 }
 const model = { lamH: 3.2, lamA: 2.8, share: [0.32, 0.34, 0.34] };
 const adv = M.ihAdvProjection(model, { ok: true, rowsA, rowsB, stats });
-ok("projection built from 10 + 10 games", adv.ok && adv.detail.games.join() === "10,10", JSON.stringify(adv));
+ok("projection built from 5 + 5 games", adv.ok && adv.detail.games.join() === "5,5", JSON.stringify(adv));
 ok("team A's lucky power play is pulled back: its goals go down", adv.ok && adv.team_a < model.lamH && adv.detail.a.ratio < 1, adv.team_a + " vs " + model.lamH);
 ok("ratio is applied to the model's own expected goals (home ice kept)", Math.abs(adv.team_a - model.lamH * adv.detail.a.ratio) < 1e-3);
 ok("ft = team A + team B, 1st period = ft x the period share", Math.abs(adv.ft - adv.team_a - adv.team_b) < 1e-12 && Math.abs(adv.p1 - adv.ft * 0.32) < 1e-12);
-/* conversion: (2x5 + 1x5 over 10 + 20 chances, plus B's 4 PK goals over 40) shrunk toward the pooled rate */
+/* conversion: A's power-play goals over its chances, plus B's penalty-kill goals, shrunk toward the pooled rate */
 ok("expected power plays = average of A's drawn (2) and B's conceded (4)", Math.abs(adv.detail.a.pp - 0.5 * (2 + 4)) < 1e-9, adv.detail.a.pp);
 
 const few = M.ihAdvProjection(model, { ok: true, rowsA: rowsA.slice(0, 4), rowsB, stats });
-ok("fewer than 5 games with numbers: no projection, with the reason", !few.ok && /4 and 10/.test(few.why), few.why);
+ok("fewer than 5 games with numbers: no projection, with the reason", !few.ok && /4 and 5/.test(few.why), few.why);
 const bad = Object.assign({}, stats, { "100": { h: { ppg: 5, pp: 2 }, a: { ppg: 1, pp: 4 } } });
-ok("inconsistent provider numbers (more goals than power plays) are left out", M.ihAdvTeamGames(rowsA, bad).length === 9);
+ok("inconsistent provider numbers (more goals than power plays) are left out", M.ihAdvTeamGames(rowsA, bad).length === 4);
 ok("no stats loaded: no projection", !M.ihAdvProjection(model, { ok: false, why: "x" }).ok);
 
 /* runModel: recorded on every market; moved only when the learner proved a weight */
-const ten = (v) => Array(10).fill(v);
+const ten = (v) => Array(5).fill(v);
 const inp = { aFTScored: ten(3), aFTAllowed: ten(3), bFTScored: ten(3), bFTAllowed: ten(3), aFTScoredHome: ten(3), aFTAllowedHome: ten(3), bFTScoredAway: ten(3), bFTAllowedAway: ten(3),
   lines: { ftLine: 5.5, p1Line: 1.5, aLine: 2.5, bLine: 2.5, handicapLine: -1.5 }, adv: { ok: true, rowsA, rowsB, stats } };
 const base = { home: 3.2, away: 2.8, total: 6, size: 0, share: [0.32, 0.34, 0.34], k: 20 };

@@ -45,7 +45,7 @@
   }
   /* Design: "Why this pick" shows only the grade, the H2H check, projection vs edge, and Required. */
   function shortWhy(p, play, fixture) {
-    const more = [], st = p.sevenTen, h = st && st.h2h, mk = String(p.marketKey || ""), sided = mk === "winner" || mk === "handicap", margin = sided || mk === "winner_total";
+    const more = [], st = p.meetingsForm || p.sevenTen, h = st && st.h2h, mk = String(p.marketKey || ""), sided = mk === "winner" || mk === "handicap", margin = sided || mk === "winner_total";
     const pr = mk === "winner_total" ? p.projGoals : p.proj, ln0 = p.line != null && p.line !== "" ? Number(p.line) : NaN, ed = margin ? p.edgeGoals : p.edge;
     const A = fixture && fixture.home || "Team A", B = fixture && fixture.away || "Team B", sideB = p.side === "TEAM_B" || !p.side && Number(ed) < 0;
     const need = Math.max(Number(p.effectiveThreshold) > 0 ? Number(p.effectiveThreshold) : (margin ? CFG.GRADE_WINNER : CFG.GRADE_TOTAL).C, Number(p.honestFrom) || 0) /* with the honest chance live, the higher of the two is what a pick needs */, wp = Number(p.winProbability), push = Number(p.pushProbability) || 0, chance = wp > 0 ? wp / Math.max(1e-9, 1 - push) : null;

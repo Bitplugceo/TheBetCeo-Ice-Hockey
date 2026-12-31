@@ -8,7 +8,7 @@
   var low = function (v) { return String(v == null ? "" : v).toLowerCase(); }, TIERS = { full: 2, thin: 1, insufficient: 0 };
   function make(tier, met) { tier = low(tier); return Object.prototype.hasOwnProperty.call(TIERS, tier) ? [tier, met ? 1 : 0] : null; }
   /* from the number of recent games of the side with fewer of them */
-  function count(games, met, full) { return make(games >= (full || 8) ? "full" : games >= 5 ? "thin" : "insufficient", met); }
+  function count(games, met, full) { return make(games >= (full || 5) ? "full" : games >= 4 ? "thin" : "insufficient", met); }
   /* what a pick carries, in any of the forms the engines keep it */
   function pack(p) {
     if (!p) return null; var d = Array.isArray(p.dq) ? make(p.dq[0], p.dq[1]) : null; if (d) return d; /* a note that can not be read hides no good one behind it */

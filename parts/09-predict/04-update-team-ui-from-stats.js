@@ -112,10 +112,10 @@ function updateTeamUIFromStats(side, stats) {
   AppState.context.data[side].overall.gameRows5 = (stats.overallGameRows || []).slice(0, 5);
   AppState.context.data[side].venue = {};
    
-  AppState.context.data[side].overall.ftScored10 = stats.scoredList;
-  AppState.context.data[side].overall.ftAllowed10 = stats.allowedList;
-  AppState.context.data[side].overall.scored10 = stats.scoredList;
-  AppState.context.data[side].overall.allowed10 = stats.allowedList;
+  AppState.context.data[side].overall.ftScored5 = stats.scoredList;
+  AppState.context.data[side].overall.ftAllowed5 = stats.allowedList;
+  AppState.context.data[side].overall.scored5 = stats.scoredList;
+  AppState.context.data[side].overall.allowed5 = stats.allowedList;
   AppState.context.data[side].overall.scored = display5S;
   AppState.context.data[side].overall.allowed = display5A;
   AppState.context.data[side].lastGameDate = stats.lastGameDate || "";
@@ -151,8 +151,8 @@ function updateTeamUIFromStats(side, stats) {
     const _venueDates = _role === "away"
       ? { scored: stats.awayScoredDates || [], allowed: stats.awayAllowedDates || [] }
       : { scored: stats.homeScoredDates || [], allowed: stats.homeAllowedDates || [] };
-    AppState.context.data[side].venue.ftScored10 = _venueScored;
-    AppState.context.data[side].venue.ftAllowed10 = _venueAllowed;
+    AppState.context.data[side].venue.ftScored5 = _venueScored;
+    AppState.context.data[side].venue.ftAllowed5 = _venueAllowed;
     AppState.context.data[side].venue.ftScoredDates5 = _venueDates.scored.slice(0, 5);
     AppState.context.data[side].venue.ftAllowedDates5 = _venueDates.allowed.slice(0, 5);
      

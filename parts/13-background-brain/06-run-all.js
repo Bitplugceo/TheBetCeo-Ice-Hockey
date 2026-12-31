@@ -184,7 +184,7 @@
         rr.forEach(function (r) { ev[r.eventKey] = 1; });
         var vg = {}, vf = {};
         rr.forEach(function (r) { if (r.venue) { vg[r.eventKey] = 1; if (r.venue.used && r.venue.used.full) vf[r.eventKey] = 1; } });
-        return { rows: rr.length, games: Object.keys(ev).length, observedRows: rr.filter(function (r) { return r.observed; }).length, complete10Rows: rr.filter(function (r) { return r.seriesDepth >= 10; }).length, gamesWithVenueWindows: Object.keys(vg).length, gamesWithFullVenueWindows: Object.keys(vf).length };
+        return { rows: rr.length, games: Object.keys(ev).length, observedRows: rr.filter(function (r) { return r.observed; }).length, complete5Rows: rr.filter(function (r) { return r.seriesDepth >= 5; }).length, gamesWithVenueWindows: Object.keys(vg).length, gamesWithFullVenueWindows: Object.keys(vf).length };
       })(),
       shadowSlate: (function () {
         var sr = rows.filter(function (r) { return r.shadowSlate; }), ev = {}, lg = {};

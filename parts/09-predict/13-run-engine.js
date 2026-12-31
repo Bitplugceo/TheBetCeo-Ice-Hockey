@@ -68,7 +68,7 @@
       if (plays.length && !window.__ihAutoParlayRun && !ihOnlyShown() && typeof addTrackedPicks === "function") {
         const now = new Date().toISOString();
         const listMin = Math.min.apply(null, ["aFTScored", "aFTAllowed", "bFTScored", "bFTAllowed"].map(function (k) { return inp[k].length; }));
-        const quality = typeof window.ihDataQuality === "function" ? window.ihDataQuality({ sampleTier: listMin >= 8 ? "full" : "thin", hasH2H: !!(inp.aFTH2H && inp.bFTH2H && inp.aFTH2H.length && inp.bFTH2H.length) }) : null;
+        const quality = typeof window.ihDataQuality === "function" ? window.ihDataQuality({ sampleTier: listMin >= 5 ? "full" : listMin >= 4 ? "thin" : "insufficient", hasH2H: !!(inp.aFTH2H && inp.bFTH2H && inp.aFTH2H.length && inp.bFTH2H.length) }) : null;
         const payload = plays.map(function (p) {
           return Object.assign({}, p, {
             dataQuality: quality,

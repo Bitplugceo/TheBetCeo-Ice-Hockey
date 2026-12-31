@@ -24,7 +24,7 @@ function ihMidLineCopy(p, now) {
     confidence: grade, confidenceGrade: grade, confidenceDisplay: grade, originalConfidenceGrade: grade,
     whyPick: text + (win == null ? "" : ": model " + (win * 100).toFixed(1) + "%") + (proj == null ? "" : ", expected " + proj.toFixed(2) + " goals") + ".",
     lineCorrected: { from: Number(p.line), win: p.winProbability, grade: p.confidenceGrade } };
-  ["signature", "pickId", "edgePct", "winProbabilityRaw", "lossProbability", "simWinProbability", "fullMarketSimulation", "sevenTen", "formWindowDiagnostics", "sportyBook", "lockOld", "lockNew", "lockRule", "lockWhy",
+  ["signature", "pickId", "edgePct", "winProbabilityRaw", "lossProbability", "simWinProbability", "fullMarketSimulation", "meetingsForm", "sevenTen", "formWindowDiagnostics", "sportyBook", "lockOld", "lockNew", "lockRule", "lockWhy",
     "bufferSteps", "bufferSpecifier", "bufferVersion", "openLine", "nowOff", "nowLine", "movedAt", "reach"].concat(line === mid ? ["midLine", "midPick", "midEdge", "midWinProbability"] : []).forEach((k) => delete next[k]);
   return ensureTrackedPickKeys(next);
 }

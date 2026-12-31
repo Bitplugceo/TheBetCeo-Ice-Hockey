@@ -29,7 +29,7 @@ function ih710Check(mk, line, side) {
 function ih710Shown(p) {
   const mk = String(p.marketKey || "").toLowerCase(), m = mk === "winner_total" ? "ft" : mk, side = String(p.side || "").toUpperCase(), line = Number(p.line); if (!Number.isFinite(line) || !Number.isFinite(ih710CutoffMs())) return;
   const team = /B$/.test(side) ? "B" : "A", margin = mk === "handicap" || mk === "winner", h2h = margin ? ih710MarginQualification(ih710H2HMargins(), line, team, true) : ih710H2HQualification(ih710H2H(m), line, side), form = margin ? ih710MarginFormCheck(team, line) : ih710FormCheck(m, line, side);
-  p.sevenTen = { ok: false, status: engineRule.agree(h2h, form) ? "FAIL" : "PASS", rule: "MEETINGS_AND_FORM", market: mk, form: form, h2h: h2h };
+  p.meetingsForm = { ok: false, status: engineRule.agree(h2h, form) ? "FAIL" : "PASS", rule: "MEETINGS_AND_FORM", market: mk, form: form, h2h: h2h };
 }
 /* a gate that could not be asked lets nothing through */
 function ihGateFailed(p, name) {
@@ -50,7 +50,7 @@ function ih710ApplyGate(p, rawMarketInputs) {
   /* Design: a market the bookmaker does not offer keeps its own words ("line has not been supplied"); there is no pick to check. */
   if (pickText === "LINE UNAVAILABLE") return false;
   const fail = (code, detail, info) => {
-    p.sevenTen = Object.assign({ ok: false, status: "FAIL", rule: "MEETINGS_AND_FORM", code: code, detail: String(detail || "") }, info || {});
+    p.meetingsForm = Object.assign({ ok: false, status: "FAIL", rule: "MEETINGS_AND_FORM", code: code, detail: String(detail || "") }, info || {});
     /* in Normal nothing the meetings or the form say stops a pick, a list that was not read included */
     if (!engineRule.hard() && /^(H2H_PROVIDER_INCOMPLETE|CUTOFF_UNAVAILABLE)$/.test(code)) return false;
     forcePickNoPlayWithNote(p, (code === "FORM_FAIL" ? "RECENT FORM: " : "H2H QUALIFICATION: ") + code + (detail ? " \u2014 " + detail : ""));
@@ -61,7 +61,7 @@ function ih710ApplyGate(p, rawMarketInputs) {
     const why = engineRule.agree(h2h, form);
     p.h2hIdentity = { resolved: true, note: "" };
     p.formWindowDiagnostics = { market: mk, direction: direction, line: Number(p.line), status: form.status, gateApplied: engineRule.hard(), rule: engineRule.id, form: form };
-    p.sevenTen = { ok: !why || !engineRule.hard(), status: why ? "FAIL" : "PASS", rule: "MEETINGS_AND_FORM", hardVetoWouldApply: !!why && !engineRule.hard(), market: mk, form: form, h2h: h2h };
+    p.meetingsForm = { ok: !why || !engineRule.hard(), status: why ? "FAIL" : "PASS", rule: "MEETINGS_AND_FORM", hardVetoWouldApply: !!why && !engineRule.hard(), market: mk, form: form, h2h: h2h };
     if (!engineRule.hard()) return false;
     if (why === "meetings") return fail("H2H_SUPPORT_FAIL", h2h.used + " verified same-market meeting(s) do not meet the support threshold (" + h2h.hits + "/" + h2h.used + " support; " + h2h.requiredHits + " needed; " + h2h.pushes + " push(es) excluded; support is measured over decided meetings only).", { form: form, h2h: h2h });
     if (why) return fail("FORM_FAIL", "the last five games do not back this pick: " + form.text + ".", { form: form, h2h: h2h });

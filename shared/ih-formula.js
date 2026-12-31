@@ -13,7 +13,7 @@
      league's own spread of teams gives the number, times priorScale); venue: extra weight of the games on the same side; h2h: weight of the games against each
      other, per game and at most; share: goals of the league's own split over the periods; tilt: how much the stronger side is favoured after a draw;
      wide: how much of the league's extra spread of totals is used (1 as measured, 0 none) */
-  var LIVE = Object.freeze({ window: 10, decay: 0.92, prior: 20, priorMin: 4, priorMax: 80, priorScale: 1, venue: 0.5, h2h: 0.03, h2hMax: 0.15, share: 1000, tilt: 0.5, wide: 1 });
+  var LIVE = Object.freeze({ window: 5, decay: 0.92, prior: 20, priorMin: 4, priorMax: 80, priorScale: 1, venue: 0.5, h2h: 0.03, h2hMax: 0.15, share: 1000, tilt: 0.5, wide: 1 });
   var MAX_GOALS = 16, LEAGUE_GAMES = 30, MIN_GAMES = 5, SPLIT = [0.31, 0.35, 0.34]; /* the usual share of the goals in each period */
 
   function mean(l) { if (!l || !l.length) return NaN; var s = 0; for (var i = 0; i < l.length; i++) s += l[i]; return s / l.length; }
@@ -110,7 +110,7 @@
     var C = opt && opt.cfg || LIVE, last = function (l) { return l.slice(0, C.window); }, aFor = last(inp.aFTScored), aAg = last(inp.aFTAllowed), bFor = last(inp.bFTScored), bAg = last(inp.bFTAllowed), pooled = mean([].concat(aFor, aAg, bFor, bAg));
     var muHome = base ? base.home : pooled, muAway = base ? base.away : pooled, f = 1;
     if (!base) {
-      var hv = [].concat(inp.aFTScoredHome || [], inp.bFTAllowedAway || []), av = [].concat(inp.bFTScoredAway || [], inp.aFTAllowedHome || []);
+      var hv = [].concat((inp.aFTScoredHome || []).slice(0, C.window), (inp.bFTAllowedAway || []).slice(0, C.window)), av = [].concat((inp.bFTScoredAway || []).slice(0, C.window), (inp.aFTAllowedHome || []).slice(0, C.window));
       if (hv.length >= 6 && av.length >= 6 && mean(av) > 0) { f = Math.sqrt(1 + 0.5 * (mean(hv) / mean(av) - 1)); if (isFinite(f) && f > 0) { muHome = pooled * f; muAway = pooled / f; } }
     }
     var venueHome = muHome, venueAway = muAway;
@@ -120,10 +120,10 @@
     function at(l, x) { return Array.isArray(l) ? l.map(function (g) { return g * x; }) : null; }
     var attA = pulled(aFor, at(inp.aFTScoredHome, hF), mid, k, C), defA = pulled(aAg, at(inp.aFTAllowedHome, aF), mid, k, C), attB = pulled(bFor, at(inp.bFTScoredAway, aF), mid, k, C), defB = pulled(bAg, at(inp.bFTAllowedAway, hF), mid, k, C);
     var lamH = muHome * (attA / mid) * (defB / mid), lamA = muAway * (attB / mid) * (defA / mid);
-    var h2h = inp.aFTH2H && inp.bFTH2H ? Math.min(inp.aFTH2H.length, inp.bFTH2H.length) : 0, w = 0;
+    var h2h = inp.aFTH2H && inp.bFTH2H ? Math.min(C.window, inp.aFTH2H.length, inp.bFTH2H.length) : 0, w = 0;
     if (h2h >= 3) { w = Math.min(C.h2hMax, C.h2h * h2h); var s = 1 + w * ((mean(inp.aFTH2H.slice(0, h2h)) + mean(inp.bFTH2H.slice(0, h2h))) / (lamH + lamA) - 1); lamH *= s; lamA *= s; }
     var S = [0, 0, 0], prior = base && base.share ? base.share : SPLIT;
-    for (var p = 1; p <= 3; p++) ["aQ" + p + "Scored", "aQ" + p + "Allowed", "bQ" + p + "Scored", "bQ" + p + "Allowed"].forEach(function (key) { var l = inp[key]; if (l && l.length >= 2) l.forEach(function (g) { S[p - 1] += g; }); });
+    for (var p = 1; p <= 3; p++) ["aQ" + p + "Scored", "aQ" + p + "Allowed", "bQ" + p + "Scored", "bQ" + p + "Allowed"].forEach(function (key) { var l = inp[key]; if (l && l.length >= 2) l.slice(0, C.window).forEach(function (g) { S[p - 1] += g; }); });
     var all = S[0] + S[1] + S[2], share = prior.map(function (x, i) { return (S[i] + x * C.share) / (all + C.share); });
     var size = base && base.size && C.wide > 0 ? base.size / C.wide : 0, out = results(lamH, lamA, size, C.tilt, share);
     out.priorK = k; out.shareFromData = all > 0; out.h2h = h2h; out.h2hWeight = w; out.n = { aFor: aFor.length, aAg: aAg.length, bFor: bFor.length, bAg: bAg.length }; out.baseUsed = !!base; out.muHome = muHome; out.muAway = muAway;

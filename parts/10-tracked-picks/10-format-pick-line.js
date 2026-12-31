@@ -13,7 +13,7 @@ function parseGames(id) {
     .map((x) => x.trim())
     .filter(Boolean);
   if (!parts.length) return null;
-  if (parts.length > 10) return { err: "maximum 10 values allowed (newest first)" };
+  if (parts.length > 5) return { err: "maximum 5 values allowed (newest first)" };
   const out = [];
    
   const _tokRe = /^\d+$/;

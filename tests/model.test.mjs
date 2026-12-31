@@ -124,7 +124,7 @@ ok("handicap reader refuses text and empty", M.handicapLineOf("abc") === null &&
 
 /* ---- CALC-4: the handicap H2H uses the final incl. OT/SO ---- */
 {
-  const H = new Function(`var IH_710 = { h2hWindow: 10 };
+  const H = new Function(`var IH_710 = { h2hWindow: 5 };
 function ih710GateMeetingPool() { return [
   { id: 1, aFT: 2, bFT: 2, finalA: 3, finalB: 2, overtime: true },
   { id: 2, aFT: 2, bFT: 2, finalA: 2, finalB: 2, overtime: true },

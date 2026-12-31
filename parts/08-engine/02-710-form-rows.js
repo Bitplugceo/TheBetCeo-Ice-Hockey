@@ -37,7 +37,7 @@
 
  
  
-var IH_710 = { h2hWindow: 10, h2hMinMeetings: 2, h2hMinShare: 0.6 };
+var IH_710 = { h2hWindow: 5, h2hMinMeetings: 2, h2hMinShare: 0.6 };
 /* Design: Hard: a pick, in every market, stays only when nothing in the meetings or the last five games speaks against it (shared/one-rule.js). Normal: both are only shown. */
 function ihH2HHides(c) { return engineRule.hard() && !!c && String(c.h2hStatus || "").toUpperCase() === "FAIL"; }
 /* the last five games of one team: the stored games, or what is typed in the boxes when no game was fetched */

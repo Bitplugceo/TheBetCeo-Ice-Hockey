@@ -10,7 +10,7 @@
 
 
   var COMPLETION_BOUND_MS = 3.5 * 3600 * 1000;
-  var WINDOW = 10;
+  var WINDOW = 5;
 
   var SPLIT = { train: 0.6, validation: 0.2, forward: 0.2 };
 
@@ -204,7 +204,7 @@
 
   function pointInTimeWindow(games, opts) {
     opts = opts || {};
-    var cutoff = num(opts.cutoffMs), n = opts.n || WINDOW, period = lower(opts.period || "ft");
+    var cutoff = num(opts.cutoffMs), n = Math.min(opts.n || WINDOW, WINDOW), period = lower(opts.period || "ft");
     if (!isMs(cutoff)) return { ok: false, reason: "cutoff_required", games: [], status: "EMPTY", n: 0 };
     var excluded = [], eligible = [];
     (Array.isArray(games) ? games : []).forEach(function (g) {

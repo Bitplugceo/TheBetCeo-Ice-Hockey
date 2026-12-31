@@ -65,7 +65,7 @@
     if (line === null && mk !== "winner") partial.push("no_market_line");
     var s = seriesOf(b, mk), depth = seriesDepth(s);
     if (!s) partial.push("no_captured_input_series");
-    else if (depth < WINDOW) partial.push(depth >= 5 ? "series_last5_only" : "series_short");
+    else if (depth < WINDOW) partial.push("series_short");
     if (hard.length) return { status: STATUS.QUARANTINED, reasons: hard.concat(partial) };
     reasons = partial;
     return { status: reasons.length ? STATUS.PARTIAL : STATUS.VERIFIED, reasons: reasons, seriesDepth: depth };
@@ -158,7 +158,7 @@
         scope: key, league: league, competitionId: comp, market: market,
         rows: 0, events: {}, settledEvents: {}, verifiedSettledEvents: {},
         play: 0, noPlay: 0, wins: 0, losses: 0, pushes: 0,
-        withLine: 0, l5Complete: 0, l5Only: 0,
+        withLine: 0, l5Complete: 0, l4Only: 0,
         verified: 0, partial: 0, quarantined: 0, unrepairable: 0, disabledScopeRows: 0
       });
     }
@@ -171,7 +171,7 @@
         if (r.decision === "NO PLAY") s.noPlay++; else s.play++;
         if (r.line !== null) s.withLine++;
         if (r.seriesDepth >= WINDOW) s.l5Complete++;
-        else if (r.seriesDepth >= 5) s.l5Only++;
+        else if (r.seriesDepth >= 4) s.l4Only++;
         if (!r.leagueAllowed) s.disabledScopeRows++;
         s[{ VERIFIED: "verified", PARTIAL: "partial", QUARANTINED: "quarantined", UNREPAIRABLE: "unrepairable" }[r.quality]]++;
         if (r.settled) {
@@ -192,7 +192,7 @@
         league: s.league, competitionId: s.competitionId, market: s.market,
         rows: s.rows, uniqueEvents: Object.keys(s.events).length, settledEvents: Object.keys(s.settledEvents).length,
         verifiedSettledEvents: ve, play: s.play, noPlay: s.noPlay, wins: s.wins, losses: s.losses, pushes: s.pushes,
-        withLine: s.withLine, l5Complete: s.l5Complete, l5Only: s.l5Only,
+        withLine: s.withLine, l5Complete: s.l5Complete, l4Only: s.l4Only,
         verified: s.verified, partial: s.partial, quarantined: s.quarantined, unrepairable: s.unrepairable,
         disabledScopeRows: s.disabledScopeRows, tier: tierOf(ve)
       };

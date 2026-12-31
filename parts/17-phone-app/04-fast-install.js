@@ -49,7 +49,7 @@
     if (!o || !o.value) return null;
     var snap = { v: VERSION, f: IHFormula.ID, at: Date.now(), id: String(o.value), start: startMsOf(o), league: String((document.getElementById("leagueSelect") || {}).value || ""),
       A: String((document.getElementById("teamAName") || {}).value || ""), B: String((document.getElementById("teamBName") || {}).value || ""),
-      nA: Math.min(10, countList("aFTScored")), nB: Math.min(10, countList("bFTScored")), fields: {}, lex: {}, win: {}, ev: {}, verified: false };
+      nA: Math.min(5, countList("aFTScored")), nB: Math.min(5, countList("bFTScored")), fields: {}, lex: {}, win: {}, ev: {}, verified: false };
     fieldEls().forEach(function (el) { var e = { v: el.value }; if (el.type === "checkbox" || el.type === "radio") e.c = !!el.checked; snap.fields[el.id] = e; });
     try { snap.lex.selectedTeamIds = jclone(selectedTeamIds); } catch (_e) {}
     try { snap.lex.g_fetchMeta = jclone(g_fetchMeta); } catch (_e) {}
@@ -74,7 +74,7 @@
     window.__lastEventsA = jclone((snap.ev || {}).A) || null; window.__lastEventsB = jclone((snap.ev || {}).B) || null;
     ["aAutoTag", "bAutoTag"].forEach(function (id) { var el = document.getElementById(id); if (el) el.style.display = "inline"; });
     var h2h = document.getElementById("h2hAutoTag"); if (h2h) h2h.style.display = (snap.win.__h2hEntryCache || []).length ? "inline" : "none";
-    [["a", snap.nA], ["b", snap.nB]].forEach(function (x) { var it = document.getElementById(x[0] + "IntegrityTag"); if (!it) return; var n = Number(x[1]) || 0; it.style.display = n ? "inline" : "none"; it.style.color = n >= 5 ? "#2f8f4a" : "#d98a00"; it.textContent = "· " + n + "/10 games"; });
+    [["a", snap.nA], ["b", snap.nB]].forEach(function (x) { var it = document.getElementById(x[0] + "IntegrityTag"); if (!it) return; var n = Math.min(5, Number(x[1]) || 0); it.style.display = n ? "inline" : "none"; it.style.color = n >= 5 ? "#2f8f4a" : "#d98a00"; it.textContent = "· " + n + "/5 games"; });
     try { validateFetchSection(); } catch (_e) {}
     ihShowGames();
     window.__ihFastApplied = { at: Date.now(), snapshotAt: snap.at, eventId: snap.id };
@@ -126,7 +126,7 @@
   }
   function savedPicks(picks) {
     return (Array.isArray(picks) ? picks : []).filter(function (p) { return p && p.marketKey && p.marketKey !== "winner_total" && p.line != null && isFinite(Number(p.line)); }).map(function (p) {
-      var play = !!p.confidence && p.trackable !== false && p.pick !== "NO PLAY", h = p.sevenTen && p.sevenTen.h2h && p.sevenTen.h2h.status;
+      var play = !!p.confidence && p.trackable !== false && p.pick !== "NO PLAY", h = (p.meetingsForm || p.sevenTen) && (p.meetingsForm || p.sevenTen).h2h && (p.meetingsForm || p.sevenTen).h2h.status;
       return { k: String(p.marketKey), n: String(p.name || ""), pick: String(play ? p.displayPick || p.pick : "NO PLAY"), line: Number(p.line), rc: p.reach || null, dq: p.dq || null, ml: Number(p.midLine != null ? p.midLine : p.line), s: String(p.side || ""), g: p.confidence || null, prob: p.winProbability, pu: p.pushProbability, pd: PriceRule.price(p.paid) || undefined, edge: p.edge, proj: p.proj != null ? p.proj : p.projection, play: play, th: Number(p.effectiveThreshold) > 0 ? Number(p.effectiveThreshold) : null, lk: p.isLock === true, h: h || null, why: play ? null : String(p.noPlayReason || "").slice(0, 160) || null };
     });
   }

@@ -134,7 +134,7 @@
   /* END LOCKED INPUT */
   function ihAdvTeamGames(rows, stats) {
     const out = [];
-    (rows || []).forEach(function (r) {
+    (rows || []).slice(0, 5).forEach(function (r) {
       const s = r && stats[String(r.eventId)];
       if (!s || !s.h || !s.a) return;
       const me = r.isHome ? s.h : s.a, op = r.isHome ? s.a : s.h, gf = Number(r.myFT), ga = Number(r.oppFT);

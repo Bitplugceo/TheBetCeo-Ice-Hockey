@@ -230,8 +230,8 @@
       let statsA = hockeyProcessTeamEvents(eventsA, idA, "Team A", meta.id || null, fixtureAsOf);
       let statsB = hockeyProcessTeamEvents(eventsB, idB, "Team B", meta.id || null, fixtureAsOf);
       const deeperJobs = [];
-      if (statsA.scoredList.length < 10) deeperJobs.push(fetchTeamMatches(idA, 100).then(function (rows) { return ["A", rows]; }).catch(function (error) { return ["A", [], error]; }));
-      if (statsB.scoredList.length < 10) deeperJobs.push(fetchTeamMatches(idB, 100).then(function (rows) { return ["B", rows]; }).catch(function (error) { return ["B", [], error]; }));
+      if (statsA.scoredList.length < 5) deeperJobs.push(fetchTeamMatches(idA, 100).then(function (rows) { return ["A", rows]; }).catch(function (error) { return ["A", [], error]; }));
+      if (statsB.scoredList.length < 5) deeperJobs.push(fetchTeamMatches(idB, 100).then(function (rows) { return ["B", rows]; }).catch(function (error) { return ["B", [], error]; }));
       if (deeperJobs.length) {
         const deeper = await Promise.all(deeperJobs);
         deeper.forEach(function (entry) {
@@ -276,7 +276,7 @@
       const tagB = document.getElementById("bAutoTag");
       if (tagA) tagA.style.display = "inline";
       if (tagB) tagB.style.display = "inline";
-      [["a", totalA], ["b", totalB]].forEach(function (x) { const it = document.getElementById(x[0] + "IntegrityTag"); if (!it) return; const n = Math.min(10, x[1]); it.style.display = n ? "inline" : "none"; it.style.color = n >= 5 ? "#2f8f4a" : "#d98a00"; it.textContent = "· " + n + "/10 games"; });
+      [["a", totalA], ["b", totalB]].forEach(function (x) { const it = document.getElementById(x[0] + "IntegrityTag"); if (!it) return; const n = Math.min(5, x[1]); it.style.display = n ? "inline" : "none"; it.style.color = n >= 5 ? "#2f8f4a" : "#d98a00"; it.textContent = "· " + n + "/5 games"; });
       const partial = totalA < 5 || totalB < 5 || historyFailures.length > 0 || jobs[2].status === "rejected";
       const statusMessage = "✅ Sportradar history loaded — " + nameA + ": " + totalA + " completed games; " + nameB + ": " + totalB + " completed games. Selected-season records were reconciled with team history" + (h2hInfo.ok ? "; " + h2hInfo.count + " head-to-head meetings found." : "; no verified head-to-head meeting found.") + (partial ? " ⚠ Partial coverage: inspect the fetch diagnostics before relying on this sample." : "");
       setStatusText(statusMessage, partial ? "note" : "ok");

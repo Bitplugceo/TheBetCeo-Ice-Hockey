@@ -151,8 +151,8 @@ function hockeyProcessTeamEventsCore(events, teamId, label, fixtureTournamentId,
   });
   out.scored = out.scoredList.slice();
   out.allowed = out.allowedList.slice();
-  out.scored10 = out.scoredList.slice();
-  out.allowed10 = out.allowedList.slice();
+  out.scored5 = out.scoredList.slice();
+  out.allowed5 = out.allowedList.slice();
   const ids = out.overallGameRows.map(function (r) { return r.eventId; });
   const aligned = out.overallGameRows.length === out.scoredList.length && out.scoredList.length === out.allowedList.length && new Set(ids).size === ids.length;
   out.inputIntegrity = {

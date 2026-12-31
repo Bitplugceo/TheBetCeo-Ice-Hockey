@@ -69,7 +69,7 @@ const phone = async (seed) => {
 const P0 = await phone();
 const made = iso(Date.now() - 3 * HOUR), later = iso(KO * 1000), begun = iso(Date.now() - HOUR);
 const old = (o) => Object.assign({ auto: true, league: "ih_77", eventId: SR, eventDate: later, homeTeam: "Test Bears", awayTeam: "Mock Wolves", createdAt: made, resultStatus: "pending", formula: "1.1b5fta7/last5", fullModel: true,
-  bufferSteps: 1, bufferVersion: "IH-BUFFER-LINE-V1", sevenTen: { ok: true, h2h: { status: "PASS" } } }, o);
+  bufferSteps: 1, bufferVersion: "IH-BUFFER-LINE-V1", meetingsForm: { ok: true, h2h: { status: "PASS" } } }, o);
 const total = (mk, name, side, line, mid, win, midWin, proj, grade, o) => old(Object.assign({ marketKey: mk, name, marketName: name, side, line, lineAtPick: line, displayLineUsed: line, pick: side + " " + line, displayPick: side + " " + line, predictionText: side + " " + line,
   proj, projection: proj, edge: side === "Over" ? proj - line : line - proj, winProbability: win, winProbabilityRaw: win, confidence: grade, confidenceGrade: grade, confidenceDisplay: grade, midLine: mid, midPick: side + " " + mid, midEdge: side === "Over" ? proj - mid : mid - proj, midWinProbability: midWin,
   whyPick: side + " " + line + ": model " + (100 * win).toFixed(1) + "%, expected " + proj.toFixed(2) + " goals." }, o));
@@ -110,7 +110,7 @@ ok("every open pick stands on the middle line, each one once", JSON.stringify(br
 ok("counted: two automatic picks and an own one went back, one stood there already", A.fix.auto === 2 && A.fix.own === 1 && A.fix.twice === 1, A.fix);
 { const b = get(A.all, "team_b"), f = get(A.all, "ft"), p = get(A.all, "p1");
   ok("with the chance, the grade, the edge and the words of the middle line", b.pick === "Over 2.5" && b.displayPick === "Over 2.5" && b.predictionText === "Over 2.5" && b.lineAtPick === 2.5 && b.displayLineUsed === 2.5 && b.winProbability === 0.56 && b.confidenceGrade === "C" && Math.abs(b.edge - 0.4) < 1e-9 && /^Over 2\.5: model 56\.0%, expected 2\.90 goals\.$/.test(b.whyPick), b);
-  ok("the time it was made stays, the check of the other line goes", b.createdAt === made && !b.sevenTen && b.midLine === undefined && b.bufferSteps === undefined && b.lineCorrected && b.lineCorrected.from === 1.5, b);
+  ok("the time it was made stays, the check of the other line goes", b.createdAt === made && !b.meetingsForm && !b.sevenTen && b.midLine === undefined && b.bufferSteps === undefined && b.lineCorrected && b.lineCorrected.from === 1.5, b);
   ok("the lock goes to the strongest pick of that run", p.isLock === true && p.winProbability === 0.61 && f.isLock === false && f.confidenceGrade === "B" && b.isLock === false, [p.isLock, f.isLock, f.confidenceGrade, b.isLock]); }
 ok("a pick of a game that has started and a finished one stay as they were played", A.all.filter((p) => p.eventId !== SR).every((p) => p.midLine === 5.5 && !p.lineCorrected && Math.abs(p.line - 5.5) === 1), A.all.filter((p) => p.eventId !== SR));
 ok("the server holds the same picks and knows the old ones are gone", JSON.stringify(brief(onServer())) === JSON.stringify(want) && [0, 1, 3, 4].every((i) => tombs().includes(R0.keyed[i].signature)), [brief(onServer()), tombs()]);
