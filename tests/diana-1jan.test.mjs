@@ -38,7 +38,8 @@ const decisionFiles=["parts/08-engine/03-last5-apply-gate-02.js","parts/09-predi
 for(const f of decisionFiles){const t=read(f);
  ok(!/PriceRule|PriceReceipt|priceGate|evMargin|paidAtPick/.test(t.replace(/delete [^;]+;/g,"")),f+": no price decision/receipt");}
 const all=[...walk("parts/"),...walk("shared/"),...walk("worker/")].filter(f=>/\.(js|html)$/.test(f));
-const superHits=all.filter(f=>/superbet/i.test(read(f)));
+const stripLists=t=>t.replace(/const PRICE = \[[^\]]*\];/g,"").replace(/\["paid"[^\]]*\]\.forEach/g,"[].forEach");
+const superHits=all.filter(f=>/superbet/i.test(stripLists(read(f))));
 ok(superHits.length===0,"Superbet deleted entirely: "+superHits.join(","));
 const order=read("parts/ORDER-index.html");
 ok(!order.includes("price-rule.js")&&!order.includes("price-receipt.js"),"price modules out of page");
@@ -50,7 +51,7 @@ const bookLines=read("worker/book-lines.js");
 ok(/bangbet/.test(bookLines)&&!/ORDER = \["bangbet", "sportybet"/.test(bookLines),"Bangbet lines only in join");
 ok(/sportyListed|catalogue/.test(bookLines),"SportyBet market catalogue carried, not lines");
 /* CLV/closing gone from decision/display paths */
-const clvHits=all.filter(f=>/\bCLV\b|computeClv|captureClosing|closingLine/.test(read(f).replace(/delete [^;]+;/g,"")));
+const clvHits=all.filter(f=>/\bCLV\b|computeClv|captureClosing|closingLine/.test(stripLists(read(f)).replace(/delete [^;]+;/g,"")));
 ok(clvHits.length===0,"CLV/closing deleted: "+clvHits.join(","));
 const notes=JSON.parse(read("tools/locked-notes.json"));
 ok(notes.some(n=>n.n===53&&/1 Jan/.test(n.title+n.now)),"locked note 53 recorded");

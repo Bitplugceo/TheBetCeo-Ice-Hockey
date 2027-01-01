@@ -30,6 +30,9 @@ function ensureTrackedPickKeys(pick = {}) {
   next.modelVersion = normalizeModelVersion(next.modelVersion);
   next.createdAt = next.createdAt || ( new Date()).toISOString();
   next.signature = next.signature || makeTrackedSignature(next);
+  /* LOCKED #53: no price field is stored or served with a tracked pick; the page
+     re-evaluates saved rows on the percentage edge and marks the correction date. */
+  ["paid","price","odds","shadowPrice","evMargin","priceReceipt","closingLine","closingPrice","clv","paidAtPick"].forEach((k) => delete next[k]);
   return next;
 }
 function getTrackerPickStamp(pick) {

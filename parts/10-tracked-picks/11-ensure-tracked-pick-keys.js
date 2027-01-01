@@ -5,6 +5,7 @@
  
  
 function ensureTrackedPickKeys(pick = {}) {
+  const _wasSaved = !!(pick && (pick.createdAt || pick.correctedAt || pick.paid !== undefined || pick.price !== undefined || pick.shadowPrice !== undefined));
   const next = { ...pick };
   (ensureTrackedPickKeys.done || (ensureTrackedPickKeys.done = new WeakSet())).add(next);
   next.homeTeam = !next.homeTeam || next.homeTeam === "—" || next.homeTeam === "–" || next.homeTeam === "-" ? "NaN" : next.homeTeam;
@@ -79,6 +80,13 @@ function ensureTrackedPickKeys(pick = {}) {
   next.createdAt = next.createdAt || new Date().toISOString();
   next.signature = next.signature || makeTrackedSignature(next);
   next.pickId = next.pickId || next.signature;
+  /* LOCKED #53 saved-prediction correction: a saved tracked pick is re-evaluated on the
+     percentage edge, price fields removed, correction date marked; settlement stands. */
+  if (_wasSaved && typeof window !== "undefined" && window.IHRegradeSaved) {
+    const r = window.IHRegradeSaved.regrade(next);
+    r.signature = next.signature; r.pickId = next.pickId;
+    return r;
+  }
   return next;
 }
 

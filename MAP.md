@@ -167,7 +167,7 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 | 125 | `parts/08-engine/13-ih-context.js` | 263 | goalieTerm, xgTerm, ppTerm, restTerm, absencesTerm, venueTerm, terms, apply and 10 more | 117, 124, 126, 127, 128, 252, 353, 425, 536, 548 | open |
 | 126 | `parts/08-engine/14-ih-learning.js` | 281 | calibrate, applyPick, fitLevel, solve3, fitCalibration, monitorState, leagueMonitor, normCdf and 10 more | 66, 105, 124, 125, 127, 252, 263, 266, 338, 386 | open |
 | 127 | `parts/08-engine/15-ih-supply.js` | 309 | nhlAbbrev, dayKey, allow, used, refuse, cachePut, cacheGet, storage and 15 more | 1, 14, 16, 75, 125, 126, 150, 266, 294, 326 | open |
-| 128 | `parts/08-engine/16-ih-sporty-first.js` | 143 | catalogue, filterRows, guard, ihSportyFirstRows, IHEdgePct, IHSportyFirst | 41, 50, 51, 66, 68, 73, 85, 118, 125, 536 | open |
+| 128 | `parts/08-engine/16-ih-sporty-first.js` | 243 | catalogue, filterRows, guard, ihSportyFirstRows, regrade, batch, IHEdgePct, IHSportyFirst and 1 more | 41, 50, 51, 65, 66, 68, 73, 85, 174, 536 | open |
 
 ## 09. Predict page: from the numbers to the pick
 
@@ -223,7 +223,7 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 | 171 | `parts/10-tracked-picks/10-format-pick-line.js` | 70 | parseGames, ihModelCompetitionId | 20, 42, 118, 278, 544 | open |
 | 172 | `parts/10-tracked-picks/11-ensure-tracked-pick-keys-02.js` | 91 | getConfidenceRank, ihTrackedEdgeGoalsText, getTrackedPickEdgeAbsPoints, getEdgeBucketSortRank, labelFromKeyMap, getTrackedPickEdgeBucketLabel, getTrackerImpactKeyFromPickLike, getTrackerImpactLabel and 4 more | 102, 173, 174, 198, 213, 221, 233, 252, 294, 351 | open |
 | 173 | `parts/10-tracked-picks/11-ensure-tracked-pick-keys-03.js` | 44 | getTrackedPickLineMoveProxy, buildSettledPickRecord | 102, 159, 172, 213, 224, 351 | open |
-| 174 | `parts/10-tracked-picks/11-ensure-tracked-pick-keys.js` | 86 | ensureTrackedPickKeys | 102, 172, 233, 347, 371, 432 | open |
+| 174 | `parts/10-tracked-picks/11-ensure-tracked-pick-keys.js` | 94 | ensureTrackedPickKeys | 102, 128, 172, 233, 347, 371, 432 | open |
 | 175 | `parts/10-tracked-picks/12-rebuild-tracker-stats.js` | 91 | rebuildTrackerStats, ihStoredScoreImplausible, _settledSorted, g_winRateAlertFired | 20, 65, 67, 102, 156, 159, 160, 178, 179, 550 | open |
 | 176 | `parts/10-tracked-picks/13-push-tracker-state-to-server-02.js` | 63 | pushTrackerStateToServer | 22, 163, 166, 177, 178, 184, 185, 186, 187, 418 | open |
 | 177 | `parts/10-tracked-picks/13-push-tracker-state-to-server-03.js` | 81 |  | 11, 67, 75, 156, 165, 166, 176, 187, 405, 418 | open |
@@ -326,7 +326,7 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 | 264 | `parts/12-learner/06-learner-1-al-reopen-04.js` | 31 | ihALGoneSave, ihALDropped, ihALReopen, byId | 65, 127, 263, 265, 267, 269, 368, 393, 538 | open |
 | 265 | `parts/12-learner/06-learner-1-al-reopen.js` | 88 | installIHAutonomousLearner, ihALStores, ihALNowIso, ihALYieldToBrowser, IH_AL_DB_VERSION, store, __ihAutonomousLearnerInstalled | 264, 267, 271, 273, 275, 279, 283, 284, 286, 287 | open |
 | 266 | `parts/12-learner/07-learner-2-al-init-02.js` | 93 | ihALPurgeUnsettled, ihALEstimateBatchBytes, ihALRefreshSizeEstimate, ihALUpdateBatchSizeEstimate, ihALNotify, ihALNotRead, units, estimate and 1 more | 65, 66, 126, 127, 166, 252, 262, 267, 268, 269 | open |
-| 267 | `parts/12-learner/07-learner-2-al-init-03.js` | 84 | ihALInit | 5, 65, 67, 127, 262, 263, 264, 265, 266, 269 | open |
+| 267 | `parts/12-learner/07-learner-2-al-init-03.js` | 87 | ihALInit | 5, 65, 67, 127, 128, 262, 263, 264, 265, 266 | open |
 | 268 | `parts/12-learner/07-learner-2-al-init-04.js` | 33 |  | 65, 262, 263, 265, 266, 269, 272, 368, 427, 428 | open |
 | 269 | `parts/12-learner/07-learner-2-al-init.js` | 91 | ihALPutBatch, ihALSaveBatch, ihALRecomputeBatch, ihALDeleteBatches, key | 262, 264, 266, 272, 275, 279, 290, 292, 293, 299 | open |
 | 270 | `parts/12-learner/08-learner-3-al-import-legacy-tracker-pick-02.js` | 55 | ihALLegacyActualValue, ihALLegacyResult | 65, 71, 233, 262, 265, 271, 272, 301, 397, 536 | open |
@@ -351,7 +351,7 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 | 289 | `parts/12-learner/13-learner-8-al-train-all.js` | 49 | ihALBuildInsights, ihALBatchCompetitionId, ihALScheduleTraining | 65, 66, 67, 263, 265, 272, 279, 280, 286, 298 | open |
 | 290 | `parts/12-learner/14-learner-9-rl-pull-02.js` | 100 | ihRLReq, ihRLSeen, ihRLSeenSave, ihRLQueue, ihRLPrep, ihRLFlush, ihRLDrain, ihRLPull | 66, 67, 234, 265, 266, 269, 291, 292, 293, 368 | open |
 | 291 | `parts/12-learner/14-learner-9-rl-pull-03.js` | 75 | ihRLTomb, ihRLStart, ihLBRank, ihLBBetter, ihLBSelect, ihLearnerBase | 65, 66, 262, 263, 265, 269, 272, 279, 290, 292 | open |
-| 292 | `parts/12-learner/14-learner-9-rl-pull.js` | 101 | ihALMergeIncoming, ihALApplyLearner, ihALAfterMerge, ihALImportFile, ihProbeWorker, ihWorkerCaps, ihRLUser, ihRLEligible and 2 more | 65, 66, 67, 76, 262, 265, 269, 288, 290, 291 | open |
+| 292 | `parts/12-learner/14-learner-9-rl-pull.js` | 102 | ihALMergeIncoming, ihALApplyLearner, ihALAfterMerge, ihALImportFile, ihProbeWorker, ihWorkerCaps, ihRLUser, ihRLEligible and 2 more | 65, 66, 67, 76, 262, 265, 269, 288, 290, 291 | open |
 | 293 | `parts/12-learner/15-al-render-page-1-form-window-audit-html.js` | 75 | ihALBuildCodeSnippet, ihALRenderStatusPill, ihALRenderPage, recentRows, resultClass, ihRemoteLearner | 41, 65, 66, 102, 269, 290, 294, 298, 347, 536 | open |
 | 294 | `parts/12-learner/16-al-render-page-2-ih-engine-section.js` | 34 |  | 41, 65, 66, 124, 127, 156, 172, 252, 262, 293 | open |
 | 295 | `parts/12-learner/17-learner-13-iho-backtest-02.js` | 66 | ihoEstimate, ihoSnapshotEstimator, ihoVerdict | 261, 265, 296, 298, 300, 536 | open |
@@ -522,7 +522,7 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 | 435 | `parts/17-phone-app/06-app-notify.js` | 101 | cfg, saveCfg, txt, perm, swReg, show, api, keyBytes and 14 more | 20, 65, 67, 156, 211, 252, 263, 434, 538, 548 | open |
 | 436 | `parts/17-phone-app/07-app-fullbleed.js` | 33 | solid, bgOf, overlayAt, check, soon, start | 7, 541 | open |
 | 437 | `parts/17-phone-app/08-refresh-on-open-02.js` | 17 | __refreshOnOpen | 67, 101, 438, 538 | open |
-| 438 | `parts/17-phone-app/08-refresh-on-open.js` | 100 | touched, busy, held, offer, typing, reloadOnce, askWorker, check | 67, 101, 127, 166, 266, 300, 301, 321, 540, 578 | open |
+| 438 | `parts/17-phone-app/08-refresh-on-open.js` | 100 | touched, busy, held, offer, typing, reloadOnce, askWorker, check | 67, 101, 127, 128, 166, 266, 300, 301, 540, 578 | open |
 
 ## 18. Look: colours, sizes, places
 
@@ -593,7 +593,7 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 | 496 | `parts/19-server/09-tk3-handle-get-02.js` | 82 | mergeTrackerArchivedPicks, rebuildTrackerStatsForState, normalizeTrackerState, mergeTrackerStates, isTrackerStateMeaningfullyEmpty | 347, 432, 499, 544 | open |
 | 497 | `parts/19-server/09-tk3-handle-get-03.js` | 98 | writeTrackerState, tk3Text, tk3Err, tk3HasV2, tk3IdList, tk3Whole, tk3HandleGet, TK3_RMW_ATTEMPTS and 7 more | 426, 493, 494, 495, 498, 499, 500, 501, 503, 526 | open |
 | 498 | `parts/19-server/09-tk3-handle-get-04.js` | 30 | tk3HandleDelta | 495, 497, 503, 526 | open |
-| 499 | `parts/19-server/09-tk3-handle-get.js` | 98 | makeTrackedSignature, ensureTrackedPickKeys, getTrackerPickStamp, getTrackerStateUpdatedAtMs, isBetterLineForSide, makeTrackerActiveMergeKey, choosePreferredActivePick, mergeTrackerActivePicks | 347, 371, 432, 494, 496, 497, 536 | open |
+| 499 | `parts/19-server/09-tk3-handle-get.js` | 101 | makeTrackedSignature, ensureTrackedPickKeys, getTrackerPickStamp, getTrackerStateUpdatedAtMs, isBetterLineForSide, makeTrackerActiveMergeKey, choosePreferredActivePick, mergeTrackerActivePicks | 347, 371, 432, 494, 496, 497, 536 | open |
 | 500 | `parts/19-server/10-tk3-delta-attempt-02.js` | 100 |  | 493, 495, 497, 538 | open |
 | 501 | `parts/19-server/10-tk3-delta-attempt-03.js` | 101 | tk3LegacyGet | 67, 493, 494, 495, 497, 524 | open |
 | 502 | `parts/19-server/10-tk3-delta-attempt-04.js` | 7 |  | 497 | open |
@@ -744,7 +744,7 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 | 622 | `.github/workflows/backtest.yml` | 100 |  | 572, 574, 576, 582, 586, 592, 594, 597, 601, 603 | open |
 | 623 | `.github/workflows/brain.yml` | 38 |  | 573, 574 | open |
 | 624 | `.github/workflows/clock.yml` | 83 |  | 573, 574, 577, 586, 597 | open |
-| 625 | `.github/workflows/deploy-worker.yml` | 160 |  | 574 | open |
+| 625 | `.github/workflows/deploy-worker.yml` | 162 |  | 574 | open |
 | 626 | `.github/workflows/locked-inputs.yml` | 19 |  | 574 | open |
 | 627 | `.github/workflows/page-tests.yml` | 243 |  | 574, 619 | open |
 | 628 | `.github/workflows/shadow-run.yml` | 95 |  | 574, 575, 577, 580, 619, 620 | open |

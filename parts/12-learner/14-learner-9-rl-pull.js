@@ -1,6 +1,7 @@
 /* PART of index.html. Inside installIHAutonomousLearner, piece 9 of 16. */
   function ihALMergeIncoming(inc, byId, intern, reg, stats) {
     if (!inc || typeof inc !== "object" || !inc.id || !Array.isArray(inc.markets)) { stats.bad++; return; }
+    try { if (window.IHRegradeSaved) window.IHRegradeSaved.batch(inc); } catch (_rg) {} /* LOCKED #53 correction on every incoming saved batch */
     ihALInternTunables(inc, intern, reg);
     inc.markets = inc.markets.filter((m) => m && typeof m === "object");
     const cur = byId.get(inc.id);

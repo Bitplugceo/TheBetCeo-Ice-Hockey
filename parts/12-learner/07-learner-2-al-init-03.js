@@ -12,6 +12,7 @@
           if (Array.isArray(rows)) g_ihAL.batches = rows.filter(b => b && b.id && !ihALGone.has(String(b.id)));
         } catch (_e) {}
         ihALPendingWrites.forEach(b => { const ix = g_ihAL.batches.findIndex(x => x.id === b.id); if (ix >= 0) g_ihAL.batches[ix] = b; else g_ihAL.batches.push(b); }); /* they stay in the row: they are written right after this */
+        g_ihAL.batches.forEach((b) => { try { if (window.IHRegradeSaved && window.IHRegradeSaved.batch(b)) ihALPutBatch(b); } catch (_rg) {} }); /* LOCKED #53: saved learner/shadow rows corrected on load, settlement preserved */
         ihALInvalidateCaches(true); ihALMarkSizeEstimateDirty();
         g_ihAL.dbStatus = "local fallback";
         ihALNotify();
@@ -42,6 +43,7 @@
           if (Array.isArray(rows)) g_ihAL.batches = rows.filter(b => b && b.id && !ihALGone.has(String(b.id)));
         } catch (_e) {}
         ihALPendingWrites.forEach(b => { const ix = g_ihAL.batches.findIndex(x => x.id === b.id); if (ix >= 0) g_ihAL.batches[ix] = b; else g_ihAL.batches.push(b); }); /* they stay in the row: they are written right after this */
+        g_ihAL.batches.forEach((b) => { try { if (window.IHRegradeSaved && window.IHRegradeSaved.batch(b)) ihALPutBatch(b); } catch (_rg) {} }); /* LOCKED #53: saved learner/shadow rows corrected on load, settlement preserved */
         ihALInvalidateCaches(true); ihALMarkSizeEstimateDirty();
         resolve(false);
       };
@@ -67,6 +69,7 @@
               if (ix >= 0) g_ihAL.batches[ix] = b; else g_ihAL.batches.push(b);
               ihALPutBatch(b);
             });
+            g_ihAL.batches.forEach((b) => { try { if (window.IHRegradeSaved && window.IHRegradeSaved.batch(b)) ihALPutBatch(b); } catch (_rg) {} }); /* LOCKED #53: saved learner/shadow rows corrected on load, settlement preserved */
             try {
             const key = "IH_AUTONOMOUS_LEARNER_FALLBACK_BATCHES", left = JSON.parse(localStorage.getItem(key) || "[]");
             if (Array.isArray(left)) for (let i = left.length - 1; i >= 0; i--) if (!left[i] || ihALGone.has(String(left[i].id))) left.splice(i, 1); /* a deleted record does not come back */
