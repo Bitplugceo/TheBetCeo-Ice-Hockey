@@ -9,7 +9,7 @@ return mainPick;
 }
 /* more than half a goal beside the middle line: made before the owner's order */
 function ihOffMidLine(line, mid) { return line != null && mid != null && line !== "" && mid !== "" && Math.abs(Number(line) - Number(mid)) > 0.5 + 1e-6; }
-/* every line the bookmaker lists in this market, for booking */
+/* Main line only (owner, 2 Jan 2027, #54): the ladder holds the main (mid) line alone, never an alternate, for booking */
 function ihBufferLadderOf(markets, q) {
 if (!q || q.mid == null || !Array.isArray(markets)) return [];
 var mid = String(q.mid), base = String(q.specifier || "").replace(/total=-?[\d.]+/, "total=*");
@@ -25,7 +25,7 @@ if (key && String(m.cbKey || "") !== key) return;
 var sp = String(m.specifier || "");
 if (sp.replace(/total=-?[\d.]+/, "total=*") !== base) return;
 var mt = /total=(-?[\d.]+)/.exec(sp), ln = mt ? Number(mt[1]) : NaN;
-if (!Number.isFinite(ln) || seen[ln]) return;
+if (!Number.isFinite(ln) || seen[ln] || sp !== String(q.specifier || "")) return;
 seen[ln] = 1;
 out.push({ line: ln, specifier: sp });
 });

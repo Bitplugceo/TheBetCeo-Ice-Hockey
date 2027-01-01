@@ -118,14 +118,7 @@
     setGrade(p);
     return p;
   }
-  /* best alternate line by win chance alone; odds decide nothing */
-  function bestAlt(rows) {
-    var best = null;
-    (Array.isArray(rows) ? rows : []).forEach(function (r) {
-      if (fin(r.win) && (!best || Number(r.win) > Number(best.win))) best = Object.assign({}, r);
-    });
-    return best;
-  }
+  /* Main line only (#54): no best-alternate-line helper stands. */
   /* one evidence record for the Batch 2 POST route: interval fields in,
      no book number of any kind in the record */
   function evidenceRecord(o) {
@@ -150,7 +143,7 @@
   }
   var api = { Z80: Z80, PLACEHOLDER: true, THIN_WIDEN: THIN_WIDEN, gradeOf: gradeOf,
     effectiveN: effectiveN, fallbackSigma: fallbackSigma, chanceAt: chanceAt,
-    apply: apply, widen: widen, bestAlt: bestAlt,
+    apply: apply, widen: widen,
     whyLabel: whyLabel, evidenceRecord: evidenceRecord };
   if (typeof window !== "undefined") window.IHBatch3 = api;
   if (typeof globalThis !== "undefined") globalThis.IHBatch3 = api;

@@ -616,5 +616,17 @@
    "(full game, team, period) 5% of the line"
   ],
   "test": "tests/diana-1jan.test.mjs"
+ },
+ {
+  "n": 54,
+  "title": "Main line only (owner, 2 Jan 2027)",
+  "was": "Prediction stood on the bookmaker's middle line, but alternate lines were still served by the worker, kept in the booking ladder, and tried when a leg was refused; a best-alternate helper stood.",
+  "now": "Owner, 2 Jan 2027, ice hockey only: main line only. Of each market only the main (mid) Bangbet line is served, predicted and booked (main total 6.5, never alternate 5.5/4.5). A refused leg may move only to the current main line, never to an alternate. SportyBet is still checked at market level only (#53), odds decide nothing and Superbet stays deleted.",
+  "file": "worker/book-lines.js",
+  "has": [
+   "Main line only (owner,",
+   "never an alternate (main 6.5, not 5.5/4.5)"
+  ],
+  "test": "tests/main-line-only.test.mjs"
  }
 ]

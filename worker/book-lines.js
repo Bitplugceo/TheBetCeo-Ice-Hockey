@@ -4,7 +4,9 @@
    Bangbet line; not listed / stale / absent catalogue is NO PLAY for
    that market only, decided on the page. Odds are used transiently
    here only to identify the main line; they are not served, stored
-   beside a pick, or used in any decision. Nothing older than 90
+   beside a pick, or used in any decision. Main line only (owner,
+   2 Jan 2027, #54): of each market box only the main (mid) line is
+   served, never an alternate (main 6.5, not 5.5/4.5). Nothing older than 90
    minutes counts as a line, and a box Bangbet does not show stays
    empty. A box closed for a moment keeps its line (locked #19). */
 import { MARKETS, NAMES, PART_WORD } from "./books-sport.js"; import { sportyPrices, MAX_AGE_MS, crossed } from "./books.js";
@@ -63,17 +65,17 @@ export function joinLines(copies, names, now, paid = false, table = NAMES) {
     const listed = catalogue ? catalogue.includes(box) : null;
     if (!open[box]) {
       confirm.closed++;
-      const main = shut[box][Math.floor((shut[box].length - 1) / 2)];
-      for (const k of shut[box]) { const m = market(bang, k, null, k === main, names, own[k], paid, table);
+      const main = shut[box].slice().sort((a, b) => (Number(lineOf(a)) || 0) - (Number(lineOf(b)) || 0))[Math.floor((shut[box].length - 1) / 2)];
+      for (const k of [main]) { const m = market(bang, k, null, true, names, own[k], paid, table);
         m.sportyListed = listed; m.catalogueAt = catalogueAt; markets.push(m); }
       continue;
     }
     confirm.alone++;
     const main = mainKey(bang.p, open[box]);
-    for (const k of open[box]) { const m = market(bang, k, bang.p[k], k === main, names, own[k], paid, table);
+    for (const k of [main]) { const m = market(bang, k, bang.p[k], true, names, own[k], paid, table);
       m.settlementBasis = basisOf(boxOf(k).split(":")[0]);
       m.sportyListed = listed; m.catalogueAt = catalogueAt;
-      if (k === main) { m.verified = true; m.verifiedWiden = 0; }
+      { m.verified = true; m.verifiedWiden = 0; }
       markets.push(m); }
   }
   if (!markets.length) return null;

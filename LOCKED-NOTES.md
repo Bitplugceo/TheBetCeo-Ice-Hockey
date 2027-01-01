@@ -320,3 +320,9 @@ Before: Three bookmakers supplied lines and prices; a price value door, EV slip 
 Now: Owner, 1 Jan 2027, ice hockey only: odds/price are deleted from decisions (value door, EV, price receipt, CLV/closing, display and settings); odds are transient only for line identification and inside the Bangbet booking payload. Superbet is deleted entirely. Lines come from Bangbet only and booking is a Bangbet code of at most 50 legs, which Diana converts to SportyBet. Before predicting, the cached SportyBet catalogue is checked at market level only (minimal SportyBet calls): market not listed, stale catalogue or absent catalogue for a listed fixture is NO PLAY for that market only, not the game. Winner is never played. Last-5 only stands. Edge thresholds are percentages of the line, adapted to hockey (audit: before, all leagues/markets shared probability bands C 55% B 58% A 65% with a learner multiplier per league/market and edge-vs-line had no gate): totals 5% of the line, handicap 10% of the line magnitude (floor 1 goal), with edge shown in goals and percent.  
 Where: `parts/08-engine/16-ih-sporty-first.js`  
 Behaviour test: `tests/diana-1jan.test.mjs`
+
+**#54 Main line only (owner, 2 Jan 2027)**  
+Before: Prediction stood on the bookmaker's middle line, but alternate lines were still served by the worker, kept in the booking ladder, and tried when a leg was refused; a best-alternate helper stood.  
+Now: Owner, 2 Jan 2027, ice hockey only: main line only. Of each market only the main (mid) Bangbet line is served, predicted and booked (main total 6.5, never alternate 5.5/4.5). A refused leg may move only to the current main line, never to an alternate. SportyBet is still checked at market level only (#53), odds decide nothing and Superbet stays deleted.  
+Where: `worker/book-lines.js`  
+Behaviour test: `tests/main-line-only.test.mjs`

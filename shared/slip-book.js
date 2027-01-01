@@ -1,7 +1,8 @@
 /* === SLIP-BOOK BEGIN === */
 /* Design (owner's order of 23 Dec 2026): SportyBet refuses a whole slip when it does not take one single leg, and does not say which. So the slip is sent as it is, and only when it is refused
-   the leg is looked for: half of the games, then half of the half that was refused, and so on, then all the others together. A leg that is refused is asked for on the bookmaker's other
-   lines of the same market first (its line has moved); only a game SportyBet takes on none of them is left out and named. Every question goes through the server's own queue with its pauses,
+   the leg is looked for: half of the games, then half of the half that was refused, and so on, then all the others together. Main line only (owner, 2 Jan 2027, #54):
+   a leg that is refused is asked for only on the bookmaker's current main (mid) line of the same market (its line has moved), never on an alternate line;
+   only a game taken on neither its own line nor the main line is left out and named. Every question goes through the server's own queue with its pauses,
    never more than MAX, and a refused leg is remembered for half an hour, so the next tap goes to the other line at once. The same in all five engines. */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory(); else root.SlipBook = factory();
@@ -45,9 +46,9 @@
   function lineIn(spec) { var m = LINE.exec(String(spec || "")); return m ? Number(m[2]) : NaN; }
   function bare(spec) { return String(spec || "").replace(/&/g, "|").replace(/\s+/g, "").replace(LINE, "$1#").toLowerCase().split("|").map(function (x) { return x.replace(/=0+(?=\d)/, "="); }).filter(Boolean).sort().join("|"); /* other order, blanks or a leading 0: the same market */ }
   function on(o) { var shut = function (v) { return v === false || String(v) === "0" || String(v).toLowerCase() === "false"; }; return !!o && !shut(o.isActive) && !shut(o.active) && !shut(o.open) && (o.status == null || Number(o.status) === 0); } /* odds identify the line only; they decide nothing */
-  /* the other lines the bookmaker offers now for the same market and side: x = { book, markets: [{ id, specifier, status, suspended, favourite, cbMain, outcomes: [{ id, … }] }],
-     want: the line of the pick when the saved selection stands on an older one }. The line of the pick first, then the main line, then the nearest to it. Never a line that is closed or that
-     belongs to another market, and a whole number for a pick on a .5 line only when no .5 line is offered. Returns [{ book, line, from }] */
+  /* Main line only (#54): the one line that may replace a refused leg is the bookmaker's current main (mid) line of the same market and side:
+     x = { book, markets: [{ id, specifier, status, suspended, favourite, cbMain, outcomes: [{ id, … }] }] }. Alternate lines are never returned.
+     Never a line that is closed or that belongs to another market. Returns [{ book, line, from }] with at most one row. */
   function lines(x) {
     var k = x && x.book || {}, from = lineIn(k.specifier), base = bare(k.specifier), want = x && x.want == null ? NaN : Number(x.want), half = !(Math.abs(from - Math.round(from)) < 1e-9), rows = [];
     if (!k.marketId || !k.outcomeId || !isFinite(from)) return [];
@@ -61,9 +62,8 @@
     rows = rows.filter(function (r, i) { return rows.findIndex(function (q) { return q.line === r.line; }) === i; });
     var best = function (a) { return a.slice().sort(function (p, q) { return p.gap === q.gap ? p.line - q.line : p.gap - q.gap; })[0]; }, sorted = rows.slice().sort(function (p, q) { return p.line - q.line; });
     var main = best(rows.filter(function (r) { return r.own; })) || best(rows.filter(function (r) { return r.gap < Infinity; })) || best(rows.filter(function (r) { return r.cb; })) || sorted[Math.floor((sorted.length - 1) / 2)];
-    return rows.filter(function (r) { return Math.abs(r.line - from) > 1e-9; }).sort(function (p, q) {
-      return (Math.abs(q.line - want) < 1e-9) - (Math.abs(p.line - want) < 1e-9) || Math.abs(p.line - main.line) - Math.abs(q.line - main.line) || Math.abs(p.line - from) - Math.abs(q.line - from);
-    }).map(function (r) { return { line: r.line, from: from, book: { eventId: k.eventId, marketId: k.marketId, specifier: String(r.m.specifier).replace(/&/g, "|"), outcomeId: k.outcomeId } }; });
+    return rows.filter(function (r) { return main && r.line === main.line && Math.abs(r.line - from) > 1e-9; })
+      .map(function (r) { return { line: r.line, from: from, book: { eventId: k.eventId, marketId: k.marketId, specifier: String(r.m.specifier).replace(/&/g, "|"), outcomeId: k.outcomeId } }; });
   }
   function turnedOf(b, from) { var was = Number(b.line), p = b.providerLine; return p != null && p !== "" ? Math.abs(Number(p) - was) > 1e-9 : Math.abs(from + was) < Math.abs(from - was); }
   /* the win chance of a pick on another line, out of the engine's own number and the chance it had: the farther the number stands from the line, the surer it is. On an easier line the old chance is the least it is worth;

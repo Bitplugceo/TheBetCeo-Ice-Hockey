@@ -98,7 +98,7 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 | 66 | `parts/05-games-and-lines/03-sporty-json-04.js` 🔒 | 43 | ihSportyPageEvent, d, age, markets | 63, 64, 65, 67, 68, 69, 71, 72, 340, 371 | open |
 | 67 | `parts/05-games-and-lines/03-sporty-json.js` 🔒 | 95 | ihSportyFindPayload, ihSportyResponseDiagnostic, ihLinesLog, ihSportyEventFlags, ihSportySelectionSnapshot, ihSportySelectionStillCurrent, ihSportyTimingStart, ihSportyTimingFinish and 17 more | 21, 64, 65, 66, 68, 71, 183, 425, 509, 524 | open |
 | 68 | `parts/05-games-and-lines/04-sporty-fetch-event.js` 🔒 | 64 | ihSportyFetchEvent, base, eventKey, _fresh, cached, _order, envelope, _evFlags and 8 more | 46, 50, 53, 62, 63, 64, 65, 66, 67, 75 | open |
-| 69 | `parts/05-games-and-lines/05-bookmaker-names-02.js` | 34 | ihWholeLinePick, ihOffMidLine, ihBufferLadderOf, line, mid, mainM, key, seen and 2 more | 63, 66, 70, 72, 117, 198, 252, 263 | open |
+| 69 | `parts/05-games-and-lines/05-bookmaker-names-02.js` | 34 | ihWholeLinePick, ihOffMidLine, ihBufferLadderOf, line, mid, mainM, key, seen and 2 more | 63, 66, 70, 72, 117, 198, 263 | open |
 | 70 | `parts/05-games-and-lines/05-bookmaker-names.js` 🔒 | 90 | ihAutoLoadedText, ihAutoLinesStatus, ihWarmSportyList, ihBookmakerDice, ihBookmakerCover, ihBookmakerNameScore2, ihBookmakerLeagueBoost, ihHalfLine and 3 more | 21, 28, 63, 65, 69, 75, 76, 79, 81, 536 | open |
 | 71 | `parts/05-games-and-lines/06-auto-resolve-sporty-event.js` 🔒 | 74 | ihALNormCbEventId, ihALStashKey, ihAutoResolveSportyEvent, now, superseded, verify, d, direct and 11 more | 28, 53, 58, 63, 65, 66, 67, 73, 76, 79 | open |
 | 72 | `parts/05-games-and-lines/07-line-entry.js` 🔒 | 58 | ihAutoInventory, ihAutoFieldShown, ihLineEntry, IH_LINES_MAX_AGE_MS, IH_AUTO_FIELD_MARKET_IDS, ids, k, IH_AUTO_MANUAL_ONLY and 5 more | 63, 66, 69, 71, 73, 74, 76, 78, 371, 379 | open |
@@ -162,7 +162,7 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 | 120 | `parts/08-engine/10-build-unified-full-market-simulation-03.js` | 67 | ihBuildUnifiedFullMarketSimulation | 66, 119, 150, 252, 536 | open |
 | 121 | `parts/08-engine/10-build-unified-full-market-simulation-04.js` | 75 | ihApplyUnifiedSimulationToPick, applyIHMarketGate | 73, 102, 106, 107, 119, 127, 150, 252, 263, 536 | open |
 | 122 | `parts/08-engine/10-build-unified-full-market-simulation.js` | 58 | ihLockOldChoose, ihLockRankChoose, renderResults, shortWhy | 21, 65, 85, 110, 117, 150, 206, 396, 536, 550 | open |
-| 123 | `parts/08-engine/11-ih-intervals.js` | 157 | formula, gradeOf, effectiveN, fallbackSigma, chanceAt, whyLabel, setGrade, apply and 4 more | 42, 66, 105, 117, 150, 252, 381, 393, 396, 536 | open |
+| 123 | `parts/08-engine/11-ih-intervals.js` | 150 | formula, gradeOf, effectiveN, fallbackSigma, chanceAt, whyLabel, setGrade, apply and 3 more | 42, 66, 105, 117, 150, 252, 381, 393, 536 | open |
 | 124 | `parts/08-engine/12-ih-core.js` | 186 | formula, fin, clamp, agedSigma, ratedWeight, blend, bridge, grid and 10 more | 42, 65, 115, 117, 118, 125, 126, 160, 350, 536 | open |
 | 125 | `parts/08-engine/13-ih-context.js` | 263 | goalieTerm, xgTerm, ppTerm, restTerm, absencesTerm, venueTerm, terms, apply and 10 more | 117, 124, 126, 127, 128, 252, 353, 425, 536, 548 | open |
 | 126 | `parts/08-engine/14-ih-learning.js` | 281 | calibrate, applyPick, fitLevel, solve3, fitCalibration, monitorState, leagueMonitor, normCdf and 10 more | 66, 105, 124, 125, 127, 252, 263, 266, 338, 386 | open |
@@ -465,7 +465,7 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 | 393 | `parts/14-auto-parlay/07-bind.js` | 49 | bindMulti, copyText, fallback | 14, 16, 42, 46, 121, 123, 124, 387, 388, 389 | open |
 | 394 | `parts/14-auto-parlay/08-page-ap-modal-02.html` | 79 | #apMultiPanel, #apMultiTitle, #apMultiX, #apMultiLbl, #apMultiMinus, #apMultiN, #apMultiPlus, #apMultiGo and 23 more | 374, 536 | open |
 | 395 | `parts/14-auto-parlay/08-page-ap-modal.html` | 88 | #apModal, #apHead, #apClose, #apToolbar, #apLegsMinus, #apLegs, #apLegsPlus, #apDayWrap and 21 more | 76, 396 | open |
-| 396 | `parts/14-auto-parlay/09-lock-rank-02.js` | 51 | tally, decide, choose, describe, LockRankV1 | 105, 106, 115, 122, 123, 137, 150, 252, 326, 397 | open |
+| 396 | `parts/14-auto-parlay/09-lock-rank-02.js` | 51 | tally, decide, choose, describe, LockRankV1 | 105, 106, 115, 122, 137, 150, 252, 326, 384, 397 | open |
 | 397 | `parts/14-auto-parlay/09-lock-rank.js` | 97 | gradeRank, outcome, prob, newStats, slot, addRow, buildStats, score and 3 more | 1, 42, 65, 115, 121, 252, 321, 326, 396, 536 | open |
 
 ## 15. Results by match and reports
@@ -656,7 +656,7 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 | No. | File | Lines | What stands in it | Works with | Audit |
 |---|---|---|---|---|---|
 | 551 | `worker/aim.js` 🔒 | 29 | soonAnswer, soonTell, H, SOON, hoursOf, soonPath, soonMay, soonNext and 2 more | 588 | open |
-| 552 | `worker/book-lines.js` | 93 | lineSane, sportyCopy, mainKey, market, joinLines, joinGames, TITLE, BOUNDS and 3 more | 557, 558 | open |
+| 552 | `worker/book-lines.js` | 95 | lineSane, sportyCopy, mainKey, market, joinLines, joinGames, TITLE, BOUNDS and 3 more | 557, 558 | open |
 | 553 | `worker/book-log.js` | 23 | bookEntry, bookNote, bookTell, KEEP, text | 609 | open |
 | 554 | `worker/books-01.js` | 73 | keep, bangbetPrices, bangbetGames, ask, nextGames, MIN, BOOKS, BOOKS_PREFIX and 12 more | 555, 557, 558 | open |
 | 555 | `worker/books-02.js` | 100 | round, store, booksMeta, booksNow, booksTick, booksLast, booksRead, booksHealth and 4 more | 554, 557, 558 | open |
@@ -744,9 +744,9 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 | 622 | `.github/workflows/backtest.yml` | 100 |  | 572, 574, 576, 582, 586, 592, 594, 597, 601, 603 | open |
 | 623 | `.github/workflows/brain.yml` | 38 |  | 573, 574 | open |
 | 624 | `.github/workflows/clock.yml` | 83 |  | 573, 574, 577, 586, 597 | open |
-| 625 | `.github/workflows/deploy-worker.yml` | 162 |  | 574 | open |
+| 625 | `.github/workflows/deploy-worker.yml` | 165 |  | 574 | open |
 | 626 | `.github/workflows/locked-inputs.yml` | 19 |  | 574 | open |
-| 627 | `.github/workflows/page-tests.yml` | 243 |  | 574, 619 | open |
+| 627 | `.github/workflows/page-tests.yml` | 247 |  | 574, 619 | open |
 | 628 | `.github/workflows/shadow-run.yml` | 95 |  | 574, 575, 577, 580, 619, 620 | open |
 
 ## The paths between the files

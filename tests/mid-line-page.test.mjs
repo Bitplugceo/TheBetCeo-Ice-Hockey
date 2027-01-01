@@ -92,7 +92,7 @@ const R0 = await P0.evaluate((stored) => {
 }, stored);
 ok("a middle line stays where it is", R0.stay === "Over 5.5|5.5|", R0.stay); ok("no code for a step to a safer line is left", R0.step === "undefinedundefined", R0.step);
 ok("a whole number still becomes the half line in the pick's favour", R0.u6 === "Under 6.5|6.5|6" && R0.o6 === "Over 5.5|5.5|6" && R0.hA === "TEAM_A -0.5|-0.5|-1" && R0.hB === "TEAM_B 1.5|-1.5|-1", R0);
-ok("when nothing plays at the half line, nothing is played", R0.none === "", R0.none); ok("booking still knows every listed line of the same market", JSON.stringify(R0.ladder) === "[4.5,5.5]", R0.ladder);
+ok("when nothing plays at the half line, nothing is played", R0.none === "", R0.none); ok("booking ladder holds the main line alone, no alternate (#54)", JSON.stringify(R0.ladder) === "[5.5]", R0.ladder);
 await P0.close();
 
 /* 2. the server holds them; a phone without a copy opens the app */

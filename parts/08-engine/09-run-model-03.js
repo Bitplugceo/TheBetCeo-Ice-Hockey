@@ -82,8 +82,8 @@
     picks.push(honestPick(ihWholeLinePick(hp, function (l) { return handicapPick(cm, l, A, B); }), hp, lgName));
     picks.forEach(function (p) { p.formula = model.formula; });
     /* Batch 3: 80% interval on every pick, grade on qLo (live). Thin
-       evidence (few effective games) widens. Model kept for the price
-       pass so alternate listed lines recompute chance from the grid. */
+       evidence (few effective games) widens. Main line only (#54):
+       the model speaks for the main (mid) line alone. */
     try {
       if (window.IHBatch3) window.IHBatch3.apply(picks, cm, { thin: !(Number(model.nEff) >= 10), widen: Number(cm.contextWiden) || 0 });
       if (cm.contextWhy) picks.forEach(function (p) { if (p) { p.contextWhy = cm.contextWhy; p.context = cm.context; } });
