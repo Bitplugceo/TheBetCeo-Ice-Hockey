@@ -1,9 +1,10 @@
 /* === SLIP-BANGBET BEGIN === */
 /* the same text in the six engines: shared/slip-bangbet.js */
-/* Design (owner's order of 31 Dec 2026: "there should be a backup, it should book on Bangbet too and I will convert with the app"): beside the SportyBet code every slip gets a booking code of Bangbet.
-   The page asks Bangbet itself, so this code comes also when SportyBet pauses, refuses or does not answer. No account, no money: a code is a list of picks.
-   1. each game is read at Bangbet now; its own way to write the line and its price of now go into the code. Bangbet uses SportyBet's numbers for games, markets and outcomes.
-   2. a line that is gone moves to Bangbet's line of now by the rule of slip-book.js, and only when it still pays; a game Bangbet does not have is left out and named.
+/* Design (owner, 1 Jan 2027): booking is a Bangbet code only, at
+   most 50 legs; Diana converts it to SportyBet herself. No account,
+   no money: a code is a list of picks.
+   1. each game is read at Bangbet now; its own way to write the line and its odds of now go into the payload only.
+   2. a line that is gone moves to Bangbet's line of now by the rule of slip-book.js, only when the pick still holds on it; a game Bangbet does not have is left out and named.
    3. Bangbet names each leg it does not take, so that one is left out and the others are sent again, three questions at most.
    4. the code is opened once more: what is not in it is named. */
 (function (root, factory) {
@@ -50,7 +51,7 @@
       var hit = find(g.rows, v.book), to = v;
       if (hit.why === NOLINE && Slip) { /* the line has moved: Bangbet's line of now, when the pick holds on it and still pays */
         var near = []; try { near = Slip.others(Object.assign({}, v.game, { best: Object.assign({}, v.game.best, { book: v.book }) }), rowsForBook(g.rows), function (x, r) { return { game: x, book: r.book }; }); } catch (_n) { near = []; }
-        for (var i = 0; i < near.length && hit.why; i++) { var h = find(g.rows, near[i].book); if (!h.why && !Slip.worth(near[i].game.best, h.odds)) { hit = h; to = near[i]; } }
+        for (var i = 0; i < near.length && hit.why; i++) { var h = find(g.rows, near[i].book); if (!h.why) { hit = h; to = near[i]; } } /* pick still holds on that line (shift checked); odds go only into the payload */
       }
       if (hit.why) { leave(v, hit.why); return null; }
       return { v: to, item: { sportId: "sr:sport:" + o.sport, eventId: "sr:match:" + n, producer: g.producer, marketId: String(to.book.marketId), specifiers: hit.spec, outcomeId: String(to.book.outcomeId), amount: 0, odds: hit.odds } };

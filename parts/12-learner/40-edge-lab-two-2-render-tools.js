@@ -21,8 +21,8 @@
     pl.forEach(function (p) {
       var st = String(p.resultStatus || "pending").toLowerCase();
       if (TableView.isVoid(p)) c.v++; else if (st === "win") c.w++; else if (st === "loss") c.l++; else if (st === "push") c.p++; else c.open++;
-      parts.push([ sigOf(p), st, lineOf(p), p.finalScore, p.actualScore, p.actualValue, p.closingLine ].map(function(v) { return v == null || v !== v ? "" : String(v); }).join(":"));
-parts[parts.length - 1] += ":" + [ p.league, p.marketKey, p.pick || p.displayPick, p.confidenceGrade || p.confidence, p.clv ].map(function(v) { return v == null || v !== v ? "" : String(v); }).join(":");
+      parts.push([ sigOf(p), st, lineOf(p), p.finalScore, p.actualScore, p.actualValue ].map(function(v) { return v == null || v !== v ? "" : String(v); }).join(":"));
+parts[parts.length - 1] += ":" + [ p.league, p.marketKey, p.pick || p.displayPick, p.confidenceGrade || p.confidence ].map(function(v) { return v == null || v !== v ? "" : String(v); }).join(":");
     });
     parts.sort();
     return { code: ("00000000" + fnv(parts.join("|")).toString(16).toUpperCase()).slice(-8), n: pl.length, c: c };
@@ -46,8 +46,8 @@ parts[parts.length - 1] += ":" + [ p.league, p.marketKey, p.pick || p.displayPic
     return "Could not save";
   }
   function exportPicksCsv() {
-    var head = ["date", "league", "home", "away", "market", "pick", "line", "grade", "status", "final_score", "closing_line", "clv", "data_quality", "created_at"];
-    var rows = pool().map(function (p) { var d = dqOfPick(p); return [p.eventDate || "", p.league || "", p.homeTeam || "", p.awayTeam || "", p.marketName || p.marketKey || "", p.pick || p.displayPick || "", num(p.lineAtPick != null ? p.lineAtPick : p.line), gradeOf(p), p.resultStatus || "pending", p.finalScore || (p.actualScore != null && p.actualScore !== "" ? p.actualScore : ""), p.closingLine, p.clv, d ? d.level : "", p.createdAt || ""]; });
+    var head = ["date", "league", "home", "away", "market", "pick", "line", "grade", "status", "final_score", "data_quality", "created_at"];
+    var rows = pool().map(function (p) { var d = dqOfPick(p); return [p.eventDate || "", p.league || "", p.homeTeam || "", p.awayTeam || "", p.marketName || p.marketKey || "", p.pick || p.displayPick || "", num(p.lineAtPick != null ? p.lineAtPick : p.line), gradeOf(p), p.resultStatus || "pending", p.finalScore || (p.actualScore != null && p.actualScore !== "" ? p.actualScore : ""), d ? d.level : "", p.createdAt || ""]; });
     return deliver("thebetceo-picks-" + stamp() + ".csv", toCsv(head, rows), "text/csv");
   }
   function exportLedgerCsv() {
@@ -88,7 +88,7 @@ parts[parts.length - 1] += ":" + [ p.league, p.marketKey, p.pick || p.displayPic
     var tag = s.level === "ok" ? '<b class="el-pos">In sync</b>' : s.level === "bad" ? '<b class="el-neg">Sync problem</b>' : s.level === "wait" ? "Waiting for first sync" : '<b class="el-neg">Stale</b>';
     h += '<div class="el-card"><div class="el-k">Sync status</div><p class="el-p">' + tag + " · last pull " + ago(sync.lastPull) + " · last push " + ago(sync.lastPush) + (sync.lastErr ? " · " + esc(sync.lastErr) : "") + '</p>';
     h += '<div class="el-grid"><div><span>Fingerprint</span><b>#' + f.code + '</b></div><div><span>Picks in pool</span><b>' + f.n + '</b></div><div><span>Record</span><b>' + f.c.w + "-" + f.c.l + "-" + f.c.p + '</b></div><div><span>Open</span><b>' + f.c.open + (f.c.v ? ' · ' + f.c.v + ' void' : '') + '</b></div></div>';
-    h += '<p class="el-p">Open this on both devices. If the <b>#</b> codes are identical, Safari and the home-screen app hold the same picks, results and closing lines.</p><button type="button" class="el-btn" id="tlSync">Sync now</button></div>';
+    h += '<p class="el-p">Open this on both devices. If the <b>#</b> codes are identical, Safari and the home-screen app hold the same picks and results.</p><button type="button" class="el-btn" id="tlSync">Sync now</button></div>';
     h += '<div class="el-card"><div class="el-k">Backup and export</div><p class="el-p">Your pick history drives the automatic decisions, so keep a copy. The backup file restores everything; the CSV files open in any spreadsheet.</p>' +
       '<button type="button" class="el-btn" id="tlBackup">Backup (JSON)</button> <button type="button" class="el-btn" id="tlPicks">Picks (CSV)</button> <button type="button" class="el-btn" id="tlLedger">Ledger (CSV)</button> <button type="button" class="el-btn" id="tlRestore">Restore…</button><p class="el-p" id="tlMsg"></p></div>';
     h += '<div class="el-card"><div class="el-k">Notifications</div><p class="el-p">Status: <b>' + (perm === "granted" ? "on" : perm === "denied" ? "blocked in iPhone settings" : perm === "unsupported" ? "not supported here" : "off") + "</b>. You get alerts when a pick settles, a line has moved against you when you press Check lines now, or a market is paused or reopened.</p>";

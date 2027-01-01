@@ -84,5 +84,3 @@
     const rank = { favorable: 0, flat: 1, unfavorable: 2 };
     return (rank[a.key] ?? 9) - (rank[b.key] ?? 9) || b.settled - a.settled;
 });
-const clvPicks = learningPicks.filter(
-    (p) => p.closingLine !== null && p.closingLine !== undefined && ihStrictFinite(p.closingLine) && ihStrictFinite(p.clv));

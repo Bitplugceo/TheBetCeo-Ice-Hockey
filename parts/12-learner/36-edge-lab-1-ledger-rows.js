@@ -14,7 +14,6 @@
       archiveAtLimit: archiveLimit > 0 && archivedCount >= archiveLimit };
   }
   var DAY = 86400000;
-  var CLV_WINDOW_MIN = 90, CLV_MIN_GAP_MS = 4 * 60000, CLV_MAX_EVENTS = 4, CLV_FRESH_MIN = 45;
   var CFG = {
     z: 1.645, minWin: window.IH_MIN_WIN_RATE,
     lm: { min: 20, recent: 20, recentMax: 0.35 },
@@ -23,10 +22,10 @@
     resumeMin: 20, resumeFloor: 0.55, resumeMargin: 0.02, cooldownDays: 28
   };
   /* Design: A league on trial. It is predicted and judged in the background, but nothing of it is played until its own new games prove it: enough different
-     games, and a win share that stays above what the usual price needs even without one share of luck. Looked at after 300 games and after every 100 more. */
+     games, and a win share that stays above the bar even without one share of luck. Looked at after 300 games and after every 100 more. */
   var TRIAL = { ih_234: { name: "NHL", from: Date.UTC(2026, 11, 23, 4), games: 300, step: 100, won: 0.524 } };
-  var CLV_FIELD = { ft: "225", p1: "__qx_p1", team_a: "227", team_b: "228", q1: "__qx_p1", q1_team_a: "__qx_p1a", q1_team_b: "__qx_p1b", q2: "__qx_p2", q3: "__qx_p3", q4: "__qx_ot", hq: "__qx_hq", lq: "__qx_lq" };
-  var CLV_SWAP = { "227": "228", "228": "227", "__qx_p1a": "__qx_p1b", "__qx_p1b": "__qx_p1a" };
+  var LINE_FIELD = { ft: "225", p1: "__qx_p1", team_a: "227", team_b: "228", q1: "__qx_p1", q1_team_a: "__qx_p1a", q1_team_b: "__qx_p1b", q2: "__qx_p2", q3: "__qx_p3", q4: "__qx_ot", hq: "__qx_hq", lq: "__qx_lq" };
+  var LINE_SWAP = { "227": "228", "228": "227", "__qx_p1a": "__qx_p1b", "__qx_p1b": "__qx_p1a" };
   function num(v) { if (typeof v === "number") return isFinite(v) ? v : null; if (typeof v === "string" && v.trim() !== "") { var n = Number(v); return isFinite(n) ? n : null; } return null; }
   function lc(v) { return String(v == null ? "" : v).toLowerCase().trim(); }
 function esc(s) {

@@ -46,16 +46,9 @@ await t("evidence outbox persists and flushes, failure keeps queue",async()=>{
   const again=await S.flushEvidence("https://w.test","user1234",async()=>({ok:true}));
   assert.equal(again.sent,0);
 });
-await t("alternate ladder sportybet-listed only in price pass",async()=>{
+await t("no alternate-line price rescue stands (1 Jan 2027)",async()=>{
   const src=read("parts/08-engine/03-last5-apply-gate-02.js");
-  assert.ok(/IHSportyFirst\.catalogue\(e\)/.test(src)&&/offered\(mk, xl\)/.test(src),"alt checks sporty catalogue");
-});
-await t("closing missed slots recorded after start, never backfilled",async()=>{
-  const C=await import("../worker/closing.js");
-  const start=Date.parse("2026-12-31T20:00:00Z");
-  const rows=C.closingRowsFor({id:"7",start,league:"NHL",cat:""},[],start+30*60e3);
-  assert.equal(rows.length,3); assert.ok(rows.every(r=>r.missed&&r.priceSide===null));
-  assert.deepEqual(rows.map(r=>r.slot),["T-60","T-15","last"]);
+  assert.ok(src.includes("ihDecisionPass")&&!/priceGate/.test(src));
 });
 await t("evidence persistence CAS failure not counted written",async()=>{
   const P=await import("../worker/evidence-pass.js");

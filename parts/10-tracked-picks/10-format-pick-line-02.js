@@ -58,21 +58,3 @@ function makeTrackedMatchupKey(pick) {
   if (!home && !away) return "";
   return [home, away].sort().join(" vs ");
 }
-
- 
- 
-function computeClv(side, lineAtPick, closingLine) {
-  if (lineAtPick === null || lineAtPick === undefined || lineAtPick === "" || closingLine === null || closingLine === undefined || closingLine === "") return null;  
-  const lp = Number(lineAtPick);
-  const cl = Number(closingLine);
-  if (!Number.isFinite(lp) || !Number.isFinite(cl)) return null;
-  const s = String(side || "").toLowerCase();
-  const d = lp - cl;
-  if (s === "under" || s === "home" || s === "team_a") return Math.round(d * 100) / 100;
-  if (s === "over" || s === "away" || s === "team_b") return Math.round(-d * 100) / 100;
-  return null;
-}
-
- 
- 
-window.computeClv = computeClv;

@@ -1,6 +1,8 @@
 /* PART of new-worker.js. */
-/* Design (owner's orders of 30 Dec 2026): the games and their lines come from Bangbet, SportyBet and Superbet alone. The list of games is Bangbet's list and SportyBet's stored one put together, each
-   game once: both use the same number for a game. The lines of a game are joined in worker/book-lines.js: for each box the copy that was read last counts, the others confirm it. */
+/* Design (owner, 1 Jan 2027): lines come from Bangbet only; SportyBet
+   supplies only its market catalogue for the check before predicting.
+   The list of games is Bangbet's list and SportyBet's stored one put
+   together, each game once: both use the same number for a game. */
 var IH_GAMES_KEY = "ih-books/v1/list.json", IH_GAMES_TTL_MS = 4 * 60e3, IH_GAMES_MEM = null, IH_GAMES_PAGE = 100, IH_LINES_MAX_IDS = 15;
 /* a game that is opened is asked for now; a copy of the last minute is good enough. Many games at once: a copy of the last five minutes */
 var IH_LINES_YOUNG_MS = 60e3, IH_LINES_MANY_MS = 10 * 60e3;
@@ -21,17 +23,17 @@ async function ihGames(env) {
 function ihGameEvent(g) {
   const id = "sr:match:" + g.id, tid = g.t ? "sr:tournament:" + g.t : g.tn;
   return { eventId: id, sbEventId: id, homeTeamName: String(g.home || ""), awayTeamName: String(g.away || ""), homeTeamId: g.hi ? "sr:competitor:" + g.hi : "", awayTeamId: g.ai ? "sr:competitor:" + g.ai : "",
-    estimateStartTime: g.at, startTime: new Date(g.at).toISOString(), status: 0, provider: "three-books", sport: { id: IHS_SPORT, name: "Ice Hockey" }, sportId: IHS_SPORT,
+    estimateStartTime: g.at, startTime: new Date(g.at).toISOString(), status: 0, provider: "bangbet-lines", sport: { id: IHS_SPORT, name: "Ice Hockey" }, sportId: IHS_SPORT,
     category: { id: g.c ? "sr:category:" + g.c : "", name: g.cn }, tournament: { id: tid, name: g.tn }, __tid: tid, __tn: g.tn, __tcat: g.cn, __tsport: "Ice Hockey", from: g.from };
 }
 async function ihGamesList(url, env) {
   const page = Math.min(40, Math.max(1, parseInt(url.searchParams.get("page") || "1", 10) || 1)), L = await ihGames(env), now = Date.now();
   const all = L.games.filter(function (g) { return g.at > now; }), some = all.slice((page - 1) * IH_GAMES_PAGE, page * IH_GAMES_PAGE), last = page * IH_GAMES_PAGE >= all.length, by = Object.create(null);
-  if (!all.length) return bbSportyJson({ ok: false, error: "games_not_ready", detail: "Neither Bangbet's nor SportyBet's list of games is there yet.", provider: "three-books", retryable: true }, 503, BB_SPORTY_CORS);
+  if (!all.length) return bbSportyJson({ ok: false, error: "games_not_ready", detail: "Neither Bangbet's nor SportyBet's list of games is there yet.", provider: "bangbet-lines", retryable: true }, 503, BB_SPORTY_CORS);
   const events = some.map(function (g) { const e = ihGameEvent(g), k = e.__tid + "|" + g.cn; (by[k] = by[k] || { id: e.__tid, name: g.tn, category: e.category, sport: e.sport, events: [] }).events.push(e); return e; });
   const at = Math.max(L.sbAt, L.bbAt), ageMs = Math.max(0, now - at);
-  return bbSportyJson({ bizCode: 10000, ok: true, route: "/sporty/list", provider: "three-books", page: page, pageSize: IH_GAMES_PAGE, totalNum: all.length, eventCount: events.length, hasMore: !last, endOfData: last, partial: false, errors: [], cached: true,
-    stale: ageMs > 90 * 60e3, staleAgeMs: ageMs > 90 * 60e3 ? ageMs : 0, readAt: { bangbet: L.bbAt || null, sportybet: L.sbAt || null }, data: { tournaments: Object.keys(by).map(function (k) { return by[k]; }) }, events: events, at: now }, 200, sbCacheHeaders("hit", ageMs, { "X-Sporty-Upstream": "three-books" }));
+  return bbSportyJson({ bizCode: 10000, ok: true, route: "/sporty/list", provider: "bangbet-lines", page: page, pageSize: IH_GAMES_PAGE, totalNum: all.length, eventCount: events.length, hasMore: !last, endOfData: last, partial: false, errors: [], cached: true,
+    stale: ageMs > 90 * 60e3, staleAgeMs: ageMs > 90 * 60e3 ? ageMs : 0, readAt: { bangbet: L.bbAt || null, sportybet: L.sbAt || null }, data: { tournaments: Object.keys(by).map(function (k) { return by[k]; }) }, events: events, at: now }, 200, sbCacheHeaders("hit", ageMs, { "X-Sporty-Upstream": "bangbet-lines" }));
 }
 /* the page knows the boxes by other numbers than the bookmakers: total 225, team totals 227 and 228, each period __qx_p1 to __qx_p3. _rid is the number a bet is booked with */
 var IH_PAGE_MARKET = { "18": "225", "19": "227", "20": "228" };
@@ -59,7 +61,10 @@ async function ihGameLines(env, n, maxAge, live) {
   if (!g || !(g.at > now)) return null;
   const data = ihGameEvent(g), J = joinLines(copies, { home: data.homeTeamName, away: data.awayTeamName }, Date.now(), true), at = J ? J.at : now;
   data.markets = J ? ihPageMarkets(J.markets) : [];
-  return { bizCode: 10000, ok: true, route: "/sporty/event", provider: "three-books", data: data, markets: data.markets, sbEventId: data.sbEventId, requestedId: "sr:match:" + n, marketsUnavailable: !data.markets.length, stale: false, staleAgeMs: 0,
+  const ownCopy = own ? sportyCopy(own.ev, own.at) : null;
+  data.catalogue = J ? J.catalogue : ownCopy ? [...new Set([...Object.keys(ownCopy.p || {}), ...Object.keys(ownCopy.shut || {})].map(function (k) { return k.split("|")[0]; }))] : null;
+  data.catalogueAt = J ? J.catalogueAt : own ? own.at : null;
+  return { bizCode: 10000, ok: true, route: "/sporty/event", provider: "bangbet-lines", data: data, markets: data.markets, sbEventId: data.sbEventId, requestedId: "sr:match:" + n, marketsUnavailable: !data.markets.length, stale: false, staleAgeMs: 0,
     quoteAgeMs: Math.max(0, Date.now() - at), quoteFetchedAt: at, lead: J ? J.leadName : "", books: J ? J.books : {}, confirm: J ? J.confirm : null, at: Date.now() };
 }
 async function ihLinesOne(url, env) {
@@ -77,5 +82,5 @@ async function ihLinesMany(url, env) {
   if (!asked.length) return bbSportyJson({ ok: false, error: "bad_ids", hint: "ids=123,456 (numeric or sr:match:123), at most " + IH_LINES_MAX_IDS }, 400, BB_SPORTY_CORS);
   const left = asked.slice();
   await Promise.all([1, 2, 3, 4, 5].map(async function () { while (left.length) { const n = left.shift(), body = await ihGameLines(env, n, IH_LINES_MANY_MS, true).catch(function () { return null; }); if (body && body.markets.length) events["sr:match:" + n] = body; else missing.push("sr:match:" + n); } }));
-  return bbSportyJson({ ok: true, route: "/sporty/events", provider: "three-books", events: events, missing: missing, count: Object.keys(events).length, at: Date.now() }, 200, BB_SPORTY_CORS);
+  return bbSportyJson({ ok: true, route: "/sporty/events", provider: "bangbet-lines", events: events, missing: missing, count: Object.keys(events).length, at: Date.now() }, 200, BB_SPORTY_CORS);
 }

@@ -1,12 +1,4 @@
 /* PART of index.html. Inside renderTrackerAnalytics, piece 1 of 3. */
-const clvPositive = clvPicks.filter(p => Number(p.clv) > 0);
-  const clvNeutral = clvPicks.filter(p => Number(p.clv) === 0);
-  const clvNegative = clvPicks.filter(p => Number(p.clv) < 0);
-  const clvPositiveRecord = buildRecord(clvPositive);
-  const clvNeutralRecord = buildRecord(clvNeutral);
-  const clvNegativeRecord = buildRecord(clvNegative);
-  
-  const hasCLVData = clvPicks.length > 0;
   const bestPickShadow = buildBestPickOnlyShadowExperiment(learningPicks);
    
    

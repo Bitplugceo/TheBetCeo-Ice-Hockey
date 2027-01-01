@@ -1,22 +1,4 @@
 /* PART of index.html. Inside ihEdgeLabModule, piece 3 of 3. */
-  function renderClv() {
-    var d = clvData(), a = d.all, h = "";
-    h += '<div class="el-card"><div class="el-k">Closing line value</div>';
-    h += '<p class="el-p">Closing line = the last line the market showed before face-off. If you took Over 72.5 and it closed at 74.5, you beat the close by +2.0 even if the game lost. Consistently beating it is the most reliable sign of real edge.</p>';
-    h += '<p class="el-p"><b>Auto-capture is on.</b> While the app is open in the 90 minutes before a game starts, it re-reads the bookmaker line every few minutes and keeps the last one. ' + d.awaiting + ' pending pick' + (d.awaiting === 1 ? "" : "s") + ' waiting. Last run: ' + (capLast.at ? new Date(capLast.at).toLocaleTimeString() + ' (' + capLast.captured + ' captured)' : "not yet") + '.</p>';
-    h += '<button type="button" class="el-btn" id="elCapNow">Capture now</button></div>';
-    if (!a.n) { h += '<div class="el-card"><p class="el-p">No line-based closing records captured yet.</p></div>'; return h; }
-    h += '<div class="el-card"><div class="el-grid">' +
-      '<div><span>Average CLV</span><b class="' + cls(a.avg).trim() + '">' + sgn(a.avg) + ' pts</b></div>' +
-      '<div><span>Beat the close</span><b>' + pct(a.beat, 0) + '</b></div>' +
-      '<div><span>Captured (≤45 min)</span><b>' + d.fresh + '</b></div>' +
-      '<div><span>Positive / flat / negative</span><b>' + a.pos + ' / ' + a.zero + ' / ' + a.neg + '</b></div></div>';
-    h += '<p class="el-p">Win rate when you beat the close: <b>' + pct(a.posRec.wr) + '</b> (' + a.posRec.w + '/' + a.posRec.n + '). When the line moved against you: <b>' + pct(a.negRec.wr) + '</b> (' + a.negRec.w + '/' + a.negRec.n + ').</p></div>';
-    h += '<div class="el-card"><div class="el-k">By market</div>' + table(["Market", "N", "Avg CLV", "Beat close"], d.markets.map(function (m) {
-      return "<tr><td>" + esc(label(m.market)) + "</td><td>" + m.n + '</td><td class="' + cls(m.avg).trim() + '">' + sgn(m.avg) + "</td><td>" + pct(m.beat, 0) + "</td></tr>";
-    })) + "</div>";
-    return h;
-  }
   function recRow(name, t) {
     return "<tr><td>" + esc(name) + "</td><td>" + t.n + "</td><td>" + t.w + "-" + t.l + "-" + t.p + "</td><td>" + pct(t.wr) + "</td></tr>";
   }

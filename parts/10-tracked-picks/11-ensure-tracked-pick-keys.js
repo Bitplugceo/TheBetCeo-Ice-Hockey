@@ -42,18 +42,7 @@ function ensureTrackedPickKeys(pick = {}) {
       ? Number(next.line)
       : null;
    
-  next.closingLine =
-    next.closingLine !== undefined &&
-    next.closingLine !== null &&
-    ihStrictFinite(next.closingLine)
-      ? Number(next.closingLine)
-      : null;
-   
-  next.clv = (typeof computeClv === "function")
-    ? computeClv(
-        next.side,
-        ihPublishedLine(next), next.closingLine)
-    : null;
+  delete next.closingLine; delete next.clv; /* deleted 1 Jan 2027 */
   next.edge = ihStrictFinite(next.edge) ? Number(next.edge) : null;
    
   next.edgePct =

@@ -4,11 +4,11 @@ This engine starts as new: everything in it may be checked, and a fault may be r
 
 **Only the points below are no faults. The owner chose or decided each of them, and only the owner can change one.** Do not report them and do not change them. The code round them is no exception: it may hold faults like any other. A test holds each of them (tests/locked-notes.test.mjs).
 
-**#1 Three bookmakers alone: the line read last counts, the others confirm it**  
+**#1 Bangbet lines only (was: three bookmakers)**  
 Before: Cloudbet's line stood first. Its closed lines had no price, and SportyBet's stored line could be 30 minutes old while another bookmaker had one of now.  
-Now: Owner's orders of 30 December 2026: "Then Let's use those 3 alone" (Bangbet, SportyBet and Superbet; "delete the rest permanently") and "We should confirm all the lines together. Maybe sportybet own is 30 minutes old and the other two can use latest. That's what we will use". For each box (a market, or one period of it) the whole box comes from the bookmaker that was read last; read within the same three minutes Bangbet goes before SportyBet and SportyBet before Superbet. A line never gets the price of another line, moment or bookmaker. The others confirm it: how many show the same main line is counted. Nothing older than 90 minutes counts, a box nobody shows stays NaN. A game that is opened is asked for at that moment at Bangbet, and at Superbet where Bangbet shows little of it; SportyBet is never asked more often for it, its page comes by the timer as before. SportyBet is asked for one page every 30 minutes, not every 10, because it refused about every second read; since 29 December 2026 every page is read again after 30 minutes, one page every ten minutes. Booking has its own lane and does not wait for it. Since 30 December 2026, by the owner's order, reads are aimed at the games that start within the next hours when the list fills two pages or more (worker/aim.js): as many reads as before, and a page that was not asked for in an hour goes first at every second read.  
+Now: Owner, 1 Jan 2027 (#53): lines come from Bangbet only; SportyBet supplies only its market catalogue. Nothing older than 90 minutes counts as a line; a box Bangbet does not show stays empty. Superseded by #53 (owner, 1 Jan 2027): Bangbet lines only, SportyBet market-level check, odds/price decide nothing.  
 Where: `worker/book-lines.js`  
-Behaviour test: `tests/three-books.test.mjs`
+Behaviour test: `tests/diana-1jan.test.mjs`
 
 **#2 Two quick taps on the refresh button lock the app**  
 Before: The word PREDICTIONS in the header was the lock button.  
@@ -113,9 +113,9 @@ Behaviour test: `tests/order2.test.mjs`
 
 **#19 Design choice of the owner: a line that is closed for a moment still fills the box**  
 Before: This was reported as a fault (basketball round 2 issue 180).  
-Now: Kept on purpose. A line that a bookmaker has closed for a moment is still the line of that game, and predicting on it is better than filling nothing. It stays for at most 90 minutes and without a price, and only when no bookmaker has the box open. Do not report or change it.  
-Where: `worker/books.js`  
-Behaviour test: `tests/three-books.test.mjs`
+Now: Kept on purpose, now at Bangbet only (#53): a line closed for a moment is still the line of that game, at most 90 minutes, without odds served.  
+Where: `worker/book-lines.js`  
+Behaviour test: `tests/diana-1jan.test.mjs`
 
 **#20 No prediction stays old: made again after three hours and twenty minutes, or when the line moves half a point**  
 Before: The page used a saved prediction up to twelve hours old.  
@@ -129,23 +129,23 @@ Now: Owner's order of 29 December 2026: "Anything older than last season should 
 Where: `index.html`  
 Behaviour test: `tests/order2.test.mjs`
 
-**#22 The price is kept with every line the recorder sees**  
+**#22 No price is kept beside a pick (was: price kept with every line)**  
 Before: The recorder kept prices only for the first and the last look at a game. A pick made in between had no price: 189 of 1,841 played picks in basketball had one.  
-Now: Owner's order of 29 December 2026: "if price is available then record it". Every move of the main line keeps both prices, and a price that changes by 0.05 or more is written down too. The price of a pick is the one that stood at its line when it was made, SportyBet's first, else Bangbet's, else Superbet's; else the first or last look as before. Without any price the pick stays as it is.  
-Where: `tools/money-core.mjs`  
-Behaviour test: `tests/order2.test.mjs`
+Now: Owner, 1 Jan 2027 (#53): odds/price are not recorded beside a pick and decide nothing; odds are transient line identification and the Bangbet booking payload only. Superseded by #53 (owner, 1 Jan 2027): Bangbet lines only, SportyBet market-level check, odds/price decide nothing.  
+Where: `parts/08-engine/03-last5-apply-gate-02.js`  
+Behaviour test: `tests/diana-1jan.test.mjs`
 
-**#23 The price is known to the engine only and is never shown, and a pick without a price is no pick (owner, 29 and 31 Dec 2026)**  
+**#23 Odds/price decide nothing (was: price known to engine, no price no pick)**  
 Before: First, by the owner's order of 29 December 2026, a pick without a price was made as always. That is over.  
-Now: Owner's order of 29 December 2026: "let it be known to the engine alone it should never show". No page shows a price beside a pick. Owner's order of 31 December 2026: "every line must have a price; any pick without price is NO PLAY". A suspended line, a line typed by hand or one that no bookmaker prices now is NO PLAY with the reason in words; the engine's own opinion is kept with it and goes on being judged. No price is invented or taken from another line.  
-Where: `shared/price-rule.js`  
-Behaviour test: `tests/order2.test.mjs`
+Now: Owner, 1 Jan 2027 (#53): the value door is deleted. A pick without odds is judged on the model, last-5, percentage edge and the SportyBet market check alone. Superseded by #53 (owner, 1 Jan 2027): Bangbet lines only, SportyBet market-level check, odds/price decide nothing.  
+Where: `parts/08-engine/03-last5-apply-gate-02.js`  
+Behaviour test: `tests/diana-1jan.test.mjs`
 
-**#24 A pick that its own price can not pay is no pick**  
+**#24 No EV gate (was: a pick its price cannot pay is no pick)**  
 Before: Nothing asked whether the price pays for the win chance: a pick of 62% was played at 1.45 too, where it loses money by its own number.  
-Now: Owner's order of 29 December 2026: "if price is available use it, if not then let it work like that". After all other rules, a pick with a known price stays only when the win chance it is played on, times that price, is more than 1; else it is NO PLAY with the reason in words, without the number. No price: no pick (owner, 31 December 2026). The stricter form, with the learned honest chance or a margin on top, is NOT used: it is measured every day by the money job (chance times price, kept against dropped, 300 games needed) and tells when it is proven. The learner goes on judging the line alone.  
-Where: `shared/price-rule.js`  
-Behaviour test: `tests/order2.test.mjs`
+Now: Owner, 1 Jan 2027 (#53): EV is deleted from decisions, slip mixing, settings and display. Picks rank by win chance. Superseded by #53 (owner, 1 Jan 2027): Bangbet lines only, SportyBet market-level check, odds/price decide nothing.  
+Where: `shared/slip-mix.js`  
+Behaviour test: `tests/diana-1jan.test.mjs`
 
 **#25 Wide line ranges: no block any more**  
 Before: A line typed as a range, such as 4.5-8.5, was thrown away without a word. There was never a wide-range block here.  
@@ -273,23 +273,23 @@ Now: Owner's order of 30 December 2026: "Every already predicted games should fe
 Where: `.github/workflows/shadow-run.yml`  
 Behaviour test: `tests/every-ten.test.mjs`
 
-**#46 Two more bookmakers are read for prices (owner, 30 Dec 2026)**  
+**#46 Bangbet alone is read for lines (was: two more bookmakers for prices)**  
 Before: A price could only come from SportyBet or Cloudbet. A closed line, or a game whose copy of SportyBet was old, had no price anywhere else.  
-Now: Owner's order of 30 December 2026, after the same was approved for basketball: "Yes. And that's how we will do it for the rest of the engines too". Bangbet, then Superbet, are read by the timer after all its other work: soonest games first, a few in each run, with a daily cap and long pauses after a refusal. The prices are kept with the bookmaker's name and their age and are never handed out after 90 minutes. Since the same day their lines are the lines of the engine (#1). When a prediction is saved without a price of its own, the kept price at exactly the same market, line and side is noted beside it (shadowPrice), or the reason why there is none.  
-Where: `worker/books.js`  
-Behaviour test: `tests/books.test.mjs`
+Now: Owner, 1 Jan 2027 (#53): Superbet is deleted entirely; Bangbet alone is read for lines, SportyBet only for its market catalogue. No shadow price is noted beside a prediction. Superseded by #53 (owner, 1 Jan 2027): Bangbet lines only, SportyBet market-level check, odds/price decide nothing.  
+Where: `worker/books-01.js`  
+Behaviour test: `tests/diana-1jan.test.mjs`
 
-**#47 The slip of Auto Parlay is mixed over leagues and markets, and holds only what is worth its price (owner, 30 and 31 Dec 2026)**  
+**#47 The slip is mixed over leagues and markets, ranked by chance (was: EV gate)**  
 Before: The slip took the games with the highest chance, whatever league or market they came from. EV was a setting with five choices that began at Off.  
-Now: Owner's order of 30 December 2026: "I wand it to show the Ev settings too" and "If the engine has looked at everything together, it should now give me games that best match and can be in the same 8 game booking game ... So it might take one game from Germany and put another from Spain". The slip takes the strongest picks of all chosen leagues together; each time a league or a market stands on it already, another pick of it counts one point of chance less, and of one game the market that fits the others is taken. Owner's order of 31 December 2026: "For the Ev just make one settings permanent" and "Auto Parlay up to 8 legs only as many as pass EV gate never fill count". The choice is gone; one rule is always on: a pick goes on the slip only when a price is known and its EV (chance times price, less 1) is above 0, best value first. Owner's later order of the same day: "Dont let it cap at 8, let it be unlimited": the slip holds every pick that is worth its price, unless she sets a number herself; it is never filled up with others. One code of SportyBet holds at most 50 games; Split makes several codes. The higher levels of 3, 5 and 10 percent are only measured, not used. No price is guessed and none is shown. Kickoff keeps the order of the starts. The same text in all six engines (shared/slip-mix.js).  
+Now: Owner, 1 Jan 2027 (#53): the slip takes the strongest picks of all chosen leagues together, ranked by win chance with the league/market repeat penalty; no EV, no price. Unlimited legs, one Bangbet code at most 50, Split makes several. Superseded by #53 (owner, 1 Jan 2027): Bangbet lines only, SportyBet market-level check, odds/price decide nothing.  
 Where: `index.html`  
-Behaviour test: `tests/slip-mix.test.mjs`
+Behaviour test: `tests/diana-1jan.test.mjs`
 
-**#48 Every pick keeps a price receipt (owner, 30 and 31 Dec 2026)**  
+**#48 No price receipt (was: every pick keeps a price receipt)**  
 Before: Only the price of the picked side was kept, without the bookmaker, the other side's price, the time or the reason when there was none.  
-Now: Owner's order of 31 December 2026, as basketball has it since 30 December: every pick keeps a receipt of what it was made against: the bookmaker, the market, the line, the side, both prices, whether it was the main line and when the price was read, or PRICE_MISSING with the reason. It is written once and never changed. It is for the engine only: no page shows a price; the tracker says how many picks have one. It asks no bookmaker anything more.  
-Where: `shared/price-receipt.js`  
-Behaviour test: `tests/price-receipt.test.mjs`
+Now: Owner, 1 Jan 2027 (#53): price receipts are deleted; no page counts or shows them. Superseded by #53 (owner, 1 Jan 2027): Bangbet lines only, SportyBet market-level check, odds/price decide nothing.  
+Where: `parts/08-engine/03-last5-apply-gate-02.js`  
+Behaviour test: `tests/diana-1jan.test.mjs`
 
 **#49 What the learners really did stands on top of the Learning page (owner, 31 Dec 2026)**  
 Before: The page counted the live changes in one of its boxes; what the last change was had to be looked up in the logs further down.  
@@ -309,8 +309,14 @@ Now: Owner's ruling of 31 December 2026: "Staking: delete it permanently. I will
 Where: `tests/no-staking.test.mjs`  
 Behaviour test: `tests/no-staking.test.mjs`
 
-**#52 SportyBet-first: only SportyBet-listed games and markets are predicted (owner, 31 Dec 2026)**  
+**#52 SportyBet market check before predicting (was: SportyBet-first listed-only)**  
 Before: Picks could land on markets/lines only Bangbet or Superbet offered, which the owner cannot book: she only plays on SportyBet.  
-Now: The SportyBet catalogue is seen first (cached, minimal calls, budget and refusal backoff) and defines the prediction universe. Bangbet/Superbet only complete lines or confirm prices inside that universe, never introduce a market. Not listed, stale listing, or unverified listing on a bookmaker fixture = NO PLAY. Winner stays never played. Price stays never shown.  
+Now: Owner, 1 Jan 2027 (#53): before predicting, the cached SportyBet catalogue is checked at market level only. A listed market may play at the Bangbet line; not listed, stale or absent catalogue is NO PLAY for that market only. Winner never. Superseded by #53 (owner, 1 Jan 2027): Bangbet lines only, SportyBet market-level check, odds/price decide nothing.  
 Where: `parts/08-engine/16-ih-sporty-first.js`  
-Behaviour test: `tests/sportybet-first.test.mjs`
+Behaviour test: `tests/diana-1jan.test.mjs`
+
+**#53 Diana decisions 1 Jan 2027: Bangbet lines, SportyBet market check, no odds in decisions**  
+Before: Three bookmakers supplied lines and prices; a price value door, EV slip gate, price receipts and CLV/closing all stood; SportyBet listing was checked at market+line level.  
+Now: Owner, 1 Jan 2027, ice hockey only: odds/price are deleted from decisions (value door, EV, price receipt, CLV/closing, display and settings); odds are transient only for line identification and inside the Bangbet booking payload. Superbet is deleted entirely. Lines come from Bangbet only and booking is a Bangbet code of at most 50 legs, which Diana converts to SportyBet. Before predicting, the cached SportyBet catalogue is checked at market level only (minimal SportyBet calls): market not listed, stale catalogue or absent catalogue for a listed fixture is NO PLAY for that market only, not the game. Winner is never played. Last-5 only stands. Edge thresholds are percentages of the line, adapted to hockey (audit: before, all leagues/markets shared probability bands C 55% B 58% A 65% with a learner multiplier per league/market and edge-vs-line had no gate): totals 5% of the line, handicap 10% of the line magnitude (floor 1 goal), with edge shown in goals and percent.  
+Where: `parts/08-engine/16-ih-sporty-first.js`  
+Behaviour test: `tests/diana-1jan.test.mjs`

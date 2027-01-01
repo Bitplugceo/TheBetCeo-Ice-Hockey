@@ -45,20 +45,10 @@ if (S) {
   ok("alone verified", S.verified(null, 5.5).ok === true);
   ok("same verified", S.verified({ bangbet: 5.5 }, 5.5).ok === true);
   ok("near widened not blocked", S.verified({ bangbet: 7 }, 5.5).ok === true && S.verified({ bangbet: 7 }, 5.5).widen > 0);
-  ok("extreme disagreement blocked", S.verified({ bangbet: 8.5, superbet: 9.5 }, 5.5).ok === false);
-  ok("one extreme one same not blocked", S.verified({ bangbet: 8.5, superbet: 5.5 }, 5.5).ok === true);
+  ok("extreme disagreement blocked", S.verified({ bangbet: 8.5, other: 9.5 }, 5.5).ok === false);
+  ok("one extreme one same not blocked", S.verified({ bangbet: 8.5, other: 5.5 }, 5.5).ok === true);
 
-  /* freshness + push-counted EV */
-  const now = 1_000_000_000_000;
-  ok("fresh price stands", S.priceGate({ win: 0.6, push: 0, price: 1.9, quoteAt: now - 10 * 60e3, now }) === "");
-  ok("stale >90 no price", S.priceGate({ win: 0.6, push: 0, price: 1.9, quoteAt: now - 91 * 60e3, now }) !== "");
-  ok("missing quote no price", S.priceGate({ win: 0.6, push: 0, price: 1.9, quoteAt: null, now }) !== "");
-  ok("future quote no price", S.priceGate({ win: 0.6, push: 0, price: 1.9, quoteAt: now + 10 * 60e3, now }) !== "");
-  ok("30-90 needs EV>0.02: thin blocked", S.priceGate({ win: 0.55, push: 0, price: 1.83, quoteAt: now - 60 * 60e3, now }) !== "");
-  ok("30-90 needs EV>0.02: fat stands", S.priceGate({ win: 0.6, push: 0, price: 1.9, quoteAt: now - 60 * 60e3, now }) === "");
-  ok("push counted: quarter EV", S.ev(0.5, 0.25, 2.1) > 0 && Math.abs(S.ev(0.5, 0.25, 2.1) - 0.75 * 0.05) < 1e-9);
-  ok("push counted blocks thin", S.priceGate({ win: 0.45, push: 0.1, price: 2.05, quoteAt: now - 5 * 60e3, now }) !== "");
-
+  ok("no price gate stands (1 Jan 2027)", !S.priceGate && !S.ev);
   /* settlement basis + void distinct */
   ok("ft regulation", S.basis("ft") === "regulation" && S.basis("team_b") === "regulation" && S.basis("p1") === "regulation");
   ok("handicap ot-inclusive", S.basis("handicap") === "ot-inclusive");
@@ -70,11 +60,11 @@ const htmlParts = fs.readdirSync(new URL("../parts/08-engine", import.meta.url))
 ok("scope part in ORDER", read("parts/ORDER-index.html").includes("08-ih-scope.js"));
 ok("eligibility uses scope", read("parts/08-engine/07-get-league-market-eligibility.js").includes("IHBatch1"));
 ok("readInputs quarter step", /0\.25|quarter/i.test(read("parts/08-engine/09-run-model-03.js")));
-ok("price pass freshness gate", read("parts/08-engine/03-last5-apply-gate-02.js").includes("priceGate"));
-ok("price pass settlement basis stored", read("parts/08-engine/03-last5-apply-gate-02.js").includes("settlementBasis"));
+ok("decision pass, no price gate", read("parts/08-engine/03-last5-apply-gate-02.js").includes("ihDecisionPass"));
+ok("decision pass settlement basis stored", read("parts/08-engine/03-last5-apply-gate-02.js").includes("settlementBasis"));
 ok("void distinct in settle", read("parts/11-settle-picks/08-period-scoreline-for-pick.js").includes('"void"'));
 ok("manual handicap validated", read("parts/11-settle-picks/03-prompt-manual-settle-value-03.js").includes("handicap"));
-ok("booking own price only", read("parts/14-auto-parlay/05-book-slip-now-02.js").includes("sportybet"));
+ok("booking is Bangbet code only", read("parts/14-auto-parlay/05-book-slip-now-02.js").includes("BangBook.make"));
 ok("worker sanity before join", read("worker/book-lines.js").includes("lineSane"));
 ok("worker verified on market", read("worker/book-lines.js").includes("verified"));
 ok("worker quoteAt kept", read("worker/books-02.js").includes("quoteAt"));

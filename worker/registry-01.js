@@ -5,8 +5,8 @@
    Live-immediately order: recording is live; later batches consume it and the
    proof bar governs demotion. Rollback: flag off below, rows stay unread. */
 
-export const EVIDENCE_FLAGS = { identity: "live", tournaments: "live", predictions: "live", closing: "live", coverage: "live" };
-export const EVIDENCE_RETENTION_DAYS = { predictions: 730, closing: 730, coverage: 400 };
+export const EVIDENCE_FLAGS = { identity: "live", tournaments: "live", predictions: "live", coverage: "live" };
+export const EVIDENCE_RETENTION_DAYS = { predictions: 730, coverage: 400 };
 
 /* stable content hash (FNV-1a over canonical JSON): ids and replay checks, not security */
 export function hashOf(v) {
@@ -39,7 +39,7 @@ export function buildIdentityRegistry(observations, existing, now) {
     const at = Number(o.at) || Number(now) || null;
     let p = teams[pid];
     if (!p) p = teams[pid] = { pid, provisional: !srTeamId(o.id), names: [],
-      sources: { gismo: srTeamId(o.id), sportybet: null, bangbet: null, superbet: null },
+      sources: { gismo: srTeamId(o.id), sportybet: null, bangbet: null },
       status: "active", version: 1, firstAt: at, updatedAt: at };
     const seen = p.names.find((x) => x.name === String(o.name) && x.source === String(o.source || "unknown"));
     if (seen) seen.lastAt = at; else p.names.push({ name: String(o.name), source: String(o.source || "unknown"), firstAt: at, lastAt: at });

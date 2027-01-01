@@ -37,9 +37,9 @@ bubbles: true
 }));
 } catch (_ev) {}
 try {
-el.dataset.ihAutoFill = "sportybet";
+el.dataset.ihAutoFill = "bangbet";
 window.__ihAutoFillMeta[id] = {
-source: "sportybet",
+source: "bangbet",
 text: text,
 at: Date.now()
 };
@@ -55,7 +55,17 @@ if (evId && Object.keys(lines).length) {
 window.__ihLineStash = window.__ihLineStash || {};
 /* Batch 1 keep-fields: quote time (read time less line age), format and
    venue kept where already fetched; unknown stays unknown (null). */
-window.__ihLineStash[ihALStashKey(league, evId, engA, engB)] = { at: Date.now(), quoteAt: readAt ? readAt - (Number(data._linesAgeMs) || 0) : null, eventId: evId, lines: lines, prices: PriceRule.list(markets), from: PriceReceipt.sources(markets), format: data.format || data.periods || null, venue: data.venue || data.venueName || null };
+/* Bangbet lines only; SportyBet market catalogue (1 Jan 2027): which
+   markets it lists and when read. No odds are stashed. */
+const _catKeys = { "18": "ft", "412": "ft", "225": "ft", "19": "team_a", "227": "team_a", "20": "team_b", "228": "team_b", "410": "handicap", "223": "handicap" };
+const _catMarkets = [], _catAt = [null];
+markets.forEach(function(m) { if (!m) return; if (Number(m.catalogueAt) > 0) _catAt[0] = Number(m.catalogueAt);
+  const id = String(m._rid != null ? m._rid : m.id);
+  const k = id === "446" || id === "__qx_p1" ? (/periodnr=1(?:$|[|&])/.test(String(m.specifier || "")) || id === "__qx_p1" ? "p1" : null) : _catKeys[id];
+  if (k && m.sportyListed === true && _catMarkets.indexOf(k) < 0) _catMarkets.push(k); });
+const _catalogue = _catAt[0] || markets.some(function(m) { return m && m.sportyListed != null; })
+  ? { markets: _catMarkets, at: _catAt[0] } : null;
+window.__ihLineStash[ihALStashKey(league, evId, engA, engB)] = { at: Date.now(), quoteAt: readAt ? readAt - (Number(data._linesAgeMs) || 0) : null, eventId: evId, lines: lines, catalogue: _catalogue, format: data.format || data.periods || null, venue: data.venue || data.venueName || null };
 window.__ihSportyVerifiedEvent = { eventId: evId, fixture: String(document.getElementById("fixtureSelect")?.value || ""), league: String(league || ""), at: Date.now() };
 }
 } catch (_pe) {}

@@ -1,4 +1,4 @@
-/* Batch 2 evidence pass: registries, coverage, closing and prediction rows
+/* Batch 2 evidence pass: registries, coverage and prediction rows
    from copies/fixtures/payloads already read in this cron pass. Zero added
    upstream requests, recording only, counts only in every return/report.
    Storage is append-only day shards under ih-evidence2/ with CAS writes
@@ -6,7 +6,6 @@
    never replaced. Retention prunes day shards past 730/730/400 days once a
    day. A failure here changes no pick: callers catch and carry on. */
 import { buildIdentityRegistry, buildTournamentRegistry, identityCounts, tournamentCounts, hashOf, EVIDENCE_FLAGS } from "./registry.js";
-import { closingRowsFor, closingCounts } from "./closing.js";
 import { coverageCounters, fieldInventory, mergeCounters, mergeInventory, predictionEvidenceRow, dailyCoverageReport, retentionPlan, driftCheck, rollbackState } from "./evidence.js";
 
 export const EVIDENCE_PREFIX = "ih-evidence2/";
@@ -119,24 +118,6 @@ export async function evidencePass(env, input, now) {
   const out = { ok: true, flags: Object.assign({}, EVIDENCE_FLAGS) };
   out.registry = await registryStep(B, fixtures, copies, now);
 
-  /* closing from copies grouped by fixture; fixtures known from copies too */
-  const byFixture = new Map();
-  for (const f of fixtures) if (f.id) byFixture.set(String(f.id), f);
-  for (const c of copies) {
-    if (!c.id) continue;
-    const id = String(c.id);
-    if (!byFixture.has(id)) byFixture.set(id, { id, start: c.start, league: c.league, cat: c.cat, home: c.home, away: c.away });
-  }
-  const closeRows = [];
-  for (const f of byFixture.values()) {
-    /* closing scheduling: capture slots before start, and for 2h after
-       start record any uncaptured slot as missed (never backfilled) */
-    if (!(Number(f.start) > 0) || Number(f.start) - now > 75 * 60e3 || now - Number(f.start) > 120 * 60e3) continue;
-    closeRows.push(...closingRowsFor(f, copies.filter((c) => String(c.id) === String(f.id)), now));
-  }
-  out.closing = Object.assign(closingCounts(closeRows),
-    await appendEvidenceRows(B, "closing", closeRows, (r) => r.closeId, (r) => r.capturedAt));
-
   out.predictions = await appendEvidenceRows(B, "predictions",
     ((input && input.records) || []).map(predictionEvidenceRow).filter(Boolean),
     (r) => r.predId, (r) => r.madeAt);
@@ -151,14 +132,14 @@ export async function evidencePass(env, input, now) {
       const c = Object.assign({}, cov); delete c.at;
       v.counters = v.counters ? mergeCounters(v.counters, c) : c;
       if (inv) v.inventory = v.inventory ? mergeInventory(v.inventory, inv) : inv;
-      v.registry = out.registry; v.closing = out.closing; v.at = now;
+      v.registry = out.registry; v.at = now;
       dayCov = v.counters; dayInv = v.inventory;
     });
   const prev = (await getJson(B, EVIDENCE_PREFIX + "reports/" + dayOf(now - 864e5) + ".json")).value;
   const report = dailyCoverageReport({ day, coverage: dayCov, identity: out.registry.identity,
     tournaments: out.registry.tournaments,
     predictions: { rows: out.predictions.written, refused: out.predictions.refused },
-    closing: out.closing, inventoryPaths: dayInv ? Object.keys(dayInv.seen).length : 0,
+    inventoryPaths: dayInv ? Object.keys(dayInv.seen).length : 0,
     seasonDrops: (input && input.seasonDrops) || null });
   report.drift = driftCheck(report, prev);
   report.rollback = rollbackState(EVIDENCE_FLAGS, report.drift);
@@ -179,11 +160,9 @@ export async function evidenceReport(env, day) {
   const safe = /^\d{4}-\d{2}-\d{2}$/.test(String(day || "")) ? day : dayOf(Date.now());
   const report = (await getJson(B, EVIDENCE_PREFIX + "reports/" + safe + ".json")).value;
   const preds = (await getJson(B, EVIDENCE_PREFIX + "predictions/" + safe + ".json")).value;
-  const closing = (await getJson(B, EVIDENCE_PREFIX + "closing/" + safe + ".json")).value;
-  if (!report && !preds && !closing) return null;
+  if (!report && !preds) return null;
   const out = report || { v: 1, day: safe };
   out.predictions = { rows: preds && preds.rows ? Object.keys(preds.rows).length : 0 };
-  out.closing = closingCounts(closing && closing.rows ? Object.values(closing.rows) : []);
   return out;
 }
 export async function recordPredictionEvidence(env, records) {

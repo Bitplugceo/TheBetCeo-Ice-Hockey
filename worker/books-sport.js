@@ -8,8 +8,7 @@ export const MARKETS = { 18: [OU, "total"], 19: [OU, "total"], 20: [OU, "total"]
 /* what the page is given, with the name of each market. H and A stand for the two teams, Q for "1st period" and so on. The total with overtime (412) is read but not given: the box is for regular time */
 export const NAMES = { 18: "Total", 19: "H total", 20: "A total", 446: "Q - total", 410: "Handicap", 406: "Winner (incl. overtime and penalties)" };
 export const SPORT_NAME = "Ice Hockey", PART_WORD = "period";
-/* a game with this many of the usual markets needs no second bookmaker; the markets only a few leagues have are not counted */
+/* a game with this many of the usual markets is fully read; the markets only a few leagues have are not counted */
 export const FULL = 6, FEW = [];
-export const SUPER = { sport: 3, markets: { 617: ["412", ""], 613: ["410", ""], 630: ["406", ""], 649: ["446", "first"] } };
 /* where the app asks its server for games and lines; read by tools/lines-check.mjs */
 export const APP = { list: "/sporty/list?page={page}", many: "/sporty/events?ids=", one: "/sporty/event?id=" };

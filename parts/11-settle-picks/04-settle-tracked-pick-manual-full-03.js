@@ -40,7 +40,6 @@ async function applyManualSettlementToTrackedPick(signature, resultStatus, extra
   }
   /* looked at first: a refused settling changes nothing in the pick */
   if (normalizedStatus !== "pending") { const seen = ihValidateManualSettlementScore({ ...touchedPick, actualScore: extraScore || touchedPick.actualScore }, normalizedStatus, extraScore || touchedPick.actualScore); if (!seen.ok) { alert(seen.message); return false; } }
-  if (extras && extras.closing && typeof extras.closing === "object") Object.assign(touchedPick, extras.closing);
   if (extraScore && /^(?:ft|team_a|team_b)$/i.test(String(touchedPick.marketKey || ""))) touchedPick.actualScoreBasis = "regulation";
   if (extraScore) {
     touchedPick.actualScore = extraScore;

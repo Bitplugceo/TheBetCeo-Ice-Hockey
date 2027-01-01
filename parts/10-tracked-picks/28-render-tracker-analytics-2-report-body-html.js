@@ -58,7 +58,7 @@
           <div class="tracker-analytics-card-meta">Tracked-pick evidence only</div>
         </div>
         <div class="tracker-analytics-card-body">
-          <div class="tracker-report-subtitle">This layer measures what the engine actually saved to tracker. "Latest-line move" is a proxy built from the most recent line the engine has seen for that exact event/market/side. It is useful, but it is not guaranteed closing-line truth.</div>
+          <div class="tracker-report-subtitle">This layer measures what the engine actually saved to tracker. "Latest-line move" is a proxy built from the most recent line the engine has seen for that exact event/market/side. </div>
           <div class="table-wrap tracker-report-table-wrap">
             <table class="tracker-analytics-table">
               <thead>

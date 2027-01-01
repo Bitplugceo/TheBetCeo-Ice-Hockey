@@ -71,7 +71,7 @@ if (hi.n >= 20 && lo.n >= 20) h += '<div class="el-card"><p class="el-p"><b>' + 
     try {
       var now = Date.now(), groups = new Map();
       pending().forEach(function (p) {
-        var mk = lc(p.marketKey); if (!H.clvField[mk] || !H.pickSide(p)) return;
+        var mk = lc(p.marketKey); if (!H.lineField[mk] || !H.pickSide(p)) return;
         var ko = koOf(p); if (!ko) return; var mins = (ko - now) / 60000; if (mins <= 0.5 || mins > 480) return;
         var gk = String(p.sportyEventId || p.eventId || (p.homeTeam + "|" + p.awayTeam)) + "|" + ko;
         if (!groups.has(gk)) groups.set(gk, { ko: ko, picks: [] }); groups.get(gk).picks.push(p);
@@ -85,7 +85,7 @@ if (hi.n >= 20 && lo.n >= 20) h += '<div class="el-card"><p class="el-p"><b>' + 
         if (!ev) { evCache.set(gk2, { at: Date.now(), parsed: null }); continue; }
         var parsed = H.parseLines(ev.data, g.picks[0].league); evCache.set(gk2, { at: Date.now(), parsed: parsed });
         g.picks.forEach(function (p) {
-          var mk = lc(p.marketKey), fid = H.clvField[mk]; if (ev.swapped && H.clvSwap[fid]) fid = H.clvSwap[fid];
+          var mk = lc(p.marketKey), fid = H.lineField[mk]; if (ev.swapped && H.lineSwap[fid]) fid = H.lineSwap[fid];
           var r = parsed[fid], lp = lineOf(p), side = H.pickSide(p); if (!r || num(r.line) == null || lp == null) return;
           var cur = Number(r.line), against = side === "OVER" ? cur - lp : lp - cur, proj = num(p.projection);
           var edgeNow = proj == null ? null : (side === "OVER" ? proj - cur : cur - proj), th = MOVE_TH[mk] || 1.5;

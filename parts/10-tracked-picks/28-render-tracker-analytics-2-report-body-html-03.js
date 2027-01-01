@@ -52,7 +52,7 @@
         <div class="tracker-analytics-card">
           <div class="tracker-analytics-card-head">
             <div class="tracker-analytics-card-title">Latest-line move check</div>
-            <div class="tracker-analytics-card-meta">Proxy for line movement, not guaranteed CLV</div>
+            <div class="tracker-analytics-card-meta">Latest line movement only</div>
           </div>
           <div class="tracker-analytics-card-body">
             <div class="table-wrap tracker-report-table-wrap">
@@ -92,5 +92,3 @@
           </div>
         </div>
       </div>
-      ${
-        hasCLVData

@@ -1,7 +1,6 @@
 /* PART of index.html. */
 /* Batch 1 correctness (owner approved all 22 recommendations, 2026-12-31):
-   league scope, absolute line bounds, earned verified, price freshness with
-   push counted. Unknown league = NO PLAY, never guessed. Placeholder
+   league scope, absolute line bounds, earned verified. Unknown league = NO PLAY, never guessed. Placeholder
    numbers are labelled placeholder until live evidence fits them. */
 (function () {
   "use strict";
@@ -68,26 +67,6 @@
     return { ok: false, widen: 0, why: "Books disagree extremely on this line: NO PLAY." };
   }
 
-  /* EV with push counted: EV = (1-push) * (pSide*price - 1), pSide is the
-     conditional (push-removed) win chance the engine already carries. */
-  function ev(pSide, push, price) {
-    var p = Number(pSide), q = Number(push) || 0, o = Number(price);
-    if (!(p > 0 && p <= 1) || !(o > 1) || q < 0 || q >= 1) return NaN;
-    return (1 - q) * (p * o - 1);
-  }
-  var STALE_EV = 0.02; /* placeholder, labelled: 30-90min quotes need this */
-  function priceGate(o) {
-    o = o || {};
-    var now = Number(o.now) || Date.now(), q = o.quoteAt == null ? NaN : Number(o.quoteAt);
-    if (!Number.isFinite(q)) return "No bookmaker shows a price for this pick now, so it is no pick.";
-    var age = now - q;
-    if (age < -5 * 60e3 || age > 90 * 60e3) return "The price for this pick is too old to trust, so it is no pick.";
-    var e = ev(o.win, o.push, o.price);
-    if (!Number.isFinite(e)) return "No bookmaker shows a price for this pick now, so it is no pick.";
-    var need = age > 30 * 60e3 ? STALE_EV : 0;
-    return e > need ? "" : "The bookmaker pays too little for this pick: at its own win chance it would not earn money over time.";
-  }
-
   /* Settlement basis per market (book's own rule stored on the pick):
      totals/team/period = regulation; handicap = overtime-inclusive. */
   function basis(market) {
@@ -96,7 +75,7 @@
   function voidStatus() { return "void"; } /* void is not push */
 
   var api = { scope: scope, groups: groups, lineSane: lineSane, verified: verified,
-    ev: ev, priceGate: priceGate, basis: basis, voidStatus: voidStatus, STALE_EV: STALE_EV };
+    basis: basis, voidStatus: voidStatus };
   if (typeof window !== "undefined") window.IHBatch1 = api;
   if (typeof globalThis !== "undefined") globalThis.IHBatch1 = api;
 })();

@@ -34,14 +34,9 @@ await group("LOCKED #21", async () => { const { createRequire } = await import("
   same("LOCKED #21 a team that left out a season has none of the season before last", days(recent(ago(2, 30, 600, 610), now)), [2, 30]);
   same("LOCKED #21 national teams have long breaks: a year always counts, two years never", days(recent(ago(40, 130, 260, 364, 500, 731), now)), [40, 130, 260, 364]);
   same("LOCKED #21 tennis: this year and the last one", days(recent(ago(3, 100, 400, 727, 730), now, null, true)), [3, 100, 400, 727]); });
-await group("LOCKED #22 LOCKED #23 LOCKED #24 the price", async () => {
-  const { createRequire } = await import("node:module"), R = createRequire(import.meta.url)("../shared/price-rule.js"), M = await import("../tools/money-core.mjs"), L = await import("../tools/lines-core.mjs");
-  same("LOCKED #24 a pick stands when chance times price is more than 1", [[0.55, 1.9], [0.55, 1.8], [0.62, 1.45], [0.5, 2], [0.69, 1.45]].map((x) => R.stops(...x) === ""), [true, false, false, false, true]);
-  same("LOCKED #23 without a price, or without a chance, it is no pick, and the reason is said", [[0.3, null], [0.3, undefined], [0.3, 0], [0.3, 1], [0.3, "x"], [null, 1.2], [NaN, 1.2], [0.3, ""]].map((x) => R.stops(...x) === (x[0] === 0.3 ? R.NO_PRICE : R.NO_CHANCE)), Array(8).fill(true)); same("the reasons hold no number", [R.WHY, R.NO_PRICE, R.NO_CHANCE].some((t) => /\d/.test(t)), false);
-  const mk = (o, x) => Object.assign({ id: "18", specifier: "total=5.5", status: 0, outcomes: [{ id: "12", isActive: 1, odds: "1.8" }, { id: "13", isActive: 1, paid: 2.05 }] }, x);
-  same("both sides of an open market", (() => { const l = R.list([mk()]); return [R.of(l, "18", "total=5.5", "12"), R.of(l, 18, "total=5.5", 13), R.of(l, "18", "total=6.5", "12")]; })(), [1.8, 2.05, null]);
-  same("a suspended or closed market has no price", [R.list([mk(0, { suspended: true })]), R.list([mk(0, { status: 2 })]), R.list([null, 5, mk(0, { outcomes: [{ id: "12", isActive: 0, odds: 1.8 }, null] })]), R.list(null)], [{}, {}, {}, {}]);
-  same("the words name no number", /\d/.test(R.WHY), false);
+await group("LOCKED #22 LOCKED #23 LOCKED #24 no price decides (1 Jan 2027)", async () => {
+  const M = await import("../tools/money-core.mjs"), L = await import("../tools/lines-core.mjs"), fs2 = await import("node:fs");
+  same("price rule/receipt modules are gone", [fs2.existsSync(new URL("../shared/price-rule.js", import.meta.url)), fs2.existsSync(new URL("../shared/price-receipt.js", import.meta.url))], [false, false]);
   /* the recorder keeps both prices with each look */
   same("LOCKED #22 a look keeps both prices", [L.look(7, [[5.5, 5200, 1, 182, 198]]).slice(4), L.look(7, [[5.5, 5200, 1 | 2, 182, 198]]).slice(4), L.look(7, [[5.5, 5200, 1]]).slice(4)], [[0, 182, 198], [1], [0]]);
   const g = { sb: { m: { 18: { o: [100, [[5.5, 5000, 1, 190, 190]]], c: [9000, [[5.5, 5000, 1, 170, 210]]], mv: [[100, 5.5, 5000, null, 0, 190, 190], [400, 5.5, 5100, null, 0, 184, 196], [700, 6.5, 5000, null, 0, 188, 192], [900, 5.5, 5000, null, 1, null, null]] } } } };
@@ -51,11 +46,9 @@ await group("LOCKED #22 LOCKED #23 LOCKED #24 the price", async () => {
   const few = M.priceRule([B(1, { p: 0.6, paid: 1.9 }), B(2, { p: 0.52, paid: 1.5, won: 0 })], {}, () => "18"); same("few games prove nothing", [few.n, few.kept, few.back, few.rest, few.proven], [2, 1, 1.9, 0, false]);
   const many = []; for (let i = 0; i < 400; i++) many.push(B(i, { p: 0.6, paid: 1.9, won: i % 10 < 6 ? 1 : 0 }), B(1000 + i, { t: i, p: 0.52, paid: 1.5, won: i % 2 })); const big = M.priceRule(many, {}, () => "18"); same("many games that all say the same prove it", [big.kept, big.proven, /PROVEN/.test(M.tellRule(big))], [400, true, true]);
 });
-await group("the price on the page, ice hockey", async () => { const { createRequire } = await import("node:module"), PriceRule = createRequire(import.meta.url)("../shared/price-rule.js"), PriceReceipt = createRequire(import.meta.url)("../shared/price-receipt.js"), src = page.slice(page.indexOf("const IH_PRICE_FIELD ="), page.indexOf("window.ihLast5 = { check:"));
-  const market = { id: "18", specifier: "total=5.5", status: 0, outcomes: [{ id: "12", isActive: 1, paid: 1.5 }, { id: "13", isActive: 1, paid: 2.4 }] }, window = { __ihSportyVerifiedEvent: { eventId: "9", fixture: "f" }, __ihLineStash: { a: { at: 1, eventId: "9", lines: { ftMarket: { line: 5.5, marketId: "18", specifier: "total=5.5" } }, prices: PriceRule.list([market]) } } };
-  const run = new Function("window", "PriceRule", "PriceReceipt", "document", "forcePickNoPlayWithNote", src + ";return ihPricePass;")(window, PriceRule, PriceReceipt, { getElementById: () => ({ value: "f" }) }, (p, why) => { p.pick = "NO PLAY"; p.noPlayReason = why; });
-  const r = (x) => Object.assign({ marketKey: "ft", line: 5.5, side: "Over", winProbability: 0.6, pushProbability: 0, pick: "Over 5.5" }, x), l = [r(), r({ side: "Under", pick: "Under 5.5" }), r({ line: 6.5, pick: "Over 6.5" }), r({ winProbability: 0.7 })]; run(l);
-  same("a price that does not pay, or none: NO PLAY; one that pays: a pick", l.map((x) => [x.pick, x.paid === undefined ? null : x.paid]), [["NO PLAY", 1.5], ["Under 5.5", 2.4], ["NO PLAY", null], ["Over 5.5", 1.5]]); same("the reason has no number", /\d/.test(l[0].noPlayReason), false); });
+await group("no price on the page, ice hockey", async () => {
+  same("decision pass stands, price pass gone", [page.includes("ihDecisionPass"), page.includes("ihPricePass"), page.includes("PriceRule"), page.includes("PriceReceipt")], [true, false, false, false]);
+});
 await group("LOCKED #25 a wide range is a line", async () => { const F = new Function("normalizeDashes", ["parseMarketLine", "parseMarketRangeMeta"].map((n) => cut(n, page)).join("\n") + ";return parseMarketLine;")((x) => String(x).replace(/[\u2013\u2014]/g, "-")); same("the middle is the line", ["4.5-8.5", "8.5-4.5", "5.5-6", "6.5", "abc", "0-5", ""].map(F), [6.5, 6.5, 6, 6.5, null, null, null]); });
 same("LOCKED #26 stands as the owner chose it", file("index.html").split("window.IH_MIN_WIN_RATE = 0.55;").length > 1, true);
 same("LOCKED #27 stands as the owner chose it", file("index.html").split("freshCfg() { return { legs: 8,").length > 1, true);

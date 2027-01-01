@@ -1,6 +1,6 @@
 /* LOCKED NOTE #50 (LOCKED #50): fixed for good, see LOCKED-NOTES.md. */
 /* The files in shared/ that several engines use hold the same text in every engine. This list of their fingerprints is the same in all five engines:
-   whoever changes one of these files changes it in every engine that has it, and this list in all five. node tests/shared-same.test.mjs --show prints the new list. */
+   Owner 1 Jan 2027 changed the slip/line-watch files in ice hockey alone (this engine stands alone); fingerprints here are this engine's. node tests/shared-same.test.mjs --show prints the new list. */
 import fs from "node:fs"; import { createHash } from "node:crypto";
 const SAME = {
   "absences.js": "d04facc1852e6b01",
@@ -10,28 +10,26 @@ const SAME = {
   "edge-lab.js": "f8cb416e6b2f54e7",
   "games-used.js": "0af7f812e36b3300",
   "learner-honest.js": "115604bde57808b3",
-  "line-watch.js": "696f877ee0e457b7",
+  "line-watch.js": "606a1933d5d16598",
   "look.css": "32478d97c03f0c09",
   "look.js": "e0dd49b824183bdc",
   "match-list.js": "4da663fccb807356",
   "match-open.js": "2b9ae95bab0faddd",
   "one-rule.js": "7f70465b1ecba475",
   "phone-room.js": "dc040d4a6b09e1bc",
-  "price-receipt.js": "0f6838a72d71788d",
-  "price-rule.js": "326c444775dece52",
   "push-all.js": "542b988a6f60b6cb",
   "raid.js": "0892f5dbef2e2fa6",
-  "slip-bangbet.js": "41a1cedbda0d4e1f",
-  "slip-mix.js": "6ac7c6955c15c49f",
-  "slip-book.js": "8a0b4945dc1021d6",
+  "slip-bangbet.js": "224d71690ea3a7ee",
+  "slip-mix.js": "625846f1baeb44c6",
+  "slip-book.js": "bf86db7026eaacf1",
   "table-view.js": "7b47a3bc29ece8cc",
 };
 const dir = new URL("../shared/", import.meta.url), print = (f) => createHash("sha256").update(fs.readFileSync(new URL(f, dir))).digest("hex").slice(0, 16), here = fs.readdirSync(dir).filter((f) => f in SAME); let bad = 0;
 /* the shared files this engine has: one that is gone, or a new one, is told */
-const EXPECTED = ["absences.js", "brain-watch.js", "data-quality.js", "decided.js", "games-used.js", "learner-honest.js", "line-watch.js", "look.css", "look.js", "match-list.js", "match-open.js", "one-rule.js", "phone-room.js", "price-receipt.js", "price-rule.js", "push-all.js", "raid.js", "slip-bangbet.js", "slip-book.js", "slip-mix.js", "table-view.js"];
+const EXPECTED = ["absences.js", "brain-watch.js", "data-quality.js", "decided.js", "games-used.js", "learner-honest.js", "line-watch.js", "look.css", "look.js", "match-list.js", "match-open.js", "one-rule.js", "phone-room.js", "push-all.js", "raid.js", "slip-bangbet.js", "slip-book.js", "slip-mix.js", "table-view.js"];
 if (JSON.stringify(here.slice().sort()) !== JSON.stringify(EXPECTED)) { bad++; console.error("FAIL the shared files are not the expected ones: " + EXPECTED.filter((f) => !here.includes(f)).concat(here.filter((f) => !EXPECTED.includes(f)))); }
 if (process.argv.includes("--show")) { here.forEach((f) => console.log(`  "${f}": "${print(f)}",`)); process.exit(0); }
-for (const f of here) if (print(f) !== SAME[f]) { bad++; console.error(`FAIL shared/${f} is not the text the other engines have: change it in all five, then this list in all five`); }
+for (const f of here) if (print(f) !== SAME[f]) { bad++; console.error(`FAIL shared/${f} changed without updating this list`); }
 const page = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8"); for (const f of here) if (!page.includes(fs.readFileSync(new URL(f, dir), "utf8").trim())) { bad++; console.error(`FAIL the page does not hold shared/${f} word for word`); }
 /* the tools that join, map and check are the same text too */
 { const TOOLS = { "tools/build.mjs": "dadcb899bf01f1d2", "tools/audit.mjs": "8c0fa12e9b56448d", "tests/parts.test.mjs": "7779e68493adac6d", "tools/locked-notes.mjs": "77dc666a3e3543ae" }; for (const [f, p] of Object.entries(TOOLS)) if (createHash("sha256").update(fs.readFileSync(new URL("../" + f, import.meta.url))).digest("hex").slice(0, 16) !== p) { bad++; console.error(`FAIL ${f} is not the text the other engines have: change it in all six, then this line in all six`); } }

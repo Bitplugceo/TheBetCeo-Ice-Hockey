@@ -60,14 +60,13 @@ if (B3) {
   ok("alt line chance recomputed", easier.win > harder.win + 0.1);
   const hEasy = B3.chanceAt(model, "handicap", "TEAM_A", 1.5), hHard = B3.chanceAt(model, "handicap", "TEAM_A", -1.5);
   ok("handicap alt chance recomputed", hEasy.win > hHard.win + 0.1 && hHard.push >= 0);
-  /* best EV selection among listed lines at own prices, same side */
+  /* best alternate line by win chance, same side */
   const best = B3.bestAlt([
     { line: 5.5, win: 0.55, push: 0, pay: 1.9 },
     { line: 4.5, win: 0.68, push: 0, pay: 1.55 },
     { line: 6.5, win: 0.42, push: 0, pay: 2.6 }], 0);
-  ok("bestAlt picks best EV", best && best.line === 4.5 && best.ev > 0);
-  ok("bestAlt none when all negative", B3.bestAlt([{ line: 5.5, win: 0.4, push: 0, pay: 1.4 }], 0) === null);
-  ok("bestAlt push counted", Math.abs(B3.evOf(0.5, 0.2, 2.0) - (0.5 * 2 - 0.3)) < 1e-9);
+  ok("bestAlt picks best win chance, odds decide nothing", best && best.line === 4.5);
+  ok("bestAlt empty is null", B3.bestAlt([]) === null && !B3.evOf);
   /* evidence record carries interval fields, no price value */
   const rec = B3.evidenceRecord({ eventId: "123", at: 1000, league: "NHL", cat: "USA", home: "A", away: "B",
     hid: "sr:competitor:1", aid: "sr:competitor:2", start: 2000, model: "m1", picks,
@@ -93,7 +92,7 @@ ok("buildModel attaches sigma/nEff", /sigT/.test(read("parts/03-leagues-and-team
 ok("ratings find passes vt/vd", /vt:/.test(read("parts/08-engine/08-ratings.js")));
 ok("runModel applies intervals", /IHBatch3/.test(read("parts/08-engine/09-run-model-03.js")));
 const gate = read("parts/08-engine/03-last5-apply-gate-02.js");
-ok("price pass widens + alt recompute best EV", /IHBatch3\.widen/.test(gate) && /bestAlt|chanceAt/.test(gate));
+ok("decision pass widens", /IHBatch3\.widen/.test(gate));
 const sim = read("parts/08-engine/10-build-unified-full-market-simulation.js");
 ok("LOCK/rank on qLo", /qLo/.test(sim));
 ok("chance+range shown", /qLo/.test(sim) && /range|–/.test(sim));

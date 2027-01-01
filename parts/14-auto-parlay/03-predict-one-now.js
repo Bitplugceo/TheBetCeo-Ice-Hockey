@@ -4,7 +4,6 @@
   function savedResultFor(g, show) {
     var x = [g.value, g.eventId, g.srMatchId, g.sbId].map(function (v) { return String(v == null ? "" : v).replace(/^sr:match:/i, "").trim(); }).filter(Boolean).map(function (id) { return SV.rows[id] || SV.rows["sr:match:" + id]; }).filter(Boolean)[0], L = linesOfGame(g), now = Date.now();
     if (!x || !Array.isArray(x.picks) || !x.picks.length || !(Number(x.start) > now) || !(now - Number(x.at) <= 6 * 3600e3) || Number(x.at) > now + 3600e3 || !show && Number(x.at) < S.savedMin || x.mode !== engineRule.tag() || !root.ihFastRepredict.current(x)) return null;
-    if (x.picks.some(function (p) { return p && p.play === true && !PriceRule.price(p.pd); })) return null; /* a pick saved without its price (before the owner's order of 31 December 2026): predicted again */
     if (L) {
       var have = {}, moved = false;
       x.picks.forEach(function (p) { var f = AP_FIELD[p.k], q = L.lines[f], m = fin(p.ml) ? Number(p.ml) : fin(p.line) ? Number(p.line) : NaN; if (!f || !isFinite(m)) return; have[f] = 1; if (q && Number(q.line) !== m) moved = true; });
@@ -12,7 +11,7 @@
     }
     var picks = x.picks.map(function (p) {
       var play = p.play === true && (!L || !!L.lines[AP_FIELD[p.k]]), o = { marketKey: p.k, name: p.n || String(p.k).toUpperCase(), pick: play ? p.pick : "NO PLAY", displayPick: play ? p.pick : "NO PLAY", line: p.line, displayLineUsed: p.line, reach: p.rc || null, dq: p.dq || null, side: p.s || "", confidence: p.g || "", confidenceGrade: p.g || "", confidenceDisplay: p.g || "",
-        winProbability: p.prob, paid: PriceRule.price(p.pd) || undefined, pushProbability: fin(p.pu) ? Number(p.pu) : 0, effectiveThreshold: p.th, edge: p.edge, proj: p.proj, isLock: p.lk === true, noPlayReason: p.why || "", meetingsForm: p.h ? { h2h: { status: p.h } } : null, fromSaved: true };
+        winProbability: p.prob, pushProbability: fin(p.pu) ? Number(p.pu) : 0, effectiveThreshold: p.th, edge: p.edge, proj: p.proj, isLock: p.lk === true, noPlayReason: p.why || "", meetingsForm: p.h ? { h2h: { status: p.h } } : null, fromSaved: true };
       if (fin(p.ml) && Number(p.ml) !== Number(p.line)) o.midLine = Number(p.ml);
       if (play && typeof root.ihApplyAutoPauseGate === "function") { try { root.ihApplyAutoPauseGate(o, g.league); } catch (_p) { ihGateFailed(o, "auto-pause"); } }
       return o;

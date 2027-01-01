@@ -51,10 +51,9 @@ if (Number.isFinite(_act) && Number.isFinite(_line) && (_side === "over" || _sid
   }
   const _livePick = findTrackedPickBySignature(signature) || pick;
   const _taken = await applyManualSettlementToTrackedPick(signature, finalStatus, {
-    actualScore: String(score || "").trim(), closing: _newClosing,
+    actualScore: String(score || "").trim(),
   });
   if (_taken === false) return; /* refused: nothing in the pick changes */
   _livePick.actualScore = score;
-  if (_newClosing) Object.assign(_livePick, _newClosing);
 }
  

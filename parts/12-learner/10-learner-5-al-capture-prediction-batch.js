@@ -71,7 +71,7 @@
           reason,
           confidence: ihNormalizeGradeLabel(p.confidence || p.confidenceDisplay || "UNRATED"),
           winProbability: ihALNum(p.winProbability),
-          winProbabilityRaw: ihALNum(p.winProbabilityRaw), paid: PriceRule.price(p.paid) || undefined,
+          winProbabilityRaw: ihALNum(p.winProbabilityRaw),
           pushProbability: ihALNum(p.pushProbability),
           baseThreshold,
           thresholdUsed,

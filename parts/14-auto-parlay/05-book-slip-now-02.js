@@ -54,15 +54,6 @@ function preflightLegs(snapshot) {
   return { candidates: onceEach(candidates, skipped), skipped: skipped };
 }
  
-/* what the bookmaker pays now for a leg, at its own line and side. The two sides of a total or a handicap are written as 12 and 13, whatever numbers the market has */
-function ihPriceNow(v) {
-  /* Batch 1: booking revalidation on SportyBet's own price only. A market
-     whose lead book is not sportybet has no booking price here, however
-     good another book's price looks. */
-  var L = linesOfGame(v.game), k = v.book, m = L && (L.markets || []).filter(function (x) { return x && String(x._rid != null ? x._rid : x.id) === String(k.marketId) && String(x.specifier || "").replace(/&/g, "|") === String(k.specifier || "").replace(/&/g, "|") && (!x.book || x.book === "sportybet"); })[0]; if (!m) return null;
-  var ids = ihBookmakerOutcomeIds(m), all = PriceRule.list([m]), out = String(k.outcomeId), at = function (id) { return id == null ? null : PriceRule.of(all, k.marketId, m.specifier, id); };
-  return at(out) || (out === "12" ? at(ids && ids.over) : out === "13" ? at(ids && ids.under) : null);
-}
 async function validateLegs(candidates, skipped) {
   try { await ihSportyGetList(bookBaseUrl(), IH_SP_LOOKUP_PAGES, false); } catch (_e) {}
   var accepted = [];
@@ -70,38 +61,31 @@ async function validateLegs(candidates, skipped) {
     var check = ihBookmakerValidateLiveSelection(g);
     if (!check.ok) skipped.push(legName(g) + " (" + check.reason + ")"); else accepted.push({ game: check.game || g, book: check.book, sr: check.sr === true, sure: check.sr === true, others: check.others });
   });
-  return root.SlipBook.paying(accepted, ihPriceNow, function (v, why) { skipped.push(legName(v.game) + " (" + why + ")"); });
+  return accepted; /* no price look: odds decide nothing (1 Jan 2027) */
 }
- 
-/* Design: SportyBet refuses a whole slip for one leg it does not take; that leg is looked for, left out and named, and the others are booked (SlipBook, the same in all engines). */
+
+/* LOCKED NOTE #53 (1 Jan 2027): booking is a Bangbet code only, at
+   most 50 legs; Diana converts it to SportyBet herself. Odds ride
+   along only inside the Bangbet booking payload. */
 async function bookSafe(accepted, skipped, say) {
+  if (accepted.length > 50) throw new Error("one Bangbet code holds at most 50 games. Use Split into codes; nothing was sent");
   try {
-    var r = await root.SlipBook.run(accepted, { send: async function (part) { postBook.dropped = []; var c = await postBook(part); return { code: c, dropped: postBook.dropped }; }, name: function (v) { return v.label || legName(v.game); }, sure: function (v) { return v.sure === true; }, others: function (v) { return v.others ? v.others() : []; }, say: function (t) { if (say) say.innerHTML = '<div class="apMuted">' + esc(t) + "</div>"; } });
-    r.out.forEach(function (t) { skipped.push(t); }); if (!r.legs.length) throw new Error("SportyBet left out every game; nothing is on a code"); r.moved = root.SlipBook.moved(r.legs, function (v) { return legName(v.game); }); return r;
-  } catch (e) { (e && e.out || []).forEach(function (t) { skipped.push(t); }); throw e; }
+    var r = await root.BangBook.make(accepted, { sport: 4, name: function (v) { return legName(v.game); } });
+    (r.out || []).forEach(function (x) { skipped.push(x); });
+    if (!r.legs.length) throw new Error("Bangbet left out every game; nothing is on a code");
+    return { code: r.code, legs: r.legs, out: r.out || [], moved: r.moved || [], checked: r.checked };
+  } catch (e) { (e && e.out || []).forEach(function (x) { skipped.push(x); }); throw e; }
 }
-/* Design (owner's order of 31 Dec 2026): the same games get a Bangbet code too, as a backup that the owner turns into a SportyBet code with the converter. It runs beside SportyBet, waits for nothing and
-   stops nothing; the code stands in Booked codes as soon as it is there. Returns the words for the text above. */
 async function bangCode(legs, label, batch) {
   try {
-    var r = await root.BangBook.make(legs, { sport: 4, name: function (v) { return legName(v.game); } });
-    if (!codesLost.bk) bkLoad(); BK.codes = BK.codes.filter(function (c) { return c.code !== r.code; }); bkSave(); /* the same slip has the same code: it stands in the list once */
-    bkAdd(r.code, label, sortByKickoff(r.legs, function (v) { return v.game; }).map(function (v) { return legLine(v.game); }), batch, r.out, r.moved);
+    var skipped = [], r = await bookSafe(legs, skipped);
+    if (!codesLost.bk) bkLoad(); BK.codes = BK.codes.filter(function (c) { return c.code !== r.code; }); bkSave();
+    bkAdd(r.code, label, sortByKickoff(r.legs, function (v) { return v.game; }).map(function (v) { return legLine(v.game); }), batch, skipped, r.moved);
     return "Bangbet code " + r.code + " holds " + r.legs.length + " of " + legs.length + " game" + (legs.length === 1 ? "" : "s") + (r.checked ? "" : ", not opened again to check") + ": it is in Booked codes below, ready for the converter";
   } catch (e) { return "No Bangbet code: " + String(e && e.message || e) + (e && e.out && e.out.length ? " · " + e.out.slice(0, 5).join(" · ") : ""); }
 }
 function bangHtml(t) { return t ? '<div class="apMuted" data-bang="1" style="padding:2px 0">' + esc(t) + "</div>" : ""; }
-async function postBook(accepted) {
-  /* sr: the number was read from SportyBet itself. Without it the server looks the game up by its teams and start. */
-  var legs = accepted.map(function (v) { return Object.assign({ sr: v.sr === true, home: String(v.game.home || ""), away: String(v.game.away || ""), start: startMs(v.game) || null }, v.book); });
-  var res = await ihFetchT(bookBaseUrl() + "/sporty/book", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ selections: legs }), cache: "no-store" }, 45000);
-  var js = await res.json().catch(function () { return null; });
-  var code = js && (js.bookingCode || js.code || js.shareCode || (js.data && js.data.shareCode));
-  if (!res.ok || !code) throw root.SlipBook.no((js && (js.error || js.message)) || ("worker answered " + res.status), js, res.status);
-postBook.dropped = js && Array.isArray(js.dropped) ? js.dropped : [];
-  return String(code);
-}
- 
+
 function sortByKickoff(items, gameOf) {
   return items.map(function (x, i) { var t = startMs(gameOf(x)); return { x: x, i: i, t: isFinite(t) ? t : 9e15 }; })
     .sort(function (a, b) { return (a.t - b.t) || (a.i - b.i); }).map(function (o) { return o.x; });

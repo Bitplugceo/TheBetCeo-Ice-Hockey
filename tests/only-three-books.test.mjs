@@ -8,5 +8,5 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), ".."), read
 const PAST = /cloudbetEventId|cloudbetId|cloudbet\/v\d|cloudbet-v\d|secret delete CLOUDBET_API_KEY/g, bad = [];
 for (const f of files) read(f).split("\n").forEach((l, i) => { if (/cloudbet/i.test(l.replace(PAST, ""))) bad.push(f + ":" + (i + 1) + " " + l.trim().slice(0, 120)); });
 bad.slice(0, 20).forEach((b) => console.log("  FAIL still names the bookmaker that was taken out: " + b));
-const books = files.filter((f) => f === "worker/books.js"); if (books.length) { const { BOOKS } = await import("../worker/books.js"), l = Object.keys(BOOKS).join(); if (!/^bangbet(,superbet)?$/.test(l)) { bad.push(l); console.log("  FAIL the reader asks " + l); } } else { bad.push("worker/books.js"); console.log("  FAIL there is no reader of the bookmakers"); }
-console.log((bad.length ? "FAIL" : "PASS") + " only three bookmakers: " + files.length + " files looked through, " + bad.length + " faults"); process.exit(bad.length ? 1 : 0);
+const books = files.filter((f) => f === "worker/books.js"); if (books.length) { const { BOOKS } = await import("../worker/books.js"), l = Object.keys(BOOKS).join(); if (!/^bangbet$/.test(l)) { bad.push(l); console.log("  FAIL the reader asks " + l); } } else { bad.push("worker/books.js"); console.log("  FAIL there is no reader of the bookmakers"); }
+console.log((bad.length ? "FAIL" : "PASS") + " Bangbet alone (1 Jan 2027): " + files.length + " files looked through, " + bad.length + " faults"); process.exit(bad.length ? 1 : 0);

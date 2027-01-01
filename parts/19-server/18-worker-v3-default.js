@@ -1,7 +1,7 @@
 /* PART of new-worker.js. */
 var worker_v3_default = {
   async scheduled(controller, env, ctx) {
-    /* Design: Bangbet and Superbet are read (worker/books.js) after everything else of this run; what they answered goes to the line recorder too */
+    /* Design: Bangbet is read (worker/books.js) after everything else of this run; what they answered goes to the line recorder too */
     const last = booksLast(ctx); ctx = last.ctx;
     try { await sbGateCall(env, { op: "ensurealarm" }); } catch (_e) {}
     /* Design: The line recorder works on its own: it puts away the page SportyBet has just answered with. */

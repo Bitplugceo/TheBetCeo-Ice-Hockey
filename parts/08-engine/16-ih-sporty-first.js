@@ -1,54 +1,69 @@
 /* PART of index.html. */
-/* PART of index.html. SportyBet-first (owner order 31 Dec 2026): she only
-   plays on SportyBet. The SportyBet catalogue is seen FIRST, from the
-   existing line stash read (no new scraping): market+line combinations
-   whose source book is SportyBet define the prediction universe.
-   Bangbet/Superbet only complete a line or confirm a price inside that
-   universe; they never introduce a market SportyBet does not list.
-   Not listed = NO PLAY. Stale catalogue = NO PLAY. Winner is never
-   played even when SportyBet lists it. Price is never shown. */
+/* PART of index.html. LOCKED NOTE #53 (owner, 1 Jan 2027): lines come from Bangbet only.
+   Before predicting, the SportyBet catalogue (cached, minimal calls)
+   is checked at MARKET level only: a market SportyBet lists may play
+   at the Bangbet line; a market not listed, a stale catalogue or no
+   catalogue for a listed fixture is NO PLAY for that market only,
+   never the whole game. Winner is never played. Odds/price play no
+   part in any decision. */
+window.IHEdgePct = (() => {
+  /* Percentage edge thresholds (owner, 1 Jan 2027), adapted to hockey:
+     audit of what stood before: every league/market used the same
+     probability bands (C 55%, B 58%, A 65%, learner multiplier per
+     league/market) and edge-vs-line was shown in goals with no gate.
+     Now the edge must also clear a percentage of the line: totals
+     (full game, team, period) 5% of the line; handicap 10% of the
+     line magnitude (floor 1 goal, so a level handicap is not free).
+     Units (goals) and the percentage are both shown. */
+  const NEED = { ft: 5, team_a: 5, team_b: 5, p1: 5, handicap: 10 };
+  const denom = (k, line) => String(k).toLowerCase() === "handicap"
+    ? Math.max(1, Math.abs(Number(line) || 0)) : Math.abs(Number(line) || 0);
+  const pct = (k, edge, line) => { const d = denom(k, line);
+    return d > 0 && Number.isFinite(Number(edge)) ? Number(edge) / d * 100 : NaN; };
+  const need = (k) => NEED[String(k || "").toLowerCase()] ?? 5;
+  const ok = (k, edge, line) => pct(k, edge, line) >= need(k) - 1e-9;
+  const words = (k, edge, line) => {
+    const e = Number(edge), p = pct(k, edge, line);
+    return (Number.isFinite(e) ? e.toFixed(2) : "NaN") + " goals (" +
+      (Number.isFinite(p) ? p.toFixed(1) : "NaN") + "% of line; needs " +
+      need(k) + "%)"; };
+  return { NEED, pct, need, ok, words };
+})();
 window.IHSportyFirst = (() => {
   const FIELD = { ft: "ftMarket", p1: "p1Market", team_a: "teamAMarket",
     team_b: "teamBMarket", handicap: "handicapMarket" };
-  const key = (k, line) => String(k) + "|" +
-    (line === null || line === undefined ? "" : Number(line));
   const playableKey = (k) => !!FIELD[String(k || "").toLowerCase()];
-  /* catalogue from the already-read stash: a market+line is SportyBet-
-     listed only when its recorded source book is SportyBet. A line whose
-     source is Bangbet/Superbet is fill, not a listing. No stash or no
-     sources = unknown, never invented. */
+  /* catalogue: which MARKETS SportyBet lists for this game and when it
+     was read. Sources, in order: the worker's catalogue on the stash
+     ({markets:[keys], at}), markets flagged sportyListed on the stash,
+     or (older stash) a line whose source book is SportyBet. No source
+     = unknown, never invented. */
   function catalogue(stash) {
-    const keys = new Set(), markets = new Set();
-    let known = false;
-    const from = (stash && stash.from) || {};
-    const bookOf = (rec) => {
-      if (!rec) return null;
-      const k = String(rec.marketId == null ? "" : rec.marketId) + "#" +
-        String(rec.specifier == null ? "" : rec.specifier).replace(/&/g, "|");
-      const s = from[k];
-      return s && s.book ? String(s.book).toLowerCase() : null;
-    };
-    Object.keys(FIELD).forEach((mk) => {
-      const rec = stash && stash.lines ? stash.lines[FIELD[mk]] : null;
-      if (!rec) return;
-      const rows = [rec].concat(Array.isArray(rec.ladder) ? rec.ladder : []);
-      rows.forEach((row) => {
-        const book = bookOf(row && row.marketId ? row : rec);
-        if (book) known = true;
-        if (book === "sportybet" && Number.isFinite(Number(row.line))) {
-          keys.add(key(mk, row.line)); markets.add(mk);
-        }
+    const markets = new Set(); let at = null, known = false;
+    const c = stash && stash.catalogue;
+    if (c && Array.isArray(c.markets)) {
+      known = true; at = Number(c.at) || (stash && stash.at) || null;
+      c.markets.forEach((k) => { if (playableKey(k)) markets.add(String(k).toLowerCase()); });
+    } else if (stash && stash.lines) {
+      const from = stash.from || {};
+      Object.keys(FIELD).forEach((mk) => {
+        const rec = stash.lines[FIELD[mk]]; if (!rec) return;
+        const rows = [rec].concat(Array.isArray(rec.ladder) ? rec.ladder : []);
+        rows.forEach((row) => {
+          if (row && row.sportyListed === true) { known = true; markets.add(mk); }
+          const k = String((row && row.marketId) || rec.marketId || "") + "#" +
+            String((row && row.specifier) || rec.specifier || "").replace(/&/g, "|");
+          const s = from[k];
+          if (s && s.book) { known = true;
+            if (String(s.book).toLowerCase() === "sportybet") markets.add(mk); }
+        });
       });
-    });
-    return { known, keys, markets, at: (stash && stash.at) || null,
-      offered: (k, line) => keys.has(key(String(k).toLowerCase(), line)),
-      offersMarket: (k) => markets.has(String(k).toLowerCase()) };
+      at = (stash && stash.at) || null;
+    }
+    return { known, markets, at,
+      offersMarket: (k) => markets.has(String(k).toLowerCase()),
+      offered: (k) => markets.has(String(k).toLowerCase()) };
   }
-  const fillAllowed = (cat, k, line) =>
-    !!(cat && cat.known && playableKey(k) && cat.offered(k, line));
-  /* stale catalogue: older than 90 minutes the listing can no longer be
-     trusted (same freshness bound as prices); stale + rate limit = the
-     honest answer is NO PLAY, never a guessed listing. */
   const STALE_MS = 90 * 60000;
   function filterRows(rows, cat, opts) {
     const o = opts || {}, now = Number(o.now) || Date.now();
@@ -66,16 +81,15 @@ window.IHSportyFirst = (() => {
         }
         why = "SportyBet listing could not be verified for this game.";
       } else if (stale) why = "SportyBet listing is stale; not guessed.";
-      else if (cat.offered(mk, row.line)) ok = true;
-      else why = "This market/line is not listed on SportyBet, and she " +
-        "only plays there. Other bookmakers only complete SportyBet lines.";
+      else if (cat.offersMarket(mk)) ok = true;
+      else why = "SportyBet does not list this market, and she only " +
+        "plays there. The Bangbet line alone is not enough.";
       row.bookable = ok;
-      row.bookableLabel = ok ? "Bookable on SportyBet" : "Not offered on SportyBet";
+      row.bookableLabel = ok ? "Market listed on SportyBet" : "Market not offered on SportyBet";
       if (!ok && row.pick && row.pick !== "NO PLAY" &&
           row.pick !== "LINE UNAVAILABLE") {
         row.blockedPick = row.blockedPick || row.pick;
         row.pick = "NO PLAY"; row.noPlay = true; row.status = "NO PLAY";
-        row.paid = null;
         row.reason = String(row.reason || "") + " No pick: " + why;
       } else if (!ok && row.side) {
         row.reason = String(row.reason || "") + " " + why;
@@ -84,9 +98,9 @@ window.IHSportyFirst = (() => {
     return rows;
   }
   /* Rate-limit guard for SportyBet reads: cache first, daily budget,
-     spacing, refusal backoff that stops calling until the window passes
-     (degrade to cache; stale cache = NO PLAY above). Numbers are design
-     budgets, not promised SportyBet limits (terms unverified). */
+     spacing, refusal backoff that stops calling until the window
+     passes (degrade to cache; stale cache = NO PLAY above). Numbers
+     are design budgets, not promised SportyBet limits. */
   function guard(opts) {
     const o = Object.assign({ dailyCap: 150, spacingMs: 60000,
       ttlMs: 240000, backoffMs: 900000 }, opts || {});
@@ -108,11 +122,11 @@ window.IHSportyFirst = (() => {
       recordOk() { refusals = 0; backoffUntil = 0; },
       state: () => ({ calls: calls.length, backoffUntil, refusals }) };
   }
-  return { catalogue, playableKey, fillAllowed, filterRows, guard, STALE_MS };
+  return { catalogue, playableKey, filterRows, guard, STALE_MS };
 })();
 /* page wiring: catalogue for the current fixture from the line stash;
-   a bookmaker fixture with no verified SportyBet listing is NO PLAY,
-   a hand-typed fixture keeps the honest not-verified label. */
+   a bookmaker fixture with no verified SportyBet listing is NO PLAY
+   per market, a hand-typed fixture keeps the not-verified label. */
 function ihSportyFirstRows(rows) {
   try {
     const seen = typeof getCurrentFixtureMeta === "function"

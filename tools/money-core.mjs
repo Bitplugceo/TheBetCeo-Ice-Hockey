@@ -29,7 +29,7 @@ export function moneyOf(bets, games, idOf) {
 /* Design: does the price know which picks to leave out? One rule, fixed beforehand: keep a pick when its own chance times its price is at least 1. c = the chance of the picked side.
    Proven: at least 300 games, the kept ones better than the dropped ones in both halves of the time, and by more than luck explains. A pick without a price is never dropped */
 const chanceOf = (b) => (b.c !== undefined ? b.c : Number.isFinite(b.p) ? (b.side > 0 ? b.p : 1 - b.p) : null);
-/* LOCKED NOTE #22: chosen by the owner, see LOCKED-NOTES.md. */
+/* Offline measurement only; superseded for decisions by LOCKED NOTE #53. */
 export function priceRule(bets, games, idOf) {
   const l = bets.map((b) => Object.assign({}, b, { c: chanceOf(b) })).filter((b) => b.play && b.c > 0 && b.c < 1 && (b.won === 0 || b.won === 1 || b.push === true) && (b.side === 1 || b.side === -1) && Number.isFinite(b.line)).map((b) => { const o = paidFor(b, games, idOf); return o ? { g: b.g, t: b.t, keep: b.c * o >= 1, net: b.push ? 0 : (b.won === 1) === (b.side > 0) ? o - 1 : -1 } : null; }).filter(Boolean).sort((a, b) => a.t - b.t);
   const mean = (x) => (x.length ? x.reduce((s, y) => s + y.net, 0) / x.length : NaN), diff = (x) => mean(x.filter((y) => y.keep)) - mean(x.filter((y) => !y.keep)), se2 = (x) => { const m = mean(x), by = new Map(); for (const y of x) by.set(y.g, (by.get(y.g) || 0) + y.net - m); return [...by.values()].reduce((s, v) => s + v * v, 0) / x.length ** 2; };

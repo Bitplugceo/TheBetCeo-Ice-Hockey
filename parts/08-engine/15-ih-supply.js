@@ -196,7 +196,7 @@
 
   /* --- calibration producer: settled tracked picks -> Batch 6 rows.
      Push/void/pending excluded. Identity until evidence; the fit and
-     EV-margin proof bars live in Batch 6, this only supplies rows. */
+     this only supplies rows; odds/price supply nothing (1 Jan 2027). */
   function settledRows(picks) {
     var rows = [], seen = {};
     (Array.isArray(picks) ? picks : []).forEach(function (p) {
@@ -205,15 +205,11 @@
       if (st !== "win" && st !== "loss") return;
       var prob = Number(p.winProbability);
       if (!(prob > 0 && prob < 1)) return;
-      var price = Number(p.paidAtPick || p.paid);
-      var push = Number(p.pushProbability) || 0;
       var dk = [p.eventId || "", p.marketKey || "", p.line == null ? "" : p.line,
         p.side || "", st].join("|");
       if (p.eventId && seen[dk]) return; seen[dk] = 1;
       rows.push({ p: prob, y: st === "win" ? 1 : 0,
-        market: String(p.marketKey || "?"), league: String(p.scopeGroup || p.league || "?"),
-        ev: price > 1 ? (1 - push) * (prob / Math.max(1e-9, 1 - push) * price - 1) : null,
-        ret: price > 1 ? (st === "win" ? price - 1 : -1) : null });
+        market: String(p.marketKey || "?"), league: String(p.scopeGroup || p.league || "?") });
     });
     return rows;
   }
@@ -226,10 +222,10 @@
       calibration: { coeffs: { a: pooled.a, b: pooled.b, g: pooled.g },
         n: rows.length, demoted: false, placeholder: true,
         why: rows.length ? "settled-evidence fit, shrunk toward identity" : "no settled evidence: identity" },
-      evRows: rows.filter(function (r) { return r.ev !== null && r.ret !== null; }) };
+      evRows: [] };
   }
   /* read settled picks from tracker storage when present, publish to
-     the globals Batch 6 price pass already reads; safe no-op absent */
+     the globals the decision pass already reads; safe no-op absent */
   function publish(picks) {
     var src = picks;
     if (!src && typeof window !== "undefined") {

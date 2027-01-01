@@ -13,19 +13,18 @@ const NOW = Date.UTC(2026, 11, 31, 12, 0, 0);
 let R = null, E = null, C = null, P = null;
 try { R = await import("../worker/registry.js"); } catch (e) { console.log("  registry missing: " + e.message); }
 try { E = await import("../worker/evidence.js"); } catch (e) { console.log("  evidence missing: " + e.message); }
-try { C = await import("../worker/closing.js"); } catch (e) { console.log("  closing missing: " + e.message); }
 try { P = await import("../worker/evidence-pass.js"); } catch (e) { console.log("  evidence-pass missing: " + e.message); }
-ok("modules load", !!(R && E && C && P));
+ok("modules load, no closing module (1 Jan 2027)", !!(R && E && P));
 
 if (R) {
-  ok("retention 730/730/400", R.EVIDENCE_RETENTION_DAYS.predictions === 730 && R.EVIDENCE_RETENTION_DAYS.closing === 730 && R.EVIDENCE_RETENTION_DAYS.coverage === 400);
+  ok("retention 730/400, no closing", R.EVIDENCE_RETENTION_DAYS.predictions === 730 && R.EVIDENCE_RETENTION_DAYS.coverage === 400 && !("closing" in R.EVIDENCE_RETENTION_DAYS));
   ok("flags live (owner live-immediately)", Object.values(R.EVIDENCE_FLAGS).every((v) => v === "live"));
   /* identity: canonical id, alias merge, quarantine never merge */
   const reg = R.buildIdentityRegistry([
     { id: "sr:competitor:123", name: "Boston Bruins", source: "gismo", at: NOW },
     { id: 123, name: "Bruins", source: "bangbet", at: NOW },
     { id: "sr:competitor:999", name: "Boston Bruins", source: "gismo", at: NOW },
-    { name: "Mystery HC", source: "superbet", at: NOW },
+    { name: "Mystery HC", source: "bangbet", at: NOW },
   ], null, NOW);
   ok("canonical pid", !!reg.teams["sr:competitor:123"]);
   ok("alias merged same id", reg.teams["sr:competitor:123"].names.length === 2);
@@ -57,16 +56,16 @@ if (E) {
   /* coverage from book copies: counts only, no price value out */
   const copies = [
     { book: "bangbet", id: "42", at: NOW - 10 * 60e3, quoteAt: NOW - 12 * 60e3, start: NOW + 3600e3, home: "A", away: "B", league: "NHL", p: { "18|5.5": [1.9, 1.9], "406|": [1.5, 2.5] }, shut: { "19|2.5": NOW } },
-    { book: "superbet", id: "42", at: NOW - 100 * 60e3, quoteAt: null, start: NOW + 3600e3, home: "A", away: "B", league: "NHL", p: { "410|-1.5": [2.1, 1.7] } },
+    { book: "bangbet", id: "42", at: NOW - 100 * 60e3, quoteAt: null, start: NOW + 3600e3, home: "A", away: "B", league: "NHL", p: { "410|-1.5": [2.1, 1.7] } },
   ];
   const cov = E.coverageCounters(copies, NOW);
-  ok("coverage fixtures/books", cov.fixtures === 1 && cov.copies === 2 && cov.byBook.bangbet.copies === 1);
+  ok("coverage fixtures/books", cov.fixtures === 1 && cov.copies === 2 && cov.byBook.bangbet.copies === 2);
   ok("coverage lines/prices counted", cov.lines === 3 && cov.pricesPresent === 6 && cov.shut === 1);
   ok("coverage quote age buckets", cov.quoteAge.fresh30 === 1 && cov.quoteAge.unknown === 1);
   ok("coverage by league group", cov.byLeague.NHL.fixtures === 1);
   ok("coverage carries no price value", !JSON.stringify(cov).includes("1.9") && !JSON.stringify(cov).includes("2.1"));
   const merged = E.mergeCounters(cov, cov);
-  ok("merge doubles", merged.lines === 6 && merged.byBook.bangbet.copies === 2);
+  ok("merge doubles", merged.lines === 6 && merged.byBook.bangbet.copies === 4);
   /* season drop counters */
   const drops = E.seasonDropCounters([
     { _id: 1, teams: { home: { uid: 1 }, away: { uid: 2 } }, status: { _id: 100 }, time: { uts: NOW / 1000 - 86400 }, result: { home: 3, away: 2 }, periods: { p1: { home: 1, away: 0 }, p2: { home: 1, away: 1 }, p3: { home: 1, away: 1 } } },
@@ -78,12 +77,7 @@ if (E) {
   ], NOW);
   ok("drops listed/kept", drops.listed === 6 && drops.kept === 1);
   ok("drops reasons", drops.walkover === 1 && drops.postponed === 1 && drops.not_finished === 1 && drops.no_regulation === 1 && drops.malformed === 1);
-  /* receipt validation server-side */
-  const good = E.validateReceipt({ capturedAt: NOW, price: 1.9, oppositePrice: 1.9, book: "SportyBet", marketKey: "ft", marketId: "18", side: "over", line: 5.5, quoteAt: NOW - 60e3, eventId: "42" });
-  ok("receipt priced rebuilt", good.status === "PRICED" && good.book === "sportybet" && good.snapshotAgeMs === 60e3);
-  const bad = E.validateReceipt({ capturedAt: NOW, price: 0.5, book: "x".repeat(90), marketKey: "ft", side: "over", line: 5.5, reason: "nonsense" });
-  ok("receipt impossible price missing", bad.status === "PRICE_MISSING" && bad.price === null && bad.reason === "PRICE_NOT_PUBLISHED" && bad.book.length <= 40);
-  ok("receipt no capturedAt rejected", E.validateReceipt({ price: 1.9 }) === null);
+  ok("no receipt validation stands (1 Jan 2027)", !E.validateReceipt);
   /* prediction evidence row: content-addressed, no price value, replay */
   const rec = { eventId: "42", at: NOW, start: NOW + 3600e3, build: "b1", model: "m1", league: "NHL", cat: "USA",
     home: "Boston Bruins", away: "Toronto Maple Leafs", hid: "sr:competitor:123", aid: "sr:competitor:456",
@@ -94,51 +88,29 @@ if (E) {
   ok("row ids content-addressed", /^pred-/.test(row.predId) && !!row.inputsHash);
   ok("row same input same id", E.predictionEvidenceRow(rec).predId === row.predId);
   ok("row league group + teams pid", row.league.group === "NHL" && row.teams.home.pid === "sr:competitor:123");
-  ok("row receipt ref no price", row.receiptRef.status === "PRICED" && !JSON.stringify(row).includes("1.91"));
+  ok("row carries no receipt/price", !row.receiptRef && !JSON.stringify(row).includes("1.91"));
   ok("row basis stored", row.markets[1].basis === "ot-inclusive");
   ok("replay ok", E.replayEvidence(row).ok === true);
   const tampered = JSON.parse(JSON.stringify(row)); tampered.markets[0].q = 0.99;
   ok("replay tamper caught", E.replayEvidence(tampered).ok === false);
   ok("row without eventId null", E.predictionEvidenceRow({}) === null);
   /* daily report counts only */
-  const rep = E.dailyCoverageReport({ day: "2026-12-31", coverage: cov, identity: { teams: 3, resolved: 2 }, tournaments: { editions: 2, scoped: 1, unknown: 1 }, predictions: { rows: 1 }, closing: { rows: 2, bySlot: { "T-60": 1, "T-15": 1, last: 0, missed: 1 } } });
-  ok("report shape", rep.day === "2026-12-31" && rep.retentionDays.predictions === 730 && rep.closeCapturedPct === 67);
+  const rep = E.dailyCoverageReport({ day: "2026-12-31", coverage: cov, identity: { teams: 3, resolved: 2 }, tournaments: { editions: 2, scoped: 1, unknown: 1 }, predictions: { rows: 1 } });
+  ok("report shape", rep.day === "2026-12-31" && rep.retentionDays.predictions === 730);
   ok("report no price", !JSON.stringify(rep).includes("1.9"));
   /* retention plan */
   const plan = E.retentionPlan([
     "ih-evidence2/predictions/2024-01-01.json", "ih-evidence2/predictions/2026-12-30.json",
-    "ih-evidence2/closing/2024-01-01.json", "ih-evidence2/coverage/2025-01-01.json",
+    "ih-evidence2/coverage/2025-01-01.json",
     "ih-evidence2/coverage/2026-12-30.json", "ih-evidence2/registry/teams.json", "other/2020-01-01.json",
   ], NOW);
-  ok("retention deletes old only", plan.length === 3 && plan.every((k) => !k.includes("2026-12-30") && !k.includes("registry")));
+  ok("retention deletes old only", plan.length === 2 && plan.every((k) => !k.includes("2026-12-30") && !k.includes("registry")));
   /* drift + rollback foundations */
-  const drift = E.driftCheck({ fixtures: 10, lines: 20, closeCapturedPct: 40 }, { fixtures: 100, lines: 200, closeCapturedPct: 90 });
+  const drift = E.driftCheck({ fixtures: 10, lines: 20 }, { fixtures: 100, lines: 200 });
   ok("drift alarms on collapse", drift.alarms.length >= 2);
-  ok("drift quiet when steady", E.driftCheck({ fixtures: 100, lines: 200, closeCapturedPct: 90 }, { fixtures: 100, lines: 200, closeCapturedPct: 90 }).alarms.length === 0);
+  ok("drift quiet when steady", E.driftCheck({ fixtures: 100, lines: 200 }, { fixtures: 100, lines: 200 }).alarms.length === 0);
   const rb = E.rollbackState(R ? R.EVIDENCE_FLAGS : {}, drift);
   ok("rollback demotes, deletes nothing", rb.actions.length >= 1 && rb.deletesRows === false);
-}
-
-if (C) {
-  ok("slots", C.slotFor(60) === "T-60" && C.slotFor(15) === "T-15" && C.slotFor(3) === "last" && C.slotFor(90) === null && C.slotFor(-1) === null);
-  const fixture = { id: "42", start: NOW + 14 * 60e3, league: "NHL", cat: "USA" };
-  const copies = [
-    { book: "bangbet", id: "42", at: NOW - 5 * 60e3, quoteAt: NOW - 6 * 60e3, start: fixture.start, p: { "18|5.5": [1.9, 1.9], "406|": [1.5, 2.5], "446:1|1.5": [1.8, 2.0], "18|99.5": [1.9, 1.9] }, shut: { "19|2.5": NOW } },
-    { book: "sportybet", id: "42", at: NOW - 8 * 60e3, quoteAt: null, start: fixture.start, p: { "18|5.5": [1.85, 1.95] } },
-    { book: "superbet", id: "42", at: NOW - 20 * 60e3, quoteAt: null, start: fixture.start, p: { "410|-1.5": [2.1, 1.7] } },
-  ];
-  const rows = C.closingRowsFor(fixture, copies, NOW);
-  const live = rows.filter((r) => !r.missed);
-  ok("closing three books", new Set(live.map((r) => r.book)).size === 3);
-  ok("closing slot T-15 measured", live.every((r) => r.slot === "T-15" && r.minutesBeforeStart === 14));
-  ok("closing insane line excluded", !live.some((r) => r.line === 99.5));
-  ok("closing winner recorded never played", live.some((r) => r.marketKey === "winner" && r.played === false));
-  ok("closing p1 basis regulation, handicap ot", live.find((r) => r.marketKey === "p1").basis === "regulation" && live.find((r) => r.marketKey === "handicap").basis === "ot-inclusive");
-  ok("closing shut recorded suspended", live.some((r) => r.suspended === true && r.priceSide === null));
-  ok("missed T-60 recorded not backfilled", rows.some((r) => r.missed && r.slot === "T-60"));
-  ok("closeOf fresh only", !!C.closeOf(live.filter((r) => r.marketKey === "ft"), NOW + 9 * 60e3) && C.closeOf(live, fixture.start + 3600e3) === null);
-  const cc = C.closingCounts(rows);
-  ok("closing counts", cc.bySlot["T-15"] === live.length && cc.bySlot.missed === 1 && cc.fixtures === 1);
 }
 
 if (P) {
@@ -166,12 +138,12 @@ if (P) {
       priceReceipt: { capturedAt: NOW, price: 1.9, book: "bangbet", marketKey: "ft", side: "over", line: 5.5, quoteAt: NOW - 60e3, eventId: "42" } }],
   };
   const out1 = await P.evidencePass(env, input, NOW);
-  ok("pass ok counts only", out1.ok === true && out1.predictions.written === 1 && out1.closing.written >= 1);
+  ok("pass ok counts only", out1.ok === true && out1.predictions.written === 1 && !out1.closing);
   ok("pass report no price", !JSON.stringify(out1).includes("1.9"));
   const out2 = await P.evidencePass(env, input, NOW + 60e3);
   ok("append-only: same prediction refused", out2.predictions.written === 0 && out2.predictions.refused === 1);
   const keys = [...mem.keys()];
-  ok("day shards written", keys.some((k) => k.startsWith("ih-evidence2/predictions/2026-12-31")) && keys.some((k) => k.startsWith("ih-evidence2/closing/")) && keys.some((k) => k.startsWith("ih-evidence2/coverage/")) && keys.some((k) => k.startsWith("ih-evidence2/reports/")));
+  ok("day shards written", keys.some((k) => k.startsWith("ih-evidence2/predictions/2026-12-31")) && keys.some((k) => k.startsWith("ih-evidence2/coverage/")) && keys.some((k) => k.startsWith("ih-evidence2/reports/")));
   ok("registries written", keys.includes("ih-evidence2/registry/teams.json") && keys.includes("ih-evidence2/registry/tournaments.json"));
   const covDay = JSON.parse(mem.get(keys.find((k) => k.startsWith("ih-evidence2/coverage/"))).text);
   ok("coverage passes summed + inventory", covDay.passes === 2 && covDay.inventory && covDay.inventory.seen["data.tournaments[].name"] >= 1);

@@ -21,7 +21,7 @@ function renderBook() {
     if (bar.dataset.h !== layout) {
       bar.dataset.h = layout;
       var toggle = anyPlay ? '<button type="button" class="apTool" id="apAllToggle" title="All predictions and backups" aria-label="All predictions and backups" aria-pressed="false"><span>☰</span><small>C</small></button>' : "";
-      bar.innerHTML = (sel.length ? '<button type="button" class="apTool pri" id="apBook">🎫 Book on SportyBet</button>' + toggle + '<button type="button" class="apTool" id="apCopySlip">📋 Copy slip</button>' : toggle);
+      bar.innerHTML = (sel.length ? '<button type="button" class="apTool pri" id="apBook">🎫 Bangbet code</button>' + toggle + '<button type="button" class="apTool" id="apCopySlip">📋 Copy slip</button>' : toggle);
     }
     var tg = $("apAllToggle");
     if (tg) {

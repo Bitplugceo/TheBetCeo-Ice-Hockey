@@ -118,18 +118,11 @@
     setGrade(p);
     return p;
   }
-  /* expected value with push counted; pay is the book's own number for
-     that exact listed line, used for the gate and never shown */
-  function evOf(win, push, pay) {
-    if (!fin(win) || !fin(pay) || !(Number(pay) > 1)) return -Infinity;
-    var pu = fin(push) ? Number(push) : 0;
-    return Number(win) * Number(pay) - (1 - Number(win) - pu);
-  }
-  function bestAlt(rows, minEv) {
+  /* best alternate line by win chance alone; odds decide nothing */
+  function bestAlt(rows) {
     var best = null;
     (Array.isArray(rows) ? rows : []).forEach(function (r) {
-      var ev = evOf(r.win, r.push, r.pay);
-      if (ev > (fin(minEv) ? Number(minEv) : 0) && (!best || ev > best.ev)) best = Object.assign({}, r, { ev: ev });
+      if (fin(r.win) && (!best || Number(r.win) > Number(best.win))) best = Object.assign({}, r);
     });
     return best;
   }
@@ -157,7 +150,7 @@
   }
   var api = { Z80: Z80, PLACEHOLDER: true, THIN_WIDEN: THIN_WIDEN, gradeOf: gradeOf,
     effectiveN: effectiveN, fallbackSigma: fallbackSigma, chanceAt: chanceAt,
-    apply: apply, widen: widen, evOf: evOf, bestAlt: bestAlt,
+    apply: apply, widen: widen, bestAlt: bestAlt,
     whyLabel: whyLabel, evidenceRecord: evidenceRecord };
   if (typeof window !== "undefined") window.IHBatch3 = api;
   if (typeof globalThis !== "undefined") globalThis.IHBatch3 = api;

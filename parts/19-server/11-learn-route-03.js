@@ -89,4 +89,3 @@ async function ihEvidenceBaseRoute(request, env, url) {
   return learnJson({ ok: false, v: 1, error: "method_not_allowed" }, 405);
 }
 /* our market -> its number at the bookmaker and, for the first period, the period; of a team market the home team's stands first */
-var IH_SHADOW_IDS = { ft: ["18"], p1: ["446", 1], handicap: ["410"], team_a: ["19", "20"], team_b: ["20", "19"] };

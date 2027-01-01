@@ -44,8 +44,8 @@
   var LINE = /((?:^|[|&;,\s])(?:total|hcp|handicap)\s*=\s*)([+-]?\d+(?:\.\d+)?)/i;
   function lineIn(spec) { var m = LINE.exec(String(spec || "")); return m ? Number(m[2]) : NaN; }
   function bare(spec) { return String(spec || "").replace(/&/g, "|").replace(/\s+/g, "").replace(LINE, "$1#").toLowerCase().split("|").map(function (x) { return x.replace(/=0+(?=\d)/, "="); }).filter(Boolean).sort().join("|"); /* other order, blanks or a leading 0: the same market */ }
-  function on(o) { var shut = function (v) { return v === false || String(v) === "0" || String(v).toLowerCase() === "false"; }; return !!o && (!("odds" in o) /* the server of that engine looks at the price itself and sends none */ || Number(o.odds) > 1) && !shut(o.isActive) && !shut(o.active) && !shut(o.open) && (o.status == null || Number(o.status) === 0); }
-  /* the other lines the bookmaker offers now for the same market and side: x = { book, markets: [{ id, specifier, status, suspended, favourite, cbMain, outcomes: [{ id, odds, … }] }],
+  function on(o) { var shut = function (v) { return v === false || String(v) === "0" || String(v).toLowerCase() === "false"; }; return !!o && !shut(o.isActive) && !shut(o.active) && !shut(o.open) && (o.status == null || Number(o.status) === 0); } /* odds identify the line only; they decide nothing */
+  /* the other lines the bookmaker offers now for the same market and side: x = { book, markets: [{ id, specifier, status, suspended, favourite, cbMain, outcomes: [{ id, … }] }],
      want: the line of the pick when the saved selection stands on an older one }. The line of the pick first, then the main line, then the nearest to it. Never a line that is closed or that
      belongs to another market, and a whole number for a pick on a .5 line only when no .5 line is offered. Returns [{ book, line, from }] */
   function lines(x) {
@@ -53,9 +53,9 @@
     if (!k.marketId || !k.outcomeId || !isFinite(from)) return [];
     (x.markets || []).forEach(function (m) {
       if (!m || String(m.id) !== String(k.marketId) || m.suspended === true || m.derived === true || m.status != null && Number(m.status) !== 0 || bare(m.specifier) !== base) return;
-      var line = lineIn(m.specifier), outs = m.outcomes || m.outcomeList || m.selections || [], me = outs.filter(function (o) { return o && String(o.id) === String(k.outcomeId); })[0], live = outs.filter(on), q = live.map(function (o) { return Number(o.odds) > 1 ? 1 / o.odds : NaN; });
+      var line = lineIn(m.specifier), outs = m.outcomes || m.outcomeList || m.selections || [], me = outs.filter(function (o) { return o && String(o.id) === String(k.outcomeId); })[0], live = outs.filter(on);
       if (!isFinite(line) || !on(me) || live.length < 2) return;
-      rows.push({ line: line, m: m, own: Number(m.favourite) === 1, cb: m.cbMain === true || m.main === true, gap: q.length === 2 && isFinite(q[0]) && isFinite(q[1]) ? Math.abs(q[0] - q[1]) : Infinity });
+      rows.push({ line: line, m: m, own: Number(m.favourite) === 1, cb: m.cbMain === true || m.main === true, gap: Infinity });
     });
     if (half && rows.some(function (r) { return r.line % 1 !== 0; })) rows = rows.filter(function (r) { return r.line % 1 !== 0; });
     rows = rows.filter(function (r, i) { return rows.findIndex(function (q) { return q.line === r.line; }) === i; });
@@ -72,17 +72,6 @@
   function chanceOn(p, before, after) {
     if (!(p > 0 && p < 1)) return NaN; if (Math.abs(after - before) < 1e-9 || after > before) return p; if (!(before > 0 && after > 0 && p > 0.5)) return NaN;
     var lo = 0, hi = 8; for (var i = 0; i < 60; i++) { var m = (lo + hi) / 2; if (normal(m) < p) lo = m; else hi = m; } return normal(lo * after / before);
-  }
-  /* the last look before a code is made (owner, 31 Dec 2026: no price is no pick, and only what pays): the chance of the pick times the price of now has to be more than 1. "": it stands */
-  var NO_PRICE = "no bookmaker shows a price for it now", TOO_LITTLE = "the price has dropped, it does not pay any more", NO_CHANCE = "our chance on the line of now is not known";
-  function worth(b, price) { var c = b && typeof b.evp === "number" ? b.evp : NaN, o = Number(price); return !(o > 1 && o < 1000) ? NO_PRICE : !(c > 0 && c <= 1) ? NO_CHANCE : c * o - 1 > 1e-9 ? "" : TOO_LITTLE; }
-  /* legs: [{ game, book, others }], price(leg): what the bookmaker pays for it now. A leg that does not pay goes to another line of the same market that does, or is left out and named */
-  function paying(legs, price, leave) {
-    var pays = function (v) { try { return worth(v.game.best, price(v)); } catch (_e) { return NO_PRICE; } };
-    return (legs || []).map(function (v) {
-      var more = typeof v.others === "function" ? v.others : null, others = function () { return more ? (more() || []).filter(function (x) { return !pays(x); }) : []; }, why = pays(v); if (!why) return Object.assign({}, v, { others: others });
-      var to = v.game.best.movedFrom ? others()[0] : null; if (to) return Object.assign({}, to, { others: others }); leave(v, why); return null;
-    }).filter(Boolean);
   }
   /* the game with its pick on that line; null when the engine's own number stands on the other side of it, or when the
      meetings or the last five games do not back it with 60% on that line, because then it is no pick any more. A handicap may be written from the other
@@ -154,6 +143,6 @@
     var gone = {}; best.dropped.forEach(function (d) { var n = idOf(d && d.eventId); if (n) gone[n] = 1; });
     return { code: best.code, tries: tries, out: out, legs: best.legs.filter(function (v) { if (!gone[idOf(v.book && v.book.eventId)]) return true; leave(v, "SportyBet has no number for this game yet"); return false; }) };
   }
-  return { worth: worth, paying: paying, chanceOn: chanceOn, run: run, lines: lines, shift: shift, others: others, moved: moved, refused: refused, no: no, say: say, why: why, noAnswer: noAnswer, MAX: MAX, LIMIT: LIMIT, forget: function () { bad.clear(); } };
+  return { chanceOn: chanceOn, run: run, lines: lines, shift: shift, others: others, moved: moved, refused: refused, no: no, say: say, why: why, noAnswer: noAnswer, MAX: MAX, LIMIT: LIMIT, forget: function () { bad.clear(); } };
 });
 /* === SLIP-BOOK END === */

@@ -2,48 +2,26 @@
 /* Batch 6 final learning (owner approved all 22, live-immediately,
    free only): ONE calibration stack replaces stacked shrink-only
    refits. Hierarchical logit calibration
-   logit(q) = a + b*logit(p) + g*logit(pMarket), pooled -> market ->
+   logit(q) = a + b*logit(p), pooled -> market ->
    league x market, each level shrunk by n/(n+200) / n/(n+300)
-   (placeholder shrinkage). pMarket is the power-de-vigged book
-   chance: a prior only, bounded, NEVER displayed, and calibration
-   NEVER resurrects a NO PLAY. Identity until settled evidence
+   (placeholder shrinkage). Calibration NEVER resurrects a NO PLAY. Odds/price play no part (1 Jan 2027). Identity until settled evidence
    exists; proven harm auto-demotes (Batch 4 judge), thin evidence
-   keeps serving. EV margin starts at zero and moves only on a
-   proven losing band. League monitor pauses/probations/cell-pauses;
+   keeps serving. League monitor pauses/probations/cell-pauses;
    permanent kill is owner-only. Parlay joint chance is internal
    ranking only (Gaussian copula, placeholder rhos): joint chance,
    joint price and return are never shown. Drift alarms, rollback
-   drill and the storage budget are labelled estimates. The Odds
-   API free closing check is budget-labelled and stays disabled
-   until the owner supplies a key; no key is invented here. The
+   drill and the storage budget are labelled estimates. The
    private brain serves only past the proof bar, otherwise it is
-   honestly OFF. No price is shown here, ever. */
+   honestly OFF. */
 (function () {
   "use strict";
   var PLACEHOLDER = true;
   var CAPS = { move: 0.08, gamma: 0.35, a: 0.6, bLo: 0.6, bHi: 1.4,
-    evMarginMax: 0.05, rhoSame: 0.18, rhoLeague: 0.08, rhoBase: 0.02 };
+    rhoSame: 0.18, rhoLeague: 0.08, rhoBase: 0.02 };
   var fin = function (v) { return v !== null && v !== undefined && v !== "" && Number.isFinite(Number(v)); };
   var clamp = function (x, lo, hi) { return Math.max(lo, Math.min(hi, x)); };
   var logit = function (p) { p = clamp(Number(p), 1e-6, 1 - 1e-6); return Math.log(p / (1 - p)); };
   var sigmoid = function (x) { return 1 / (1 + Math.exp(-clamp(x, -30, 30))); };
-
-  /* Power de-vig: find exponent k with sum(price^-k) = 1, so the
-     favourite is shortened less than under proportional de-vig. */
-  function powerDevig(prices) {
-    if (!Array.isArray(prices) || prices.length < 2) return null;
-    var ps = prices.map(Number);
-    if (ps.some(function (p) { return !(p > 1 && p < 1000); })) return null;
-    var lo = 0.01, hi = 5, k = 1;
-    for (var i = 0; i < 80; i++) {
-      k = (lo + hi) / 2;
-      var s = ps.reduce(function (t, p) { return t + Math.pow(p, -k); }, 0);
-      if (s > 1) lo = k; else hi = k;
-    }
-    var out = ps.map(function (p) { return Math.pow(p, -k); });
-    var tot = out.reduce(function (t, x) { return t + x; }, 0);
-    return out.map(function (x) { return x / tot; });
-  }
 
   /* One calibration stack. coeffs {a,b,g} with evidence count n;
      shrinkage n/(n+200) keeps thin evidence near identity. The move
@@ -57,10 +35,7 @@
     var w = n / (n + 200); /* placeholder shrinkage */
     var a = clamp(fin(o.coeffs.a) ? Number(o.coeffs.a) : 0, -CAPS.a, CAPS.a) * w;
     var b = 1 + (clamp(fin(o.coeffs.b) ? Number(o.coeffs.b) : 1, CAPS.bLo, CAPS.bHi) - 1) * w;
-    var g = clamp(fin(o.coeffs.g) ? Number(o.coeffs.g) : 0, 0, CAPS.gamma) * w;
-    var x = a + b * logit(p);
-    if (g > 0 && fin(o.marketP) && Number(o.marketP) > 0 && Number(o.marketP) < 1)
-      x += g * logit(Number(o.marketP));
+    var x = a + b * logit(p); /* no market prior from prices (1 Jan 2027) */
     return clamp(sigmoid(x), Math.max(0.001, p - CAPS.move), Math.min(0.999, p + CAPS.move));
   }
 
@@ -92,7 +67,7 @@
     for (var it = 0; it < 25; it++) {
       var ga = 0, gb = 0, gg = 0, haa = 1e-6, hab = 0, hag = 0, hbb = 1e-6, hbg = 0, hgg = 1e-6;
       rows.forEach(function (r) {
-        var lp = logit(r.p), lm = fin(r.marketP) ? logit(r.marketP) : 0;
+        var lp = logit(r.p), lm = 0;
         var q = sigmoid(a + b * lp + g * lm), d = Number(r.y) - q, v = Math.max(1e-6, q * (1 - q));
         ga += d; gb += d * lp; gg += d * lm;
         haa += v; hab += v * lp; hag += v * lm; hbb += v * lp * lp; hbg += v * lp * lm; hgg += v * lm * lm;
@@ -146,21 +121,6 @@
         return cells[String(league || "?") + "|" + String(market || "?")]
           || markets[String(market || "?")] || pooled;
       } };
-  }
-
-  /* EV margin: zero start. Moves only when the thin-edge band
-     (0 < EV <= 0.05) is proven losing: n >= 300 settled, mean
-     return negative with its upper 95% bound below zero. */
-  function evMargin(rows) {
-    var band = (Array.isArray(rows) ? rows : []).filter(function (r) {
-      return r && fin(r.ev) && fin(r.ret) && Number(r.ev) > 0 && Number(r.ev) <= 0.05;
-    });
-    if (band.length < 300) return { margin: 0, n: band.length, placeholder: true };
-    var mean = band.reduce(function (t, r) { return t + Number(r.ret); }, 0) / band.length;
-    var sd = Math.sqrt(band.reduce(function (t, r) { return t + Math.pow(Number(r.ret) - mean, 2); }, 0) / band.length);
-    var upper = mean + 1.96 * sd / Math.sqrt(band.length);
-    if (!(mean < 0 && upper < 0)) return { margin: 0, n: band.length, placeholder: true };
-    return { margin: clamp(-mean, 0.01, CAPS.evMarginMax), n: band.length, placeholder: true };
   }
 
   /* League monitor: settled rows {league, market, p, y, ret}.
@@ -253,13 +213,12 @@
     var jointLo = jointOf(legs.map(function (l) {
       return clamp(fin(l.qLo) ? Number(l.qLo) : Number(l.q), 0.001, 0.999);
     }), rho);
-    var priceProd = legs.reduce(function (t, l) { return t * (fin(l.price) && Number(l.price) > 1 ? Number(l.price) : 1); }, 1);
     return { joint: joint, jointLo: jointLo, rho: rho,
-      rankScore: jointLo * priceProd - 1, placeholder: true };
+      rankScore: jointLo, placeholder: true };
   }
   function parlayDisplay() {
-    /* Deliberately number-free: joint chance/price/return not shown. */
-    return "Legs ranked by honest lower-bound value; combined chance is not shown.";
+    /* Deliberately number-free: joint chance not shown. */
+    return "Legs ranked by honest lower-bound chance; combined chance is not shown.";
   }
 
   /* Drift alarms on daily Brier/coverage rows; placeholder bars. */
@@ -283,7 +242,7 @@
     var demoted = {};
     Object.keys(before).forEach(function (k) { demoted[k] = "demoted"; });
     var identity = Math.abs(calibrate(0.62, { coeffs: { a: 1, b: 1, g: 1 }, n: 5000,
-      marketP: 0.9, demoted: demoted.calibration === "demoted" }) - 0.62) < 1e-12;
+      demoted: demoted.calibration === "demoted" }) - 0.62) < 1e-12;
     return { ok: identity, deleted: 0, restored: true,
       families: Object.keys(before), placeholder: true };
   }
@@ -291,42 +250,12 @@
      (10 GB storage; overage behaviour unverified). Alarm at 70%. */
   function storageBudget(o) {
     o = o || {};
-    var bytes = ["predictionsBytes", "closingBytes", "coverageBytes"].reduce(function (t, k) {
+    var bytes = ["predictionsBytes", "coverageBytes"].reduce(function (t, k) {
       return t + Math.max(0, fin(o[k]) ? Number(o[k]) : 0);
     }, 0);
     var cap = 10e9, frac = bytes / cap;
     return { estimate: true, bytes: bytes, fractionOfCap: frac,
       alarm: frac >= 0.7, label: "Estimate vs R2 free 10GB cap; overage unverified" };
-  }
-
-  /* Odds API free closing check (NHL/AHL/SHL/Liiga only on free
-     tier): 500 credits/month, cost markets x regions. Disabled
-     until the owner supplies a key; no key is invented or stored. */
-  var ODDS_BUDGET = { creditsPerMonth: 500, designPerDay: 16,
-    leagues: ["NHL", "AHL", "SHL", "Liiga"], placeholder: true };
-  function oddsApiBudget(o) {
-    o = o || {};
-    var used = Math.max(0, fin(o.used) ? Number(o.used) : 0);
-    return { allowed: used < ODDS_BUDGET.creditsPerMonth,
-      remaining: Math.max(0, ODDS_BUDGET.creditsPerMonth - used),
-      budget: ODDS_BUDGET };
-  }
-  function oddsApiClosing(o) {
-    o = o || {};
-    if (!o.key) return { enabled: false, why: "no_key", budget: ODDS_BUDGET, rows: [] };
-    var rows = [];
-    (Array.isArray(o.payload) ? o.payload : []).forEach(function (ev) {
-      (ev && ev.bookmakers || []).forEach(function (bk) {
-        (bk && bk.markets || []).forEach(function (mk) {
-          if (mk.key !== "totals") return;
-          var over = (mk.outcomes || []).find(function (x) { return x.name === "Over"; });
-          if (over && fin(over.point)) rows.push({ home: ev.home_team || null,
-            away: ev.away_team || null, book: bk.key || null,
-            line: Number(over.point), played: false, closingCheck: true });
-        });
-      });
-    });
-    return { enabled: true, why: "", budget: ODDS_BUDGET, rows: rows };
   }
 
   /* Private brain: proof-gated or honestly OFF. Serves only past
@@ -342,12 +271,10 @@
       label: serving ? "Brain LIVE (proof bar passed)" : "Brain OFF (proof bar not passed)" };
   }
 
-  var api = { PLACEHOLDER: PLACEHOLDER, CAPS: CAPS, powerDevig: powerDevig,
-    calibrate: calibrate, applyPick: applyPick, fitCalibration: fitCalibration,
-    evMargin: evMargin, leagueMonitor: leagueMonitor, parlayJoint: parlayJoint,
+  var api = { PLACEHOLDER: PLACEHOLDER, CAPS: CAPS, calibrate: calibrate, applyPick: applyPick, fitCalibration: fitCalibration,
+    leagueMonitor: leagueMonitor, parlayJoint: parlayJoint,
     parlayDisplay: parlayDisplay, driftAlarms: driftAlarms,
     rollbackDrill: rollbackDrill, storageBudget: storageBudget,
-    oddsApiClosing: oddsApiClosing, oddsApiBudget: oddsApiBudget,
     brainGate: brainGate };
   if (typeof window !== "undefined") window.IHBatch6 = api;
   if (typeof globalThis !== "undefined") globalThis.IHBatch6 = api;

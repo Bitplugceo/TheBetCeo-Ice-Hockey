@@ -5,7 +5,7 @@
    tests/locked-inputs.test.mjs fails, and the worker is not deployed, when it is changed. */
 import { SOON, SOON_PIECE, FAR_KEEP_MS, soonPath, soonMay, soonNext, soonYoung, soonAnswer, soonGone } from "./worker/aim.js";
 import { linesPage, linesBooks } from "./worker/lines.js";
-import { booksLast, shadowPrices, booksMeta, booksNow, booksRead } from "./worker/books.js";
+import { booksLast, booksMeta, booksNow, booksRead } from "./worker/books.js";
 import { joinGames, joinLines, sportyCopy } from "./worker/book-lines.js"; import { bookNote } from "./worker/book-log.js"; import { BLOCKED as BOOKS_BLOCKED } from "./worker/books-sport.js";
 
 var SB_GATE_NAME = "icehockey-provider";

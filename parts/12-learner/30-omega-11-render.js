@@ -77,7 +77,7 @@ units: bh.baseUnits
           body: edgeBody
         };
       }
-      h += sec("edgeLab", "Edge Lab (loss forensics · matchups · line bands · rest · tendencies)", _edgeCache.body + '<button type="button" class="alt" onclick="window.ihEdgeLab&&window.ihEdgeLab.open()">Open full Edge Lab (CLV · unit returns · calibration · auto-pause · line watch)</button>', "No eligible settled rows yet.");
+      h += sec("edgeLab", "Edge Lab (loss forensics · matchups · line bands · rest · tendencies)", _edgeCache.body + '<button type="button" class="alt" onclick="window.ihEdgeLab&&window.ihEdgeLab.open()">Open full Edge Lab (records · calibration · auto-pause · line watch)</button>', "No eligible settled rows yet.");
     } catch (_edgeErr) {}
     try {
       const hs = typeof getEngineHealthSnapshot === "function" ? getEngineHealthSnapshot() : null;

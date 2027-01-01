@@ -87,8 +87,5 @@ function getTrackerImpactLabel(key = "") {
  
 /* the line the pick was first published at: the main line it was decided on, else its first line, else its own */
 const ihPublishedLine = (p) => { const v = [p && p.midLine, p && p.openLine, p && p.lineAtPick, p && p.line].find((x) => ihStrictFinite(x)); return v === undefined ? NaN : Number(v); };
-function getLatestSeenLineForTrackedPick(pick = {}) {
-  const cl = Number(pick?.closingLine);
-  return ihStrictFinite(cl) && cl > 0 ? cl : null;
-}
+function getLatestSeenLineForTrackedPick(pick = {}) { return null; }
  

@@ -95,5 +95,5 @@ function ihLast5ApplyGate(p, rawMarketInputs) {
     return fail("GATE_EXECUTION_ERROR", String(e && e.message || e || "Unknown error; fail-closed."));
   }
 }
-/* the price of each pick at its own line; without a price, or when the price does not pay, it is NO PLAY (shared/price-rule.js) */
-const IH_PRICE_FIELD = { ft: "ftMarket", p1: "p1Market", team_a: "teamAMarket", team_b: "teamBMarket", handicap: "handicapMarket" };
+/* the line field of each market in the stash (Bangbet lines only, 1 Jan 2027) */
+const IH_LINE_FIELD = { ft: "ftMarket", p1: "p1Market", team_a: "teamAMarket", team_b: "teamBMarket", handicap: "handicapMarket" };

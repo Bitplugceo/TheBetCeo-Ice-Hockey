@@ -5,7 +5,6 @@
   var CFG = {
     PRIOR: 400,
     MAX_SHIFT: 0.15,
-    CLV_PRIOR: 20, CLV_MAX: 0.04, CLV_MIN: 5,
     MIN_DISAGREE: 12,
     MARGIN_Z: 0.5,
     WINDOW: 400
@@ -25,7 +24,6 @@
     if (!mk) return;
     var lm = key(r.league) + "|" + mk, a = slot(st.m, mk), b = slot(st.lm, lm);
     if (y !== null && Number.isFinite(p)) { a.n++; a.r += y - p; b.n++; b.r += y - p; st.rows++; }
-    if (y !== null && fin(r.clv) && Number(r.clv) !== 0) { var w = Number(r.clv) > 0 ? 1 : 0; a.cn++; a.cb += w; b.cn++; b.cb += w; }
   }
   function buildStats(rows) { var st = newStats(); (rows || []).forEach(function (r) { if (r) addRow(st, r); }); return st; }
 
@@ -38,10 +36,8 @@
     var offOther = M && M.n - ln > 0 ? (M.r - lr) / (M.n - ln + CFG.PRIOR) : 0;
     var shift = clamp((lr + CFG.PRIOR * offOther) / (ln + CFG.PRIOR), -CFG.MAX_SHIFT, CFG.MAX_SHIFT);
     var pAdj = clamp(p + shift, 0.01, 0.99);
-    var C = L && L.cn >= CFG.CLV_MIN ? L : M && M.cn >= CFG.CLV_MIN ? M : null;
-    var clv = C ? CFG.CLV_MAX * (2 * C.cb / C.cn - 1) * C.cn / (C.cn + CFG.CLV_PRIOR) : 0;
-    return { p: p, shift: shift, pAdj: pAdj, clv: clv, total: pAdj + clv,
-      leagueResults: L ? L.n : 0, marketResults: M ? M.n : 0, clvResults: C ? C.cn : 0 };
+    return { p: p, shift: shift, pAdj: pAdj, total: pAdj,
+      leagueResults: L ? L.n : 0, marketResults: M ? M.n : 0 };
   }
   function chooseNew(cands, st, opts) {
     var best = -1, bestKey = null, gf = !!(opts && opts.gradeFirst);

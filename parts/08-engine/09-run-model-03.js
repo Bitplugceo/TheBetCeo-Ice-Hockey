@@ -125,9 +125,9 @@
       const match = String(r.league || "") + "|" + String(r.eventId || r.matchupKey || (String(r.homeTeam || "") + "|" + String(r.awayTeam || "") + "|" + String(r.eventDate || "")));
       const res = String(r.resultStatus || "pending").toLowerCase();
       const old = typeof r.lockOld === "boolean" ? r.lockOld : r.lockRule ? null : !!r.isLock;
-      const key = match + "|" + r.marketKey + "|" + res + "|" + old + "|" + t + "|" + ihLockDecisive(r) + "|" + r.clv + "|" + (r.confidence || r.confidenceGrade || "");
+      const key = match + "|" + r.marketKey + "|" + res + "|" + old + "|" + t + "|" + ihLockDecisive(r) + "|" + (r.confidence || r.confidenceGrade || "");
       for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) | 0;
-      return { match: match, at: t, league: r.league, market: r.marketKey, p: ihLockDecisive(r), grade: r.confidence || r.confidenceGrade, result: res, clv: r.clv, oldLock: old, wp: Number(r.winProbability) };
+      return { match: match, at: t, league: r.league, market: r.marketKey, p: ihLockDecisive(r), grade: r.confidence || r.confidenceGrade, result: res, oldLock: old, wp: Number(r.winProbability) };
     }).filter(Boolean);
     return { rows: rows, sig: rows.length + ":" + h };
   }

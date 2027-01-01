@@ -25,8 +25,8 @@ Every subject stands alone in its own folder. Tap a folder to open it, or tap a 
 | 17 | **Phone app: messages, storage, refresh, cloud copy** | [`parts/17-phone-app`](parts/17-phone-app) | 18 |
 | 18 | **Look: colours, sizes, places** | [`parts/18-look`](parts/18-look) | 36 |
 | 19 | **Server** | [`parts/19-server`](parts/19-server) | 56 |
-| 20 | **Files that all six engines share** | [`shared`](shared) | 22 |
-| 21 | **Server: its other files** | [`worker`](worker) | 18 |
+| 20 | **Files that all six engines share** | [`shared`](shared) | 20 |
+| 21 | **Server: its other files** | [`worker`](worker) | 17 |
 | 22 | **App: service worker and small pages** | front folder | 1 |
 | 23 | **Jobs and tools that run on GitHub** | [`tools`](tools) | 53 |
 | 24 | **Timers on GitHub** | [`.github/workflows`](.github/workflows) | 7 |
@@ -666,7 +666,7 @@ Every subject stands alone in its own folder. Tap a folder to open it, or tap a 
 </details>
 
 <details>
-<summary><b>20. Files that all six engines share</b> (22)</summary>
+<summary><b>20. Files that all six engines share</b> (20)</summary>
 
 - [shared/absences.js](shared/absences.js)
 - [shared/brain-watch.js](shared/brain-watch.js)
@@ -682,8 +682,6 @@ Every subject stands alone in its own folder. Tap a folder to open it, or tap a 
 - [shared/match-open.js](shared/match-open.js)
 - [shared/one-rule.js](shared/one-rule.js)
 - [shared/phone-room.js](shared/phone-room.js)
-- [shared/price-receipt.js](shared/price-receipt.js)
-- [shared/price-rule.js](shared/price-rule.js)
 - [shared/push-all.js](shared/push-all.js)
 - [shared/raid.js](shared/raid.js)
 - [shared/slip-bangbet.js](shared/slip-bangbet.js)
@@ -694,7 +692,7 @@ Every subject stands alone in its own folder. Tap a folder to open it, or tap a 
 </details>
 
 <details>
-<summary><b>21. Server: its other files</b> (18)</summary>
+<summary><b>21. Server: its other files</b> (17)</summary>
 
 - [worker/aim.js](worker/aim.js)
 - [worker/book-lines.js](worker/book-lines.js)
@@ -704,7 +702,6 @@ Every subject stands alone in its own folder. Tap a folder to open it, or tap a 
 - [worker/books-03.js](worker/books-03.js)
 - [worker/books-sport.js](worker/books-sport.js)
 - [worker/books.js](worker/books.js)
-- [worker/closing.js](worker/closing.js)
 - [worker/evidence-01.js](worker/evidence-01.js)
 - [worker/evidence-02.js](worker/evidence-02.js)
 - [worker/evidence-pass.js](worker/evidence-pass.js)

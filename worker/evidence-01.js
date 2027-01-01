@@ -29,7 +29,7 @@ export function mergeInventory(a, b) {
 }
 
 /* market id -> engine key; 406 winner and 412 overtime total are recorded
-   for coverage/closing only, never played (locked choice) */
+   for coverage only, never played (locked choice) */
 export const MARKET_KEY = { 18: "ft", 19: "team_a", 20: "team_b", 446: "p1", 410: "handicap", 412: "ft_ot", 406: "winner" };
 const blankBook = () => ({ copies: 0, lines: 0, shut: 0, quoteAtPresent: 0, quoteAtMissing: 0 });
 const blankMarket = () => ({ lines: 0, pricesPresent: 0, shut: 0 });
