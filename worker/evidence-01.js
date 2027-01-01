@@ -32,15 +32,15 @@ export function mergeInventory(a, b) {
    for coverage only, never played (locked choice) */
 export const MARKET_KEY = { 18: "ft", 19: "team_a", 20: "team_b", 446: "p1", 410: "handicap", 412: "ft_ot", 406: "winner" };
 const blankBook = () => ({ copies: 0, lines: 0, shut: 0, quoteAtPresent: 0, quoteAtMissing: 0 });
-const blankMarket = () => ({ lines: 0, pricesPresent: 0, shut: 0 });
+const blankMarket = () => ({ lines: 0, shut: 0 });
 const blankLeague = () => ({ fixtures: 0, copies: 0, lines: 0 });
 
 /* Coverage of book copies already read ({book,id,at,quoteAt,start,league,
-   p:{"18|5.5":[a,b]},shut:{...}}): fixtures, lines, prices present (counted
-   only), quote-time presence and age, by book/market/league group. */
+   p:{"18|5.5":[a,b]},shut:{...}}): fixtures, lines, quote-time presence
+   and age, by book/market/league group. No price is counted (#55). */
 export function coverageCounters(copies, now) {
   const out = { v: 1, at: Number(now) || null, fixtures: 0, copies: 0, lines: 0, shut: 0,
-    pricesPresent: 0, pricesMissing: 0, quoteAtPresent: 0, quoteAtMissing: 0,
+    quoteAtPresent: 0, quoteAtMissing: 0,
     quoteAge: { fresh30: 0, stale30to90: 0, over90: 0, future: 0, unknown: 0 },
     byBook: {}, byMarket: {}, byLeague: {} };
   const seenFixtures = new Set(), seenLeagueFixture = new Set();
@@ -70,10 +70,6 @@ export function coverageCounters(copies, now) {
       const id = key.split("|")[0].split(":")[0], mk = MARKET_KEY[id] || "other";
       const m = out.byMarket[mk] || (out.byMarket[mk] = blankMarket());
       out.lines++; book.lines++; lg.lines++; m.lines++;
-      for (const p of Array.isArray(pair) ? pair : []) {
-        if (Number(p) > 1 && Number(p) < 1000) { out.pricesPresent++; m.pricesPresent++; }
-        else out.pricesMissing++;
-      }
     }
     for (const key of Object.keys(c.shut || {})) {
       const id = key.split("|")[0].split(":")[0], mk = MARKET_KEY[id] || "other";

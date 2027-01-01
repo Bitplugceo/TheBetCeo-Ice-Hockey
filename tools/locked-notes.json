@@ -628,5 +628,16 @@
    "never an alternate (main 6.5, not 5.5/4.5)"
   ],
   "test": "tests/main-line-only.test.mjs"
+ },
+ {
+  "n": 55,
+  "title": "No price receipt/recipe at all (owner, 2 Jan 2027)",
+  "was": "Price receipts were already deleted from decisions (#48/#53), but priced counts still stood in evidence coverage and the daily report, and dead shadow-price code/comment stood in the worker.",
+  "now": "Owner, 2 Jan 2027, ice hockey only: remove price receipt/recipe entirely. No UI, no counts and no storage writing priceReceipt, priced receipts, closing or shadow price anywhere; evidence coverage counts lines only, never prices. Settlement stands unchanged. Delete-strippers that scrub old saved rows stay so old price fields never resurface.",
+  "file": "worker/evidence-01.js",
+  "has": [
+   "No price is counted (#55)"
+  ],
+  "test": "tests/no-price-receipt.test.mjs"
  }
 ]

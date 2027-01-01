@@ -60,7 +60,7 @@ if (E) {
   ];
   const cov = E.coverageCounters(copies, NOW);
   ok("coverage fixtures/books", cov.fixtures === 1 && cov.copies === 2 && cov.byBook.bangbet.copies === 2);
-  ok("coverage lines/prices counted", cov.lines === 3 && cov.pricesPresent === 6 && cov.shut === 1);
+  ok("coverage lines counted, no priced counts (#55)", cov.lines === 3 && !("pricesPresent" in cov) && cov.shut === 1);
   ok("coverage quote age buckets", cov.quoteAge.fresh30 === 1 && cov.quoteAge.unknown === 1);
   ok("coverage by league group", cov.byLeague.NHL.fixtures === 1);
   ok("coverage carries no price value", !JSON.stringify(cov).includes("1.9") && !JSON.stringify(cov).includes("2.1"));

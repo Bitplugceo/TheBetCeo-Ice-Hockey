@@ -659,12 +659,12 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 | 552 | `worker/book-lines.js` | 95 | lineSane, sportyCopy, mainKey, market, joinLines, joinGames, TITLE, BOUNDS and 3 more | 557, 558 | open |
 | 553 | `worker/book-log.js` | 23 | bookEntry, bookNote, bookTell, KEEP, text | 609 | open |
 | 554 | `worker/books-01.js` | 73 | keep, bangbetPrices, bangbetGames, ask, nextGames, MIN, BOOKS, BOOKS_PREFIX and 12 more | 555, 557, 558 | open |
-| 555 | `worker/books-02.js` | 100 | round, store, booksMeta, booksNow, booksTick, booksLast, booksRead, booksHealth and 4 more | 554, 557, 558 | open |
+| 555 | `worker/books-02.js` | 99 | round, store, booksMeta, booksNow, booksTick, booksLast, booksRead, booksHealth and 4 more | 554, 557, 558 | open |
 | 556 | `worker/books-03.js` | 4 |  | 558 | open |
 | 557 | `worker/books-sport.js` | 14 | OU, PREFIX, AHEAD_H, MARKETS, NAMES, SPORT_NAME, FULL, APP | 552, 554, 555, 582 | open |
 | 558 | `worker/books.js` | 5 |  | 552, 554, 555, 556, 584, 586 | open |
-| 559 | `worker/evidence-01.js` | 139 | fieldInventory, mergeInventory, coverageCounters, mergeCounters, seasonDropReason, seasonDropCounters, MARKET_KEY, blankBook and 4 more | 562, 567 | open |
-| 560 | `worker/evidence-02.js` | 105 | predictionEvidenceRow, replayEvidence, dailyCoverageReport, retentionPlan, driftCheck, rollbackState, numOrNull, pct | 562, 567 | open |
+| 559 | `worker/evidence-01.js` | 135 | fieldInventory, mergeInventory, coverageCounters, mergeCounters, seasonDropReason, seasonDropCounters, MARKET_KEY, blankBook and 4 more | 562, 567 | open |
+| 560 | `worker/evidence-02.js` | 104 | predictionEvidenceRow, replayEvidence, dailyCoverageReport, retentionPlan, driftCheck, rollbackState, numOrNull, pct | 562, 567 | open |
 | 561 | `worker/evidence-pass.js` | 174 | getJson, updateJson, appendEvidenceRows, registryStep, pruneStep, evidencePass, evidenceReport, recordPredictionEvidence and 3 more | 562, 567 | open |
 | 562 | `worker/evidence.js` | 5 |  | 559, 560, 561, 613 | open |
 | 563 | `worker/lines-sport.js` | 15 | PREFIX, BLOCKED, SPORTY, SIDED, ENDED, OLD | 564, 583, 584, 586, 592, 608, 612, 619 | open |
@@ -746,7 +746,7 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 | 624 | `.github/workflows/clock.yml` | 83 |  | 573, 574, 577, 586, 597 | open |
 | 625 | `.github/workflows/deploy-worker.yml` | 165 |  | 574 | open |
 | 626 | `.github/workflows/locked-inputs.yml` | 19 |  | 574 | open |
-| 627 | `.github/workflows/page-tests.yml` | 247 |  | 574, 619 | open |
+| 627 | `.github/workflows/page-tests.yml` | 253 |  | 574, 619 | open |
 | 628 | `.github/workflows/shadow-run.yml` | 95 |  | 574, 575, 577, 580, 619, 620 | open |
 
 ## The paths between the files

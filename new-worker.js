@@ -4032,7 +4032,7 @@ const IH_PUSH_CFG = { engine: "ih", name: "Ice Hockey", subject: "https://bitplu
 /* Batch 2 evidence (owner approved all 22, 2026-12-31): recording only from
    copies/payloads already read, zero added upstream requests, counts only in
    every answer, no price shown. POST /evidence/v2/predictions stores
-   immutable prediction rows (server-validated receipts, append-only CAS);
+   immutable prediction rows (append-only CAS; owner #55: no price kept);
    GET /evidence/v2/report?day=YYYY-MM-DD returns the counts-only report.
    The lock gate in the dispatcher runs before this route. */
 import { evidencePass, evidenceReport, recordPredictionEvidence } from "./worker/evidence-pass.js";

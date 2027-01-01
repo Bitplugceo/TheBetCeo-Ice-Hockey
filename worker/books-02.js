@@ -92,9 +92,8 @@ export function booksHealth(all, now) {
     const g = Object.values(m.games || {}).filter((x) => x && x.at > now), ago = (t) => (Number(t) > 0 ? Math.round((now - t) / MIN) + " min ago" : "never"), soon = g.filter((x) => x.at - now <= 3 * HOUR), age = soon.filter((x) => x.k).map((x) => (now - x.k) / MIN).sort((a, b) => a - b);
     return name + ": last answer " + ago(m.okAt) + ", " + (m.reads || 0) + " reads today, " + (m.failed || 0) + " failed, " + g.length + " games listed; of the " + soon.length + " that start within 3 h " + age.length + " were read" + (age.length ? ", middle age " + Math.round(age[age.length >> 1]) + " min, oldest " + Math.round(age[age.length - 1]) + " min" : "") + ", " + FULL + " or more boxes in " + soon.filter((x) => x.n >= FULL).length + (Number(m.pausedUntil) > now ? "; paused for " + Math.round((m.pausedUntil - now) / MIN) + " more min" : "") + (m.err ? "; last error " + m.err + " " + ago(m.errAt) : ""); });
 }
-/* Design (owner's order of 30 Dec 2026): a prediction that has no price of its own gets, for the shadow measurement only, the price of another bookmaker at exactly the same market, line and side,
-   with that bookmaker's name and the age of the price. It changes no line and no pick, and no page shows it. Nothing found is said with the reason, never filled in.
-   asks: { id: the game, at: when it was predicted, market, part (quarter, period, set), line: as the bookmaker writes it (a handicap from the home side), side: its place in MARKETS, home, away: names when known, put } */
-export const SAVED_MS = 30 * MIN, words = (t) => new Set(String(t || "").normalize("NFKD").toLowerCase().replace(/[^a-z0-9 ]/g, "").split(" ").filter((w) => w.length > 2)), meet = (a, b) => { const x = words(a), y = words(b); return [...x].some((w) => y.has(w)); };
-/* the two teams stand the other way round at this bookmaker */
+/* Owner, 2 Jan 2027 (#55): nothing about price is measured or recorded
+   beside a pick. crossed() only tells whether the two teams stand the
+   other way round at this bookmaker. */
+const words = (t) => new Set(String(t || "").normalize("NFKD").toLowerCase().replace(/[^a-z0-9 ]/g, "").split(" ").filter((w) => w.length > 2)), meet = (a, b) => { const x = words(a), y = words(b); return [...x].some((w) => y.has(w)); };
 export const crossed = (k, q) => !!(q.home && q.away) && meet(q.home, k.away) && meet(q.away, k.home) && !(meet(q.home, k.home) && meet(q.away, k.away));

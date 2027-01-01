@@ -326,3 +326,9 @@ Before: Prediction stood on the bookmaker's middle line, but alternate lines wer
 Now: Owner, 2 Jan 2027, ice hockey only: main line only. Of each market only the main (mid) Bangbet line is served, predicted and booked (main total 6.5, never alternate 5.5/4.5). A refused leg may move only to the current main line, never to an alternate. SportyBet is still checked at market level only (#53), odds decide nothing and Superbet stays deleted.  
 Where: `worker/book-lines.js`  
 Behaviour test: `tests/main-line-only.test.mjs`
+
+**#55 No price receipt/recipe at all (owner, 2 Jan 2027)**  
+Before: Price receipts were already deleted from decisions (#48/#53), but priced counts still stood in evidence coverage and the daily report, and dead shadow-price code/comment stood in the worker.  
+Now: Owner, 2 Jan 2027, ice hockey only: remove price receipt/recipe entirely. No UI, no counts and no storage writing priceReceipt, priced receipts, closing or shadow price anywhere; evidence coverage counts lines only, never prices. Settlement stands unchanged. Delete-strippers that scrub old saved rows stay so old price fields never resurface.  
+Where: `worker/evidence-01.js`  
+Behaviour test: `tests/no-price-receipt.test.mjs`

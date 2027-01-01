@@ -56,7 +56,6 @@ export function dailyCoverageReport(input) {
   return { v: 1, day: (input && input.day) || null, flags: Object.assign({}, EVIDENCE_FLAGS),
     retentionDays: Object.assign({}, EVIDENCE_RETENTION_DAYS),
     fixtures: cov.fixtures || 0, copies: cov.copies || 0, lines: cov.lines || 0, shut: cov.shut || 0,
-    pricesPresent: cov.pricesPresent || 0, pricesMissing: cov.pricesMissing || 0,
     quoteAtPresent: cov.quoteAtPresent || 0, quoteAtMissing: cov.quoteAtMissing || 0,
     quoteAge: cov.quoteAge || {}, byBook: cov.byBook || {}, byMarket: cov.byMarket || {},
     byLeague: cov.byLeague || {},
