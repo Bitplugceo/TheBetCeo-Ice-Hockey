@@ -222,7 +222,7 @@ window.IHRegradeSaved = (() => {
       out.rulePass = fail ? 0 : null;
       out.regrade = fail ? "fail" : "unproven_no_projection";
       out.regradeWhy = fail || "no_projection_or_line_saved_edge_cannot_be_reworked";
-      if (fail) { out.confidence = out.confidenceGrade = ""; out.noPlay = true;
+      if (fail) { out.confidence = out.confidenceGrade = ""; out.confidenceDisplay = "NaN"; out.noPlay = true;
         if ("decision" in out) out.decision = "NO PLAY"; }
     }
     if (!out.correctedAt) out.correctedAt = new Date(now).toISOString();

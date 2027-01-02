@@ -51,7 +51,7 @@ S.run.active = false; S.run.discovered = {}; S.run.info = {}; ctx.lastErr = "";
    
   function forgetAll() {
 
-    if (!root.confirm("Delete ALL saved predictions? The table is empty then, and stays empty until you tap Predict or choose leagues. Your selected leagues, settings and booking codes stay. (Your tracker is not touched.)")) return;
+    if (!root.confirm("Delete ALL saved predictions and booking codes? The table is empty then, and stays empty until you tap Predict or choose leagues. Your selected leagues and settings stay. (Your tracker is not touched.)")) return;
     ctx.want = false;
     var keepCfg = JSON.parse(JSON.stringify(S.cfg));
     S.games = {}; S.savedMin = Date.now(); S.run.discovered = {}; S.run.info = {}; S.run.active = false;
@@ -61,6 +61,9 @@ S.run.active = false; S.run.discovered = {}; S.run.info = {}; ctx.lastErr = "";
     ctx.tableSel = []; ctx.chkNote = ""; ctx.bookKey = ""; ctx.loadedKey = "";
     var bo = $("apBookOut"); if (bo) bo.innerHTML = "";
     var so1 = $("apSplitOut"); if (so1) so1.innerHTML = "";
+    /* Owner 2 Jan 2027 (all engines): Forget all predictions clears the codes too */
+    try { bkReset(); } catch (_bk) {}
+    try { rndReset(); } catch (_rnd) {}
     save(); render();
   }
    

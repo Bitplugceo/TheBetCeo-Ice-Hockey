@@ -69,7 +69,7 @@ async function bookSlipNow(sel, btn, out, expectedKey, mode) {
     }
     var booked = await bookSafe(accepted, skipped, out), code = booked.code; accepted = booked.legs;
     bkAdd(code, "SportyBet booking code", sortByKickoff(accepted, function (v) { return v.game; }).map(function (v) { return legLine(v.game); }), batch, skipped, booked.moved);
-    out.innerHTML = '<div class="apMuted" style="padding:4px 0">SportyBet code ' + esc(code) + ' · ' + accepted.length + " leg" + (accepted.length === 1 ? "" : "s") + (skipped.length ? " · " + skipped.length + " skipped" : "") + " · book it directly on SportyBet</div>" + (booked.oddsText ? '<div class="apMuted" style="padding:2px 0">' + esc(booked.oddsText) + "</div>" : "") + movedHtmlOf(booked.moved) + skipHtmlOf(skipped);
+    out.innerHTML = '<div class="apMuted" style="padding:4px 0">Booked on SportyBet · code is in Booked codes below · ' + accepted.length + " leg" + (accepted.length === 1 ? "" : "s") + (skipped.length ? " · " + skipped.length + " skipped" : "") + " · book it directly on SportyBet</div>" + (booked.oddsText ? '<div class="apMuted" style="padding:2px 0">' + esc(booked.oddsText) + "</div>" : "") + movedHtmlOf(booked.moved) + skipHtmlOf(skipped);
   } catch (e) {
     out.innerHTML = '<div class="apNote" style="color:#d92d2a">Could not make a ' + (bangbetOnly ? "Bangbet" : "SportyBet") + ' code: ' + esc(e && e.message ? e.message : e) + "</div>" + skipHtmlOf(skipped);
   } finally { if (btn) { btn.disabled = false; btn.textContent = old; } }

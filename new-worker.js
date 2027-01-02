@@ -3884,7 +3884,7 @@ function pushSettledMessage(cfg, items) {
   const line = (x) => (PUSH_ICON[x.st] || "") + " " + (x.pk || "pick") + (x.mt ? " · " + x.mt : "") + (x.sc ? " (" + x.sc + ")" : "");
   if (items.length === 1) {
     const x = items[0], word = { win: "WIN", loss: "LOSS", push: "PUSH", void: "VOID", final: "FINAL", off: "NOT PLAYED" }[x.st] || "";
-    return { title: (PUSH_ICON[x.st] || "") + " " + word + " · " + (x.pk || cfg.name), body: (x.mt || "") + (x.sc ? " · " + x.sc : ""), tag: cfg.engine + "-settled-" + Date.now() };
+    return { title: "🏒 " + (PUSH_ICON[x.st] || "") + " " + word + " · " + (x.pk || cfg.name), body: (x.mt || "") + (x.sc ? " · " + x.sc : ""), tag: cfg.engine + "-settled-" + Date.now() };
   }
   const c = (k) => items.filter((x) => x.st === k).length;
   const parts = [["win", "✅"], ["loss", "❌"], ["push", "➖"], ["void", "⚪"], ["final", "🏁"], ["off", "⏸"]].filter(([k]) => c(k)).map(([k, ic]) => c(k) + " " + ic);
@@ -4034,7 +4034,7 @@ async function pushRoute(request, url, env, cfg) {
   }
   return out({ ok: false, error: "not_found" }, 404);
 }
-const IH_PUSH_CFG = { engine: "ih", name: "Ice Hockey", subject: "https://bitplugceo.github.io/TheBetCeo-Ice-Hockey/", watch: true, endAfterMs: 2.5 * 3600e3 };
+const IH_PUSH_CFG = { engine: "ih", name: "🏒 Ice Hockey", subject: "https://bitplugceo.github.io/TheBetCeo-Ice-Hockey/", watch: true, endAfterMs: 2.5 * 3600e3 };
 /* Batch 2 evidence (owner approved all 22, 2026-12-31): recording only from
    copies/payloads already read, zero added upstream requests, counts only in
    every answer, no price shown. POST /evidence/v2/predictions stores

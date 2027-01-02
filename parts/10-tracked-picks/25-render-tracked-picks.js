@@ -1,4 +1,13 @@
 /* PART of index.html. */
+/* Owner 2 Jan 2027 (all engines): NO PLAY is hidden from Tracked Picks and
+   its grade is NaN; winner is never played or shown. */
+function ihTrackedNoPlay(p) {
+  if (!p) return true;
+  if (String(p.marketKey || "").toLowerCase() === "winner") return true;
+  if (p.nowOff === true || p.noPlay === true) return true;
+  if (/^NO PLAY$/i.test(String(p.decision || "").trim())) return true;
+  return /^NO PLAY$/i.test(String(p.pick || p.displayPick || p.predictionText || "").trim());
+}
 function renderTrackedPicks() {
   try { ihOnePick.changed(); ihOnePick.fresh(); } catch (_op) {}
 
@@ -60,14 +69,14 @@ function renderTrackedPicks() {
     if (!cur || (!_phPending(cur) && _phPending(p))) _phLive.set(k, p);
   });
   /* Design (owner's order of 23 Dec 2026): a pick that turned to NO PLAY leaves the table at once. It stays saved until its game starts, so it is back when its line is playable again. */
-  const _phPendingRows = [..._phLive.values()].filter((p) => p.nowOff !== true && TableView.onPage(safeParseDate(p.eventDate) || safeParseDate(p.createdAt)));
+  const _phPendingRows = [..._phLive.values()].filter((p) => !ihTrackedNoPlay(p) && TableView.onPage(safeParseDate(p.eventDate) || safeParseDate(p.createdAt)));
    
   const visiblePicks = [
     ..._phPendingRows,
     ...Array.from(uniquePicksMap.values())
       .filter((p) => !_phPending(p))
       .filter(isTrackedPickVisibleOnPage)
-      .filter((p) => p && (p.marketKey === "winner" || getAllowedMarketsForLeague(p.league).has(p.marketKey)))];
+      .filter((p) => p && !ihTrackedNoPlay(p) && getAllowedMarketsForLeague(p.league).has(p.marketKey))];
   window.__trackerRenderLimit = Math.max(window.__trackerRenderLimit || 50, _phPendingRows.length + 10);
    
   const _shownPicks = ihSortTrackedPicksByStatusAndStartTime(ihSameBetDedupe(visiblePicks).filter(ihTrkSrcOk));

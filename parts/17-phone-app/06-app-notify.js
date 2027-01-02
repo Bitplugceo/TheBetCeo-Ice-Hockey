@@ -2,7 +2,7 @@
 /* Design: Notifications also arrive with the app closed; the bell sits before the gold title of the debug page. */
 (function () {
   "use strict";
-  var P = "ih", NAME = "Ice Hockey", W = "https://thebetceo-icehockey.dianatiaseca06.workers.dev", WATCH = true;
+  var P = "ih", NAME = "🏒 Ice Hockey", W = "https://thebetceo-icehockey.dianatiaseca06.workers.dev", WATCH = true;
   var KEY = P.toUpperCase() + "_NOTIFY_V1", SUBKEY = P.toUpperCase() + "_PUSH_SUB_V2";
   function cfg() { var o = null; try { o = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (_e) {} return Object.assign({ settled: true, ap: true }, o && typeof o === "object" && !Array.isArray(o) ? o : {}); }
   function saveCfg(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (_e) {} }
@@ -70,18 +70,31 @@
   function keyOf(p) { return String(p.signature || p.id || p.pickId || (p.eventId + "|" + p.marketKey + "|" + p.line + "|" + p.side)); }
   function statusOf(p) { return String(p.resultStatus || p.status || "pending").toLowerCase(); }
   var seen = null;
+  /* Owner 2 Jan 2027 (all engines): settled picks in one watch tick are
+     batched into one 🏒 notification, never a flood. */
+  function settledBatch(list) {
+    if (!list.length) return;
+    if (list.length === 1) { var x = list[0]; show("settled", x.title, x.body, x.tag); return; }
+    var c = function (s) { return list.filter(function (x) { return x.st === s; }).length; };
+    var parts = [[c("win"), "✅"], [c("loss"), "❌"], [c("push"), "➖"]].filter(function (x) { return x[0]; }).map(function (x) { return x[0] + " " + x[1]; });
+    show("settled", "🏒 " + list.length + " settled: " + parts.join(" "),
+      list.slice(0, 5).map(function (x) { return x.title + " · " + x.body; }).join("\n") + (list.length > 5 ? "\n… and " + (list.length - 5) + " more in Tracked Picks" : ""),
+      P + "-settled-batch-" + Date.now());
+  }
   function settledWatch() {
     try {
       if (!push.on) { seen = null; return; }
-      var cur = {}, first = seen === null;
+      var cur = {}, first = seen === null, batch = [];
       picks().forEach(function (p) {
         if (!p || p.lean) return;
         var k = keyOf(p), st = statusOf(p); cur[k] = st;
-        if (!first && !watchItem(p) && seen[k] === "pending" && /^(win|loss|push)$/.test(st)) show("settled", (st === "win" ? "✅ WIN" : st === "loss" ? "❌ LOSS" : "➖ PUSH") + " · " + pickLabel(p), matchLabel(p), P + "-settled-" + k);
-        else if (!first && /^(win|loss|push)$/.test(String(seen[k])) && /^(win|loss|push)$/.test(st) && seen[k] !== st && !/manual|^$/i.test(String(p.settledBy || p.settlementSource || ""))) show("settled", "Corrected: " + (st === "win" ? "✅ WIN" : st === "loss" ? "❌ LOSS" : "➖ PUSH") + " · " + pickLabel(p), matchLabel(p) + " · the final score changed an early result", P + "-settled-" + k);
+        var word = st === "win" ? "✅ WIN" : st === "loss" ? "❌ LOSS" : "➖ PUSH";
+        if (!first && !watchItem(p) && seen[k] === "pending" && /^(win|loss|push)$/.test(st)) batch.push({ st: st, title: "🏒 " + word + " · " + pickLabel(p), body: matchLabel(p), tag: P + "-settled-" + k });
+        else if (!first && /^(win|loss|push)$/.test(String(seen[k])) && /^(win|loss|push)$/.test(st) && seen[k] !== st && !/manual|^$/i.test(String(p.settledBy || p.settlementSource || ""))) batch.push({ st: st, title: "🏒 Corrected: " + word + " · " + pickLabel(p), body: matchLabel(p) + " · the final score changed an early result", tag: P + "-settled-" + k });
         /* a pick settled while its game runs leaves the server's list, so the app says it */
-        else if (!first && watchItem(p) && /^api_(line_live|period_live|period)$/.test(String(p.settlementSource || "")) && seen[k] === "pending" && /^(win|loss|push)$/.test(st)) show("settled", (st === "win" ? "✅ WIN" : st === "loss" ? "❌ LOSS" : "➖ PUSH") + " · " + pickLabel(p), matchLabel(p), P + "-settled-" + k);
+        else if (!first && watchItem(p) && /^api_(line_live|period_live|period)$/.test(String(p.settlementSource || "")) && seen[k] === "pending" && /^(win|loss|push)$/.test(st)) batch.push({ st: st, title: "🏒 " + word + " · " + pickLabel(p), body: matchLabel(p), tag: P + "-settled-" + k });
       });
+      settledBatch(batch);
       seen = cur;
     } catch (_e) {}
   }

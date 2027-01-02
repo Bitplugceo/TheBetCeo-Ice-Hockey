@@ -9,6 +9,19 @@
 
   /* the slip holds as many games as "Parlay legs" says, from the top of the table; the split and random codes keep all of them */
 function slipSel() { return (Array.isArray(ctx.tableSel) ? ctx.tableSel : []).slice(0, S.cfg.legs); }
+/* total catalogue odds of the slip's main lines, display only: never a gate,
+   rank or decision; null (omitted) when any leg carries no catalogue odds */
+function slipOddsOf(snapshot) {
+  try {
+    var total = 1;
+    for (var i = 0; i < snapshot.length; i++) {
+      var g = snapshot[i], o = displayOddsOf({ game: g, book: g && g.best && g.best.book });
+      if (!(o > 1)) return null;
+      total *= o;
+    }
+    return snapshot.length && total > 1 ? total : null;
+  } catch (_e) { return null; }
+}
 function renderBook() {
     var bar = $("apBookBar"), out = $("apBookOut"), sum = $("apBookSum"); if (!bar) return;
     var sel = slipSel();
@@ -31,7 +44,10 @@ function renderBook() {
       tg.onclick = function () { ctx.fullView = ctx.fullView !== true; render(); };
     }
     if (!sel.length) { if (sum) sum.textContent = ""; return; }
-    if (sum) sum.textContent = "Slip · " + snapshot.length + " leg" + (snapshot.length === 1 ? "" : "s");
+    /* Owner 2 Jan 2027 (all engines): header exactly 'Slip · 3 Legs · Odds 5.29';
+       total odds before booking, display only, omitted when any leg has none. */
+    var slipOdds = slipOddsOf(snapshot);
+    if (sum) sum.textContent = "Slip · " + snapshot.length + " Leg" + (snapshot.length === 1 ? "" : "s") + (slipOdds ? " · Odds " + slipOdds.toFixed(2) : "");
     var bk = $("apBook");
     if (bk && ctx.bookBusy && !bk.disabled) { bk.disabled = true; bk.textContent = "Checking the legs…"; } /* made anew while a booking runs */
     if (bk) bk.onclick = function () {
@@ -80,7 +96,7 @@ function renderBook() {
       if (window.IHBatch6) rankScore = window.IHBatch6.parlayJoint(sel.map(function (g) {
         var b = g.best || {};
         return { q: Number(b.win), qLo: fin(b.qLo) ? Number(b.qLo) : Number(b.win),
-          price: fin(b.paid) ? Number(b.paid) : null, league: g.league, dir: dirOfCand(b) };
+          league: g.league, dir: dirOfCand(b) }; /* no price: odds decide nothing */
       })).rankScore;
     } catch (_e) { rankScore = null; }
     return { combined: combined, raw: raw, stress: stress, rankScore: rankScore };

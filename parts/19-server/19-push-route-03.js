@@ -40,4 +40,4 @@ async function pushRoute(request, url, env, cfg) {
   }
   return out({ ok: false, error: "not_found" }, 404);
 }
-const IH_PUSH_CFG = { engine: "ih", name: "Ice Hockey", subject: "https://bitplugceo.github.io/TheBetCeo-Ice-Hockey/", watch: true, endAfterMs: 2.5 * 3600e3 };
+const IH_PUSH_CFG = { engine: "ih", name: "🏒 Ice Hockey", subject: "https://bitplugceo.github.io/TheBetCeo-Ice-Hockey/", watch: true, endAfterMs: 2.5 * 3600e3 };

@@ -50,12 +50,12 @@
  },
  {
   "n": 5,
-  "title": "Home-screen name is TheBetCeo \ud83c\udfd2",
+  "title": "Home-screen name is TheBetCeo 🏒",
   "was": "Add to Home Screen showed a different name (engine title/short name), so the owner had to rename it by hand on her phone.",
-  "now": "Owner order 26 Dec 2026: manifest name and short_name, apple-mobile-web-app-title and page title are all exactly \"TheBetCeo \ud83c\udfd2\", with the shared TheBetCeo engine icon, so Add to Home Screen shows that name and icon by itself. Existing home-screen icons keep their old name until removed and re-added.",
+  "now": "Owner order 26 Dec 2026: manifest name and short_name, apple-mobile-web-app-title and page title are all exactly \"TheBetCeo 🏒\", with the shared TheBetCeo engine icon, so Add to Home Screen shows that name and icon by itself. Existing home-screen icons keep their old name until removed and re-added.",
   "file": "index.html",
   "has": [
-   "content=\"TheBetCeo \ud83c\udfd2\""
+   "content=\"TheBetCeo 🏒\""
   ]
  },
  {
@@ -180,7 +180,7 @@
   "file": "index.html",
   "has": [
    "var NONE = \"NaN\"",
-   "p.homeTeam !== \"\u2014\" && p.homeTeam !== \"NaN\""
+   "p.homeTeam !== \"—\" && p.homeTeam !== \"NaN\""
   ],
   "test": "tests/table-view.test.mjs"
  },
@@ -425,7 +425,7 @@
   "now": "Owner's order of 30 December 2026: nine round keys as big as on the iPhone's own screen, a dot for each of the six digits, and the words of the lock above them. The key with the tick is the Unlock button, and the PIN is written nowhere. The same text in all six engines (shared/look.js and shared/look.css).",
   "file": "index.html",
   "has": [
-   "if (x === \"\u2713\") { var u = c.querySelector(\".engine-lock-btn, #engineLockBtn\"); if (u) u.click(); return; }",
+   "if (x === \"✓\") { var u = c.querySelector(\".engine-lock-btn, #engineLockBtn\"); if (u) u.click(); return; }",
    "--k:min(20.5vw,10.2vh,120px)"
   ],
   "test": "tests/look-page.test.mjs"
@@ -459,7 +459,7 @@
   "now": "Owner's order of 30 December 2026: with the old page its old name is back, on the button and in every message that names it. Football has no such button.",
   "file": "index.html",
   "has": [
-   "\u25b6 Predict</button>"
+   "▶ Predict</button>"
   ],
   "test": "tests/look-page.test.mjs"
  },
@@ -662,5 +662,18 @@
    "single tap SportyBet only, double tap Bangbet only"
   ],
   "test": "tests/double-tap-book.test.mjs"
+ },
+ {
+  "n": 58,
+  "title": "All-engine rules completed in ice hockey (owner, 2 Jan 2027)",
+  "was": "Slip header showed lowercase legs with no odds, booking output repeated the code shown in Booked codes, Forget all predictions kept booking codes, NO PLAY/winner rows could show in Tracked Picks, home leagues fell back to the full catalogue, and settled/pause notifications could flood or flap without the hockey emoji.",
+  "now": "Owner, 2 Jan 2027, all engines: slip header exactly 'Slip · 3 Legs · Odds 5.29' with total catalogue odds before booking, display only and omitted when any leg has none; a booking code shows once (Booked codes) and copy keeps exact case; Forget all predictions clears booked and random codes too; NO PLAY grade is NaN and NO PLAY/winner rows are hidden from Tracked Picks; only leagues with matches on the selected day show (no full-catalogue fallback); settled and pause/reopen notifications are batched with 🏒 and a 12-hour anti-flap cooldown per scope. #53-#57 stand: odds decide nothing, percentage edge, main line only, SportyBet market check, direct SportyBet single tap / Bangbet double tap, Release button, regraded saved predictions with settlement preserved, no winner, last-5, no staking.",
+  "file": "parts/14-auto-parlay/05-book-slip-now.js",
+  "has": [
+   "header exactly 'Slip",
+   "total catalogue odds of the slip",
+   "display only: never a gate"
+  ],
+  "test": "tests/all-engine-rules.test.mjs"
  }
 ]

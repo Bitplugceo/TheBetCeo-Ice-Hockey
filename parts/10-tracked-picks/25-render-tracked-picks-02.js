@@ -32,7 +32,7 @@ bodyEl.innerHTML = displayPicks.map(p => {
                   ? "pred-noplay"
                   : "track-pending";
          
-        const grade = ihNormalizeGradeLabel(p.confidenceGrade || p.confidence || "") || "NaN";
+        const grade = ihTrackedNoPlay(p) ? "NaN" : (ihNormalizeGradeLabel(p.confidenceGrade || p.confidence || "") || "NaN");
         const leagueShown = TableView.shown(ihLeagueDisplayName(p.league));
         const leagueCell = leagueShown === "NaN" ? '<span style="text-transform:none">NaN</span>' : safeText(leagueShown.toUpperCase());
         const encSig = ihSigEncode(p.signature || makeTrackedSignature(p) || "");

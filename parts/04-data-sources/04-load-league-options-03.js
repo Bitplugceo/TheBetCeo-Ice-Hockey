@@ -7,16 +7,12 @@
       try { if (!select.value) { const e = document.getElementById("espnSection"); if (e) { e.style.display = "block"; if (typeof unlockSection === "function") unlockSection("espnSection"); } if (typeof loadFixtures === "function") loadFixtures(window.__ihFixtureDay || 0); } } catch (_e) {}
       return;
     } catch (dayError) {
-      try { engineDebug("Sportradar day schedule unavailable: full league catalogue instead", { error: String(dayError && dayError.message || dayError) }); } catch (_e) {}
+      /* Owner 2 Jan 2027 (all engines): only leagues with matches on the
+         selected day are shown; no full-catalogue fallback. */
+      try { engineDebug("Sportradar day schedule unavailable: no leagues shown", { error: String(dayError && dayError.message || dayError) }); } catch (_e) {}
     }
     try {
-      const catalogue = await getCatalog();
-      const rows = catalogue && Array.isArray(catalogue.rows) ? catalogue.rows : [];
-      if (!rows.length) throw new Error("Sportradar returned no current ice-hockey competitions.");
-      renderLeagueOptions(select, rows);
-      if (statusEl) statusEl.textContent = catalogStatusText(catalogue.status, rows.length);
-      window.__ihHockeyCatalogState = { count: rows.length, status: catalogue.status || {}, at: Date.now() };
-      try { engineDebug("Ice hockey league catalogue loaded", { competitions: rows.length, provider: "Sportradar Gismo", status: catalogue.status, noSeason: rows.filter(function (r) { return !r.seasonId; }).length }); } catch (_e) {}
+      throw new Error("No leagues with matches could be read for the selected day.");
     } catch (error) {
       select.innerHTML = "";
       const option = document.createElement("option");

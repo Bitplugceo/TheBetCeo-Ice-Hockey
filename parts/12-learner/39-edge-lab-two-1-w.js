@@ -71,8 +71,20 @@
       map.forEach(function (st, k) { if (st.status === "PAUSED") now[k] = st.label; });
       try { prev = JSON.parse(localStorage.getItem(key) || "null"); } catch (e) { prev = null; }
       if (prev && typeof prev === "object") {
-        Object.keys(now).forEach(function (k) { if (!prev[k]) notify("pause", "⏸ Auto-paused", now[k] + " is on hold until it recovers.", "pause-" + k); });
-        Object.keys(prev).forEach(function (k) { if (!now[k]) notify("pause", "▶ Market reopened", prev[k] + (map.get(k) && map.get(k).note === "recovered" ? " recovered and is back in play." : " is back in play on trial. It has not shown a recovery yet."), "resume-" + k); });
+        /* Owner 2 Jan 2027 (all engines): no pause/reopen flap and no flood.
+           One batched 🏒 message per direction, and a scope that was already
+           notified inside 12 hours is not notified again when it flips back. */
+        var told = {}; try { told = JSON.parse(localStorage.getItem("IH_EL_PAUSE_NOTIFIED") || "{}") || {}; } catch (_t) { told = {}; }
+        var fresh = function (k, dir) { var last = told[k]; return !(last && last.dir !== dir && Date.now() - Number(last.at || 0) < 12 * 36e5); };
+        var pausedNow = Object.keys(now).filter(function (k) { return !prev[k] && fresh(k, "pause"); });
+        var reopened = Object.keys(prev).filter(function (k) { return !now[k] && fresh(k, "reopen"); });
+        pausedNow.forEach(function (k) { told[k] = { dir: "pause", at: Date.now() }; });
+        reopened.forEach(function (k) { told[k] = { dir: "reopen", at: Date.now() }; });
+        try { localStorage.setItem("IH_EL_PAUSE_NOTIFIED", JSON.stringify(told)); } catch (_t2) {}
+        if (pausedNow.length === 1) notify("pause", "🏒 ⏸ Auto-paused", now[pausedNow[0]] + " is on hold until it recovers.", "pause-" + pausedNow[0]);
+        else if (pausedNow.length > 1) notify("pause", "🏒 ⏸ " + pausedNow.length + " auto-paused", pausedNow.map(function (k) { return now[k]; }).join("\n"), "pause-batch");
+        if (reopened.length === 1) notify("pause", "🏒 ▶ Market reopened", prev[reopened[0]] + (map.get(reopened[0]) && map.get(reopened[0]).note === "recovered" ? " recovered and is back in play." : " is back in play on trial. It has not shown a recovery yet."), "resume-" + reopened[0]);
+        else if (reopened.length > 1) notify("pause", "🏒 ▶ " + reopened.length + " markets reopened", reopened.map(function (k) { return prev[k]; }).join("\n"), "resume-batch");
       }
       localStorage.setItem(key, JSON.stringify(now));
     } catch (e) {}
