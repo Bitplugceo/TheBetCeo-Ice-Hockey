@@ -27,28 +27,33 @@ p: num(m.winProbability), pushProbability: num(m.pushProbability), edge: num(m.e
       if (r.result === "WIN") st.wW++;
     }
   }
-  function triggerFromState(st, cfg) {
+  function triggerFromState(st, cfg, repeat) {
     var n = st.wDec.length; if (n < cfg.min) return "";
+    /* hysteresis: after a recovery the bar to pause again is lower by repeatMargin, so borderline play cannot flap the scope on and off */
+    var margin = repeat ? ((CFG.hyst && CFG.hyst.repeatMargin) || 0) : 0;
     var w = st.wW, ci = wilson(w, n, CFG.z);
-    if (ci.hi < CFG.minWin) return "won " + w + " of " + n + " (" + pct(w / n, 0) + "), statistically below the minimum win rate (" + pct(CFG.minWin, 0) + ")";
+    if (ci.hi < CFG.minWin - margin) return "won " + w + " of " + n + " (" + pct(w / n, 0) + "), statistically below the minimum win rate (" + pct(CFG.minWin, 0) + ")";
     if (n >= cfg.recent) {
       var last = st.wDec.slice(-cfg.recent), lw = 0;
       for (var i = 0; i < last.length; i++) if (last[i].result === "WIN") lw++;
-      if (lw / cfg.recent <= cfg.recentMax) return "only " + lw + " of the last " + cfg.recent + " won";
+      if (lw / cfg.recent <= cfg.recentMax - margin) return "only " + lw + " of the last " + cfg.recent + " won";
     }
     return "";
   }
-  function triggerCheck(win, cfg) {
+  function triggerCheck(win, cfg, repeat) {
     var st = { win: [], wDec: [], wW: 0 };
     win.forEach(function (r) { winPush(st, r); });
-    return triggerFromState(st, cfg);
+    return triggerFromState(st, cfg, repeat);
   }
   function recoverCheck(sh) {
     var dec = sh.filter(function (r) { return r.result !== "PUSH"; });
     if (dec.length < CFG.resumeMin) return false;
     var last = dec.slice(-CFG.resumeMin), w = last.filter(function (r) { return r.result === "WIN"; }).length;
     var need = Math.max(CFG.resumeFloor, CFG.minWin + CFG.resumeMargin);
-    return w / last.length >= need;
+    if (w / last.length < need) return false;
+    /* sustained, not one lucky block: the whole shadow record since the pause must hold up too */
+    var overall = (CFG.hyst && CFG.hyst.resumeOverall) || 0, won = dec.filter(function (r) { return r.result === "WIN"; }).length;
+    return !overall || won / dec.length >= overall;
   }
   function replayScope(rows, cfg, nowMs) {
     var st = { status: "ACTIVE", pausedAt: null, reason: "", pauses: 0, sh: [], decidedTotal: 0, note: "" };
@@ -59,11 +64,11 @@ p: num(m.winProbability), pushProbability: num(m.pushProbability), edge: num(m.e
       if (st.status === "PAUSED" && !cfg.noCooldown && r.settled - st.pausedAt > coolMs) { st.status = "ACTIVE"; winReset(st); st.sh = []; st.note = "probation after " + CFG.cooldownDays + " days"; }
       if (st.status === "ACTIVE") {
         winPush(st, r);
-        var why = triggerFromState(st, cfg);
+        var why = triggerFromState(st, cfg, st.pauses > 0);
         if (why) { st.status = "PAUSED"; st.pausedAt = r.settled; st.reason = why; st.pauses++; st.sh = []; st.note = ""; }
       } else {
         st.sh.push(r);
-        if (st.sh.length >= CFG.resumeMin && recoverCheck(st.sh.slice(-(CFG.resumeMin * 3)))) { st.status = "ACTIVE"; winReset(st); st.sh = []; st.note = "recovered"; st.reason = ""; }
+        if (st.sh.length >= CFG.resumeMin && recoverCheck(st.sh)) { st.status = "ACTIVE"; winReset(st); st.sh = []; st.note = "recovered"; st.reason = ""; }
       }
     });
     if (st.status === "PAUSED" && !cfg.noCooldown && nowMs - st.pausedAt > coolMs) { st.status = "ACTIVE"; winReset(st); st.sh = []; st.note = "probation after " + CFG.cooldownDays + " days"; }

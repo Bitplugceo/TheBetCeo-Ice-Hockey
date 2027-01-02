@@ -21,8 +21,11 @@
   window[P + "Notify"] = show;
   async function api(path, body) {
     var ctl = new AbortController(), stop = setTimeout(function () { ctl.abort(); }, 15000);
+    /* the push routes sit behind the PIN lock like every other route: without the unlock token they answer 401, the phone never signs up, the watch list never reaches the server and the cron has nothing to watch with the app closed */
+    var tok = ""; try { var t = JSON.parse(localStorage.getItem("IH_LOCK_TOKEN_V3") || "null"); if (t && t.token && Number(t.exp) > Date.now()) tok = String(t.token); } catch (_e) {}
+    var head = tok ? { "X-Engine-Proxy-Token": tok } : {}; if (body) head["Content-Type"] = "text/plain";
     try {
-      var r = await fetch(W + "/push-v1/" + path, Object.assign({ cache: "no-store", signal: ctl.signal }, body ? { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(body) } : {}));
+      var r = await fetch(W + "/push-v1/" + path, Object.assign({ cache: "no-store", signal: ctl.signal, headers: head }, body ? { method: "POST", body: JSON.stringify(body) } : {}));
       var j = null; try { j = await r.json(); } catch (_e) {} return j || { ok: false, error: "http_" + r.status };
     } catch (e) { return { ok: false, error: "network" }; } finally { clearTimeout(stop); }
   }
@@ -49,7 +52,7 @@
       if (push.on) { try { localStorage.setItem(SUBKEY, JSON.stringify({ ep: sub.endpoint, key: k.key, at: Date.now() })); } catch (_e) {} if (window.PushAll) window.PushAll.note(P, sub, k.key); }
       return push.on;
     } catch (e) { push.on = false; push.err = "Could not turn on background notifications: " + String(e && e.message || e).slice(0, 120); return false; }
-    finally { push.checked = true; window.__appPushOn = push.on; if (redraw) redraw(); }
+    finally { push.checked = true; if (push.on) push.everOn = true; window.__appPushOn = push.on; if (redraw) redraw(); }
   }
   function picks() {
     try { if (typeof AppState !== "undefined" && AppState && AppState.tracker && AppState.tracker.state && Array.isArray(AppState.tracker.state.activePicks)) return AppState.tracker.state.activePicks.filter(Boolean); } catch (_e) {}
@@ -73,23 +76,25 @@
   /* Owner 2 Jan 2027 (all engines): settled picks in one watch tick are
      batched into one 🏒 notification, never a flood. */
   function settledBatch(list) {
+    var seenTag = {}; list = list.filter(function (x) { if (seenTag[x.tag]) return false; seenTag[x.tag] = 1; return true; });
     if (!list.length) return;
     if (list.length === 1) { var x = list[0]; show("settled", x.title, x.body, x.tag); return; }
     var c = function (s) { return list.filter(function (x) { return x.st === s; }).length; };
     var parts = [[c("win"), "✅"], [c("loss"), "❌"], [c("push"), "➖"]].filter(function (x) { return x[0]; }).map(function (x) { return x[0] + " " + x[1]; });
     show("settled", "🏒 " + list.length + " settled: " + parts.join(" "),
       list.slice(0, 5).map(function (x) { return x.title + " · " + x.body; }).join("\n") + (list.length > 5 ? "\n… and " + (list.length - 5) + " more in Tracked Picks" : ""),
-      P + "-settled-batch-" + Date.now());
+      P + "-settled-batch-" + list.map(function (x) { return x.tag; }).sort().join("|").split("").reduce(function (h, ch) { return (Math.imul(h ^ ch.charCodeAt(0), 16777619)) >>> 0; }, 2166136261).toString(36)); /* stable tag: the same batch replaces itself, never stacks */
   }
   function settledWatch() {
     try {
-      if (!push.on) { seen = null; return; }
+      /* background push tells the watched picks; if it never came on, the open app tells every settled pick itself instead of staying silent */
+      var bg = push.on || push.everOn;
       var cur = {}, first = seen === null, batch = [];
       picks().forEach(function (p) {
         if (!p || p.lean) return;
         var k = keyOf(p), st = statusOf(p); cur[k] = st;
         var word = st === "win" ? "✅ WIN" : st === "loss" ? "❌ LOSS" : "➖ PUSH";
-        if (!first && !watchItem(p) && seen[k] === "pending" && /^(win|loss|push)$/.test(st)) batch.push({ st: st, title: "🏒 " + word + " · " + pickLabel(p), body: matchLabel(p), tag: P + "-settled-" + k });
+        if (!first && (!bg || !watchItem(p)) && seen[k] === "pending" && /^(win|loss|push)$/.test(st)) batch.push({ st: st, title: "🏒 " + word + " · " + pickLabel(p), body: matchLabel(p), tag: P + "-settled-" + k });
         else if (!first && /^(win|loss|push)$/.test(String(seen[k])) && /^(win|loss|push)$/.test(st) && seen[k] !== st && !/manual|^$/i.test(String(p.settledBy || p.settlementSource || ""))) batch.push({ st: st, title: "🏒 Corrected: " + word + " · " + pickLabel(p), body: matchLabel(p) + " · the final score changed an early result", tag: P + "-settled-" + k });
         /* a pick settled while its game runs leaves the server's list, so the app says it */
         else if (!first && watchItem(p) && /^api_(line_live|period_live|period)$/.test(String(p.settlementSource || "")) && seen[k] === "pending" && /^(win|loss|push)$/.test(st)) batch.push({ st: st, title: "🏒 " + word + " · " + pickLabel(p), body: matchLabel(p), tag: P + "-settled-" + k });

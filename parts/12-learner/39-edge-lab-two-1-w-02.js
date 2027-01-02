@@ -54,8 +54,8 @@ if (hi.n >= 20 && lo.n >= 20) h += '<div class="el-card"><p class="el-p"><b>' + 
       active().forEach(function (p) {
         var k = sigOf(p) || (p.eventId + "|" + p.marketKey), st = String(p.resultStatus || "pending").toLowerCase(); cur[k] = st;
         var was = statusSeen[k];
-        if (!first && was === "pending" && /^(win|loss|push)$/.test(st)) tell(k, (st === "win" ? "✅ WIN" : st === "loss" ? "❌ LOSS" : "➖ PUSH") + " · " + pickLabel(p), matchLabel(p));
-        else if (!first && /^(win|loss|push)$/.test(String(was)) && /^(win|loss|push)$/.test(st) && was !== st && !/manual|^$/i.test(String(p.settledBy || p.settlementSource || ""))) tell(k, "Corrected: " + (st === "win" ? "✅ WIN" : st === "loss" ? "❌ LOSS" : "➖ PUSH") + " · " + pickLabel(p), matchLabel(p) + " · the final score changed an early result");
+        if (!first && was === "pending" && /^(win|loss|push)$/.test(st)) tell(k, "🏒 " + (st === "win" ? "✅ WIN" : st === "loss" ? "❌ LOSS" : "➖ PUSH") + " · " + pickLabel(p), matchLabel(p));
+        else if (!first && /^(win|loss|push)$/.test(String(was)) && /^(win|loss|push)$/.test(st) && was !== st && !/manual|^$/i.test(String(p.settledBy || p.settlementSource || ""))) tell(k, "🏒 Corrected: " + (st === "win" ? "✅ WIN" : st === "loss" ? "❌ LOSS" : "➖ PUSH") + " · " + pickLabel(p), matchLabel(p) + " · the final score changed an early result");
       });
       statusSeen = cur;
     } catch (e) {}

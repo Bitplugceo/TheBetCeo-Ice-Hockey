@@ -112,8 +112,8 @@ self.addEventListener("message", (e) => {
   }
 });
 self.addEventListener("push", (e) => {
-  let d = {}; try { d = e.data ? e.data.json() : {}; if (!d || typeof d !== "object") d = { body: d == null ? "" : String(d) }; } catch (_e) { d = { title: "Ice Hockey", body: e.data ? e.data.text() : "" }; }
-  e.waitUntil(self.registration.showNotification(String(d.title || "Ice Hockey"), { body: String(d.body || ""), tag: String(d.tag || "push"), icon: "icons/app-192.png" }) /* some phones refuse the extra parts: a plain message always appears */ .catch(() => self.registration.showNotification(String(d.title || "TheBetCeo"), { body: String(d.body || "") })));
+  let d = {}; try { d = e.data ? e.data.json() : {}; if (!d || typeof d !== "object") d = { body: d == null ? "" : String(d) }; } catch (_e) { d = { title: "🏒 Ice Hockey", body: e.data ? e.data.text() : "" }; }
+  e.waitUntil(self.registration.showNotification(String(d.title || "🏒 Ice Hockey"), { body: String(d.body || ""), tag: String(d.tag || "push"), icon: "icons/app-192.png" }) /* some phones refuse the extra parts: a plain message always appears */ .catch(() => self.registration.showNotification(String(d.title || "🏒 Ice Hockey"), { body: String(d.body || "") })));
 });
 /* Design (as in the owner's VCF app): the iPhone gave the app a new address for its messages, or took the old one away. The server is told at once, with the app closed: the old address and its secret show that it is the same phone. No PIN is kept here */
 async function renewPush(e) {

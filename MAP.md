@@ -388,7 +388,7 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 | 326 | `parts/12-learner/28-omega-9-info.js` | 99 | showInfo, closeInfo, __ihOmegaInfoKeysInstalled | 40, 41, 65, 66, 127, 328, 329, 396, 397, 432 | open |
 | 327 | `parts/12-learner/29-omega-10-learning-hub-html.js` | 96 | rejectedLab, learningHubHtml, sig | 41, 65, 102, 124, 252, 263, 299, 304, 305, 536 | open |
 | 328 | `parts/12-learner/30-omega-11-render.js` | 101 | render, decisionBody, __ihEdgeLabLearnerCache | 65, 66, 67, 76, 325, 326, 332, 347, 427, 536 | open |
-| 329 | `parts/12-learner/31-omega-12-ensure-learner-info-buttons-02.js` | 64 | boot, renderConfigsPanel, ihOmega, __ihOmegaHistoricalRecoveryState | 303, 304, 305, 313, 315, 317, 320, 325, 326, 330 | open |
+| 329 | `parts/12-learner/31-omega-12-ensure-learner-info-buttons-02.js` | 67 | boot, renderConfigsPanel, ihOmega, __ihOmegaHistoricalRecoveryState | 303, 304, 305, 313, 315, 317, 320, 325, 326, 330 | open |
 | 330 | `parts/12-learner/31-omega-12-ensure-learner-info-buttons.js` | 83 | refreshUi, captureDetailsState, restoreDetailsState, ensureLearnerInfoButtons, key | 304, 305, 320, 323, 326, 329, 367, 578 | open |
 | 331 | `parts/12-learner/32-learner-suite-02.js` | 62 | __ihCopyPageBusy, ihDownloadEntireLearningPage, ihRunCompleteLearningSuite, __ihCompleteLearningSuiteState | 67, 193, 302, 328, 332, 425 | open |
 | 332 | `parts/12-learner/32-learner-suite.js` | 72 | setSuiteStatus, sleep, fallbackCopy, ihCopyControlText, __ihLearningSuiteStatusText, ihCopyEntireLearningPage, __ihCopyPageBusy | 25, 67, 301, 302, 328, 331, 425 | open |
@@ -396,9 +396,9 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 | 334 | `parts/12-learner/33-god-supervisor-1-scan-and-research.js` | 95 | installIHGODSupervisor, save, pushError, stateAL, stateOmega, compId, pregameVerified, validSettled and 12 more | 29, 65, 66, 67, 73, 75, 261, 333, 335, 536 | open |
 | 335 | `parts/12-learner/34-god-supervisor-2-render.js` | 77 | rejectedReview, rejectedSummary, codePack, render, runCycle, ihGODGetState, ihGODScan, ihGODRender and 7 more | 41, 65, 66, 118, 172, 193, 252, 289, 299, 334 | open |
 | 336 | `parts/12-learner/35-learner-start.js` | 14 |  | 298, 299, 329, 540 | open |
-| 337 | `parts/12-learner/36-edge-lab-1-ledger-rows-02.js` | 101 | ownRows, winReset, winPush, triggerFromState, triggerCheck, recoverCheck, replayScope, computeScopes and 4 more | 65, 115, 252, 338, 339, 342, 343, 347, 536 | open |
+| 337 | `parts/12-learner/36-edge-lab-1-ledger-rows-02.js` | 106 | ownRows, winReset, winPush, triggerFromState, triggerCheck, recoverCheck, replayScope, computeScopes and 4 more | 65, 115, 252, 338, 339, 342, 343, 347, 536 | open |
 | 338 | `parts/12-learner/36-edge-lab-1-ledger-rows-03.js` | 51 | scopeSig, scopeSigNow, releaseAll, scopes, trialOf, s | 65, 66, 126, 327, 328, 337, 339, 342, 343, 368 | open |
-| 339 | `parts/12-learner/36-edge-lab-1-ledger-rows.js` | 85 | ihEdgeLabModule, ihTrackerHistoryMeta, num, lc, esc, pct, fx, sgn and 11 more | 20, 65, 66, 337, 338, 342, 343, 344, 349, 536 | open |
+| 339 | `parts/12-learner/36-edge-lab-1-ledger-rows.js` | 87 | ihEdgeLabModule, ihTrackerHistoryMeta, num, lc, esc, pct, fx, sgn and 11 more | 20, 65, 66, 337, 338, 342, 343, 344, 349, 536 | open |
 | 340 | `parts/12-learner/37-edge-lab-2-calibration-02.js` | 21 | sideDir, parseLines, loadEvent | 61, 63, 65, 66, 77, 79, 339, 343, 345, 536 | open |
 | 341 | `parts/12-learner/37-edge-lab-2-calibration-03.js` | 11 | registerTab, buildTabs, table, cls | 339, 343, 348 | open |
 | 342 | `parts/12-learner/37-edge-lab-2-calibration.js` | 104 | trials, pauseFor, applyGate, calibration, pickSide, mk, st, also and 8 more | 1, 65, 105, 299, 337, 338, 339, 343, 344, 368 | open |
@@ -519,7 +519,7 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 | 432 | `parts/17-phone-app/04-fast-install.js` | 101 | ihFastInstall, fieldEls, jclone, teamId, trimEvents, countList, startMsOf, norm and 8 more | 1, 11, 13, 20, 56, 139, 326, 431, 535, 536 | open |
 | 433 | `parts/17-phone-app/05-refresh-fab.js` | 94 | clamp, vw, vh, place, saved, save, wait, refreshToNewest and 2 more | 33, 67, 347, 426, 541, 544 | open |
 | 434 | `parts/17-phone-app/06-app-notify-02.js` | 72 | recipe, watchItem, sendWatch, panel, appNotifyPanel | 347, 349, 407, 435, 536, 540, 545 | open |
-| 435 | `parts/17-phone-app/06-app-notify.js` | 114 | cfg, saveCfg, txt, perm, swReg, show, api, keyBytes and 15 more | 20, 65, 67, 156, 211, 252, 263, 434, 538, 548 | open |
+| 435 | `parts/17-phone-app/06-app-notify.js` | 119 | cfg, saveCfg, txt, perm, swReg, show, api, keyBytes and 15 more | 20, 65, 67, 156, 211, 252, 263, 434, 538, 548 | open |
 | 436 | `parts/17-phone-app/07-app-fullbleed.js` | 33 | solid, bgOf, overlayAt, check, soon, start | 7, 541 | open |
 | 437 | `parts/17-phone-app/08-refresh-on-open-02.js` | 17 | __refreshOnOpen | 67, 101, 438, 538 | open |
 | 438 | `parts/17-phone-app/08-refresh-on-open.js` | 100 | touched, busy, held, offer, typing, reloadOnce, askWorker, check | 67, 101, 127, 128, 166, 266, 300, 301, 540, 578 | open |
@@ -623,7 +623,7 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 | 526 | `parts/19-server/18-worker-v3-default.js` | 98 | worker_v3_default | 487, 494, 495, 497, 504, 512, 518, 527, 528, 530 | open |
 | 527 | `parts/19-server/19-push-route-02.js` | 87 | pushVerdict, pushWatchTick, pushCleanSub, pushRenew | 65, 67, 246, 423, 525, 526, 528, 529 | open |
 | 528 | `parts/19-server/19-push-route-03.js` | 43 | pushRoute, IH_PUSH_CFG | 525, 526, 527, 529, 548 | open |
-| 529 | `parts/19-server/19-push-route.js` | 99 | pushPairOk, pushPairWorks, pushVapid, pushJwt, pushEncrypt, pushSendOne, pushSendAll, pushSettledMessage and 4 more | 71, 75, 423, 426, 525, 527, 528 | open |
+| 529 | `parts/19-server/19-push-route.js` | 103 | pushPairOk, pushPairWorks, pushVapid, pushJwt, pushEncrypt, pushSendOne, pushSendAll, pushSettledMessage and 4 more | 67, 71, 75, 423, 426, 525, 527, 528 | open |
 | 530 | `parts/19-server/20-evidence2-route.js` | 55 | ihEvidence2Route, ihEvidence2SportyInput, ihEvidence2Tick | 67, 263, 425, 494, 505, 508, 516, 518, 526, 536 | open |
 
 ## 20. Files that all six engines share
@@ -744,9 +744,9 @@ The big files `index.html`, `new-worker.js` are joined from the parts by `node t
 | 622 | `.github/workflows/backtest.yml` | 100 |  | 572, 574, 576, 582, 586, 592, 594, 597, 601, 603 | open |
 | 623 | `.github/workflows/brain.yml` | 38 |  | 573, 574 | open |
 | 624 | `.github/workflows/clock.yml` | 83 |  | 573, 574, 577, 586, 597 | open |
-| 625 | `.github/workflows/deploy-worker.yml` | 161 |  | 574 | open |
+| 625 | `.github/workflows/deploy-worker.yml` | 162 |  | 574 | open |
 | 626 | `.github/workflows/locked-inputs.yml` | 19 |  | 574 | open |
-| 627 | `.github/workflows/page-tests.yml` | 238 |  | 574, 619 | open |
+| 627 | `.github/workflows/page-tests.yml` | 239 |  | 574, 619 | open |
 | 628 | `.github/workflows/shadow-run.yml` | 95 |  | 574, 575, 577, 580, 619, 620 | open |
 
 ## The paths between the files

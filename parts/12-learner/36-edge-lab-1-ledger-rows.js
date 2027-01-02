@@ -19,7 +19,9 @@
     lm: { min: 20, recent: 20, recentMax: 0.35 },
     gm: { min: 40, recent: 30, recentMax: 0.37 },
     lg: { min: 30, recent: 20, recentMax: 0.35, noCooldown: true },
-    resumeMin: 20, resumeFloor: 0.55, resumeMargin: 0.02, cooldownDays: 28
+    resumeMin: 20, resumeFloor: 0.55, resumeMargin: 0.02, cooldownDays: 28,
+    /* hysteresis: a scope that already paused and recovered needs clearly worse play to pause again, and recovery must hold over the whole shadow record, not one lucky block */
+    hyst: { resumeOverall: 0.55, repeatMargin: 0.05 }
   };
   /* Design: A league on trial. It is predicted and judged in the background, but nothing of it is played until its own new games prove it: enough different
      games, and a win share that stays above the bar even without one share of luck. Looked at after 300 games and after every 100 more. */

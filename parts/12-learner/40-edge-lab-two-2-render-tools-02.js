@@ -9,7 +9,7 @@
     on("tlRestore", function () { pickBackupFile(async function (t) { try { msg(await restoreFrom(t)); } catch (e) { msg("Restore failed: " + (e && e.message || e)); } }); });
     ["ntAlerts:alerts", "ntSettled:settled", "ntPause:pause"].forEach(function (x) { var p = x.split(":"), el = body.querySelector("#" + p[0]); if (el) el.onchange = function () { var s = loadS(); s.notify[p[1]] = el.checked; saveS(s); }; });
     on("ntEnable", async function () {
-      if (notifPerm() === "granted") { var ok = await notify("test", "TheBetCeo", "Notifications are working.", "test"); var b = body.querySelector("#ntEnable"); if (b) b.textContent = ok ? "Sent ✓" : "Could not send"; return; }
+      if (notifPerm() === "granted") { var ok = await notify("test", "🏒 Ice Hockey", "Notifications are working.", "test"); var b = body.querySelector("#ntEnable"); if (b) b.textContent = ok ? "Sent ✓" : "Could not send"; return; }
       try { if (typeof Notification !== "undefined") await Notification.requestPermission(); } catch (e) {}
       EL.refresh();
     });

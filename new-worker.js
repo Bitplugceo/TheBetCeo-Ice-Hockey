@@ -3880,16 +3880,20 @@ async function pushSendAll(env, st, cfg, msg, settled, skip) {
 }
 const PUSH_ICON = { win: "✅", loss: "❌", push: "➖", void: "⚪", final: "🏁", off: "⏸" };
 function pushSettledMessage(cfg, items) {
-  items = (items || []).filter(Boolean); if (!items.length) return null;
+  /* one pick once, however often a batch is built; the tag is made from the picks themselves, so a retry to a phone that missed it replaces the same message instead of stacking a second one */
+  const seenIt = new Set(); items = (items || []).filter((x) => { if (!x) return false; const k = [x.st, x.pk, x.mt, x.sc].join("|"); if (seenIt.has(k)) return false; seenIt.add(k); return true; }); if (!items.length) return null;
+  let hash = 2166136261; const tagKey = items.map((x) => [x.st, x.pk, x.mt, x.sc].join("|")).sort().join("\n");
+  for (let i = 0; i < tagKey.length; i++) { hash ^= tagKey.charCodeAt(i); hash = Math.imul(hash, 16777619); }
+  const tag = cfg.engine + "-settled-" + (hash >>> 0).toString(36);
   const line = (x) => (PUSH_ICON[x.st] || "") + " " + (x.pk || "pick") + (x.mt ? " · " + x.mt : "") + (x.sc ? " (" + x.sc + ")" : "");
   if (items.length === 1) {
     const x = items[0], word = { win: "WIN", loss: "LOSS", push: "PUSH", void: "VOID", final: "FINAL", off: "NOT PLAYED" }[x.st] || "";
-    return { title: "🏒 " + (PUSH_ICON[x.st] || "") + " " + word + " · " + (x.pk || cfg.name), body: (x.mt || "") + (x.sc ? " · " + x.sc : ""), tag: cfg.engine + "-settled-" + Date.now() };
+    return { title: "🏒 " + (PUSH_ICON[x.st] || "") + " " + word + " · " + (x.pk || cfg.name), body: (x.mt || "") + (x.sc ? " · " + x.sc : ""), tag: tag };
   }
   const c = (k) => items.filter((x) => x.st === k).length;
   const parts = [["win", "✅"], ["loss", "❌"], ["push", "➖"], ["void", "⚪"], ["final", "🏁"], ["off", "⏸"]].filter(([k]) => c(k)).map(([k, ic]) => c(k) + " " + ic);
   const shown = items.slice(0, 5).map(line); if (items.length > 5) shown.push("… and " + (items.length - 5) + " more in Tracked Picks");
-  return { title: cfg.name + " · " + items.length + " settled: " + parts.join(" "), body: shown.join("\n"), tag: cfg.engine + "-settled-" + Date.now() };
+  return { title: cfg.name + " · " + items.length + " settled: " + parts.join(" "), body: shown.join("\n"), tag: tag };
 }
 function pushCleanWatch(p) {
   if (!p || typeof p !== "object") return null;

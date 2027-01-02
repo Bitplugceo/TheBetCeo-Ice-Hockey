@@ -37,6 +37,9 @@
   }, version: VERSION, state: () => S, learnerReport: ihLearnerChangeReport, run: runJob, recoverHistory: recoverHistoricalLedger, recoveryState: () => window.__ihOmegaHistoricalRecoveryState || null, tick, render, calibrate, refitCalibration, catchUpSettle, storageGuard, hardcodePack, onCapture, memPredict, resolveTeam, labRows, checkEra, showInfo, closeInfo, rememberSection: (key, isOpen) => { sectionOpen[String(key)] = !!isOpen; }, setLevel: (n) => { const lv = clamp(Number(n) || 1, 1, 3); if (lv === S.level) return; S.level = lv; log("Autopilot level set to " + S.level + "."); saveNow(); refreshUi(); }, _internals: { Walk, evalTheta, loadFacts, fixtureUt, runLab, runNow: function () { return runJob(true); }, watchdog, playRows, histEventRow, histBatchKey } };
 
    
+  /* learner settlement is scheduled in its own right: every five minutes and when the app comes back to the front, whether or not the omega job/boot finished (catchUpSettle itself waits for the records and throttles) */
+  setInterval(function () { try { catchUpSettle(false); } catch (_e) {} }, 300000);
+  try { document.addEventListener("visibilitychange", function () { if (!document.hidden) { try { catchUpSettle(false); } catch (_e) {} } }); } catch (_e) {}
   (function boot() {
     let tries = 0;
     const iv = setInterval(() => {
