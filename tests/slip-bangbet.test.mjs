@@ -1,5 +1,5 @@
-/* LOCKED #52. The backup code at Bangbet (owner, 31 Dec 2026): made out of Bangbet's own lines and prices of now, a leg it does not take is left out and named, and the code is opened again. The same test in the six engines. Made-up data only, nothing is asked outside. */
-import { createRequire } from "node:module"; const need = createRequire(import.meta.url), B = need("../shared/slip-bangbet.js"), S = need("../shared/slip-book.js");
+/* LOCKED #57 (owner, 2 Jan 2027): the Bangbet code made on a double tap: made out of Bangbet's own lines and odds of now (payload only), a leg it does not take is left out and named, and the code is opened again. Odds decide nothing (#53): worth is handed in empty, as bangCode does. Made-up data only, nothing is asked outside. */
+import { createRequire } from "node:module"; const need = createRequire(import.meta.url), B = need("../shared/slip-bangbet.js"), S = Object.assign({}, need("../shared/slip-book.js"), { worth: () => "" });
 let pass = 0, fail = 0; const ok = (n, c, x) => { if (c) pass++; else { fail++; console.log("  FAIL " + n + " — " + JSON.stringify(x)); } };
 const m = (id, specifiers, odds, x) => Object.assign({ id, specifiers, active: true, outcomes: Object.keys(odds).map((o) => ({ id: o, odds: odds[o], active: true })) }, x);
 /* what Bangbet has: the lines stand in groups, as they really come */
