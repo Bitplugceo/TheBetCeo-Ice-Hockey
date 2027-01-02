@@ -67,7 +67,9 @@ async function validateLegs(candidates, skipped) {
 /* LOCKED NOTE #56 (owner, 2 Jan 2027): book SportyBet directly.
    Bangbet picks are translated to SportyBet catalogue ids (event,
    market, specifier, outcome) and booked as one SportyBet code of at
-   most 50 legs; no Bangbet code, no converter. Main line/market only
+   most 50 legs; no converter. The no-Bangbet-code part is superseded
+   by #57: a double tap books Bangbet only instead (bangCode below).
+   Main line/market only
    (#54): a refused leg may move only to the current main line, never
    an alternate, and winner/other markets never book. Odds are
    display only: shown beside the booked code when the catalogue
@@ -151,6 +153,26 @@ async function bookSafe(accepted, skipped, say) {
     return r;
   } catch (e) { (e && e.out || []).forEach(function (x) { skipped.push(x); }); throw e; }
 }
+
+/* Owner 2 Jan 2027 (#57): Bangbet code only on a double tap of Book on
+   SportyBet; a single tap books SportyBet only and no Bangbet backup is
+   made beside it (Split/Random stay SportyBet only too). Bangbet sport
+   id 4 is this engine's own, from its history (4069631). The shared
+   slip-bangbet.js asks Slip.worth on a moved line; odds decide nothing
+   here (#53), so worth is handed in as always-empty: a moved line is
+   taken when the pick still holds on it, never priced. */
+async function bangCode(legs, label, batch) {
+  try {
+    var skipped = [];
+    var slip = Object.assign({}, root.SlipBook, { worth: function () { return ""; } });
+    var r = await root.BangBook.make(legs, { sport: 4, slip: slip, name: function (v) { return legName(v.game); } });
+    (r.out || []).forEach(function (x) { skipped.push(x); });
+    if (!r.legs.length) throw new Error("Bangbet left out every game; nothing is on a code");
+    bkAdd(r.code, label, sortByKickoff(r.legs, function (v) { return v.game; }).map(function (v) { return legLine(v.game); }), batch, skipped, r.moved);
+    return "Bangbet code " + r.code + " holds " + r.legs.length + " of " + legs.length + " game" + (legs.length === 1 ? "" : "s") + (r.checked ? "" : ", not opened again to check") + ": it is in Booked codes below";
+  } catch (e) { return "No Bangbet code: " + String(e && e.message || e) + (e && e.out && e.out.length ? " · " + e.out.slice(0, 5).join(" · ") : ""); }
+}
+function bangHtml(t) { return t ? '<div class="apMuted" data-bang="1" style="padding:2px 0">' + esc(t) + "</div>" : ""; }
 
 function sortByKickoff(items, gameOf) {
   return items.map(function (x, i) { var t = startMs(gameOf(x)); return { x: x, i: i, t: isFinite(t) ? t : 9e15 }; })

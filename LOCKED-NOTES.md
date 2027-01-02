@@ -338,3 +338,9 @@ Before: Booking was a Bangbet code of at most 50 legs (#53), which Diana convert
 Now: Owner, 2 Jan 2027, ice hockey only: book SportyBet directly. Bangbet picks are translated to SportyBet catalogue ids (event, market, specifier, outcome) and booked as one SportyBet code of at most 50 legs; no Bangbet code and no converter. Main line/market only (#54): only the main (mid) line of a catalogue market books, a refused leg may move only to the current main line, never an alternate, and winner/other markets never book. Odds are display only: SportyBet catalogue odds of that same main line may be shown beside the booked code, and they never gate, rank, decide or stand stored beside a pick. Lines still come from Bangbet and the SportyBet market check (#53) stands.  
 Where: `parts/14-auto-parlay/05-book-slip-now-02.js`  
 Behaviour test: `tests/sportybet-direct-book.test.mjs`
+
+**#57 Single tap SportyBet only, double tap Bangbet (owner, 2 Jan 2027)**  
+Before: Booking was SportyBet direct only (#56): the button made one SportyBet code and no Bangbet code could be made at all.  
+Now: Owner 2 Jan 2027, ice hockey only, supersedes the no-Bangbet-code part of #56: a single tap on Book on SportyBet books SportyBet only; double-tapping the same button within 350ms books Bangbet only instead. One gesture never makes both codes and no Bangbet backup is made automatically, including Split and Random, which stay SportyBet only. A booking code shows once, never duplicated. Main line/market only (#54), odds display only and never a decision (#53/#56) stand.  
+Where: `parts/14-auto-parlay/05-book-slip-now-03.js`  
+Behaviour test: `tests/double-tap-book.test.mjs`

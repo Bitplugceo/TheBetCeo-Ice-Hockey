@@ -651,5 +651,16 @@
    "book SportyBet directly"
   ],
   "test": "tests/sportybet-direct-book.test.mjs"
+ },
+ {
+  "n": 57,
+  "title": "Single tap SportyBet only, double tap Bangbet (owner, 2 Jan 2027)",
+  "was": "Booking was SportyBet direct only (#56): the button made one SportyBet code and no Bangbet code could be made at all.",
+  "now": "Owner 2 Jan 2027, ice hockey only, supersedes the no-Bangbet-code part of #56: a single tap on Book on SportyBet books SportyBet only; double-tapping the same button within 350ms books Bangbet only instead. One gesture never makes both codes and no Bangbet backup is made automatically, including Split and Random, which stay SportyBet only. A booking code shows once, never duplicated. Main line/market only (#54), odds display only and never a decision (#53/#56) stand.",
+  "file": "parts/14-auto-parlay/05-book-slip-now-03.js",
+  "has": [
+   "single tap SportyBet only, double tap Bangbet only"
+  ],
+  "test": "tests/double-tap-book.test.mjs"
  }
 ]

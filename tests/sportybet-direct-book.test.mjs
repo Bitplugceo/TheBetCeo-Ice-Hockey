@@ -33,14 +33,14 @@ ok(J2.markets.length === 1 && J2.markets[0].specifier === "total=6.5" &&
 /* page: direct SportyBet booking, translation, no Bangbet code */
 const page = read("parts/14-auto-parlay/05-book-slip-now-02.js");
 ok(page.includes("LOCKED NOTE #56") && page.includes("SlipBook.run") &&
-   page.includes('"/sporty/book"') && !page.includes("BangBook"),
-  "page books SportyBet directly through the worker, no Bangbet code");
+   page.includes('"/sporty/book"') && page.includes("BangBook.make"),
+  "page books SportyBet directly through the worker; Bangbet only via bangCode (#57 double tap)");
 ok(/"225": "18"/.test(page) && /"223": "410"/.test(page) && /1714/.test(page) &&
    /display only/.test(page),
   "Bangbet picks translated to SportyBet catalogue ids; odds display only");
-ok(!read("parts/ORDER-index.html").includes("slip-bangbet") &&
-   !fs.existsSync(new URL("shared/slip-bangbet.js", R)),
-  "Bangbet booking module out of the page");
+ok(read("parts/ORDER-index.html").includes("@@ shared/slip-bangbet.js") &&
+   fs.existsSync(new URL("shared/slip-bangbet.js", R)),
+  "Bangbet booking module back in the page for the double tap (#57)");
 const worker = read("parts/19-server/16-book-translated.js");
 ok(worker.includes("IH_BOOK_CATALOGUE") && !/"406": 1/.test(worker),
   "worker drops winner/non-catalogue markets before SportyBet");

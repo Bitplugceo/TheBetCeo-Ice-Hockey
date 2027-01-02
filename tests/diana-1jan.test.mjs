@@ -43,7 +43,7 @@ const superHits=all.filter(f=>/superbet/i.test(stripLists(read(f))));
 ok(superHits.length===0,"Superbet deleted entirely: "+superHits.join(","));
 const order=read("parts/ORDER-index.html");
 ok(!order.includes("price-rule.js")&&!order.includes("price-receipt.js"),"price modules out of page");
-ok(!order.includes("slip-bangbet.js"),"Bangbet booking out of page (#56 SportyBet direct)");
+ok(order.includes("slip-bangbet.js"),"Bangbet booking in page for double tap only (#57, supersedes #56 no-Bangbet part)");
 ok(!fs.existsSync(new URL("shared/price-rule.js",R))&&!fs.existsSync(new URL("shared/price-receipt.js",R)),"price module files deleted");
 const bang=read("shared/slip-book.js");
 ok(/LIMIT = 50/.test(bang)&&!/Slip\.worth|worth\(/.test(bang),"SportyBet code max 50, no price-worth gate (#56)");
