@@ -332,3 +332,9 @@ Before: Price receipts were already deleted from decisions (#48/#53), but priced
 Now: Owner, 2 Jan 2027, ice hockey only: remove price receipt/recipe entirely. No UI, no counts and no storage writing priceReceipt, priced receipts, closing or shadow price anywhere; evidence coverage counts lines only, never prices. Settlement stands unchanged. Delete-strippers that scrub old saved rows stay so old price fields never resurface.  
 Where: `worker/evidence-01.js`  
 Behaviour test: `tests/no-price-receipt.test.mjs`
+
+**#56 Book SportyBet directly (owner, 2 Jan 2027)**  
+Before: Booking was a Bangbet code of at most 50 legs (#53), which Diana converted to SportyBet herself.  
+Now: Owner, 2 Jan 2027, ice hockey only: book SportyBet directly. Bangbet picks are translated to SportyBet catalogue ids (event, market, specifier, outcome) and booked as one SportyBet code of at most 50 legs; no Bangbet code and no converter. Main line/market only (#54): only the main (mid) line of a catalogue market books, a refused leg may move only to the current main line, never an alternate, and winner/other markets never book. Odds are display only: SportyBet catalogue odds of that same main line may be shown beside the booked code, and they never gate, rank, decide or stand stored beside a pick. Lines still come from Bangbet and the SportyBet market check (#53) stands.  
+Where: `parts/14-auto-parlay/05-book-slip-now-02.js`  
+Behaviour test: `tests/sportybet-direct-book.test.mjs`

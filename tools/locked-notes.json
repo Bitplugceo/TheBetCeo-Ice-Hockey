@@ -50,12 +50,12 @@
  },
  {
   "n": 5,
-  "title": "Home-screen name is TheBetCeo 🏒",
+  "title": "Home-screen name is TheBetCeo \ud83c\udfd2",
   "was": "Add to Home Screen showed a different name (engine title/short name), so the owner had to rename it by hand on her phone.",
-  "now": "Owner order 26 Dec 2026: manifest name and short_name, apple-mobile-web-app-title and page title are all exactly \"TheBetCeo 🏒\", with the shared TheBetCeo engine icon, so Add to Home Screen shows that name and icon by itself. Existing home-screen icons keep their old name until removed and re-added.",
+  "now": "Owner order 26 Dec 2026: manifest name and short_name, apple-mobile-web-app-title and page title are all exactly \"TheBetCeo \ud83c\udfd2\", with the shared TheBetCeo engine icon, so Add to Home Screen shows that name and icon by itself. Existing home-screen icons keep their old name until removed and re-added.",
   "file": "index.html",
   "has": [
-   "content=\"TheBetCeo 🏒\""
+   "content=\"TheBetCeo \ud83c\udfd2\""
   ]
  },
  {
@@ -180,7 +180,7 @@
   "file": "index.html",
   "has": [
    "var NONE = \"NaN\"",
-   "p.homeTeam !== \"—\" && p.homeTeam !== \"NaN\""
+   "p.homeTeam !== \"\u2014\" && p.homeTeam !== \"NaN\""
   ],
   "test": "tests/table-view.test.mjs"
  },
@@ -425,7 +425,7 @@
   "now": "Owner's order of 30 December 2026: nine round keys as big as on the iPhone's own screen, a dot for each of the six digits, and the words of the lock above them. The key with the tick is the Unlock button, and the PIN is written nowhere. The same text in all six engines (shared/look.js and shared/look.css).",
   "file": "index.html",
   "has": [
-   "if (x === \"✓\") { var u = c.querySelector(\".engine-lock-btn, #engineLockBtn\"); if (u) u.click(); return; }",
+   "if (x === \"\u2713\") { var u = c.querySelector(\".engine-lock-btn, #engineLockBtn\"); if (u) u.click(); return; }",
    "--k:min(20.5vw,10.2vh,120px)"
   ],
   "test": "tests/look-page.test.mjs"
@@ -459,7 +459,7 @@
   "now": "Owner's order of 30 December 2026: with the old page its old name is back, on the button and in every message that names it. Football has no such button.",
   "file": "index.html",
   "has": [
-   "▶ Predict</button>"
+   "\u25b6 Predict</button>"
   ],
   "test": "tests/look-page.test.mjs"
  },
@@ -639,5 +639,17 @@
    "No price is counted (#55)"
   ],
   "test": "tests/no-price-receipt.test.mjs"
+ },
+ {
+  "n": 56,
+  "title": "Book SportyBet directly (owner, 2 Jan 2027)",
+  "was": "Booking was a Bangbet code of at most 50 legs (#53), which Diana converted to SportyBet herself.",
+  "now": "Owner, 2 Jan 2027, ice hockey only: book SportyBet directly. Bangbet picks are translated to SportyBet catalogue ids (event, market, specifier, outcome) and booked as one SportyBet code of at most 50 legs; no Bangbet code and no converter. Main line/market only (#54): only the main (mid) line of a catalogue market books, a refused leg may move only to the current main line, never an alternate, and winner/other markets never book. Odds are display only: SportyBet catalogue odds of that same main line may be shown beside the booked code, and they never gate, rank, decide or stand stored beside a pick. Lines still come from Bangbet and the SportyBet market check (#53) stands.",
+  "file": "parts/14-auto-parlay/05-book-slip-now-02.js",
+  "has": [
+   "LOCKED NOTE #56",
+   "book SportyBet directly"
+  ],
+  "test": "tests/sportybet-direct-book.test.mjs"
  }
 ]

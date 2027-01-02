@@ -16,7 +16,7 @@ function bkKeep(list) { var b = list.length ? list[list.length - 1].batch : null
 function bkCut(a) { return !Array.isArray(a) ? [] : a.length > 51 ? a.slice(0, 50).concat("+" + (a.length - 50) + " more") : a; }
 function bkAdd(code, label, legs, batch, out, moved) {
   if (!codesLost.bk) bkLoad(); /* another tab may have booked since: its codes stay */
-  BK.codes.push({ code: String(code), ts: Date.now(), batch: batch || ("b" + Date.now() + "_" + (++bkBatchSeq)), label: String(label || "Bangbet booking code"), legs: bkCut(legs),
+  BK.codes.push({ code: String(code), ts: Date.now(), batch: batch || ("b" + Date.now() + "_" + (++bkBatchSeq)), label: String(label || "SportyBet booking code"), legs: bkCut(legs),
 out: bkCut(out), moved: bkCut(moved) });
   BK.codes = bkKeep(BK.codes);
   bkSave(); renderBookings();

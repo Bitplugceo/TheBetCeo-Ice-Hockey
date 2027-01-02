@@ -3,8 +3,11 @@
    lists, and when that was read): a market it lists may play at the
    Bangbet line; not listed / stale / absent catalogue is NO PLAY for
    that market only, decided on the page. Odds are used transiently
-   here only to identify the main line; they are not served, stored
-   beside a pick, or used in any decision. Main line only (owner,
+   here only to identify the main line; they are never stored beside
+   a pick or used in any decision. SportyBet direct booking (owner,
+   2 Jan 2027, #56): the main market carries SportyBet's catalogue
+   ids, and its odds are served for display only when SportyBet's
+   catalogue holds that same main line. Main line only (owner,
    2 Jan 2027, #54): of each market box only the main (mid) line is
    served, never an alternate (main 6.5, not 5.5/4.5). Nothing older than 90
    minutes counts as a line, and a box Bangbet does not show stays
@@ -34,12 +37,13 @@ export function mainKey(p, keys) {
   let best = null, gap = Infinity; for (const k of keys) { const v = p[k]; if (!v || v.length !== 2) continue; const g = Math.abs(1 / v[0] - 1 / v[1]); if (g < gap - 1e-9) { gap = g; best = k; } } return best || keys[0] || null;
 }
 const group = (p, ok = () => true) => { const out = {}; for (const k of Object.keys(p || {})) if (ok(k)) (out[boxOf(k)] = out[boxOf(k)] || []).push(k); return out; };
-function market(copy, key, prices, main, names, own, paid, table) {
+function market(copy, key, prices, main, names, own, paid, table, display) {
   const [id, part] = boxOf(key).split(":"), [ids, ln, pn, set, words] = MARKETS[id], l = lineOf(key), two = ids[0] === "12" ? ["Over", "Under"] : ids[0] === "74" ? ["Yes", "No"] : [names.home, names.away];
   const text = String(table[id]).replace(/\bQ\b/, part ? (NTH[part] || part + "th") + " " + PART_WORD : "").replace(/\bH\b/, names.home).replace(/\bA\b/, names.away);
   /* the numbers of the outcomes stay what they are everywhere, so a pick can be booked at SportyBet as it stands */
   return { id, name: text, desc: text, specifier: own || [...Object.keys(set || {}).map((k) => k + "=" + set[k]), ...(ln ? [].concat(ln).map((k, i) => k + "=" + String(l).split(",")[i]) : []), part ? pn + "=" + part : ""].filter(Boolean).join("|"), status: !prices ? 2 : 0, favourite: main ? 1 : 0, cbMain: main, suspended: !prices, book: copy.book, at: copy.at,
-    outcomes: ids.map((o, i) => ({ id: o, desc: words ? words[i] : ids.length === 3 && ids[1] === "2" ? [names.home, "Draw", names.away][i] : two[i] || "", isActive: prices ? 1 : 0 })) }; /* no odds served: identification only */
+    outcomes: ids.map((o, i) => ({ id: o, desc: words ? words[i] : ids.length === 3 && ids[1] === "2" ? [names.home, "Draw", names.away][i] : two[i] || "", isActive: prices ? 1 : 0,
+      ...(prices && display && Number(display[i]) > 1 ? { odds: Number(display[i]) } : {}) })) }; /* odds display only (#56): SportyBet catalogue odds of this same main line, never a decision */
 }
 /* copies: Bangbet's kept lines and SportyBet's catalogue copy.
    Returns { markets, catalogue, catalogueAt, confirm, lead, at, books }
@@ -72,7 +76,7 @@ export function joinLines(copies, names, now, paid = false, table = NAMES) {
     }
     confirm.alone++;
     const main = mainKey(bang.p, open[box]);
-    for (const k of [main]) { const m = market(bang, k, bang.p[k], true, names, own[k], paid, table);
+    for (const k of [main]) { const m = market(bang, k, bang.p[k], true, names, own[k], paid, table, sporty && sporty.p ? sporty.p[k] : null);
       m.settlementBasis = basisOf(boxOf(k).split(":")[0]);
       m.sportyListed = listed; m.catalogueAt = catalogueAt;
       { m.verified = true; m.verifiedWiden = 0; }

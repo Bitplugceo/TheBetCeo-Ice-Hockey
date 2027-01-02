@@ -64,7 +64,7 @@ ok("decision pass, no price gate", read("parts/08-engine/03-last5-apply-gate-02.
 ok("decision pass settlement basis stored", read("parts/08-engine/03-last5-apply-gate-02.js").includes("settlementBasis"));
 ok("void distinct in settle", read("parts/11-settle-picks/08-period-scoreline-for-pick.js").includes('"void"'));
 ok("manual handicap validated", read("parts/11-settle-picks/03-prompt-manual-settle-value-03.js").includes("handicap"));
-ok("booking is Bangbet code only", read("parts/14-auto-parlay/05-book-slip-now-02.js").includes("BangBook.make"));
+ok("booking is SportyBet direct only (#56)", read("parts/14-auto-parlay/05-book-slip-now-02.js").includes("SlipBook.run") && !read("parts/14-auto-parlay/05-book-slip-now-02.js").includes("BangBook"));
 ok("worker sanity before join", read("worker/book-lines.js").includes("lineSane"));
 ok("worker verified on market", read("worker/book-lines.js").includes("verified"));
 ok("worker quoteAt kept", read("worker/books-02.js").includes("quoteAt"));

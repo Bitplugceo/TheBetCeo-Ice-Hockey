@@ -66,5 +66,8 @@ function sridMapGet(M, cbId) { const v = M && M.map[srIdNum(cbId)]; if (!v) retu
 /* END LOCKED INPUT */
 /* the numbers the page knows the boxes by, as the bookmakers write them */
 var IH_BOOK_MARKET = { "225": "18", "227": "19", "228": "20", "219": "406", "223": "410" };
+/* SportyBet direct booking (#56): only these catalogue markets may book,
+   main line only; winner (406) and every other market are dropped, named. */
+var IH_BOOK_CATALOGUE = { "18": 1, "19": 1, "20": 1, "446": 1, "410": 1 };
 /* Design: a leg marked sr carries the game's Sportradar id, which is SportyBet's own id, so nothing has to be looked up */
 const IH_BOOK_OUTCOME = { "410": { "1": "1714", "2": "1715" }, "406": { "1": "4", "2": "5" } };

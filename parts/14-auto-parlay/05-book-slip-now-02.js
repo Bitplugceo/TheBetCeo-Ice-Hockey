@@ -64,27 +64,93 @@ async function validateLegs(candidates, skipped) {
   return accepted; /* no price look: odds decide nothing (1 Jan 2027) */
 }
 
-/* LOCKED NOTE #53 (1 Jan 2027): booking is a Bangbet code only, at
-   most 50 legs; Diana converts it to SportyBet herself. Odds ride
-   along only inside the Bangbet booking payload. */
-async function bookSafe(accepted, skipped, say) {
-  if (accepted.length > 50) throw new Error("one Bangbet code holds at most 50 games. Use Split into codes; nothing was sent");
+/* LOCKED NOTE #56 (owner, 2 Jan 2027): book SportyBet directly.
+   Bangbet picks are translated to SportyBet catalogue ids (event,
+   market, specifier, outcome) and booked as one SportyBet code of at
+   most 50 legs; no Bangbet code, no converter. Main line/market only
+   (#54): a refused leg may move only to the current main line, never
+   an alternate, and winner/other markets never book. Odds are
+   display only: shown beside the booked code when the catalogue
+   carries them, never a gate, rank or stored pick field. */
+var IH_CATALOGUE_MARKET = { "225": "18", "227": "19", "228": "20", "223": "410",
+  "18": "18", "19": "19", "20": "20", "446": "446", "410": "410" };
+function translateBook(k) {
+  var marketId = IH_CATALOGUE_MARKET[String(k && k.marketId || "")];
+  var specifier = String(k && k.specifier || "").replace(/&/g, "|").replace(/\|+$/, "");
+  var outcomeId = String(k && k.outcomeId || "");
+  if (marketId === "410" && outcomeId === "1") outcomeId = "1714";
+  if (marketId === "410" && outcomeId === "2") outcomeId = "1715";
+  if (!marketId || !outcomeId || !/(?:^|\|)(?:total|hcp)=[+-]?\d+(?:\.\d+)?(?:$|\|)/.test(specifier)) return null;
+  if ((marketId !== "410" && outcomeId !== "12" && outcomeId !== "13") ||
+      (marketId === "410" && outcomeId !== "1714" && outcomeId !== "1715")) return null;
+  return { eventId: String(k.eventId || ""), marketId: marketId, specifier: specifier, outcomeId: outcomeId };
+}
+/* catalogue odds of this leg's main line, for display only; null when
+   the catalogue carries none — the leg still books exactly the same */
+function displayOddsOf(v) {
   try {
-    var r = await root.BangBook.make(accepted, { sport: 4, name: function (v) { return legName(v.game); } });
+    var L = linesOfGame(v.game), k = translateBook(v.book); if (!L || !k) return null;
+    var m = (L.markets || []).filter(function (x) {
+      var id = String(x && (x._rid != null ? x._rid : x.id) || "");
+      return (id === k.marketId || IH_CATALOGUE_MARKET[id] === k.marketId) &&
+        String(x.specifier || "").replace(/&/g, "|").replace(/\|+$/, "") === k.specifier;
+    })[0]; if (!m) return null;
+    var ids = ihBookmakerOutcomeIds(m);
+    var want = k.outcomeId === "12" ? ids.over : k.outcomeId === "13" ? ids.under : k.outcomeId;
+    var o = (m.outcomes || []).filter(function (x) { return x && (String(x.id) === String(want) || String(x.id) === k.outcomeId); })[0];
+    var odds = o ? Number(o.odds != null ? o.odds : o.paid) : NaN;
+    return odds > 1 && odds < 1000 ? odds : null;
+  } catch (_e) { return null; }
+}
+function oddsTextOf(booked) {
+  var rows = (booked && booked.legs || []).map(function (v) {
+    var o = v.displayOdds; return o ? legName(v.game) + " @ " + Number(o).toFixed(2) : "";
+  }).filter(Boolean);
+  return rows.length ? "Odds (display only): " + rows.join(" · ") : "";
+}
+async function postBook(part) {
+  /* sr: the number was read from SportyBet itself. Without it the
+     worker finds the game by its teams and start, and translates the
+     ids again before SportyBet sees them. */
+  var legs = part.map(function (v) {
+    return Object.assign({ sr: v.sr === true, home: String(v.game.home || ""),
+      away: String(v.game.away || ""), start: startMs(v.game) || null }, translateBook(v.book));
+  });
+  var res = await ihFetchT(bookBaseUrl() + "/sporty/book",
+    { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ selections: legs }), cache: "no-store" }, 45000);
+  var js = await res.json().catch(function () { return null; });
+  var code = js && (js.bookingCode || js.code || js.shareCode || (js.data && js.data.shareCode));
+  if (!res.ok || !code) throw root.SlipBook.no((js && (js.error || js.message)) || ("worker answered " + res.status), js, res.status);
+  postBook.dropped = js && Array.isArray(js.dropped) ? js.dropped : [];
+  return String(code);
+}
+async function bookSafe(accepted, skipped, say) {
+  if (accepted.length > 50) throw new Error("one SportyBet code holds at most 50 games. Use Split into codes; nothing was sent");
+  var legs = [], out = [];
+  accepted.forEach(function (v) {
+    if (translateBook(v.book)) legs.push(v);
+    else out.push(legName(v.game) + " (not a SportyBet catalogue main market/line)");
+  });
+  out.forEach(function (x) { skipped.push(x); });
+  if (!legs.length) { var none = new Error("SportyBet has none of these selections in its catalogue"); none.out = out; throw none; }
+  try {
+    var r = await root.SlipBook.run(legs, {
+      send: async function (part) { postBook.dropped = []; var c = await postBook(part);
+        return { code: c, dropped: postBook.dropped }; },
+      name: function (v) { return legName(v.game); },
+      sure: function (v) { return v.sure === true; },
+      others: function (v) { return v.others ? v.others() : []; },
+      say: function (t) { if (say && say.innerHTML !== undefined) say.innerHTML = '<div class="apMuted">' + esc(t) + "</div>"; }
+    });
     (r.out || []).forEach(function (x) { skipped.push(x); });
-    if (!r.legs.length) throw new Error("Bangbet left out every game; nothing is on a code");
-    return { code: r.code, legs: r.legs, out: r.out || [], moved: r.moved || [], checked: r.checked };
+    if (!r.legs.length) throw new Error("SportyBet left out every game; nothing is on a code");
+    r.legs.forEach(function (v) { v.displayOdds = displayOddsOf(v); }); /* display only */
+    r.moved = root.SlipBook.moved(r.legs, function (v) { return legName(v.game); });
+    r.out = out.concat(r.out || []); r.oddsText = oddsTextOf(r);
+    return r;
   } catch (e) { (e && e.out || []).forEach(function (x) { skipped.push(x); }); throw e; }
 }
-async function bangCode(legs, label, batch) {
-  try {
-    var skipped = [], r = await bookSafe(legs, skipped);
-    if (!codesLost.bk) bkLoad(); BK.codes = BK.codes.filter(function (c) { return c.code !== r.code; }); bkSave();
-    bkAdd(r.code, label, sortByKickoff(r.legs, function (v) { return v.game; }).map(function (v) { return legLine(v.game); }), batch, skipped, r.moved);
-    return "Bangbet code " + r.code + " holds " + r.legs.length + " of " + legs.length + " game" + (legs.length === 1 ? "" : "s") + (r.checked ? "" : ", not opened again to check") + ": it is in Booked codes below, ready for the converter";
-  } catch (e) { return "No Bangbet code: " + String(e && e.message || e) + (e && e.out && e.out.length ? " · " + e.out.slice(0, 5).join(" · ") : ""); }
-}
-function bangHtml(t) { return t ? '<div class="apMuted" data-bang="1" style="padding:2px 0">' + esc(t) + "</div>" : ""; }
 
 function sortByKickoff(items, gameOf) {
   return items.map(function (x, i) { var t = startMs(gameOf(x)); return { x: x, i: i, t: isFinite(t) ? t : 9e15 }; })

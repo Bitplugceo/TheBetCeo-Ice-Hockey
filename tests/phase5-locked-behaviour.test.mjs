@@ -53,11 +53,11 @@ ok("tier constructor is not a tier", DataQuality.make("constructor", 1) === null
 /* booking with every leg dropped is an error, not Booked 0 */
 {
   const c = run(extract(html, "bookSafe"), {
-    root: { BangBook: { make: async () => ({ code: "ABC", legs: [], out: [], moved: [] }) } }, legName: () => "x", esc: (s) => s,
+    root: { SlipBook: { run: async () => ({ code: "ABC", legs: [], out: [] }), moved: () => [] } }, legName: () => "x", esc: (s) => s,
   });
   let threw = "";
   try { await c.bookSafe([], [], null); } catch (e) { threw = e.message; }
-  ok("empty booking throws", /left out every game/.test(threw), threw);
+  ok("empty booking throws", /none of these selections in its catalogue/.test(threw), threw);
 }
 
 /* Edge Lab label() has no prototype members */

@@ -29,7 +29,7 @@ const uts = Math.floor(start / 1000);
   ok(sent.length === 1 && sent[0].kind === "book", "one SportyBet request, on the booking lane"); ok(b && b.selections.every((x) => !("home" in x) && !("start" in x)) && js.dropped.length === 1 && js.dropped[0].eventId === "sr:match:" + NM, "the names are not sent on, and what is left out is told: " + JSON.stringify(js.dropped));
   ok(sr.length === expectSr, label + ": " + expectSr + " Sportradar fixture-list read(s) (" + sr.length + ")");
 }
-/* legs that already carry the game's own id are booked at once; handicap and winner sides get SportyBet's outcome ids */
+/* legs that already carry the game's own id are booked at once; handicap sides get SportyBet's outcome ids; winner never books (#56 catalogue main markets only) */
 {
   let sent = null, asked = 0;
   const real = globalThis.fetch;
@@ -42,8 +42,8 @@ const uts = Math.floor(start / 1000);
     { eventId: "sr:match:72734497", marketId: "18", specifier: "total=5.5", outcomeId: "12", sr: true }] }) }), env, { waitUntil: () => {} });
   globalThis.fetch = real;
   const s = sent && sent.selections || [];
-  ok(s.length === 3 && asked === 0, "three marked legs booked without looking anything up: " + asked + " " + JSON.stringify(s));
-  ok(s[0] && s[0].marketId === "410" && s[0].outcomeId === "1714" && s[1].marketId === "406" && s[1].outcomeId === "5" && s[2].outcomeId === "12", "SportyBet market and outcome ids: " + JSON.stringify(s));
+  ok(s.length === 2 && asked === 0, "two catalogue legs booked without looking anything up, winner dropped: " + asked + " " + JSON.stringify(s));
+  ok(s[0] && s[0].marketId === "410" && s[0].outcomeId === "1714" && s[1].marketId === "18" && s[1].outcomeId === "12" && !s.some((x) => x.marketId === "406"), "SportyBet catalogue market and outcome ids, no winner: " + JSON.stringify(s));
   ok(s.every((x) => !("sr" in x)), "the mark itself is not sent on");
 }
 /* an earlier number that stands in the kept list is changed without a question; one without names and without a place in the list is left out; a number of today goes as it is */

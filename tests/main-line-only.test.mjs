@@ -20,8 +20,8 @@ ok(ft.length === 1 && ft[0].specifier === "total=6.5" && ft[0].cbMain === true,
 ok(hcp.length === 1 && /-1\.5/.test(hcp[0].specifier), "worker serves main handicap only", hcp.map((m) => m.specifier));
 ok(J.catalogue.includes("18") && ft[0].sportyListed === true,
   "SportyBet market-level catalogue still carried (its 5.5 line is not served)");
-ok(J.markets.every((m) => m.book === "bangbet" && m.outcomes.every((o) => !("odds" in o) && !("paid" in o))),
-  "Bangbet lines only, no odds served");
+ok(J.markets.every((m) => m.book === "bangbet" && m.outcomes.every((o) => !("paid" in o))),
+  "Bangbet lines only; odds display only from SportyBet catalogue same main line (#56)");
 /* closed box: only the middle shut line stays */
 const S = L.joinLines([copy("bangbet", 1, {}, { shut: { "18|4.5": T - M, "18|5.5": T - M, "18|6.5": T - M } })], names, T);
 ok(S && S.markets.length === 1 && S.markets[0].specifier === "total=5.5" && S.markets[0].suspended === true,

@@ -13,6 +13,9 @@ async function ihBookTranslated(request, env) {
     const sel = Object.assign({}, sel0); if ("home" in sel || "away" in sel || "start" in sel) { delete sel.home; delete sel.away; delete sel.start; changed++; }
     if (IH_BOOK_MARKET[String(sel.marketId)]) { sel.marketId = IH_BOOK_MARKET[String(sel.marketId)]; changed++; }
     const oc = (IH_BOOK_OUTCOME[String(sel.marketId)] || {})[String(sel.outcomeId)]; if (oc) { sel.outcomeId = oc; changed++; }
+    sel.specifier = String(sel.specifier || "").replace(/&/g, "|").replace(/\|+$/, "");
+    if (!IH_BOOK_CATALOGUE[String(sel.marketId)] || !/(?:^|\|)(?:total|hcp)=[+-]?\d+(?:\.\d+)?(?:$|\|)/.test(sel.specifier)) {
+      dropped.push({ eventId: String(sel.eventId), reason: "not a SportyBet catalogue main market/line" }); changed++; continue; }
     if ("sr" in sel) { const own = sel.sr === true; delete sel.sr; changed++; if (own) { keep.push(sel); continue; } }
     const m = /(\d{1,12})$/.exec(String(sel.eventId || ""));
     if (!m) { keep.push(sel); continue; }
@@ -28,7 +31,7 @@ async function ihBookTranslated(request, env) {
     else if (cache[id] === "drop") dropped.push({ eventId: String(sel.eventId), reason: "no SportyBet number found for this game" });
     else { sel.eventId = cache[id]; keep.push(sel); changed++; }
   }
-  if (!keep.length) return bbSportyJson({ ok: false, error: "no_sportybet_id", detail: "None of these games has a SportyBet id yet.", dropped: dropped }, 422, BB_SPORTY_CORS);
+  if (!keep.length) return bbSportyJson({ ok: false, error: dropped.some(function (d) { return /catalogue/.test(d.reason); }) ? "selection_not_found" : "no_sportybet_id", bizCode: 19000, reason: "selection_not_found", detail: "None of these games has a SportyBet catalogue selection yet.", dropped: dropped }, 422, BB_SPORTY_CORS);
   /* what SportyBet said is kept, so a refusal can be explained (worker/book-log.js); our own queue's no is not SportyBet's */
   const note = async function (res) { try { const said = await res.clone().json(); if (said && (said.ok === true || said.bizCode != null)) await bookNote(env.BRAIN_BUCKET, "ih-books/v1/book-log.json", keep, said); } catch (_n) {} return res; };
   if (!changed && !dropped.length) return note(await bbSportyBookRoute(request, env));

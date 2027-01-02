@@ -19,14 +19,13 @@ const SAME = {
   "phone-room.js": "dc040d4a6b09e1bc",
   "push-all.js": "542b988a6f60b6cb",
   "raid.js": "0892f5dbef2e2fa6",
-  "slip-bangbet.js": "224d71690ea3a7ee",
   "slip-mix.js": "625846f1baeb44c6",
   "slip-book.js": "55be28dda6072178",
   "table-view.js": "7b47a3bc29ece8cc",
 };
 const dir = new URL("../shared/", import.meta.url), print = (f) => createHash("sha256").update(fs.readFileSync(new URL(f, dir))).digest("hex").slice(0, 16), here = fs.readdirSync(dir).filter((f) => f in SAME); let bad = 0;
 /* the shared files this engine has: one that is gone, or a new one, is told */
-const EXPECTED = ["absences.js", "brain-watch.js", "data-quality.js", "decided.js", "games-used.js", "learner-honest.js", "line-watch.js", "look.css", "look.js", "match-list.js", "match-open.js", "one-rule.js", "phone-room.js", "push-all.js", "raid.js", "slip-bangbet.js", "slip-book.js", "slip-mix.js", "table-view.js"];
+const EXPECTED = ["absences.js", "brain-watch.js", "data-quality.js", "decided.js", "games-used.js", "learner-honest.js", "line-watch.js", "look.css", "look.js", "match-list.js", "match-open.js", "one-rule.js", "phone-room.js", "push-all.js", "raid.js", "slip-book.js", "slip-mix.js", "table-view.js"];
 if (JSON.stringify(here.slice().sort()) !== JSON.stringify(EXPECTED)) { bad++; console.error("FAIL the shared files are not the expected ones: " + EXPECTED.filter((f) => !here.includes(f)).concat(here.filter((f) => !EXPECTED.includes(f)))); }
 if (process.argv.includes("--show")) { here.forEach((f) => console.log(`  "${f}": "${print(f)}",`)); process.exit(0); }
 for (const f of here) if (print(f) !== SAME[f]) { bad++; console.error(`FAIL shared/${f} changed without updating this list`); }
